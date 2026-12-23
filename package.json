@@ -1,26 +1,34 @@
 {
   "name": "PRISM",
-  "version": "1.3.4",
+  "version": "2.0.0-alpha.0",
   "private": true,
+  "type": "module",
   "scripts": {
-    "dev": "next dev --turbopack",
-    "build": "next build",
-    "start": "next start",
-    "lint": "next lint"
+    "dev": "node engine/cli.mjs dev",
+    "build": "node engine/cli.mjs build",
+    "start": "node engine/cli.mjs serve",
+    "build:next": "next build",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@decimalturn/toml-patch": "3.3.6",
     "@headlessui/react": "^2.2.4",
     "@heroicons/react": "^2.2.0",
     "bibtex-parse-js": "^0.0.24",
     "clsx": "^2.1.1",
+    "fflate": "^0.8.4",
     "framer-motion": "^12.18.1",
     "lucide-react": "^0.515.0",
     "next": "15.3.3",
-    "next-themes": "^0.4.6",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
+    "remark-parse": "^11.0.0",
     "smol-toml": "^1.5.2",
+    "unified": "^11.0.5",
+    "zod": "^4.6.7",
     "zustand": "^5.0.5"
   },
   "devDependencies": {
@@ -29,17 +37,22 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^6.4.0",
     "eslint": "^9",
     "eslint-config-next": "15.3.3",
+    "fast-check": "^4.11.1",
     "lightningcss": "^1",
-    "svg2ico": "^1.0.35",
+    "pixelmatch": "^8.0.0",
+    "playwright": "^1.66.1",
+    "pngjs": "^7.0.0",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vite": "^8.4.5"
   },
   "optionalDependencies": {
     "lightningcss-linux-x64-gnu": "^1"
   },
   "engines": {
-    "node": ">=22.0.0"
+    "node": ">=22.18.0"
   }
 }

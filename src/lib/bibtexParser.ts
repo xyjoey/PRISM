@@ -1,10 +1,8 @@
+import bibtexParse from 'bibtex-parse-js';
 import { Publication, PublicationType, ResearchArea } from '@/types/publication';
 import { getConfig } from './config';
 import { getRuntimeI18nConfig } from './i18n/config';
 import { parseBibTeXInline } from './bibtexInline';
-
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const bibtexParse = require('bibtex-parse-js');
 
 // Map BibTeX entry types to our publication types
 const typeMapping: Record<string, PublicationType> = {
