@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import LanguageToggle from '@/components/ui/LanguageToggle';
 import type { SiteConfig } from '@/lib/config';
-import { useLocaleStore } from '@/lib/stores/localeStore';
+import { useLocale } from '@/lib/i18n/useLocale';
 import { useMessages } from '@/lib/i18n/useMessages';
 import type { I18nRuntimeConfig } from '@/types/i18n';
 
@@ -32,7 +32,7 @@ export default function Navigation({
   siteTitleByLocale,
 }: NavigationProps) {
   const pathname = usePathname();
-  const locale = useLocaleStore((state) => state.locale);
+  const locale = useLocale();
   const [scrolled, setScrolled] = useState(false);
   const [activeHash, setActiveHash] = useState('');
   const [hoveredHref, setHoveredHref] = useState<string | null>(null);
@@ -161,12 +161,9 @@ export default function Navigation({
     <Disclosure as="nav" className="fixed top-0 left-0 right-0 z-50">
       {({ open }) => (
         <>
-          <motion.div
-            initial={{ y: -100 }}
-            animate={{ y: 0 }}
-            transition={{ duration: 0.6 }}
+          <div
             className={cn(
-              'transition-all duration-300 ease-out',
+              'animate-slide-down transition-all duration-300 ease-out',
               scrolled
                 ? 'bg-background/80 backdrop-blur-xl border-b border-neutral-200/50 shadow-lg'
                 : 'bg-transparent'
@@ -266,7 +263,7 @@ export default function Navigation({
                 </div>
               </div>
             </div>
-          </motion.div>
+          </div>
 
           <AnimatePresence>
             {open && (

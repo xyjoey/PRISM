@@ -26,7 +26,7 @@ github = "https://github.com"
 linkedin = "https://linkedin.com"
 
 [features]
-# Show a like button on the about page
+# Show a like button on the about page (only remembered in the visitor's browser, not counted)
 enable_likes = true
 
 # Display all subpages on a single page

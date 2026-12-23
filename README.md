@@ -19,7 +19,7 @@ Feel free to customize your own version of PRISM with coding agents.
 *   **📄 Configuration-Driven**: Manage your entire site's content using simple `TOML`, `Markdown`, and `BibTeX` files in the `content/` directory. No code changes required for content updates!
 *   **📚 BibTeX Support**: Directly render your publications from a `.bib` file. Includes search, filtering (Year, Type), and automatic citation generation.
 *   **🎨 Modern Design**: Clean, responsive UI with a beautiful serif/sans-serif typography pairing, smooth animations (Framer Motion), and Dark Mode support.
-*   **⚡️ High Performance**: Built on Next.js 20 with Turbopack. Static export ensures blazing fast load times and easy deployment.
+*   **⚡️ High Performance**: Built on Next.js 15 with Turbopack. Static export ensures blazing fast load times and easy deployment.
 *   **🔍 SEO Optimized**: Dynamic metadata generation for every page.
 *   **🧩 Dynamic Routing**: Easily add new pages by simply creating a config file.
 
@@ -104,6 +104,21 @@ PRISM now supports i18n, i.e., multi-language.
 *   If a localized file is missing, PRISM automatically falls back to the default `content/` version.
 
 Configure language behavior in `content/config.toml`:
+
+```toml
+[i18n]
+enabled = true            # set to false for a single-language site
+locales = ["en", "zh"]
+default_locale = "en"
+mode = "auto"             # "auto": follow the browser language; "fixed": start with fixed_locale
+fixed_locale = "en"
+persist = true            # remember the visitor's choice
+switcher = true           # show the language switcher
+
+[i18n.labels]
+en = "English"
+zh = "中文"
+```
 
 ## 📦 Deployment
 

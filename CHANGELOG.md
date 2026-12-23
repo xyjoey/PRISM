@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## v1.3.4 on Dec 23, 2026
+- Fixed avatar, publication previews, and favicon returning 404 when deployed under a `basePath` (e.g., `username.github.io/repo`).
+- Fixed pages staying blank until JavaScript loads. Entrance animations now use CSS and respect `prefers-reduced-motion`.
+- Fixed exported HTML always using English when `default_locale` is another language.
+- Removed the font loaded from `jialeliu.com`. Headings use the system's Georgia, with a self-hosted Gelasio as fallback.
+- Renamed the like button's storage key. Existing likes are kept.
+- Fixed the Next.js version and the missing i18n example in README.
+
 ## v1.3.3 on May 13, 2026
 - Fixed disabled i18n mode so browser language and stored locale preferences cannot override the default locale.
 - Added inline formatting for BibTeX publication titles, including `\textit`, `\emph`, `\textbf`, `\textsc`, superscript, and subscript commands.

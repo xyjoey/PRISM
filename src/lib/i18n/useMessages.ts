@@ -1,9 +1,9 @@
 'use client';
 
 import { getMessages } from '@/lib/i18n/messages';
-import { useLocaleStore } from '@/lib/stores/localeStore';
+import { useLocale } from '@/lib/i18n/useLocale';
 
 export function useMessages() {
-  const locale = useLocaleStore((state) => state.locale);
+  const locale = useLocale();
   return getMessages(locale);
 }

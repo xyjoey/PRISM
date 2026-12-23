@@ -9,7 +9,7 @@ import {
   TextPageConfig,
   CardPageConfig,
 } from '@/types/page';
-import { useLocaleStore } from '@/lib/stores/localeStore';
+import { useLocale } from '@/lib/i18n/useLocale';
 
 export type DynamicPageLocaleData =
   | { type: 'publication'; config: PublicationPageConfig; publications: Publication[] }
@@ -22,7 +22,7 @@ interface DynamicPageClientProps {
 }
 
 export default function DynamicPageClient({ dataByLocale, defaultLocale }: DynamicPageClientProps) {
-  const locale = useLocaleStore((state) => state.locale);
+  const locale = useLocale();
   const fallback = dataByLocale[defaultLocale] || Object.values(dataByLocale)[0];
   const pageData = dataByLocale[locale] || fallback;
 

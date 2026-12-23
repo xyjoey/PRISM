@@ -10,7 +10,7 @@ import CardPage from '@/components/pages/CardPage';
 import type { SiteConfig } from '@/lib/config';
 import { Publication } from '@/types/publication';
 import { CardPageConfig, PublicationPageConfig, TextPageConfig } from '@/types/page';
-import { useLocaleStore } from '@/lib/stores/localeStore';
+import { useLocale } from '@/lib/i18n/useLocale';
 
 interface SectionConfig {
   id: string;
@@ -45,7 +45,7 @@ interface HomePageClientProps {
 }
 
 export default function HomePageClient({ dataByLocale, defaultLocale }: HomePageClientProps) {
-  const locale = useLocaleStore((state) => state.locale);
+  const locale = useLocale();
   const fallback = dataByLocale[defaultLocale] || Object.values(dataByLocale)[0];
   const data = dataByLocale[locale] || fallback;
 

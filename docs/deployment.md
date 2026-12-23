@@ -113,6 +113,8 @@ const nextConfig: NextConfig = {
   },
 };
 
+nextConfig.env = { NEXT_PUBLIC_BASE_PATH: nextConfig.basePath ?? '' };
+
 export default nextConfig;
 ```
 

@@ -7,6 +7,7 @@ import { LocaleProvider } from '@/components/ui/LocaleProvider';
 import { getConfig } from '@/lib/config';
 import { getRuntimeI18nConfig } from '@/lib/i18n/config';
 import type { SiteConfig } from '@/lib/config';
+import { withBasePath } from '@/lib/utils';
 
 export async function generateMetadata(): Promise<Metadata> {
   const config = getConfig();
@@ -24,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
     creator: config.author.name,
     publisher: config.author.name,
     icons: {
-      icon: config.site.favicon,
+      icon: withBasePath(config.site.favicon),
     },
     openGraph: {
       type: 'website',
@@ -76,6 +77,12 @@ function buildLocaleBootstrapScript(config: ReturnType<typeof getRuntimeI18nConf
       const root = document.documentElement;
       root.lang = resolved;
       root.setAttribute('data-locale', resolved);
+
+      // The exported HTML is in the default locale. Hide it until LocaleProvider
+      // has switched languages, so visitors don't see a flash of the wrong one.
+      if (resolved !== cfg.defaultLocale) {
+        root.setAttribute('data-locale-pending', '');
+      }
 
       if (cfg.persist) {
         localStorage.setItem(storageKey, resolved);
@@ -131,16 +138,7 @@ export default function RootLayout({
   return (
     <html lang={runtimeI18n.defaultLocale} className="scroll-smooth" suppressHydrationWarning>
       <head>
-        <link rel="icon" href={config.site.favicon} type="image/svg+xml" />
-        <link rel="dns-prefetch" href="https://jialeliu.com" />
-        <link rel="preconnect" href="https://jialeliu.com" crossOrigin="" />
-        <link
-          rel="preload"
-          as="font"
-          type="font/woff2"
-          href="https://jialeliu.com/fonts/georgiab.woff2"
-          crossOrigin=""
-        />
+        <link rel="icon" href={withBasePath(config.site.favicon)} type="image/svg+xml" />
         <script
           dangerouslySetInnerHTML={{
             __html: `

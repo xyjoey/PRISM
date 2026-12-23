@@ -16,4 +16,7 @@ const nextConfig: NextConfig = {
   },
 };
 
+// Expose basePath to components so that files in public/ resolve under it
+nextConfig.env = { NEXT_PUBLIC_BASE_PATH: nextConfig.basePath ?? '' };
+
 export default nextConfig;

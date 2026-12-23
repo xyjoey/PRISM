@@ -14,6 +14,11 @@ import { HeartIcon as HeartSolidIcon } from '@heroicons/react/24/solid';
 import { Github, Linkedin, Pin } from 'lucide-react';
 import type { SiteConfig } from '@/lib/config';
 import { useMessages } from '@/lib/i18n/useMessages';
+import { withBasePath } from '@/lib/utils';
+
+// Likes are only remembered in the visitor's own browser; nothing is counted or sent.
+const LIKED_STORAGE_KEY = 'prism-user-liked';
+const LEGACY_LIKED_STORAGE_KEY = 'jiale-website-user-liked'; // used before v1.3.4
 
 // Custom ORCID icon component
 const OrcidIcon = ({ className }: { className?: string }) => (
@@ -49,8 +54,12 @@ export default function Profile({ author, social, features, researchInterests }:
     useEffect(() => {
         if (!features.enable_likes) return;
 
-        const userHasLiked = localStorage.getItem('jiale-website-user-liked');
-        if (userHasLiked === 'true') {
+        if (localStorage.getItem(LEGACY_LIKED_STORAGE_KEY) === 'true') {
+            localStorage.setItem(LIKED_STORAGE_KEY, 'true');
+        }
+        localStorage.removeItem(LEGACY_LIKED_STORAGE_KEY);
+
+        if (localStorage.getItem(LIKED_STORAGE_KEY) === 'true') {
             setHasLiked(true);
         }
     }, [features.enable_likes]);
@@ -60,11 +69,11 @@ export default function Profile({ author, social, features, researchInterests }:
         setHasLiked(newLikedState);
 
         if (newLikedState) {
-            localStorage.setItem('jiale-website-user-liked', 'true');
+            localStorage.setItem(LIKED_STORAGE_KEY, 'true');
             setShowThanks(true);
             setTimeout(() => setShowThanks(false), 2000);
         } else {
-            localStorage.removeItem('jiale-website-user-liked');
+            localStorage.removeItem(LIKED_STORAGE_KEY);
             setShowThanks(false);
         }
     };
@@ -105,16 +114,13 @@ export default function Profile({ author, social, features, researchInterests }:
     ];
 
     return (
-        <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="sticky top-8"
+        <div
+            className="sticky top-8 animate-fade-up"
         >
             {/* Profile Image */}
             <div className="w-64 h-64 mx-auto mb-6 rounded-2xl overflow-hidden shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105">
                 <Image
-                    src={author.avatar}
+                    src={withBasePath(author.avatar)}
                     alt={author.name}
                     width={256}
                     height={256}
@@ -353,6 +359,6 @@ export default function Profile({ author, social, features, researchInterests }:
                     </div>
                 </div>
             )}
-        </motion.div>
+        </div>
     );
 }
