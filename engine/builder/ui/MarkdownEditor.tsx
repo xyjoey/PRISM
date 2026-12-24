@@ -293,7 +293,10 @@ export default function MarkdownEditor({ id, label, value, onChange, onFocus, on
           bind.onCompositionEnd(event);
         }}
         onInput={() => void (isTyping.current = true)}
-        onSelect={(event) => setCursor(event.currentTarget.selectionEnd)}
+        onSelect={(event) => {
+          bind.onSelect(event);
+          setCursor(event.currentTarget.selectionEnd);
+        }}
         onKeyDown={press}
         onPaste={paste}
       />

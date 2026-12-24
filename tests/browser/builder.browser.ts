@@ -67,10 +67,10 @@ const paste = (text: playwright.Locator, data: Record<string, string>) => text.e
   area.dispatchEvent(Object.defineProperty(new ClipboardEvent('paste', { bubbles: true, cancelable: true }), 'clipboardData', { value: clipboardData }));
 }, data);
 /** Tries it again until it is right. */
-async function until(check: () => void) {
+async function until(check: () => void | Promise<void>) {
   for (let wait = 0; ; wait += 1) {
     try {
-      return check();
+      return await check();
     } catch (error) {
       if (wait > 50) throw error;
       await new Promise((done) => setTimeout(done, 100));
@@ -788,6 +788,32 @@ describe('in a folder', () => {
       await page.waitForURL(/post=content\/blog\/engine\.md/);
       await page.locator('.post-paper textarea').first().fill('The first engine');
       await preview(page).getByRole('heading', { level: 1, name: 'The first engine' }).waitFor();
+    }).finally(() => other.close());
+  });
+
+  test('the cursor stays between the same words when another program changes the text, and goes where Undo has changed it', async () => {
+    const own = copyTemplate();
+    write(own, 'content/bio.md', 'The first paragraph.\n\nThe last one.\n');
+    const other = await serveBuilder({ root: own, app, port: 0 });
+    await visit(other.startUrl, async (page) => {
+      const text = page.locator('[id="content/bio.md"]');
+      const at = () => text.evaluate((area: HTMLTextAreaElement) => `${area.value.slice(0, area.selectionStart)}|${area.value.slice(area.selectionEnd)}`.trim());
+      await preview(page).getByText('The first paragraph').click();
+      await text.evaluate((area: HTMLTextAreaElement) => area.setSelectionRange(9, 9));
+      await page.keyboard.type(' long');
+      await saved(page);
+      write(own, 'content/bio.md', `From an agent.\n\n${read(own, 'content/bio.md').trim()}\n\nAnother one.\n`);
+      await page.getByText('Updated by another program').waitFor();
+      await until(async () => assert.equal(await at(), 'From an agent.\n\nThe first long| paragraph.\n\nThe last one.\n\nAnother one.'));
+      await page.keyboard.type('er');
+      await saved(page);
+      assert.match(read(own, 'content/bio.md'), /^The first longer paragraph\.$/m);
+      await text.evaluate((area: HTMLTextAreaElement) => area.setSelectionRange(0, 0));
+      await page.keyboard.press('ControlOrMeta+z');
+      assert.match(await at(), /The first long\| paragraph/);
+      await text.evaluate((area: HTMLTextAreaElement) => area.setSelectionRange(0, 0));
+      await page.keyboard.press('ControlOrMeta+Shift+z');
+      assert.match(await at(), /The first longer\| paragraph/);
     }).finally(() => other.close());
   });
 

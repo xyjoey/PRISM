@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import fc from 'fast-check';
 import { isInCode, readLines, readTokens } from '../../engine/builder/model/highlight.ts';
-import { changeBetween, placeAfter, withLineEnds } from '../../engine/builder/model/text-change.ts';
+import { changeBetween, placeAfter, samePlace, withLineEnds } from '../../engine/builder/model/text-change.ts';
 import { addBox, addFootnote, addFormula, addLink, addSource, changeIndent, continueBlock, endCode, insertBlock, insertFormatted, insertText, lengthOf, linkTo, pictureAt, toggleBlock, toggleMark, writePicture, type Writing } from '../../engine/builder/model/writing.ts';
 
 /** Square brackets in the examples show the selection, and one bar shows the cursor. */
@@ -355,4 +355,24 @@ describe('the cursor after a change from outside', () => {
     assert.equal(withLineEnds('a\nb', 'x\r\ny'), 'a\r\nb');
     assert.equal(withLineEnds('a\nb', 'x\ny'), 'a\nb');
   });
+});
+
+test('the cursor stays between the same words when another program changes the text', () => {
+  const before = 'One.\n\nTwo is here.\n\nThree.\n';
+  const place = (text: string, marked: string) => {
+    const at = marked.indexOf('|');
+    const after = text.replace('|', '');
+    const next = samePlace(marked.replace('|', ''), after, at);
+    return after.slice(0, next) + '|' + after.slice(next);
+  };
+  const cases = [
+    ['One.\n\nTwo is| here.\n\nThree.\n', 'One.\n\nTwo is| here.\n\nThree.\n\nFour.\n'],
+    ['One.\n\nTwo is| here.\n\nThree.\n', 'Zero.\n\nOne.\n\nTwo is| here.\n\nThree.\n'],
+    ['One.\n\nTwo is| here.\n\nThree.\n', 'Zero.\n\nOne.\n\nTwo is| here.\n\nThree.\n\nFour.\n'],
+    ['One.\n|\nTwo is here.\n\nThree.\n', 'Zero.\n\nOne.\n|\nTwo is here.\n\nThree!\n'],
+    ['One.\n\nTwo is here.\n\nThree.|\n', 'One.\n\nTwo is here.\n\nThree.|\n\nFour.\n'],
+    ['One.\n\nTwo| is here.\n\nThree.\n', 'One.\n\nSomething else|\n\nThree.\n'],
+  ];
+  for (const [marked, after] of cases) assert.equal(place(after, marked), after);
+  assert.equal(samePlace(before, before, 7), 7);
 });

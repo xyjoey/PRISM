@@ -21,6 +21,21 @@ export function placeAfter({ start, removed, added }: TextChange, at: number): n
   return at >= start + removed ? at - removed + added.length : start + added.length;
 }
 
+/** Where the cursor belongs after another program has changed the text: between the same words, if they are still there. */
+export function samePlace(before: string, after: string, at: number): number {
+  const change = changeBetween(before, after);
+  // Several places can have changed, above and below
+  if (at > change.start && at < change.start + change.removed) {
+    for (const length of [60, 20, 8]) {
+      const start = Math.max(0, at - length);
+      const words = before.slice(start, at + length);
+      const found = after.indexOf(words);
+      if (found >= 0 && after.indexOf(words, found + 1) < 0) return found + at - start;
+    }
+  }
+  return placeAfter(change, at);
+}
+
 /** The text with the line ends of the old one, because an input has only one kind of them. */
 export const withLineEnds = (text: string, old: string) => (old.includes('\r\n') ? text.replace(/\r?\n/g, '\r\n') : text);
 

@@ -41,7 +41,7 @@ export interface Studio {
   endStep: () => void;
   /** Why the text in a field is not part of the content yet, by the id of the field */
   refused: Record<string, string>;
-  /** Counts how often such texts were given up */
+  /** Counts Undo and Redo, to tell them from what another program has changed */
   round: number;
   /** Files that can be read but not changed */
   readOnly: string[];

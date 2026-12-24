@@ -205,16 +205,14 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
   }, [edit, tell]);
 
   const undo = useCallback(() => {
+    setRound((before) => before + 1);
     // The last thing that was typed is not part of the content yet
-    if (Object.keys(refused).length > 0) {
-      setRefused({});
-      setRound((before) => before + 1);
-      return;
-    }
+    if (Object.keys(refused).length > 0) return setRefused({});
     const what = session.undo();
     if (what) tell(t('undone', { what }));
   }, [session, t, tell, refused]);
   const redo = useCallback(() => {
+    setRound((before) => before + 1);
     const what = session.redo();
     if (what) tell(t('redone', { what }));
   }, [session, t, tell]);
