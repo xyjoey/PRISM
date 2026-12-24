@@ -252,38 +252,9 @@ select:focus {
   font-size: 13.5px;
 }
 
-.prism path {
-  fill: none;
-  stroke-width: 1.6;
-}
-
-.prism .glass {
-  stroke: var(--ink);
-  stroke-linejoin: round;
-}
-
-.prism .ray {
-  stroke: var(--ink);
-  transform-origin: 36px 14px;
-  transition: transform 0.45s ease, stroke 0.45s ease;
-}
-
-.prism .in {
-  stroke: var(--ink);
-}
-
-.prism[data-busy] .c1 {
-  stroke: #c9301e;
-  transform: rotate(-9deg);
-}
-
-.prism[data-busy] .c2 {
-  stroke: #e0a100;
-}
-
-.prism[data-busy] .c3 {
-  stroke: #0a84b8;
-  transform: rotate(9deg);
+.logo img {
+  display: block;
+  height: 34px;
 }
 
 .rail {

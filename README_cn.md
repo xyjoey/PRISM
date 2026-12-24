@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="./logo.png" alt="PRISM 标志" height="100"/>
+  <img src="./engine/builder/logo.svg" alt="PRISM 标志" height="90"/>
 </div>
 
 # PRISM

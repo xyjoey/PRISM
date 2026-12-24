@@ -8,6 +8,8 @@ import { HOME, languagesOf, listOf, pagesOf, textOf } from '../model/site.ts';
 import { isTemplate } from '../model/starter.ts';
 import type { Place } from '../model/targets.ts';
 import { EditRefused, readTable, rewriteFile } from '../model/toml.ts';
+import icon from '../icon.svg';
+import logo from '../logo.svg';
 import { FilesPanel, LanguagesPanel, ProblemsPanel, ProfilePanel, SettingsPanel } from './OtherPanels.tsx';
 import PagePanel, { LinkPanel } from './PagePanel.tsx';
 import PapersPanel, { bibFileOf } from './PapersPanel.tsx';
@@ -202,7 +204,10 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
     <StudioContext.Provider value={studio}>
       <div className="builder" data-pane={pane}>
         <header className="top">
-          <Prism status={shownStatus} />
+          <picture className="logo">
+            <source media="(max-width: 900px)" srcSet={icon} />
+            <img src={logo} alt="Prism Builder" />
+          </picture>
           <span className="status" role="status">{t(statusWord)}</span>
           <div className="row">
             <button type="button" className="quiet square" disabled={past.length === 0} title={t('undo')} aria-label={t('undo')} onClick={undo}><Undo2 size={18} /></button>
@@ -287,18 +292,5 @@ function LanguageTabs({ studio: { languages, language, setLanguage, t } }: { stu
     <div className="tabs" role="group" aria-label={t('editingIn')}>
       {languages.map(({ code, name }) => <button type="button" key={code} aria-pressed={code === language.code} onClick={() => setLanguage(code)}>{name}</button>)}
     </div>
-  );
-}
-
-/** The sign of PRISM. Its light is split into colours while there is something to save, and white again afterwards. */
-function Prism({ status }: { status: string }) {
-  return (
-    <svg className="prism" data-busy={status === 'saved' ? undefined : ''} viewBox="0 0 64 32" width={58} height={29} aria-label="Prism Builder" role="img">
-      <path className="ray in" d="M0 20 26 15" />
-      <path className="ray c1" d="M36 14 64 17" />
-      <path className="ray c2" d="M36 14 64 17" />
-      <path className="ray c3" d="M36 14 64 17" />
-      <path className="glass" d="M31 3 46 28H16z" />
-    </svg>
   );
 }
