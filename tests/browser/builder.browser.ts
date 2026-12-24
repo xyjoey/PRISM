@@ -224,6 +224,8 @@ describe('in a folder', () => {
     await page.getByRole('button', { name: 'Move “Teaching”' }).focus();
     await page.keyboard.press('ArrowUp');
     await preview(page).locator('nav').getByText('Teaching').first().waitFor();
+    // An entry of the menu is never without a name
+    await page.getByLabel('Name in the menu').fill('');
     assert.deepEqual(await page.locator('.rail li .place').allInnerTexts(), ['About', 'Teaching', 'Publications']);
 
     await page.getByRole('button', { name: 'Delete page' }).click();
@@ -552,6 +554,7 @@ describe('in a folder', () => {
     const site = copyTemplate();
     fs.rmSync(path.join(site, 'content_zh/bio.md'));
     write(site, 'content_zh/awards.toml', 'type = "card"\ntitle = "奖项"\nitems = []\n');
+    write(site, 'content/config.toml', `${read(site, 'content/config.toml')}\n[text.profile]\nlike = "Say hi"\n`);
     const own = await serveBuilder({ root: site, app, port: 0 });
     try {
       await visit(own.url, async (page) => {
@@ -592,6 +595,8 @@ describe('in a folder', () => {
         await saved(page);
         assert.match(read(site, 'content/config.toml'), /url = "https:\/\/lin\.example"/);
         assert.doesNotMatch(read(site, 'content_zh/config.toml'), /lin\.example/);
+        // Own words are only right in their own language
+        assert.equal(await page.locator('[id="content_zh/config.toml/text/profile/like"]').getAttribute('placeholder'), null);
 
         await page.getByRole('button', { name: 'About you' }).click();
         const mail = page.getByLabel('E-mail', { exact: true });
