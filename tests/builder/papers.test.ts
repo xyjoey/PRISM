@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, test } from 'node:test';
-import { lookUp, LookupError, readReference } from '../../engine/builder/model/lookup.ts';
+import { lookUp, lookUpAll, LookupError, readReference } from '../../engine/builder/model/lookup.ts';
 import {
   addButton, addPapers, authorNames, findPerson, followPaper, followWithKey, fullSection, isSamePaper, isUnnamed, joinAuthors, listedPapers, monthOf, paperAt, readButtons, readCoauthors, readNames, readPapers, readPeople, removePapers, renameAuthor,
   setHomepage, setMonth, setPaperField, setPaperSource, setPaperType, setYear, sourceOf, splitAuthors, venueOfKind, withHomePapers, yearOf,
@@ -198,6 +198,20 @@ describe('looking up a paper', () => {
     assert.ok(asked.startsWith('https://doi.org/10.1038'));
     assert.equal(entry.fields.doi, '10.1038/nature14539');
     assert.equal(entry.fields.title, 'Deep learning');
+  });
+
+  test('looks up several at once, and tells which are left', async () => {
+    globalThis.fetch = async (address) => {
+      const doi = decodeURIComponent(String(address)).slice('https://doi.org/'.length);
+      return doi.endsWith('missing') ? new Response('', { status: 404 }) : new Response(`@article{x, title={About ${doi}}, year={2020}}`);
+    };
+    const titles = async (input: string) => {
+      const { entries, left, problem } = await lookUpAll(input);
+      return [entries.map(({ fields }) => fields.title), left, problem];
+    };
+    assert.deepEqual(await titles('10.1234/a, https://doi.org/10.1234/missing\narXiv:1706.03762'), [['About 10.1234/a', 'About 10.48550/arXiv.1706.03762'], 'https://doi.org/10.1234/missing', 'not-found']);
+    assert.deepEqual(await titles('Ada Lovelace, Notes. doi: 10.1234/a.'), [['About 10.1234/a'], '', undefined]);
+    assert.deepEqual(await titles('some words'), [[], 'some words', 'not-understood']);
   });
 
   test('tells what went wrong', async () => {

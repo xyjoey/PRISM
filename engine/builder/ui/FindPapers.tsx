@@ -1,10 +1,11 @@
 // Finds papers by DOI or arXiv number, or takes them from BibTeX that was pasted or is in a file.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { FileUp } from 'lucide-react';
 import { decodeText } from '../../bundle/encoding.ts';
 import { readDate } from '../../schema/bibtex-reader.ts';
-import { lookUp, LookupError, readReference, type FoundEntry, type LookupProblem } from '../model/lookup.ts';
+import { lookUpAll, readReference, type FoundEntry, type LookupProblem } from '../model/lookup.ts';
 import { appearedIn, authorNames, isSamePaper, plain, venueIn, type Paper } from '../model/papers.ts';
+import { changeBetween } from '../model/text-change.ts';
 import { LongText } from './controls.tsx';
 import { DropZone, FileButton } from './files.tsx';
 import { useStudio } from './studio.ts';
@@ -24,7 +25,7 @@ interface Props {
   /** Papers of the website */
   papers: Paper[];
   found: FoundPaper[];
-  onFound: (found: FoundPaper[]) => void;
+  onFound: (change: (found: FoundPaper[]) => FoundPaper[]) => void;
   /** Keeps what was found before, to add it all at once later */
   collect?: boolean;
 }
@@ -35,40 +36,56 @@ export default function FindPapers({ id, papers, found, onFound, collect }: Prop
   const [state, setState] = useState<'ready' | 'looking' | keyof typeof problemWords>('ready');
   const [unreadable, setUnreadable] = useState<number[]>([]);
 
-  const take = (entries: FoundEntry[], broken: number[] = []) => {
-    const all = collect ? [...found] : [];
+  /** The text that was looked up last. Without a collection, only its answer is wanted. */
+  const asked = useRef('');
+
+  /** Other papers can have come while these were looked up. */
+  const take = (entries: FoundEntry[]) => onFound((before) => {
+    const all = collect ? [...before] : [];
     for (const entry of entries) {
       const isKnown = [...papers, ...all.map((other) => other.entry)].some(({ fields }) => isSamePaper(fields, entry.fields));
       if (!isKnown || !collect) all.push({ entry, isKnown, isWanted: (!isKnown || entries.length === 1) && !entry.isVolume });
     }
-    onFound(all);
-    setUnreadable(broken);
+    return all;
+  });
+  const startAgain = () => {
+    setUnreadable([]);
+    if (collect) return setState((now) => (now === 'looking' ? now : 'ready'));
+    asked.current = '';
+    onFound(() => []);
     setState('ready');
-    if (collect) setInput('');
+  };
+  const takeBibtex = (reference: ReturnType<typeof readReference>) => {
+    if (reference?.kind !== 'bibtex') return false;
+    take(reference.entries);
+    setUnreadable(reference.unreadable);
+    return true;
   };
 
   const look = async (text = input) => {
-    const reference = readReference(text);
-    if (reference?.kind === 'bibtex') return take(reference.entries, reference.unreadable);
+    startAgain();
+    // Room for the next one
+    if (collect) setInput('');
+    if (takeBibtex(readReference(text))) return;
 
-    if (!collect) onFound([]);
+    asked.current = text;
     setState('looking');
-    try {
-      take(await lookUp(text));
-    } catch (error) {
-      if (!(error instanceof LookupError)) throw error;
-      setState(error.problem);
-    }
+    const { entries, left, problem } = await lookUpAll(text);
+    const isLast = asked.current === text;
+    if (!collect && !isLast) return;
+    take(entries);
+    if (problem) setState(problem);
+    else if (isLast) setState((now) => (now === 'looking' ? 'ready' : now));
+    if (collect && left) setInput((now) => (now ? `${now}\n${left}` : left));
   };
   const readFile = async (file: File) => {
     const reference = readReference(decodeText(new Uint8Array(await file.arrayBuffer())).text);
-    if (reference?.kind === 'bibtex') return take(reference.entries, reference.unreadable);
-    if (!collect) onFound([]);
-    setState('empty-file');
+    startAgain();
+    if (!takeBibtex(reference)) setState('empty-file');
   };
 
   const wanted = found.filter(({ isWanted }) => isWanted).length;
-  const tick = (index: number, isWanted: boolean) => onFound(found.map((paper, i) => (i === index ? { ...paper, isWanted } : paper)));
+  const tick = (index: number, isWanted: boolean) => onFound((before) => before.map((paper, i) => (i === index ? { ...paper, isWanted } : paper)));
 
   return (
     <DropZone className="find-papers" onFile={(file) => void readFile(file)}>
@@ -80,10 +97,9 @@ export default function FindPapers({ id, papers, found, onFound, collect }: Prop
           placeholder={t('pasteReference')}
           onChange={(text) => {
             setInput(text);
-            setState('ready');
-            if (!collect) onFound([]);
+            startAgain();
             // Whoever pastes a whole reference wants to see it. The field has to show the text before it can be emptied.
-            if (text.length - input.length > 6 && readReference(text)) setTimeout(() => void look(text));
+            if (changeBetween(input, text).added.length > 2 && readReference(text)) setTimeout(() => void look(text));
           }}
         />
         <button type="button" className="main" disabled={state === 'looking' || !input.trim()} onClick={() => void look()}>{t('find')}</button>
@@ -96,7 +112,7 @@ export default function FindPapers({ id, papers, found, onFound, collect }: Prop
         <div className="found">
           {found.length > 1 && (
             <label className="found-all">
-              <input type="checkbox" checked={wanted === found.length} onChange={(event) => onFound(found.map((paper) => ({ ...paper, isWanted: event.target.checked })))} />
+              <input type="checkbox" checked={wanted === found.length} onChange={({ target: { checked } }) => onFound((before) => before.map((paper) => ({ ...paper, isWanted: checked })))} />
               {t('foundPapers', { count: found.length, wanted })}
             </label>
           )}
