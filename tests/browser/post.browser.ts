@@ -29,6 +29,8 @@ https://www.youtube.com/watch?v=dQw4w9WgXcQ
 
 - [x] done
 - [ ] open
+
+## What is a gradient flow?
 `;
 
 const site = {
@@ -136,4 +138,25 @@ test('on paper, closed parts are open and tasks keep their boxes', async () => {
     assert.equal(await page.locator('.task-list-item input:visible').count(), 2);
     assert.equal(await page.locator('.code-copy:visible').count(), 0);
   });
+});
+
+test('the sign beside a heading takes no line and no width on phones', async () => {
+  await read(async (page) => {
+    const heading = page.locator('.markdown h2');
+    for (let width = 320; width <= 420; width += 4) {
+      await page.setViewportSize({ width, height: 700 });
+      const [shown, hidden, wide] = await heading.evaluate((element: HTMLElement) => {
+        const height = element.offsetHeight;
+        const sign = element.querySelector<HTMLElement>('.heading-link')!;
+        const page = document.documentElement;
+        const wide = page.scrollWidth - page.clientWidth;
+        sign.style.display = 'none';
+        const without = element.offsetHeight;
+        sign.style.display = '';
+        return [height, without, wide];
+      });
+      assert.equal(shown, hidden, `${width} px`);
+      assert.equal(wide, 0, `${width} px`);
+    }
+  }, { hasTouch: true, isMobile: true });
 });
