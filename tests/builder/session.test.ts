@@ -3,6 +3,7 @@ import { describe, test } from 'node:test';
 import { withFile, type Asset } from '../../engine/builder/model/project.ts';
 import { createSession } from '../../engine/builder/model/session.ts';
 import { DisconnectedError, OutdatedError, type Storage } from '../../engine/builder/model/storage.ts';
+import { withBoth } from '../../engine/builder/model/text-change.ts';
 
 const A = 'content/a.md';
 const B = 'content/b.md';
@@ -251,6 +252,35 @@ describe('changes by another program', () => {
       assert.deepEqual(state().clashes, []);
     });
   }
+});
+
+describe('changes of two people in one text', () => {
+  const before = 'one\ntwo\nthree\nfour\n';
+  const cases: Array<[string, string, string, string | undefined]> = [
+    ['go together in different places', 'ONE\ntwo\nthree\nfour\n', 'one\ntwo\nthree\nFOUR\nfive\n', 'ONE\ntwo\nthree\nFOUR\nfive\n'],
+    ['go together when one adds and one deletes', 'one\nthree\nfour\n', 'one\ntwo\nthree\nmore\nfour\n', 'one\nthree\nmore\nfour\n'],
+    ['need a decision in the same line', 'one\nTWO\nthree\nfour\n', 'one\ntwo!\nthree\nfour\n', undefined],
+    ['need a decision in lines next to each other', 'ONE\ntwo\nthree\nfour\n', 'one\nTWO\nthree\nfour\n', undefined],
+    ['need a decision when both add to the end', `${before}mine\n`, `${before}theirs\n`, undefined],
+  ];
+  for (const [name, mine, theirs, both] of cases) {
+    test(name, () => {
+      assert.equal(withBoth(before, mine, theirs), both);
+      assert.equal(withBoth(before, theirs, mine), both);
+    });
+  }
+
+  test('are told apart by what was there before', async () => {
+    const { disk, session, write, state } = await open();
+    write(A, 'saved');
+    await session.save();
+    write(A, 'mine');
+    disk.put(A, 'theirs');
+    await session.save();
+    assert.deepEqual(state().clashes.map((clash) => clash.before), ['saved']);
+    session.resolve(A, 'theirs');
+    await session.save();
+  });
 });
 
 describe('a file with another name', () => {

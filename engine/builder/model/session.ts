@@ -6,6 +6,8 @@ import { changeBetween, type TextChange } from './text-change.ts';
 /** A file that was changed here and by another program at the same time. */
 export interface Clash {
   path: string;
+  /** What the file held before both changes */
+  before: FileContent | undefined;
   /** What the other program wrote, or nothing if it deleted the file */
   theirs: FileContent | undefined;
   version?: string;
@@ -168,7 +170,7 @@ export function createSession(storage: Storage, first: Snapshot, { delay = 700, 
     const theirs = version ? await storage.read(path) : undefined;
     const others = getState().clashes.filter((clash) => clash.path !== path);
     if (theirs === getFile(getState().files, path)) return takeOver(path, theirs, version);
-    setState({ clashes: [...others, { path, theirs, version }] });
+    setState({ clashes: [...others, { path, before: getFile(stored, path), theirs, version }] });
   };
 
   /** The name that a picture or other file has on the disk, if it got another one here */

@@ -501,6 +501,7 @@ const pairs = {
   clashTitle: ['Changed in two places', '文件存在两个版本'],
   clashText: ['Another program changed {file} while you were editing it. Which version do you want to keep?', '编辑期间，{file} 被其他程序修改。请选择要保留的版本。'],
   keepMine: ['Keep mine', '保留当前版本'],
+  keepBoth: ['Keep both changes', '保留两处修改'],
   keepTheirs: ['Take the other', '使用另一版本'],
   mine: ['Yours', '当前版本'],
   theirs: ['The other', '另一版本'],

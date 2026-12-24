@@ -508,12 +508,13 @@ select:focus {
   background: var(--ink);
   color: #fff;
   font-size: 13px;
-  visibility: hidden;
+  /* It would make a dialog on a phone wider if it were only invisible */
+  display: none;
 }
 
 .help:hover [role="tooltip"],
 .help button:focus-visible + [role="tooltip"] {
-  visibility: visible;
+  display: block;
 }
 
 .problem {
@@ -2563,6 +2564,11 @@ li[data-selected] .item {
   background: var(--side);
   font: 12.5px/1.6 ui-monospace, Menlo, Consolas, monospace;
   white-space: pre-wrap;
+}
+
+.versions mark {
+  background: var(--d-pale);
+  color: inherit;
 }
 
 .versions img {
