@@ -17,14 +17,15 @@ const DOI = /\b10\.\d{4,9}\/[^\s"<>{}]+/;
 /** What publishers put behind a DOI in the addresses of their pages */
 const PAGE_PARTS = /(?:[?#].*|\/(?:full|pdf|pdfft|epdf|abstract|html|meta|summary)|(?:\.full)?\.(?:pdf|html))+$/i;
 
-export type Reference = { kind: 'doi' | 'arxiv'; id: string } | { kind: 'bibtex'; entries: NewBibEntry[] };
+export type Reference = { kind: 'doi' | 'arxiv'; id: string } | { kind: 'bibtex'; entries: NewBibEntry[]; /** Lines with an entry that has a mistake */ unreadable: number[] };
 
 /** Finds out what somebody pasted: BibTeX, a DOI, an arXiv number, or an address with one of them. */
 export function readReference(input: string): Reference | undefined {
   const text = input.trim();
   if (text.includes('@') && text.includes('{')) {
     const entries = readEntries(text);
-    return entries.length > 0 ? { kind: 'bibtex', entries } : undefined;
+    const unreadable = scanBibtex(text).parts.filter(({ kind }) => kind === 'unreadable').map(({ line }) => line);
+    return entries.length > 0 ? { kind: 'bibtex', entries, unreadable } : undefined;
   }
 
   const arxiv = text.match(ARXIV)?.[1];

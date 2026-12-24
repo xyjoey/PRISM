@@ -1,0 +1,122 @@
+// Finds papers by DOI or arXiv number, or takes them from BibTeX that was pasted or is in a file.
+import { useState } from 'react';
+import { FileUp } from 'lucide-react';
+import { decodeText } from '../../bundle/encoding.ts';
+import type { NewBibEntry } from '../../edit/index.ts';
+import { lookUp, LookupError, readReference, type LookupProblem } from '../model/lookup.ts';
+import { isSamePaper, plain, splitAuthors, type Paper } from '../model/papers.ts';
+import { LongText } from './controls.tsx';
+import { DropZone, FileButton } from './files.tsx';
+import { useStudio } from './studio.ts';
+import type { WordKey } from './words.ts';
+
+export interface FoundPaper {
+  entry: NewBibEntry;
+  isWanted: boolean;
+  /** It is in the list already */
+  isKnown: boolean;
+}
+
+const problemWords: Record<LookupProblem | 'empty-file', WordKey> = { 'not-understood': 'lookupUnknown', 'not-found': 'lookupMissing', 'no-data': 'lookupNoData', offline: 'lookupOffline', busy: 'lookupBusy', 'empty-file': 'bibFileEmpty' };
+
+interface Props {
+  id: string;
+  /** Papers of the website */
+  papers: Paper[];
+  found: FoundPaper[];
+  onFound: (found: FoundPaper[]) => void;
+  /** Keeps what was found before, to add it all at once later */
+  collect?: boolean;
+}
+
+export default function FindPapers({ id, papers, found, onFound, collect }: Props) {
+  const { t } = useStudio();
+  const [input, setInput] = useState('');
+  const [state, setState] = useState<'ready' | 'looking' | keyof typeof problemWords>('ready');
+  const [unreadable, setUnreadable] = useState<number[]>([]);
+
+  const take = (entries: NewBibEntry[], broken: number[] = []) => {
+    const all = collect ? [...found] : [];
+    for (const entry of entries) {
+      const isKnown = [...papers, ...all.map((other) => other.entry)].some(({ fields }) => isSamePaper(fields, entry.fields));
+      if (!isKnown || !collect) all.push({ entry, isKnown, isWanted: !isKnown || entries.length === 1 });
+    }
+    onFound(all);
+    setUnreadable(broken);
+    setState('ready');
+    if (collect) setInput('');
+  };
+
+  const look = async (text = input) => {
+    const reference = readReference(text);
+    if (reference?.kind === 'bibtex') return take(reference.entries, reference.unreadable);
+
+    if (!collect) onFound([]);
+    setState('looking');
+    try {
+      take(await lookUp(text));
+    } catch (error) {
+      if (!(error instanceof LookupError)) throw error;
+      setState(error.problem);
+    }
+  };
+  const readFile = async (file: File) => {
+    const reference = readReference(decodeText(new Uint8Array(await file.arrayBuffer())).text);
+    if (reference?.kind === 'bibtex') return take(reference.entries, reference.unreadable);
+    if (!collect) onFound([]);
+    setState('empty-file');
+  };
+
+  const wanted = found.filter(({ isWanted }) => isWanted).length;
+  const tick = (index: number, isWanted: boolean) => onFound(found.map((paper, i) => (i === index ? { ...paper, isWanted } : paper)));
+
+  return (
+    <DropZone className="find-papers" onFile={(file) => void readFile(file)}>
+      <div className="row">
+        <LongText
+          id={id}
+          rows={1}
+          value={input}
+          placeholder={t('pasteReference')}
+          onChange={(text) => {
+            setInput(text);
+            setState('ready');
+            if (!collect) onFound([]);
+            // Whoever pastes a whole reference wants to see it
+            if (text.length - input.length > 6 && readReference(text)) void look(text);
+          }}
+        />
+        <button type="button" className="main" disabled={state === 'looking' || !input.trim()} onClick={() => void look()}>{t('find')}</button>
+      </div>
+      <FileButton accept=".bib,.bibtex,.txt" onFile={(file) => void readFile(file)}><FileUp size={16} />{t('importBibtex')}</FileButton>
+      {state === 'looking' && <p className="note" role="status">{t('finding')}</p>}
+      {state !== 'looking' && state !== 'ready' && <p className="problem" role="alert">{t(problemWords[state])}</p>}
+      {unreadable.length > 0 && <p className="problem" role="alert">{t('bibUnreadable', { lines: unreadable.join(', ') })}</p>}
+      {found.length > 0 && (
+        <div className="found">
+          {found.length > 1 && (
+            <label className="found-all">
+              <input type="checkbox" checked={wanted === found.length} onChange={(event) => onFound(found.map((paper) => ({ ...paper, isWanted: event.target.checked })))} />
+              {t('foundPapers', { count: found.length, wanted })}
+            </label>
+          )}
+          <ul>
+            {found.map(({ entry: { fields }, isWanted, isKnown }, index) => (
+              <li key={index}>
+                <label>
+                  {(found.length > 1 || collect) && <input type="checkbox" checked={isWanted} onChange={(event) => tick(index, event.target.checked)} />}
+                  <span>
+                    <strong>{plain(fields.title) || t('untitled')}</strong>
+                    <small>{splitAuthors(fields.author).map(({ name }) => name).join(', ')}</small>
+                    <small>{[plain(fields.journal || fields.booktitle || fields.archiveprefix), fields.year].filter(Boolean).join(', ')}</small>
+                    {isKnown && <small className="problem">{t('alreadyThere')}</small>}
+                  </span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </DropZone>
+  );
+}

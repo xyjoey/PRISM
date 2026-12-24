@@ -17,9 +17,11 @@ const BIB = 'content/publications.bib';
 test('the Builder knows the example website', () => {
   const file = path.resolve(import.meta.dirname, '../../engine/builder/model/example.json');
   const settingsOf = (name: string) => {
-    const { site, author, social } = readTable(template, name)!;
-    const { title, description, last_updated } = tableOf(site);
-    return { site: { title, description, last_updated }, author: tableOf(author), social: tableOf(social) };
+    const config = readTable(template, name)!;
+    const { title, description, last_updated } = tableOf(config.site);
+    // How the website works is no question of whose it is
+    const personal = Object.entries(config).filter(([part]) => !['navigation', 'i18n', 'features', 'theme'].includes(part));
+    return { ...Object.fromEntries(personal), site: { title, description, last_updated } };
   };
   const present: Example = {
     texts: Object.fromEntries(Object.entries(template.texts).map(([name, text]) => [name, printOf(text)])),
@@ -56,7 +58,7 @@ describe('the example website', () => {
 });
 
 describe('starting a website', () => {
-  const answers = { position: 'PhD Student', institution: 'Harbour University', email: 'lin@harbour.example', photo: { size: 10 } };
+  const answers = { position: { en: 'PhD Student', zh: '博士生' }, institution: { en: 'Harbour University', zh: '海港大学' }, social: { email: 'lin@harbour.example' }, photo: { size: 10 } };
   const cases: Array<[string, Record<string, string>, string[]]> = [
     ['in English', { en: 'Xiaoyu Lin' }, ['en']],
     ['in Chinese', { zh: '林小雨' }, ['zh']],
@@ -78,6 +80,33 @@ describe('starting a website', () => {
     });
   }
 
+  test('puts all answers of the quick start into the website', () => {
+    const papers = [2019, 2021, 2024, 2023].map((year) => ({ type: 'article', key: '', fields: { title: `Harbours in ${year}`, author: 'Xiaoyu Lin', year: String(year) } }));
+    const files = startClean(template, {
+      names: { zh: '林小雨', en: 'Xiaoyu Lin' }, ...answers,
+      bio: { zh: '我研究潮汐。', en: 'I study tides.' }, interests: { zh: ['潮汐', '海港'], en: [] },
+      pages: ['publications', 'blog', 'teaching', 'news'], papers, theme: { name: 'paper', accent: '#1e5aa8' },
+    });
+    assert.deepEqual(problemsIn(files).filter((problem) => !problem.includes('blog-empty')), []);
+    const [main, second] = languagesOf(files);
+    assert.deepEqual(pagesOf(files, main).map(({ title }) => title), ['关于我', '论文', '教学', '博客']);
+    assert.deepEqual(pagesOf(files, second).map(({ title }) => title), ['About', 'Publications', 'Teaching', 'Blog']);
+    const { author, theme, social } = readTable(files, CONFIG)!;
+    assert.deepEqual([tableOf(author).title, tableOf(author).institution], ['博士生', '海港大学']);
+    assert.equal(tableOf(readTable(files, 'content_en/config.toml')!.author).institution, 'Harbour University');
+    assert.deepEqual([tableOf(theme).name, tableOf(theme).accent, tableOf(social).email], ['paper', '#1e5aa8', 'lin@harbour.example']);
+    assert.equal(files.texts['content/bio.md'], '我研究潮汐。\n');
+    assert.deepEqual(tableOf(readTable(files, 'content/about.toml')!.profile).research_interests, ['潮汐', '海港']);
+    assert.ok('content/news.toml' in files.texts);
+    assert.deepEqual(readPapers(files.texts[BIB]).filter(({ fields }) => fields.selected).map(({ fields }) => fields.year), ['2021', '2024', '2023']);
+  });
+
+  test('can do without papers', () => {
+    const files = startClean(template, { names: { en: 'Ada' }, pages: ['cv'] });
+    assert.deepEqual(pagesOf(files, languagesOf(files)[0]).map((page) => page.name), ['about', 'cv']);
+    assert.deepEqual(problemsIn(files), []);
+  });
+
   test('keeps settings, links and pictures that the user has added', () => {
     let files = setValue(template, CONFIG, ['author', 'name'], 'Mei Chen');
     files = setValue(files, CONFIG, ['social', 'github'], 'https://github.com/mei-chen');
@@ -86,7 +115,7 @@ describe('starting a website', () => {
     assert.equal(isTemplate(files), true);
     assert.deepEqual(ownSettings(files, CONFIG).author, { name: 'Mei Chen', avatar: '/bio.jpg' });
 
-    const next = startClean(files, { names: { en: 'Mei Chen' }, position: '', institution: '', email: '' });
+    const next = startClean(files, { names: { en: 'Mei Chen' } });
     const config = readTable(next, CONFIG)!;
     assert.equal(tableOf(config.author).avatar, '/bio.jpg');
     assert.equal(tableOf(config.social).github, 'https://github.com/mei-chen');
@@ -99,7 +128,7 @@ describe('starting a website', () => {
 });
 
 test('hints are only in the copy for the preview', () => {
-  const files = startClean(template, { names: { en: 'Ada' }, position: '', institution: '', email: '' });
+  const files = startClean(template, { names: { en: 'Ada' } });
   const shown = withHints(files, languagesOf(files));
   assert.ok(Object.values(shown).some((text) => text.includes(HINT_MARK)));
   assert.ok(!Object.values(files.texts).some((text) => text.includes(HINT_MARK)));

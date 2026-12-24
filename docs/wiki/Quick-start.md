@@ -11,7 +11,7 @@ There are three ways to a website of your own. They all use the same files, so y
 ## 1. Prism Builder in the browser
 
 1. Open [prism-builder.jialeliu.com](https://prism-builder.jialeliu.com). You do not have to sign in, and your content stays in your browser.
-2. Fill in your name and position, choose a photo, and select **Create my website**.
+2. Follow the five steps of **Quick start**. Only your name is required, and you can change everything later.
 3. Add your papers and texts. You see the pages on the right while you type.
 4. Select **Download website**. You get a zip file with the finished website.
 5. Put it online. [Publishing](Publishing#upload-a-finished-website) shows how to do that on GitHub Pages or Cloudflare.

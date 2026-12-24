@@ -78,13 +78,37 @@ export function setPaperSource(files: ProjectFiles, file: string, index: number,
 
 /** Adds papers at the end of the file and gives them keys that no other paper has. */
 export function addPapers(files: ProjectFiles, file: string, papers: NewBibEntry[]): ProjectFiles {
-  return papers.reduce((all, paper) => {
-    const keys = new Set(readPapers(all.texts[file]).map(({ key }) => key));
+  const keys = new Set(readPapers(files.texts[file]).map(({ key }) => key));
+  // Each one only has to look at the paper before it, which keeps this fast in long lists
+  let [before, end] = ['', files.texts[file] ?? ''];
+  for (const paper of papers) {
     const base = /^[\w:.+-]+$/.test(paper.key) ? paper.key : makeKey(paper.fields);
     let key = base;
     for (let number = 2; keys.has(key); number++) key = `${base}-${number}`;
-    return change(all, file, { action: 'add', entry: { ...paper, key } });
-  }, files);
+    keys.add(key);
+
+    const last = scanBibtex(end).entries.at(-1)?.start ?? 0;
+    before += end.slice(0, last);
+    end = done(file, editBibtex(end.slice(last), { action: 'add', entry: { ...paper, key } }));
+  }
+  if (readPapers(before + end).length !== keys.size) throw new EditRefused(file, 'check-failed');
+  return withFile(files, file, before + end);
+}
+
+/** Whether a paper that was found is in the list already. */
+export function isSamePaper(a: Record<string, string>, b: Record<string, string>): boolean {
+  const [doi, other] = [a.doi, b.doi].map((text) => text?.toLowerCase().replace(/^https?:\/\/(dx\.)?doi\.org\//, ''));
+  return Boolean(doi && doi === other) || plain(a.title).toLowerCase() === plain(b.title).toLowerCase();
+}
+
+/** How many papers a new home page shows, as long as the user has not chosen any. */
+const ON_HOME = 3;
+
+/** Puts the newest of the new papers on the home page if it has hardly any. */
+export function withHomePapers(present: number, papers: NewBibEntry[]): NewBibEntry[] {
+  if (papers.some(({ fields }) => fields.selected)) return papers;
+  const newest = papers.map((entry, index) => ({ ...entry, index })).sort(byDate).slice(0, Math.max(ON_HOME - present, 0)).map(({ index }) => index);
+  return papers.map((entry, index) => (newest.includes(index) ? { ...entry, fields: { ...entry.fields, selected: 'true' } } : entry));
 }
 
 const latin = (text: string) => text.normalize('NFKD').replace(/[^a-zA-Z0-9 ]/g, '').toLowerCase();

@@ -150,6 +150,18 @@ export interface NewPage {
   titles: Named;
 }
 
+/** Pages that many academics have */
+export const usualPages: NewPage[] = [
+  { name: 'publications', type: 'publication', titles: { en: 'Publications', zh: '论文' } },
+  { name: 'cv', type: 'text', titles: { en: 'CV', zh: '简历' } },
+  { name: 'teaching', type: 'card', titles: { en: 'Teaching', zh: '教学' } },
+  { name: 'awards', type: 'card', titles: { en: 'Awards', zh: '奖项' } },
+  { name: 'services', type: 'card', titles: { en: 'Services', zh: '学术服务' } },
+  { name: 'projects', type: 'card', titles: { en: 'Projects', zh: '项目' } },
+  { name: 'blog', type: 'blog', titles: { en: 'Blog', zh: '博客' } },
+  { name: 'talks', type: 'card', titles: { en: 'Talks', zh: '报告' } },
+];
+
 export function addPage(files: ProjectFiles, { name, type, titles }: NewPage): ProjectFiles {
   const target = pageAddress(files, name);
   return createPage(addToMenus(files, { type: 'page', target, href: `/${target}` }, titles), { name: target, type, titles });

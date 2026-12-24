@@ -66,11 +66,12 @@ describe('in a folder', () => {
   after(() => server?.close());
 
   test('a new user gets a name, a photo, a text and a paper onto the site', () => visit(server.url, async (page) => {
+    await page.getByRole('button', { name: 'Next' }).click();
     await page.getByLabel('Your name').fill('Grace Hopper');
     await page.getByLabel('Position').fill('Professor');
     await page.locator('.dialog input[accept^=image]').setInputFiles(picture);
     await page.getByRole('button', { name: 'Use this photo' }).click();
-    await page.getByRole('button', { name: 'Create my website' }).click();
+    await page.getByRole('button', { name: 'Finish now' }).click();
     await preview(page).getByRole('heading', { name: 'Grace Hopper' }).waitFor();
     assert.equal(await preview(page).getByText('Jiale').count(), 0);
 
@@ -227,8 +228,22 @@ test('without a folder, the work stays in the browser', async () => {
   await once(server.listen(0, '127.0.0.1'), 'listening');
   try {
     await visit(`http://127.0.0.1:${(server.address() as AddressInfo).port}/`, async (page) => {
-      await page.getByLabel('Your name').fill('Alan Turing');
+      await page.getByText('None of your data is uploaded').waitFor();
+      await page.locator('.dialog .segments').nth(1).getByText('Both').click();
+      await page.getByRole('button', { name: 'Next' }).click();
+      await page.getByLabel('Your name (English)').fill('Alan Turing');
+      await page.getByLabel('Your name (Chinese)').fill('艾伦·图灵');
+      await page.getByRole('button', { name: 'Next' }).click();
+      await page.getByLabel('GitHub').fill('alan');
+      await page.getByRole('button', { name: 'Next' }).click();
+      await page.getByText('Teaching', { exact: true }).last().click();
+      await page.locator('.find-papers input[type=file]').setInputFiles({ name: 'mine.bib', mimeType: 'text/plain', buffer: Buffer.from('@article{a, title = {On Computable Numbers}, year = 1937}\n@article{b, title = {Computing Machinery}, year = 1950}') });
+      await page.getByText('2 of 2 papers chosen').waitFor();
+      await page.getByRole('button', { name: 'Next' }).click();
+      await page.getByRole('radio', { name: 'Blackboard' }).click();
       await page.getByRole('button', { name: 'Create my website' }).click();
+      await preview(page).getByText('On Computable Numbers').waitFor();
+      await preview(page).getByRole('link', { name: 'Teaching' }).waitFor();
       await preview(page).getByRole('heading', { name: 'Alan Turing' }).waitFor();
       await saved(page);
       await page.reload();

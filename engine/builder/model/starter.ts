@@ -1,19 +1,20 @@
+import type { NewBibEntry } from '../../edit/index.ts';
 import { templateTexts, translatedConfigSchema } from '../../schema/index.ts';
 import example from './example.json' with { type: 'json' };
 import { withFile, withoutFiles, type Asset, type ProjectFiles } from './project.ts';
-import { plain, readPapers, removePaper } from './papers.ts';
-import { CONFIG, HOME, languageNames, listOf, pagesOf, languagesOf, removePage, tableOf, textOf } from './site.ts';
+import { addPapers, plain, readPapers, removePaper, withHomePapers } from './papers.ts';
+import { addPage, CONFIG, HOME, languageNames, listOf, pagesOf, languagesOf, removePage, tableOf, textOf, usualPages } from './site.ts';
 import { arrangeList, hasFile, readTable, withValue, writeTable, type Data } from './toml.ts';
 
 /**
  * What the example website of this version holds, to tell it from the work of the user: a print of each text, the size of
- * each other file, the titles of the papers, and the settings that are about a person. tests/builder/starter.test.ts writes it.
+ * each other file, the titles of the papers, and the settings that are about a person or their website. tests/builder/starter.test.ts writes it.
  */
 export interface Example {
   texts: Record<string, string>;
   assets: Record<string, number>;
   papers: Record<string, string>;
-  settings: Record<string, Record<string, Data>>;
+  settings: Record<string, Data>;
 }
 const { texts, assets, papers, settings }: Example = example;
 
@@ -43,6 +44,9 @@ const isExample = (value: unknown): boolean =>
     ? templateTexts.some((text) => value.includes(text.replace(/"/g, '')) && (!text.startsWith('"') || value === text.replace(/"/g, '')))
     : typeof value === 'object' && value !== null && Object.values(value).some(isExample);
 
+/** Other files with text, such as the code of a map. A user's own styles are none of the example. */
+const isExampleText = (files: ProjectFiles, next: ProjectFiles, path: string) => !path.endsWith('/config.toml') && !isWritten(path) && next.texts[path] === files.texts[path] && texts[path] === printOf(files.texts[path]);
+
 /** The template's entries in one file: their position and title. */
 export function examplesIn(files: ProjectFiles, file: string): Array<{ index: number; title: string }> {
   if (file.endsWith('.bib')) return readPapers(files.texts[file]).filter(({ key, fields }) => Object.hasOwn(papers, key) && papers[key] === plain(fields.title)).map(({ index, fields }) => ({ index, title: plain(fields.title) }));
@@ -61,23 +65,35 @@ const isExampleFile = (files: ProjectFiles, path: string) => files.assets[path] 
 
 /** The settings of one language without those of the example. */
 export function ownSettings(files: ProjectFiles, file: string): Data {
-  const isOwn = (part: string, name: string, value: unknown) => {
-    if (name === 'avatar') return !isExampleFile(files, `public${textOf(value)}`);
-    const before = tableOf(settings[file]?.[part]);
-    return !Object.hasOwn(before, name) || JSON.stringify(value) !== JSON.stringify(before[name]);
-  };
-  const config = readTable(files, file) ?? {};
-  const parts = Object.keys(config).filter((part) => ['site', 'author', 'social'].includes(part));
-  return { ...config, ...Object.fromEntries(parts.map((part) => [part, Object.fromEntries(Object.entries(tableOf(config[part])).filter(([name, value]) => isOwn(part, name, value)))])) };
+  const isSame = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  const isOwn = (name: string, value: unknown, before: Data) =>
+    name === 'avatar' ? !isExampleFile(files, `public${textOf(value)}`) : !Object.hasOwn(before, name) || !isSame(value, before[name]);
+
+  return Object.fromEntries(Object.entries(readTable(files, file) ?? {}).map(([part, value]) => {
+    const before = settings[file]?.[part];
+    if (before === undefined) return [part, value];
+    if (Array.isArray(value)) return [part, value.filter((item) => !listOf(before).some((other) => isSame(item, other)))];
+    return [part, Object.fromEntries(Object.entries(tableOf(value)).filter(([name, inner]) => isOwn(name, inner, tableOf(before))))];
+  }).filter(([, value]) => Object.keys(value as object).length > 0));
 }
 
+/** Texts by language */
+type Texts = Record<string, string>;
+
 export interface Answers {
-  /** Name by language. The languages of the site are those that have one, the first is the main one. */
-  names: Record<string, string>;
-  position: string;
-  institution: string;
-  email: string;
+  /** The languages of the website are those that have a name, the first is the main one. */
+  names: Texts;
+  position?: Texts;
+  institution?: Texts;
+  bio?: Texts;
+  interests?: Record<string, string[]>;
+  /** E-mail and accounts, by field */
+  social?: Texts;
   photo?: Asset;
+  /** Names from `usualPages`, and "news" for the list on the home page */
+  pages?: string[];
+  papers?: NewBibEntry[];
+  theme?: { name?: string; accent?: string };
 }
 
 const translationsIn = (files: ProjectFiles) => [...new Set(Object.keys(files.texts).map((path) => path.match(/^content_([^/]+)\//)?.[1]).filter((code) => code !== undefined))];
@@ -109,8 +125,20 @@ function chooseLanguages(files: ProjectFiles, codes: string[]): ProjectFiles {
   return withoutFiles(next, Object.keys(next.texts).filter((path) => unused.some((code) => path.startsWith(`content_${code}/`))));
 }
 
-/** Takes the example texts out of a website that holds nothing else, and keeps the home page and an empty list of papers. */
-export function startClean(files: ProjectFiles, { names, position, institution, email, photo }: Answers): ProjectFiles {
+const PAPERS = 'publications';
+
+/** What stays on the home page: the biography, and what the user wants to have. */
+function homeSections(sections: Data[], pages: string[]): Data[] {
+  return sections.filter(({ type, source }) => {
+    if (type === 'markdown') return source === 'bio.md';
+    if (type === 'publications') return pages.includes(PAPERS);
+    if (type === 'posts') return pages.includes('blog');
+    return type === 'list' && source === 'news.toml' && pages.includes('news');
+  });
+}
+
+/** Makes a website from the answers. The example texts go away, and the website must hold nothing else. */
+export function startClean(files: ProjectFiles, { names, position = {}, institution = {}, bio = {}, interests = {}, social = {}, photo, pages = [PAPERS], papers = [], theme = {} }: Answers): ProjectFiles {
   const codes = Object.keys(names);
   const [main] = codes;
   let next = files;
@@ -120,21 +148,25 @@ export function startClean(files: ProjectFiles, { names, position, institution, 
   next = chooseLanguages(next, codes);
 
   for (const { index, name, isHome, link } of pagesOf(next, languagesOf(next)[0]).toReversed()) {
-    if (link === undefined && !isHome && name !== 'publications') next = removePage(next, index);
+    if (link === undefined && !isHome && !(name === PAPERS && pages.includes(PAPERS))) next = removePage(next, index);
   }
   for (const path of Object.keys(next.texts)) {
-    const name = path.slice(path.indexOf('/') + 1);
-    if (name === 'bio.md' || name === 'publications.bib') next = withFile(next, path, '');
+    const [folder, name] = [path.slice(0, path.indexOf('/')), path.slice(path.indexOf('/') + 1)];
+    const code = folder === 'content' ? main : folder.slice('content_'.length);
+    if (name === 'bio.md') next = withFile(next, path, bio[code] ? `${bio[code].trim()}\n` : '');
+    else if (name === 'publications.bib') next = withFile(next, path, '');
     else if (name === 'collaborators.toml') next = writeTable(next, path, {});
+    else if (name === 'news.toml' && pages.includes('news')) next = writeTable(next, path, {});
     else if (name === `${HOME}.toml`) {
       const about = readTable(next, path) ?? {};
-      next = writeTable(next, path, { ...withValue(about, ['profile', 'research_interests'], undefined), sections: listOf(about.sections).filter(({ type }) => type !== 'list') });
+      const own = interests[code]?.length ? interests[code] : undefined;
+      next = writeTable(next, path, { ...withValue(about, ['profile', 'research_interests'], own), sections: homeSections(listOf(about.sections), pages) });
     } else if (name === 'config.toml' && path !== CONFIG) {
-      const title = names[path.slice('content_'.length, path.indexOf('/'))];
       // The former main language had all settings, and most of them exist only once
       const config = Object.fromEntries(Object.entries(readTable(next, path) ?? {}).filter(([part]) => part in translatedConfigSchema.shape));
-      next = writeTable(next, path, { ...config, site: { ...tableOf(config.site), title }, author: { ...tableOf(config.author), name: title } });
-    } else if (isWritten(path) && name !== 'publications.toml') next = withFile(next, path, undefined);
+      const author = { name: names[code], ...(position[code] && { title: position[code] }), ...(institution[code] && { institution: institution[code] }) };
+      next = writeTable(next, path, { ...config, site: { ...tableOf(config.site), title: names[code] }, author: { ...tableOf(config.author), ...author } });
+    } else if ((isWritten(path) && name !== `${PAPERS}.toml`) || isExampleText(files, next, path)) next = withFile(next, path, undefined);
   }
 
   const config = readTable(next, CONFIG) ?? {};
@@ -142,9 +174,10 @@ export function startClean(files: ProjectFiles, { names, position, institution, 
   next = writeTable(next, CONFIG, {
     ...config,
     site: { description: '', ...tableOf(config.site), title: names[main], last_updated: '' },
-    author: { ...tableOf(config.author), name: names[main], title: position, institution, avatar: photo ? '/photo.jpg' : textOf(tableOf(config.author).avatar) },
-    social: { ...tableOf(config.social), email },
+    author: { ...tableOf(config.author), name: names[main], title: position[main] ?? '', institution: institution[main] ?? '', avatar: photo ? '/photo.jpg' : textOf(tableOf(config.author).avatar) },
+    social: { ...tableOf(config.social), ...Object.fromEntries(Object.entries(social).filter(([, value]) => value.trim())) },
     features: { ...tableOf(config.features), enable_likes: false },
+    theme: { ...tableOf(config.theme), ...theme },
     i18n: {
       ...tableOf(config.i18n),
       enabled: codes.length > 1,
@@ -154,6 +187,9 @@ export function startClean(files: ProjectFiles, { names, position, institution, 
       labels: Object.fromEntries(codes.map((code) => [code, languageNames[code] ?? code])),
     },
   });
+
+  for (const page of usualPages) if (page.name !== PAPERS && pages.includes(page.name)) next = addPage(next, page);
+  if (pages.includes(PAPERS)) next = addPapers(next, `content/${PAPERS}.bib`, withHomePapers(0, papers));
 
   const everything = Object.values(next.texts).join('\n');
   return withoutFiles(next, Object.keys(next.assets).filter((path) => isExampleFile(next, path) && !everything.includes(path.slice('public'.length))));

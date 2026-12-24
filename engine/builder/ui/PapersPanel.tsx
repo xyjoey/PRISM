@@ -2,16 +2,15 @@ import { useState } from 'react';
 import { ArrowLeft, Search, Star } from 'lucide-react';
 import type { NewBibEntry } from '../../edit/index.ts';
 import { pageSchemas } from '../../schema/index.ts';
-import { lookUp, LookupError, readReference, type LookupProblem } from '../model/lookup.ts';
-import { addPapers, byDate, plain, readPapers, setPaperField, splitAuthors, venueOf, type Paper } from '../model/papers.ts';
-import { listOf, textOf, type Page } from '../model/site.ts';
+import { addPapers, byDate, plain, readPapers, setPaperField, splitAuthors, venueOf, withHomePapers, type Paper } from '../model/papers.ts';
+import { textOf, type Page } from '../model/site.ts';
 import { hasFile, readTable } from '../model/toml.ts';
-import { Field, LongText, More, Problems, TextInput } from './controls.tsx';
+import { Field, More, Problems, TextInput } from './controls.tsx';
 import ExamplesNotice from './ExamplesNotice.tsx';
+import FindPapers, { type FoundPaper } from './FindPapers.tsx';
 import { assetAddress, placeId, useStudio } from './studio.ts';
 import PaperForm from './PaperForm.tsx';
 import SchemaForm, { NotTranslated } from './SchemaForm.tsx';
-import type { WordKey } from './words.ts';
 import { renamePage } from '../model/site.ts';
 
 /** The .bib file of a page. It has no translations unless somebody made one. */
@@ -102,84 +101,28 @@ function PaperList({ page, file, papers }: { page: Page; file: string; papers: P
   );
 }
 
-const problemWords: Record<LookupProblem, WordKey> = { 'not-understood': 'lookupUnknown', 'not-found': 'lookupMissing', 'no-data': 'lookupNoData', offline: 'lookupOffline', busy: 'lookupBusy' };
-
-const isSame = (paper: Paper, entry: NewBibEntry) =>
-  (entry.fields.doi && paper.fields.doi?.toLowerCase().endsWith(entry.fields.doi.toLowerCase())) || plain(paper.fields.title).toLowerCase() === plain(entry.fields.title).toLowerCase();
-
 function AddPaper({ page, file, papers }: { page: string; file: string; papers: Paper[] }) {
   const { t, edit, show, tell } = useStudio();
-  const [input, setInput] = useState('');
-  const [state, setState] = useState<'ready' | 'looking' | LookupProblem>('ready');
-  const [found, setFound] = useState<NewBibEntry[]>([]);
-
-  const look = async (text = input) => {
-    setFound([]);
-    setState('looking');
-    try {
-      setFound(await lookUp(text));
-      setState('ready');
-    } catch (error) {
-      if (!(error instanceof LookupError)) throw error;
-      setState(error.problem);
-    }
-  };
+  const [found, setFound] = useState<FoundPaper[]>([]);
+  // Starts the search field afresh after papers were added
+  const [round, setRound] = useState(0);
+  const wanted = found.filter(({ isWanted }) => isWanted).map(({ entry }) => entry);
 
   const add = (entries: NewBibEntry[]) => {
-    // Few papers are worth showing at once. With many, the user chooses.
-    const isFew = listOf(papers).length + entries.length <= 3;
-    const chosen = isFew ? entries.map((entry) => ({ ...entry, fields: { ...entry.fields, selected: 'true' } })) : entries;
-    if (!edit(t('addedPaper'), (all) => addPapers(all, file, chosen))) return;
-    setInput('');
+    const message = entries.length === 1 ? t('addedPaper') : t('addedPapers', { count: entries.length });
+    if (!edit(message, (all) => addPapers(all, file, withHomePapers(papers.length, entries)))) return;
     setFound([]);
-    setState('ready');
-    tell(t('addedPaper'));
+    setRound(round + 1);
+    tell(message);
     if (entries.length === 1) show({ kind: 'page', page, paper: papers.length });
   };
 
   return (
-    <form
-      className="add-paper"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (input.trim()) void look();
-      }}
-    >
+    <div className="add-paper">
       <label htmlFor="add-paper">{t('addPaper')}</label>
-      <div className="row">
-        <LongText
-          id="add-paper"
-          rows={1}
-          value={input}
-          placeholder={t('pasteReference')}
-          onChange={(text) => {
-            setInput(text);
-            setState('ready');
-            setFound([]);
-            // Whoever pastes a whole reference wants to see it
-            if (text.length - input.length > 6 && readReference(text)) void look(text);
-          }}
-        />
-        <button type="submit" className="main" disabled={state === 'looking' || !input.trim()}>{t('find')}</button>
-      </div>
-      {state === 'looking' && <p className="note" role="status">{t('finding')}</p>}
-      {state !== 'looking' && state !== 'ready' && <p className="problem" role="alert">{t(problemWords[state])}</p>}
-      {found.length > 0 && (
-        <div className="found">
-          <ul>
-            {found.map((entry, index) => (
-              <li key={index}>
-                <strong>{plain(entry.fields.title)}</strong>
-                <small>{splitAuthors(entry.fields.author).map(({ name }) => name).join(', ')}</small>
-                <small>{[plain(entry.fields.journal || entry.fields.booktitle || entry.fields.archiveprefix), entry.fields.year].filter(Boolean).join(', ')}</small>
-                {papers.some((paper) => isSame(paper, entry)) && <small className="problem">{t('alreadyThere')}</small>}
-              </li>
-            ))}
-          </ul>
-          <button type="button" className="main" autoFocus onClick={() => add(found)}>{found.length === 1 ? t('addThis') : t('addThese', { count: found.length })}</button>
-        </div>
-      )}
+      <FindPapers key={round} id="add-paper" papers={papers} found={found} onFound={setFound} />
+      {found.length > 0 && <button type="button" className="main" autoFocus disabled={wanted.length === 0} onClick={() => add(wanted)}>{wanted.length === 1 ? t('addThis') : t('addThese', { count: wanted.length })}</button>}
       <button type="button" className="link" onClick={() => add([{ type: 'article', key: '', fields: { title: '', author: '', year: String(new Date().getFullYear()) } }])}>{t('byHand')}</button>
-    </form>
+    </div>
   );
 }

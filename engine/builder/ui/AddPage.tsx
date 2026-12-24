@@ -1,22 +1,11 @@
 import { useState } from 'react';
 import { pageTypes } from '../../schema/index.ts';
-import { addMenuLink, addPage, listPage, pageAddress, pagesOf, unlistedPages, type Named } from '../model/site.ts';
+import { addMenuLink, addPage, listPage, pageAddress, pagesOf, unlistedPages, usualPages, type Named } from '../model/site.ts';
 import { hasFile } from '../model/toml.ts';
 import { Field } from './controls.tsx';
 import Dialog from './Dialog.tsx';
 import { useStudio } from './studio.ts';
 import { optionName } from './words.ts';
-
-/** Pages that many academics have */
-const usual: Array<{ name: string; type: string; titles: Named }> = [
-  { name: 'publications', type: 'publication', titles: { en: 'Publications', zh: '论文' } },
-  { name: 'cv', type: 'text', titles: { en: 'CV', zh: '简历' } },
-  { name: 'teaching', type: 'card', titles: { en: 'Teaching', zh: '教学' } },
-  { name: 'awards', type: 'card', titles: { en: 'Awards', zh: '奖项' } },
-  { name: 'services', type: 'card', titles: { en: 'Services', zh: '学术服务' } },
-  { name: 'projects', type: 'card', titles: { en: 'Projects', zh: '项目' } },
-  { name: 'talks', type: 'card', titles: { en: 'Talks', zh: '报告' } },
-];
 
 export default function AddPage({ onClose }: { onClose: () => void }) {
   const { files, language, languages, locale, t, edit, show } = useStudio();
@@ -70,7 +59,7 @@ export default function AddPage({ onClose }: { onClose: () => void }) {
   return (
     <Dialog title={t('pageKinds')} onClose={onClose}>
       <div className="choices">
-        {usual.filter(({ name }) => !hasFile(files, `content/${name}.toml`)).map(({ name, type, titles }) => (
+        {usualPages.filter(({ name }) => !hasFile(files, `content/${name}.toml`)).map(({ name, type, titles }) => (
           <button type="button" key={name} onClick={() => add(type, titles, name)}>
             {isChinese ? titles.zh : titles.en}
           </button>

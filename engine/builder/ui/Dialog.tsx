@@ -8,9 +8,10 @@ interface DialogProps {
   onClose?: () => void;
   children: ReactNode;
   wide?: boolean;
+  className?: string;
 }
 
-export default function Dialog({ title, onClose, children, wide }: DialogProps) {
+export default function Dialog({ title, onClose, children, wide, className = '' }: DialogProps) {
   const { t } = useStudio();
   const element = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -25,7 +26,7 @@ export default function Dialog({ title, onClose, children, wide }: DialogProps) 
     <dialog
       ref={element}
       aria-label={title}
-      className={wide ? 'dialog wide' : 'dialog'}
+      className={`dialog ${wide ? 'wide' : ''} ${className}`}
       onCancel={(event) => {
         event.preventDefault();
         onClose?.();

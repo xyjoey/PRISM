@@ -11,13 +11,13 @@ Prism Builder is the visual editor of PRISM. You fill in forms on the left and s
 | Your content is | in this browser, until you download it | in the folders `content/` and `public/` |
 | You publish | the zip file of the finished website | with git, or whatever you use for this folder |
 
-Online, nothing is sent to a server except the DOI or arXiv number of a paper that you look up. Your work stays in this one browser and is lost when you delete its data, so select **Save a copy** now and then. This zip file holds everything, drafts included, and **Open** brings it back on any computer. If the Builder first asks for your name there, choose **Open its zip file** at the top of that window.
+Online, nothing is sent to a server except the DOI or arXiv number of a paper that you look up. Your work stays in this one browser and is lost when you delete its data, so select **Save a copy** now and then. This zip file holds everything, drafts included, and **Open** brings it back on any computer. If **Quick start** appears there, choose **Open its zip file** there.
 
 On your computer, the Builder opens only with the address that `npm run builder` shows, because that address contains a key. Close it with Ctrl+C in the terminal.
 
 ## The first five minutes
 
-1. Fill in your name, position, university and e-mail, choose a photo, and select **Create my website**. This removes all example content. To look around first, choose **Look at the example first**.
+1. **Quick start** asks in five steps for the languages, for you, your contact, your pages and papers, and the look. Only your name is required, and **Finish now** leaves out the rest. At the end, your website takes the place of the example. To look around first, choose **Look at the example first**.
 2. **Next steps** shows what is still missing: a text about yourself, a paper, your links.
 3. Click on anything in the preview to edit it. The buttons above the preview show your website as on a phone, and in light and dark.
 
@@ -40,7 +40,7 @@ Everything can be undone with the arrows at the top, or with Ctrl+Z (Command+Z o
 
 **Sections.** The home page and all other pages are made of sections, such as text, papers, cards or a timeline. Select **Add section**, and drag sections into the order that you like.
 
-**Papers.** Paste a DOI, an arXiv number, a link or BibTeX below **Add a paper**, and select **Find**. In the form of a paper you can add buttons for the PDF, the slides or the code, upload files for them, and choose **Add your own** for a button that PRISM does not have. The star puts a paper on the home page.
+**Papers.** Paste a DOI, an arXiv number, a link or BibTeX below **Add a paper**, and select **Find**. **Import a BibTeX file** takes all your papers at once, for example from Zotero or Google Scholar. You choose which of them you want, and those that you have already are marked. In the form of a paper you can add buttons for the PDF, the slides or the code, upload files for them, and choose **Add your own** for a button that PRISM does not have. The star puts a paper on the home page.
 
 **Posts.** Add **Your own page: Blog**, then select **New post**. A post starts as a draft. Turn **Draft** off when everybody may read it.
 

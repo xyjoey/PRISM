@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, test } from 'node:test';
 import { lookUp, LookupError, readReference } from '../../engine/builder/model/lookup.ts';
-import { addButton, addPapers, findPerson, joinAuthors, readButtons, readCoauthors, readNames, readPapers, readPeople, removePaper, setHomepage, setPaperField, setPaperSource, setPaperType, sourceOf, splitAuthors } from '../../engine/builder/model/papers.ts';
+import { addButton, addPapers, findPerson, isSamePaper, joinAuthors, readButtons, readCoauthors, readNames, readPapers, readPeople, removePaper, setHomepage, setPaperField, setPaperSource, setPaperType, sourceOf, splitAuthors } from '../../engine/builder/model/papers.ts';
 import type { ProjectFiles } from '../../engine/builder/model/project.ts';
 import { EditRefused } from '../../engine/builder/model/toml.ts';
 import { example, problemsIn } from './files.ts';
@@ -174,4 +174,27 @@ describe('looking up a paper', () => {
     assert.equal(await problemOf(async () => (asked++ === 0 ? Promise.reject(new TypeError('Failed to fetch')) : new Response('{}')), '10.13328/j.cnki.jos.006112'), 'no-data');
     assert.equal(await problemOf(async () => new Response(''), 'hello'), 'not-understood');
   });
+});
+
+test('a whole BibTeX file is added at once', () => {
+  const start = '@string{jcp = {Journal of Computational Physics}}\n\n@article{own,\n    title   = {Mine},\n    year    = {2020},\n}\n% the end\n';
+  const file = Array.from({ length: 300 }, (_, index) => `@article{paper${index % 200},\n  title = {Paper ${index}},\n  author = {Ada Lovelace},\n  year = {${1800 + index}}\n}`).join('\n');
+  const reference = readReference(`${file}\n@article{broken, title = {No end\n`);
+  assert.ok(reference?.kind === 'bibtex');
+  assert.equal(reference.entries.length, 300);
+  assert.deepEqual(reference.unreadable, [1501]);
+
+  const { texts } = addPapers({ texts: { [BIB]: start }, assets: {} }, BIB, reference.entries);
+  const papers = readPapers(texts[BIB]);
+  assert.equal(texts[BIB].startsWith(start.slice(0, start.indexOf('% the end'))), true);
+  assert.ok(texts[BIB].includes('% the end'));
+  assert.equal(papers.length, 301);
+  assert.equal(new Set(papers.map(({ key }) => key)).size, 301);
+  assert.match(texts[BIB], /@article\{paper0-2,\n {4}title/);
+});
+
+test('a paper is recognised by its DOI or title', () => {
+  assert.ok(isSamePaper({ doi: 'https://doi.org/10.1000/ABC', title: 'One' }, { doi: '10.1000/abc', title: 'Two' }));
+  assert.ok(isSamePaper({ title: 'The {COBOL} Language' }, { title: 'The COBOL language' }));
+  assert.ok(!isSamePaper({ doi: '10.1000/abc', title: 'One' }, { doi: '10.1000/abcd', title: 'Two' }));
 });
