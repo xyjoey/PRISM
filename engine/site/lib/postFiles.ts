@@ -108,6 +108,12 @@ export function readPost(name: string, folders: string[], readFile: (path: strin
   return texts.map((text) => (text.ok ? { ...text, settings: { ...shared, ...text.settings } } : text));
 }
 
+/** The title of a post: its own, its first heading, that of the original, or else the name of its file. */
+export function titleOf(name: string, ...posts: Array<PostText | undefined>): string {
+  const titles = posts.flatMap((post) => (post?.ok ? [post.settings.title, firstHeading(post.body)?.text] : []));
+  return String(titles.find(Boolean) ?? name.replace(/^.*\/(?=.)|\.md$/g, '').replace(/[-_]+/g, ' '));
+}
+
 /** The heading that a post starts with, if it stands in for the title. */
 export function firstHeading(body: string): { text: string; end: number } | undefined {
   const found = body.match(/^\s*#[ \t]+(.+?)[ \t]*#*[ \t]*(?:\r?\n|$)/);

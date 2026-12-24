@@ -123,6 +123,30 @@ describe('what is empty in a translation is not translated yet', () => {
     }
   });
 
+  test('also in a post, which can have its title and its settings in one language and its text in another', () => {
+    const { pages } = drawSite({
+      ...english,
+      'content/posts/a.md': '---\ntitle: A\ndescription: Short\ntags: [Engines]\n---\n# A heading\n\nText', 'content_zh/posts/a.md': '---\ntitle: 甲\n---\n\n',
+      'content/posts/b.md': '---\ntitle: B\n---\nText', 'content_zh/posts/b.md': '---\ntitle: ""\n---\n正文',
+    });
+    const [a, b] = ['a', 'b'].map((name) => mainOf(pages[`zh/notes/${name}/index.html`]));
+    const expected = ['甲</h1>', 'lang="zh"', '以下为英语原文', 'Short', '<div lang="en"', '>A heading<', '<p>Text</p>'];
+    assert.deepEqual(isIn(a, expected), expected);
+    assert.deepEqual(isIn(b, ['B</h1>', '<div lang="zh"', '正文', '暂无中文版']), ['B</h1>', '<div lang="zh"', '正文']);
+    assert.match(mainOf(pages['zh/notes/index.html']), /<li>英语<\/li>/);
+  });
+
+  test('also in a badge', () => {
+    const badge = (label: string) => `[[badges]]\nname = "Oral"\nlabel = "${label}"\ncolor = "green"\n`;
+    const shown = (own: string, chinese: string) => {
+      const { pages } = drawSite({ ...english, 'content/config.toml': english['content/config.toml'] + badge(own), 'content_zh/config.toml': badge(chinese).replace('green', ''), 'content/talks.toml': 'type = "card"\ntitle = "Talks"\n[[items]]\ntitle = "On engines"\nbadges = ["Oral"]\n' });
+      return ['talks', 'zh/talks'].map((page) => pages[`${page}/index.html`].match(/--badge:green[^>]*>([^<]*)</)?.[1]);
+    };
+    assert.deepEqual(shown('Spoken', '口头报告'), ['Spoken', '口头报告']);
+    assert.deepEqual(shown('Spoken', ''), ['Spoken', 'Spoken']);
+    assert.deepEqual(shown('', ''), ['Oral', 'Oral']);
+  });
+
   test('and no filter at all is a choice', () => {
     const list = (filters = '') => ({ 'content/cv.toml': 'type = "publication"\ntitle = "CV"\nsource = "a.bib"\n', 'content/a.bib': '@misc{a, title={A}, year={2020}}\n@misc{b, title={B}, year={2021}}', 'content_zh/cv.toml': `title = "论文"\n${filters}` });
     const filtersIn = (files: Record<string, string>) => dataOf(drawSite(files).pages['zh/cv/index.html']).props.blocks[0].options.filters;

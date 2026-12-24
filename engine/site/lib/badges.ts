@@ -4,6 +4,7 @@ import { parseBibTeXInline } from './bibtexInline';
 import { getConfig } from './config';
 import { normalizeLocale, readToml } from './content';
 import { remember } from './files';
+import { isBlank, withOriginal } from './translation';
 import { warnOnce } from './warnOnce';
 
 /** config.toml or the file of a page */
@@ -16,6 +17,9 @@ const DEFAULT_COLOR = 'var(--accent)';
 /** A CSS colour: a name, a number such as #0a7, or a function such as rgb(). Nothing else may get into the style of a page. */
 const COLOR = /^(#([\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})|[a-z]+|(rgba?|hsla?|hwb|lab|lch|oklab|oklch)\([\d\s.,%/a-z-]*\))$/i;
 
+/** The first one that somebody has filled in */
+const filledIn = (...values: unknown[]) => values.find((value) => !isBlank(value));
+
 const keyOf = (name: unknown) => String(name ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
 
 /** The [[badges]] of config.toml and of all pages. A translation only has to name what it changes. */
@@ -24,7 +28,7 @@ function loadDefinitions(locale?: string): Map<string, BadgeConfig> {
     const files = ['config.toml', ...getConfig().navigation.filter(({ type }) => type === 'page').map(({ target }) => `${target}.toml`)];
     const definitions = new Map<string, BadgeConfig>();
     const add = (folder: string) => files.forEach((file) => {
-      for (const badge of [readToml<BadgesFile>(`${folder}/${file}`)?.badges ?? []].flat()) definitions.set(keyOf(badge.name), { ...definitions.get(keyOf(badge.name)), ...badge });
+      for (const badge of [readToml<BadgesFile>(`${folder}/${file}`)?.badges ?? []].flat()) definitions.set(keyOf(badge.name), withOriginal(definitions.get(keyOf(badge.name)) ?? {}, badge) as BadgeConfig);
     });
 
     add('content');
@@ -34,7 +38,7 @@ function loadDefinitions(locale?: string): Map<string, BadgeConfig> {
 }
 
 function checkedColor(color: unknown, label: string): string {
-  if (color === undefined || color === '') return DEFAULT_COLOR;
+  if (color === undefined) return DEFAULT_COLOR;
 
   const text = String(color).trim();
   if (COLOR.test(text)) return text;
@@ -55,7 +59,7 @@ export function resolveBadges(value: unknown, locale?: string): Badge[] {
     const own: Partial<BadgeConfig> = typeof item === 'object' && item !== null ? item : { name: String(item) };
     const name = parseBibTeXInline(String(own.name ?? own.label ?? '')).plainText;
     const defined = definitions.get(keyOf(name));
-    return { label: String(own.label ?? defined?.label ?? name).trim(), color: checkedColor(own.color ?? defined?.color, name) };
+    return { label: String(filledIn(own.label, defined?.label, name) ?? '').trim(), color: checkedColor(filledIn(own.color, defined?.color), name) };
   });
   return badges.filter(({ label }) => label);
 }

@@ -69,8 +69,8 @@ export function checkPosts(site: Site, folder: string, target: string, address: 
 
     const isTranslation = folder !== 'content' && Object.hasOwn(files, `content/${name}`);
     const { title, date } = settings;
-    if (!title && !firstHeading(body)) report('post-title', { file, line: 1 });
-    // Without a date of its own, a translation has that of the original
+    // A translation leaves out what is as in the original
+    if (!isTranslation && !title && !firstHeading(body)) report('post-title', { file, line: 1 });
     const hasDate = date === undefined || date === '' ? isTranslation || /(^|\/)\d{4}-\d{2}-\d{2}-/.test(name) : readDate(date) || !isClearDate(String(date));
     if (!hasDate) report('post-date', { file, line: lineOf(['date']) });
     if ((readDate(date) ?? '') > lastDay() && !isDraft(files, file)) report('post-future', { file, path: ['date'], line: lineOf(['date']) });

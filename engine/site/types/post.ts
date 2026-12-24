@@ -49,9 +49,11 @@ export interface PostLink extends PlaceLink {
 
 /** A post in a list. */
 export interface PostSummary extends PostLink, HasOrigin {
-  /** Language that it is written in */
+  /** Language of its title */
   locale: string;
-  /** Name of that language, in the language of the visitor */
+  /** Language of its text. A translation can have only a title. */
+  textLocale: string;
+  /** Name of the language of the text, in the language of the visitor */
   language: string;
   date?: string;
   /** Only for lists that are ordered by it */

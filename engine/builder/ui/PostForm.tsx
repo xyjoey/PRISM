@@ -123,7 +123,7 @@ export default function PostForm({ schema, post, onOpen, onDelete }: PostFormPro
               value={parts.body}
               wanted={wanted?.file === file && wanted.line !== undefined ? (wanted as WantedLine) : undefined}
               linesAbove={parts.linesAbove}
-              placeholder={t('writeHere')}
+              placeholder={file.startsWith('content/') || !hasFile(files, `content/${name}`) ? t('writeHere') : t('untilTranslated', { main: languageIn(languages[0], locale) })}
               onLine={(line, isTyping) => reveal({ file, line }, isTyping)}
               onChange={(next, withPicture) => {
                 const space = parts.space || (parts.head && !parts.body ? '\n' : '');
