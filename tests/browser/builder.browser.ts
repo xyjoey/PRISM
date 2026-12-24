@@ -882,7 +882,12 @@ describe('in a folder', () => {
 
       // Another program puts an entry above it, and the cursor stays
       write(own, 'content/config.toml', read(own, 'content/config.toml').replace('[[navigation]]', '[[navigation]]\ntitle = "Slides"\ntype = "link"\nhref = "/slides.pdf"\n\n[[navigation]]'));
-      await page.getByText('Updated by another program').waitFor();
+      const message = page.getByText('Updated by another program');
+      await message.waitFor();
+      assert.equal(await message.evaluate((element) => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+        return document.elementFromPoint(x + width / 2, y + height / 2) === element;
+      }), false, 'a message takes the clicks on what is behind it');
       await page.keyboard.type('er');
       await saved(page);
       assert.match(read(own, 'content/config.toml'), /title = "Lab"\ntype = "link"\nhref = "https:\/\/lab\.example\/newer"/);

@@ -2613,12 +2613,14 @@ li[data-selected] .item {
   object-fit: contain;
 }
 
+/* It lies over the preview for a moment, where clicks are for the text behind it */
 .toast {
   position: fixed;
   z-index: 20;
   bottom: 20px;
   left: 50%;
   transform: translateX(-50%);
+  pointer-events: none;
 }
 
 /* What can be done to the selected entries is at the bottom, too */
