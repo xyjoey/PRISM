@@ -1225,7 +1225,7 @@ select:focus {
   border-top: 1px solid var(--line);
 }
 
-.post-more small {
+.post-more > summary small {
   margin-left: 6px;
   color: var(--faint);
 }

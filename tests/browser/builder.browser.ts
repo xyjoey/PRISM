@@ -42,8 +42,9 @@ async function visit(url: string, steps: (page: playwright.Page) => Promise<void
   page.setDefaultTimeout(Number(process.env.WAIT ?? 15_000));
   const problems: string[] = [];
   page.on('pageerror', (error) => problems.push(String(error)));
+  // In a frame of its own, WebKit does not find the pictures of its buttons for videos.
   // "412" is how the server says that a file has changed. Zod tries out whether it may use eval(), and only Firefox reports that it may not.
-  page.on('console', (message) => message.type() === 'error' && !/412|unsafe-eval/.test(message.text()) && !expected?.test(message.text()) && problems.push(`${message.text()} ${message.location().url}`));
+  page.on('console', (message) => message.type() === 'error' && !/412|unsafe-eval|^Button failed to load/.test(message.text()) && !expected?.test(message.text()) && problems.push(`${message.text()} ${message.location().url}`));
   await context.route((address) => address.hostname !== '127.0.0.1', (route) =>
     route.request().url().startsWith('https://doi.org/10.1000')
       ? route.fulfill({ contentType: 'application/x-bibtex', headers: { 'access-control-allow-origin': '*' }, body: bibtex })

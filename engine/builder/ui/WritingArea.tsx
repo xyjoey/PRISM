@@ -49,12 +49,14 @@ export default function WritingArea({ area, places, value, rows, className = '',
       drawn.style.paddingBottom = height > end + 4 ? `calc(${height - end}px + 3lh)` : '';
     };
     // Not at every letter, because it measures the whole text
-    const timer = setTimeout(check, 400);
+    let timer = setTimeout(check, 400);
     let { offsetWidth: width } = copy.current!;
     const observer = new ResizeObserver(() => {
       if (copy.current!.offsetWidth === width) return;
       width = copy.current!.offsetWidth;
-      check();
+      // Later, because browsers complain when something changes its size while they tell about sizes
+      clearTimeout(timer);
+      timer = setTimeout(check, 50);
     });
     observer.observe(copy.current!);
     return () => {

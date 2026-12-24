@@ -129,9 +129,17 @@ export default function Navigation({ items, siteTitle, onePage }: NavigationProp
 
   // The language, the font and the window change how wide the entries are
   useEffect(() => {
-    const observer = new ResizeObserver(measureIndicator);
+    let frame = 0;
+    // In the next frame, because measuring here can change sizes again
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measureIndicator);
+    });
     observer.observe(navContainerRef.current!);
-    return () => observer.disconnect();
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
   }, [measureIndicator]);
 
   return (
