@@ -98,12 +98,12 @@ export default function PostForm({ schema, post, onOpen, onDelete }: PostFormPro
     <div className="post-form">
       <header className="post-head">
         <button type="button" className="quiet" onClick={() => onOpen(null)}><ArrowLeft size={16} />{t('posts')}</button>
-        <span className="state" data-public={isPublic ? '' : undefined}>{t(isPublic ? 'isPublic' : 'draft')}</span>
+        {!isMissing && <span className="state" data-public={isPublic ? '' : undefined}>{t(isPublic ? 'isPublic' : 'draft')}</span>}
         {isPartly && <small>{t('visibleIn', { what: nameLanguages(readable) })}</small>}
         <div className="row end">
           <button type="button" className="quiet square preview-toggle" aria-pressed={!isPreviewHidden} title={t(isPreviewHidden ? 'showPreview' : 'hidePreview')} aria-label={t(isPreviewHidden ? 'showPreview' : 'hidePreview')} onClick={togglePreview}><PanelRight size={18} /></button>
           <ActionsMenu actions={[{ name: t('duplicate'), icon: CopyPlus, run: duplicate }, ...(address ? [{ name: t('changeAddress'), icon: Link2, run: () => setRenaming(true) }] : []), { name: t('delete'), icon: Trash2, run: onDelete }]} />
-          <button type="button" className={isPublic ? undefined : 'main'} onClick={publish}>{t(isPublic ? 'backToDraft' : 'publishPosts')}</button>
+          {!isMissing && <button type="button" className={isPublic ? undefined : 'main'} onClick={publish}>{t(isPublic ? 'backToDraft' : 'publishPosts')}</button>}
         </div>
       </header>
 
