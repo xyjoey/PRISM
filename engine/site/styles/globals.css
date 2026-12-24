@@ -270,13 +270,13 @@
 
   /* One of several choices, such as a tag or a year. A line below it shows which one is chosen. */
   .choice {
-    flex-shrink: 0;
     padding-block: 0.25rem;
     border-bottom: 2px solid transparent;
     color: var(--body);
     font-weight: 500;
     line-height: 1.25rem;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    text-align: left;
     transition: color 0.2s;
   }
 

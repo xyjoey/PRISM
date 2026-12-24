@@ -35,7 +35,7 @@ export default function PaperPage({ paper, list }: PaperPageData) {
     return (
         <article {...holds(paper)} className="animate-fade-up max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
             <header>
-                <Link href={list.href} className="inline-flex items-center text-sm text-neutral-500 hover:text-accent transition-colors mb-6">
+                <Link href={list.href} className="inline-flex items-center text-sm text-neutral-500 hover:text-accent transition-colors mb-6 wrap-anywhere">
                     <ArrowLeftIcon className="h-4 w-4 mr-1.5" /> {list.title}
                 </Link>
                 <h1 {...shows(paper, 'title')} className="text-3xl md:text-4xl font-serif font-bold text-primary leading-tight mb-4">
@@ -73,7 +73,7 @@ export default function PaperPage({ paper, list }: PaperPageData) {
                     <h2 className={heading}>{messages.keywords}</h2>
                     <div className="flex flex-wrap gap-2">
                         {paper.keywords.map((keyword) => (
-                            <span key={keyword} className="px-3 py-1 text-xs rounded-pill bg-neutral-100 dark:bg-neutral-800 text-neutral-600">
+                            <span key={keyword} className="px-3 py-1 text-xs rounded-pill bg-neutral-100 dark:bg-neutral-800 text-neutral-600 wrap-anywhere">
                                 {list.hasKeywords ? <Link href={`${list.href}?keyword=${encodeURIComponent(keyword)}`} prefetch={false} className="hover:text-accent">{keyword}</Link> : keyword}
                             </span>
                         ))}

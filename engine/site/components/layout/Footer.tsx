@@ -16,7 +16,7 @@ export default function Footer({ text, links, lastUpdated, madeOn, from }: Foote
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-3 text-xs text-neutral-500">
         {(text.length > 0 || links.length > 0) && (
           <div className="flex flex-col sm:flex-row justify-between items-center gap-x-6 gap-y-2 text-center sm:text-left">
-            {text.length > 0 && <div {...shows({ from }, 'footer', 'text')}>{text.map((line, index) => <p key={index}><Markdown inline content={line} /></p>)}</div>}
+            {text.length > 0 && <div {...shows({ from }, 'footer', 'text')} className="wrap-anywhere">{text.map((line, index) => <p key={index}><Markdown inline content={line} /></p>)}</div>}
             {links.length > 0 && (
               <ul className="flex flex-wrap justify-center gap-x-4 gap-y-2">
                 {links.map((link, index) => (

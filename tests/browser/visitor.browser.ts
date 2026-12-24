@@ -16,6 +16,7 @@ let engine: Engine;
 let browser: Browser;
 
 const paper = (title: string) => `@article{same, title = {${title}}, author = {Ada Lovelace}, year = {1850}}\n`;
+const longWord = 'Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft';
 const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 
 /** A website of its own, so that the tests do not depend on what is in content/. */
@@ -24,7 +25,9 @@ function writeExample() {
     ...files,
     'content/config.toml': files['content/config.toml'].replace('switcher = false', 'switcher = true'),
     // People copy an entry and forget to change its key
-    'content/publications.bib': files['content/publications.bib'] + paper('Alpha Paper') + paper('Beta Paper'),
+    'content/publications.bib': files['content/publications.bib'].replace('{engines, programs}', `{engines, ${longWord}}`) + paper('Alpha Paper') + paper('Beta Paper'),
+    'content/publications.toml': `${files['content/publications.toml']}filters = ["search", "year", "type", "keywords"]\n`,
+    'content/awards.toml': files['content/awards.toml'].replace('"Programs"', `"${longWord}"`),
     ...Object.fromEntries(Object.keys(publicFiles).map((name) => [`public/${name}`, pixel])),
     'public/icon.svg': '<svg xmlns="http://www.w3.org/2000/svg"/>',
   };
@@ -108,7 +111,10 @@ for (const { name, root, base } of sites) {
         await visit(address, async (page) => {
           assert.notEqual(await page.title(), '');
           assert.notEqual(await page.locator('main').innerText(), '');
-          assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the page is wider than the window');
+          for (const width of [1280, 320]) {
+            await page.setViewportSize({ width, height: 720 });
+            assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${address} is wider than a window of ${width} pixels`);
+          }
         });
       }
     });

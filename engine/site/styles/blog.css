@@ -48,6 +48,7 @@
   }
 
   .blog-facts > :is(.blog-fact-tags, .blog-fact-badges) {
+    overflow-wrap: anywhere;
     white-space: normal;
   }
 
@@ -108,6 +109,11 @@
     overflow-x: auto;
     scrollbar-width: none;
     mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+  }
+
+  .blog-tag-row > .choice {
+    flex-shrink: 0;
+    white-space: nowrap;
   }
 
   .blog-tags summary {

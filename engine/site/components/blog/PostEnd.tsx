@@ -59,7 +59,7 @@ export default function PostEnd({ post }: { post: PostData }) {
                 </section>
             )}
             {tags.length > 0 && (
-                <p {...shows(post, 'tags')} className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-neutral-500">
+                <p {...shows(post, 'tags')} className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-neutral-500 wrap-anywhere">
                     {tags.map((tag) => <Link key={tag.href} href={tag.href} prefetch={false} className="hover:text-accent transition-colors">#{tag.title}</Link>)}
                 </p>
             )}

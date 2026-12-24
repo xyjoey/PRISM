@@ -39,7 +39,7 @@ export default function PostList({ blog, description, tag, tags, posts, layout, 
                 <h1 {...shows({ from }, 'title')} className="mb-4 text-4xl font-serif font-bold text-primary">{blog.title}</h1>
                 {(description || feed) && (
                     <div className="mb-8 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3 sm:flex-nowrap">
-                        {description && <Markdown {...shows({ from }, 'description')} content={description} className="markdown-compact text-lg leading-relaxed text-neutral-600 dark:text-neutral-500" />}
+                        {description && <Markdown {...shows({ from }, 'description')} content={description} className="markdown-compact text-lg leading-relaxed text-neutral-600 dark:text-neutral-500 wrap-anywhere" />}
                         {feed && (
                             <a href={toHref(context, '/rss.xml')} className="inline-flex shrink-0 items-center gap-1.5 text-sm text-neutral-500 hover:text-accent transition-colors">
                                 <Rss className="h-3.5 w-3.5" aria-hidden="true" />{messages.feed}

@@ -359,6 +359,7 @@
     margin-top: 0.5rem;
     color: var(--muted);
     font-size: 0.875rem;
+    overflow-wrap: anywhere;
     text-align: center;
   }
 
