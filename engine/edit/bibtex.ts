@@ -89,8 +89,10 @@ function checkType(type: string): void {
   if (!/^[A-Za-z][\w-]*$/.test(type) || /^(comment|string|preamble)$/i.test(type)) throw new Refusal('invalid-name', type);
 }
 
+export const isBibKey = (key: string) => /^[^\s"#%'(),={}\\~@]+$/.test(key);
+
 function checkKey(file: BibFile, key: string): void {
-  if (!/^[^\s"#%'(),={}\\~@]+$/.test(key)) throw new Refusal('invalid-name', key);
+  if (!isBibKey(key)) throw new Refusal('invalid-name', key);
   if (file.entries.some((entry) => entry.key === key)) throw new Refusal('duplicate-key', key);
 }
 
@@ -144,20 +146,23 @@ function formatName(name: string, fields: BibField[], text: string): string {
   return `${name}${gap}=${last[3]}`;
 }
 
-/** An entry with the comment lines right above it: whole lines, unless something else stands on the same line. */
-function blockOf({ text, file }: Doc, entry: BibEntry): Range {
+/** An entry with the comment lines right above it, if wanted: whole lines, unless something else stands on the same line. */
+function blockOf({ text, file }: Doc, entry: BibEntry, withComments: boolean): Range {
   const line = { start: lineStart(text, entry.start), end: lineEnd(text, entry.end) };
   const isShared = [...file.entries, ...file.parts].some((other) => other.start >= entry.end && other.start < line.end);
   const ownsStart = isBlank(text.slice(line.start, entry.start));
   const ownsEnd = !isShared && /^\s*(%.*)?\s*$/.test(text.slice(entry.end, line.end));
-  return { start: ownsStart ? withCommentsAbove(text, line.start, '%') : entry.start, end: ownsEnd ? line.end : entry.end };
+  return { start: !ownsStart ? entry.start : withComments ? withCommentsAbove(text, line.start, '%') : line.start, end: ownsEnd ? line.end : entry.end };
 }
 
 /** Puts the entries in a new order. A string is the text of a new entry. */
-function arrangeEntries(doc: Doc, order: (number | string)[]): TextEdit {
-  const blocks = doc.file.entries.map((entry) => blockOf(doc, entry));
+function arrangeEntries(doc: Doc, order: (number | string)[], withComments = true): TextEdit {
+  const blocks = doc.file.entries.map((entry) => blockOf(doc, entry, withComments));
   return arrangeBlocks(doc.text, blocks, order, { newline: doc.newline, mark: '%', spacing: doc.newline });
 }
+
+/** Comments above the others stay, because one can be the heading of all papers that follow. */
+const keepEntries = (doc: Doc, kept: number[]) => arrangeEntries(doc, kept, false);
 
 /** Writes an entry in the style of the last one that has its fields on lines of their own. */
 function formatEntry(entry: NewBibEntry, { text, file }: Doc): string {
@@ -195,7 +200,7 @@ function changeEntry(doc: Doc, model: Model, change: EntryChange): TextEdit | nu
   switch (change.action) {
     case 'remove':
       model.entries.splice(index, 1);
-      return arrangeEntries(doc, others);
+      return keepEntries(doc, others);
     case 'move':
       checkPosition(change.to, others.length);
       model.entries.splice(change.to, 0, ...model.entries.splice(index, 1));
@@ -289,6 +294,6 @@ export function removeBibtexEntries(source: string, targets: BibTarget[]): EditR
     const removed = new Set(targets.map((target) => findEntry(doc.file, target)));
     if (removed.size === 0) return null;
     model.entries = model.entries.filter((_, i) => !removed.has(i));
-    return arrangeEntries(doc, doc.file.entries.map((_, i) => i).filter((i) => !removed.has(i)));
+    return keepEntries(doc, doc.file.entries.map((_, i) => i).filter((i) => !removed.has(i)));
   });
 }

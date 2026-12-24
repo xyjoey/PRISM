@@ -126,9 +126,11 @@ describe('entries', () => {
     assert.equal(edited('% Mine\r\n', { action: 'add', entry }), '% Mine\r\n\r\n@online{new,\r\n  title = {A},\r\n  year = {2026}\r\n}\r\n');
   });
 
-  test('a removed entry takes its own comment along', () => {
+  test('a removed entry leaves the comments above it, which can be a heading', () => {
     const [first] = scanBibtex(PAPERS).entries;
-    assert.equal(edited(PAPERS, { action: 'remove', entry: 0 }), PAPERS.replace(`% best paper\n${PAPERS.slice(first.start, first.end)}\n\n`, ''));
+    assert.equal(edited(PAPERS, { action: 'remove', entry: 0 }), PAPERS.replace(`${PAPERS.slice(first.start, first.end)}\n\n`, ''));
+    const headed = '@misc{a, x = {1}}\n\n%% ---- Books ----\n@book{b, x = {1}} % mine\n\n@book{c, x = {1}}\n';
+    assert.equal(edited(headed, { action: 'remove', entry: 'b' }), headed.replace('@book{b, x = {1}} % mine\n\n', ''));
     assert.equal(edited('@misc{a} @misc{b}\n', { action: 'remove', entry: 'a' }), '@misc{b}\n');
   });
 
@@ -138,10 +140,9 @@ describe('entries', () => {
     assert.equal(edited(first + off + last, { action: 'remove', entry: 'a' }), off + last);
   });
 
-  test('a note in brackets goes with the paper below it', () => {
+  test('a note in brackets moves with the paper below it', () => {
     const [first, note, last] = ['@misc{a, x = {1}}\n', '% [1] accepted, wait for the DOI\n%\n', '@misc{b, x = {3}}\n'];
-    assert.equal(edited(first + note + last, { action: 'remove', entry: 'b' }), first);
-    assert.equal(edited(note + first + last, { action: 'remove', entry: 'a' }), last);
+    assert.equal(edited(first + note + last, { action: 'move', entry: 'b', to: 0 }), note + last + first);
   });
 
   test('a moved entry keeps its text', () => {
