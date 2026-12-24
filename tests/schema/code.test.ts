@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { before, describe, test } from 'node:test';
 import ts from 'typescript';
 import { z } from 'zod';
 import { textCommands } from '../../engine/schema/bibtex.ts';
-import { aboutSchema, blogPageSchema, cardPageSchema, collaboratorsSchema, configSchema, entrySchema, entryTypes, itemsSchema, newsSchema, pageSchemas, postSchema, publicationPageSchema, unwrap } from '../../engine/schema/index.ts';
+import { aboutSchema, blogPageSchema, cardPageSchema, collaboratorsSchema, configSchema, entrySchema, entryTypes, fieldMeta, itemsSchema, newsSchema, pageSchemas, postSchema, publicationPageSchema, unwrap } from '../../engine/schema/index.ts';
 import { socialPresets } from '../../engine/site/lib/socialLinks.ts';
 
 // Reads the source code with the TypeScript compiler, so that no component can use a content field that the schema,
@@ -199,8 +200,16 @@ describe('the schema fits the code', () => {
       .filter((node) => ['tags', 'fields'].includes(node.expression.getText())).map((node) => node.name.text);
     // Buttons look up their field by name
     read.push('url', 'code', 'slides', 'video');
+    // In readDate(), which PRISM Builder uses too
+    read.push('year', 'month', 'date');
 
     assert.deepEqual([...new Set(read)].sort(), Object.keys(entrySchema.shape).sort());
+  });
+
+  test('it knows the filters of a list that names none', () => {
+    const list = readFileSync(new URL('../../engine/site/components/publications/PublicationsList.tsx', import.meta.url), 'utf8');
+    const [, usual] = list.match(/DEFAULT_FILTERS[^=]*= \[([^\]]*)\]/)!;
+    assert.deepEqual(fieldMeta(publicationPageSchema.shape.filters)?.usual, usual.match(/\w+/g));
   });
 
   test('it knows the entry types and LaTeX commands of the parser', () => {

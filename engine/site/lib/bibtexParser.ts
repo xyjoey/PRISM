@@ -1,6 +1,6 @@
 import type { Author, BibTeXInlineNode, Publication, PublicationStatus, PublicationType } from '@/types/publication';
 import { splitNames, splitOutsideBraces } from '../../schema/bibtex-names.ts';
-import { MONTHS, papersIn, readBibtex, valuesOf } from '../../schema/bibtex-reader.ts';
+import { newestFirst, papersIn, readBibtex, readDate, valuesOf } from '../../schema/bibtex-reader.ts';
 import { toAddress } from './address';
 import { resolveBadges } from './badges';
 import { bibtexToCopy } from './bibtexCopy';
@@ -90,7 +90,7 @@ export function parseBibTeX(bibtexContent: string, { source, buttons, people, lo
     const title = parseBibTeXInline(joinTitle(fields.title, fields.subtitle) || 'Untitled');
     const abstract = formatted(fields.abstract);
     const description = formatted(fields.description || fields.note);
-    const { year, month, day } = readDate(fields.year, fields.month, fields.date);
+    const { year, month, day } = readDate(fields);
     const { authors, moreAuthors } = readAuthors(fields.author || fields.editor || '', people);
 
     const publication: Publication = {
@@ -129,11 +129,8 @@ export function parseBibTeX(bibtexContent: string, { source, buttons, people, lo
   }
 }
 
-/** The newest first. A paper without a year is most often not published yet, and one without a month comes after the others of its year. */
-export function comparePapers(a: Publication, b: Publication): number {
-  if (a.year !== b.year) return (b.year ?? Infinity) - (a.year ?? Infinity);
-  return (b.month ?? 1) - (a.month ?? 1) || (b.day ?? 0) - (a.day ?? 0) || a.position - b.position;
-}
+/** Papers of the same date stay as they are in the file. */
+export const comparePapers = (a: Publication, b: Publication): number => newestFirst(a, b) || a.position - b.position;
 
 const joinTitle = (title = '', subtitle = '') => (title && subtitle ? `${title}${/[?!:.]$/.test(title) ? '' : ':'} ${subtitle}` : title);
 
@@ -141,17 +138,6 @@ const joinTitle = (title = '', subtitle = '') => (title && subtitle ? `${title}$
 function formatted(value?: string): { text?: string; nodes?: BibTeXInlineNode[] } {
   const { plainText, nodes } = parseBibTeXInline(value);
   return { text: plainText || undefined, nodes: nodes.some(({ type }) => type !== 'text') ? nodes : undefined };
-}
-
-function readDate(year = '', month = '', date = ''): { year?: number; month?: number; day?: number } {
-  // BibLaTeX writes 2025-06-30, and 2025-06/2025-07 for a time span
-  const [, dateYear, dateMonth, dateDay] = date.match(/(\d{4})(?:-(\d\d))?(?:-(\d\d))?/) ?? [];
-  const foundYear = Number(year.match(/\d{4}/)?.[0] ?? dateYear) || undefined;
-  if (!month) return foundYear === Number(dateYear) ? { year: foundYear, month: Number(dateMonth) || undefined, day: Number(dateDay) || undefined } : { year: foundYear };
-
-  const [name] = month.toLowerCase().match(new RegExp(MONTHS.join('|'))) ?? [];
-  const number = name ? MONTHS.indexOf(name) + 1 : parseInt(month);
-  return { year: foundYear, month: number >= 1 && number <= 12 ? number : undefined };
 }
 
 /** Understands "Under Review", "under_review" and the like. Keeps the author's own words if it is something else. */

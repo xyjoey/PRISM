@@ -157,6 +157,12 @@ test('dates are clear in all common forms', () => {
   for (const date of ['2025-13', '2025-02-30', '2025-00', 'November 18', '18/11', 25, 20255]) assert.ok(!isClearDate(date), String(date));
 });
 
+test('a month is clear in every form that the website reads', () => {
+  const months = ['{Aug.}', '{July-September}', '{Nov/Dec}', 'jul # "~4"', '{12 March}', '{6}', '{Summer}', '{13}'];
+  const issues = checkContent({ ...files, 'content/publications.bib': months.map((month, index) => `@misc{m${index}, title = {T}, author = {A}, year = 2020, month = ${month}}`).join('\n') }, { publicFiles });
+  assert.deepEqual(issues.filter(({ code }) => code === 'bib-month').map(({ entry }) => entry), ['m6', 'm7']);
+});
+
 test('only names that are close count as misspelt', () => {
   const names = ['title', 'last_updated', 'location_url', 'id', 'publications.bib'];
   for (const [name, expected] of [['tilte', 'title'], ['Title', 'title'], ['lastUpdate', 'last_updated'], ['location-url', 'location_url'], ['publication.bib', 'publications.bib']]) {
