@@ -420,11 +420,13 @@ export function insertText(writing: Writing, pasted: string): Writing {
   if (tableEnd(text, start) !== undefined) return put(writing, pasted.trim().replace(/\s*\n\s*/g, ' '));
   const from = lineStart(text, start);
   const { quote, space, signs, words, indent } = startOf(text.slice(from, start));
-  const [first, ...rest] = (quote ? pasted.replace(QUOTE, '') : pasted).split('\n');
+  // Lines that were copied together with their signs have them already. One quote or list among them is no proof.
+  const others = pasted.trimEnd().split('\n').slice(1);
+  const isQuoted = quote !== '' && others.every((line) => QUOTE.test(line));
+  const isList = others.some((line) => POINT.test(line)) && others.every((line) => POINT.test(line) || /^[ \t]/.test(line));
+  const [first, ...rest] = (isQuoted ? pasted.replace(QUOTE, '') : pasted).split('\n');
   const isWaiting = signs !== '' && !words && (POINT.test(signs) ? POINT.test(first) : isBlock(first));
-  // Lines that were copied together with their signs have them already
-  const has = (sign: RegExp) => rest.some((line) => sign.test(line));
-  const before = (has(QUOTE) ? '' : quote) + (isWaiting ? space : has(POINT) ? '' : indent);
+  const before = isQuoted && others.length > 0 ? '' : quote + (isWaiting ? space : isList ? '' : indent);
   const lines = rest.map((line, index) => (line.trim() || index === rest.length - 1 ? before + line : before.trimEnd()));
   return put({ text, start: isWaiting ? from + quote.length + space.length : start, end }, [first, ...lines].join('\n'));
 }

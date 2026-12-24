@@ -251,9 +251,19 @@ describe('links, blocks and notes', () => {
     assert.equal(plain('  - |', 'One\ntwo'), '  - One\n    two|');
     assert.equal(plain('Text|', 'a\n\nb'), 'Texta\n\nb|');
     assert.equal(plain('```\n> |\n```', 'a\nb'), '```\n> a\nb|\n```');
+    for (const insert of [insertText, insertFormatted]) {
+      const paste = (marked: string, words: string) => show(insert(read(marked), words));
+      assert.equal(paste('> [!NOTE] Title\n> |', 'One.\n\n> Two.\n\nThree.'), '> [!NOTE] Title\n> One.\n>\n> > Two.\n>\n> Three.|');
+      assert.equal(paste('> |', '> One.\n\nTwo.'), '> > One.\n>\n> Two.|');
+      assert.equal(paste('> |', '```\n> a\n```'), '> ```\n> > a\n> ```|');
+      assert.equal(paste('- |', 'One.\n\n- a\n- b\n\nTwo.'), '- One.\n\n  - a\n  - b\n\n  Two.|');
+      assert.equal(paste('> 1. |', 'One.\n\n> Two.\n\n1. a'), '> 1. One.\n>\n>    > Two.\n>\n>    1. a|');
+    }
     // Lines that bring their signs along do not get them twice
     assert.equal(plain('> |', '> a\n> b'), '> a\n> b|');
-    assert.equal(plain('- |', 'a\n- b'), '- a\n- b|');
+    assert.equal(plain('- |', 'a\n- b\n  c\n- d'), '- a\n- b\n  c\n- d|');
+    assert.equal(plain('> - |', '> a\n> - b'), '> - a\n> - b|');
+    assert.equal(plain('> |', 'a\n'), '> a\n> |');
   });
 
   test('what is pasted into code stays in its box or list', () => {
