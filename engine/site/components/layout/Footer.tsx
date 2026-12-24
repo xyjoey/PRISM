@@ -1,13 +1,14 @@
 import Markdown from '@/components/ui/Markdown';
 import ContentLink from '@/components/ui/ContentLink';
 import Icon from '@/components/ui/Icon';
-import { useLocale } from '@/lib/i18n/useLocale';
+import { useLocale, useSigns } from '@/lib/i18n/useLocale';
 import { useMessages } from '@/lib/i18n/useMessages';
 import type { FooterData } from '@/types/blocks';
 
 export default function Footer({ text, links, lastUpdated, madeOn }: FooterData) {
   const messages = useMessages();
   const locale = useLocale();
+  const signs = useSigns();
 
   return (
     <footer className="border-t border-neutral-200/50 bg-neutral-50/50 dark:bg-neutral-900/50">
@@ -31,7 +32,7 @@ export default function Footer({ text, links, lastUpdated, madeOn }: FooterData)
         )}
         <div className="flex flex-col sm:flex-row justify-between items-center gap-2">
           <p>
-            {(lastUpdated || madeOn) && `${messages.footer.lastUpdated}${/^(zh|ja)/.test(locale) ? '：' : ': '}`}
+            {(lastUpdated || madeOn) && `${messages.footer.lastUpdated}${signs.colon}`}
             {lastUpdated ?? (madeOn && <time data-made>{madeOn}</time>)}
           </p>
           {/* Every website shows this line, so it is not one of the texts that owners can change */}

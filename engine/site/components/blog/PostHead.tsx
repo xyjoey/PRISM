@@ -2,7 +2,7 @@ import Link from '@/Link';
 import LinkButton from '@/components/ui/LinkButton';
 import Markdown from '@/components/ui/Markdown';
 import FormattedBibTeXText from '@/components/publications/FormattedBibTeXText';
-import { useLocale } from '@/lib/i18n/useLocale';
+import { useLocale, useSigns } from '@/lib/i18n/useLocale';
 import { useMessages } from '@/lib/i18n/useMessages';
 import { cn } from '@/lib/utils';
 import type { PostData } from '@/types/post';
@@ -17,6 +17,7 @@ const isLong = (title: string) => title.length + (title.match(HAN)?.length ?? 0)
 /** Everything above the text of a post. */
 export default function PostHead({ post }: { post: PostData }) {
     const locale = useLocale();
+    const signs = useSigns();
     const messages = useMessages().blog;
 
     return (
@@ -30,7 +31,7 @@ export default function PostHead({ post }: { post: PostData }) {
                     <p className="mt-4 text-neutral-700 dark:text-neutral-600">
                         {post.authors.map(({ name, homepage }, index) => (
                             <span key={index}>
-                                {index > 0 && ', '}
+                                {index > 0 && signs.list}
                                 {homepage ? <a href={homepage} target="_blank" rel="noopener noreferrer" className="hover:text-accent transition-colors">{name}</a> : name}
                             </span>
                         ))}
@@ -38,7 +39,7 @@ export default function PostHead({ post }: { post: PostData }) {
                 )}
                 {post.papers.map((paper) => (
                     <p key={paper.id} className="mt-4 text-sm text-neutral-500">
-                        {messages.paper}: <a href="#papers" className="text-neutral-700 dark:text-neutral-600 hover:text-accent transition-colors"><FormattedBibTeXText nodes={paper.titleNodes} fallback={paper.title} /></a>
+                        {messages.paper}{signs.colon}<a href="#papers" className="text-neutral-700 dark:text-neutral-600 hover:text-accent transition-colors"><FormattedBibTeXText nodes={paper.titleNodes} fallback={paper.title} /></a>
                     </p>
                 ))}
                 {post.links.length > 0 && (

@@ -2,7 +2,7 @@ import { Fragment } from 'react';
 import { Pin } from 'lucide-react';
 import Badges from '@/components/ui/Badges';
 import Link from '@/Link';
-import { useLocale } from '@/lib/i18n/useLocale';
+import { useLocale, useSigns } from '@/lib/i18n/useLocale';
 import { useMessages } from '@/lib/i18n/useMessages';
 import type { PostSummary } from '@/types/post';
 
@@ -17,6 +17,7 @@ export function Draft() {
 /** Date, reading time, tags and badges of a post in a list. */
 export function EntryFacts({ post }: { post: PostSummary }) {
     const locale = useLocale();
+    const signs = useSigns();
     const { blog } = useMessages();
 
     return (
@@ -30,7 +31,7 @@ export function EntryFacts({ post }: { post: PostSummary }) {
                 <li className="blog-fact-tags">
                     {post.tags.slice(0, MAX_TAGS).map((tag, index) => (
                         <Fragment key={tag.href}>
-                            {index > 0 && ', '}
+                            {index > 0 && signs.list}
                             <Link href={tag.href} prefetch={false} className="hover:text-accent transition-colors">{tag.title}</Link>
                         </Fragment>
                     ))}
