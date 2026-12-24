@@ -44,6 +44,12 @@ Everything can be undone with the arrows at the top, or with Ctrl+Z (Command+Z o
 
 **Posts.** Add **Your own page: Blog**, then select **New post**. A post starts as a draft. Turn **Draft** off when everybody may read it.
 
+## When there is a lot to manage
+
+- **Search.** Ctrl+K (Command+K on a Mac) finds pages, posts, papers, co-authors, files and settings. A large website also has a button for it at the top.
+- **Many at once.** The lists of papers, posts, pages, files and co-authors can be searched, filtered and sorted as soon as they are long. Choose **Select** to change several entries in one go, for example to add tags and badges, publish posts or delete files.
+- **New names.** When you change the address of a page or the name of a file, the links inside your website follow. **Tags and badges** renames tags, badges and keywords everywhere, and makes one out of two. It is on the left of a large website.
+
 ## Put the website online
 
 Online, select **Download website**. The Builder then shows the steps for GitHub, Cloudflare and other web space, and [Publishing](Publishing#upload-a-finished-website) explains them in more detail. Keep the zip file: when you want to change something, open it again in the Builder, on this or any other computer. **Download changes** then gives you only the files that are new or different. The content is inside the zip file, in `prism/source.zip`, and so anyone can download it from your website. Drafts are left out.

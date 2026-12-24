@@ -156,8 +156,8 @@ const texts = {
     zh: '以下文件未被任何页面使用，但会随原始内容公开：{files}。如不希望公开，请在发布前移除。',
   },
   'drafts': {
-    en: 'Drafts are not in the website ({count}). Save the project as well, so that you do not lose them.',
-    zh: '{count} 篇草稿不包含在网站中，请另行保存网站副本，以免丢失。',
+    en: 'Drafts are not in the website ({count}). Choose “Save a copy” as well, so that you do not lose them.',
+    zh: '{count} 篇草稿不包含在网站中，请同时点击“保存副本”，以免丢失。',
   },
   'windows-names': {
     en: 'Windows cannot store files with these names, so rename them: {files}.',
