@@ -2,7 +2,7 @@
 import path from 'node:path';
 import react from '@vitejs/plugin-react';
 import { createServer, type ViteDevServer } from 'vite';
-import type { Issue } from '../schema/index.ts';
+import { describeIssue, type Issue, type Locale } from '../schema/index.ts';
 import { runCheck, type CheckResult } from './check.ts';
 import { isUserFile, readContent } from './content.ts';
 import { readAddress, redirect, sendStatic } from './serve.ts';
@@ -26,17 +26,22 @@ const problemStyles =
 
 const escapeHtml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
-function problemPage(root: string): string {
-  const { issues } = JSON.parse(runCheck({ root, format: 'json' }).text) as { issues: Array<Issue & { message: string }> };
+const problemTexts = {
+  en: { title: 'There is a problem in your content', line: (line: number) => `, line ${line}`, advice: 'Correct the file and save it. This page then updates by itself.' },
+  zh: { title: '内容里有错误', line: (line: number) => ` 第 ${line} 行`, advice: '改好并保存文件，这个页面会自动更新。' },
+};
+
+function problemPage(root: string, locale: Locale): string {
+  const texts = problemTexts[locale];
+  const { issues } = JSON.parse(runCheck({ root, format: 'json' }).text) as { issues: Issue[] };
   const errors = issues
     .filter(({ severity }) => severity === 'error')
-    .map(({ file, line, message }) => `<section><h2>${escapeHtml(file)}${line ? `, line ${line}` : ''}</h2><p>${escapeHtml(message)}</p></section>`);
+    .map((issue) => `<section><h2>${escapeHtml(issue.file)}${issue.line ? texts.line(issue.line) : ''}</h2><p>${escapeHtml(describeIssue(issue, locale))}</p></section>`);
 
   return (
-    '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>' +
-    `<title>Problem in the content</title><style>${problemStyles}</style></head><body><main>` +
-    `<h1>There is a problem in your content</h1>${errors.join('')}` +
-    '<p>Correct the file and save it. This page then updates by itself.</p></main></body></html>'
+    `<!DOCTYPE html><html lang="${locale}"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>` +
+    `<title>${texts.title}</title><style>${problemStyles}</style></head><body><main>` +
+    `<h1>${texts.title}</h1>${errors.join('')}<p>${texts.advice}</p></main></body></html>`
   );
 }
 
@@ -90,7 +95,7 @@ function connect(server: ViteDevServer, root: string) {
     if (!isPage && sendPublicFile()) return;
 
     try {
-      if (last?.errors) return sendPage(500, problemPage(root));
+      if (last?.errors) return sendPage(500, problemPage(root, /^zh/i.test(request.headers['accept-language'] ?? '') ? 'zh' : 'en'));
 
       const { generate } = (await server.ssrLoadModule('/engine/site/render.tsx')) as typeof import('../site/render.tsx');
       const pages = generate(readContent(root), assets);
@@ -112,6 +117,10 @@ export async function startDevServer({ root, port }: { root: string; port: numbe
   const plugin = { name: 'prism', configureServer: (server: ViteDevServer) => connect(server, root) };
   const server = await createServer(devServer(plugin, port));
   await server.listen();
+
+  // Gets the first page ready while the browser is still opening. Mistakes show up on the page itself
+  server.ssrLoadModule('/engine/site/render.tsx').catch(() => {});
+  void server.warmupRequest('/engine/site/client.tsx');
 
   return { url: new URL('/', server.resolvedUrls!.local[0]).href, close: () => server.close() };
 }

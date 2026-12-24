@@ -1,3 +1,4 @@
+import { composeFiles, composeLetters } from '../site/lib/letters.ts';
 import { checkFields } from './check-fields.ts';
 import { checkLanguages } from './check-languages.ts';
 import { checkAddresses, checkMenu } from './check-menu.ts';
@@ -26,7 +27,10 @@ const templateTexts = [
 ];
 
 /** Finds everything in the content files that would lose content, break a page or look wrong. */
-export function checkContent(files: Record<string, string>, { publicFiles }: CheckOptions = {}): Issue[] {
+export function checkContent(written: Record<string, string>, options: CheckOptions = {}): Issue[] {
+  const files = composeFiles(written);
+  const publicFiles = options.publicFiles && Object.fromEntries(Object.entries(options.publicFiles).map(([name, size]) => [composeLetters(name), size]));
+
   // Files in content/ stand in for missing translations, so the same issue can come up once per language
   const issues = new Map<string, Issue>();
   const report: Report = (code, { file, path, line, entry, params = {} }) => {
@@ -76,7 +80,9 @@ function checkSite(site: Site) {
   for (const folder of ['content', ...translations]) {
     const file = `${folder}/${COLLABORATORS}`;
     const people = Object.hasOwn(files, file) && read(file);
-    if (people) checkFields(collaboratorsSchema, file, people, report);
+    if (!people) continue;
+    checkFields(collaboratorsSchema, file, people, report);
+    checkLinks(site, file, people, collaboratorsSchema, '');
   }
 
   checkLeftovers(site);

@@ -120,4 +120,11 @@ describe('editing a page', () => {
     assert.deepEqual(editMarkdown('a\n', 1, 'x'), { ok: false, reason: 'not-found', detail: 'block 1' });
     assert.deepEqual(moveMarkdownBlock('a\n', 0, 1), { ok: false, reason: 'not-found', detail: 'block 1' });
   });
+
+  test('blocks count the same with and without a last line ending', () => {
+    const list = '- a\n- b\n<br>';
+    assert.equal(splitMarkdown(list).length, splitMarkdown(`${list}\n`).length);
+    assert.deepEqual(editMarkdown(list, { from: 1, to: 1 }, 'New'), { ok: true, text: `${list}\n\nNew` });
+    assert.equal(splitMarkdown('```\nopen')[0].text, '```\nopen');
+  });
 });

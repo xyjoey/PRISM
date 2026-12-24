@@ -41,18 +41,13 @@ const siteRules = {
     en: '“{text}” was already used above, so delete one of the two.',
     zh: '“{text}”在上面已经出现过，请删掉其中一处。',
   },
-  'byte-order-mark': {
-    severity: 'error',
-    en: 'The file starts with an invisible mark that PRISM cannot read, so save it as “UTF-8” without BOM.',
-    zh: '文件开头有一个看不见的标记，PRISM 读不了，请另存为不带 BOM 的“UTF-8”。',
-  },
   'encoding': {
     severity: 'warning',
     en: 'Some characters are garbled, so open the original file and save it as “UTF-8”.',
     zh: '有些文字是乱码，请打开原来的文件，另存为“UTF-8”。',
   },
   'unused-file': {
-    severity: 'warning',
+    severity: 'hint',
     en: 'Nothing on the site uses this file, so add it to the menu or to a page, or delete it.',
     zh: '网站上没有地方用到这个文件，请把它加到菜单或页面里，或者删掉。',
   },
@@ -97,6 +92,11 @@ const siteRules = {
     severity: 'warning',
     en: '{field} is a list, whose parts are shown without a space between them, so write it as one text in quotes.',
     zh: '{field}写成了列表，各部分会连在一起显示，中间没有空格，请写成一段带引号的文字。',
+  },
+  'expects-one-value': {
+    severity: 'error',
+    en: '{field} holds several values in brackets, but only one fits here, so write just that one.',
+    zh: '{field}用括号写了多个值，而这里只能写一个，请只留一个。',
   },
   'expects-list': {
     severity: 'error',
@@ -205,6 +205,11 @@ const siteRules = {
     en: 'The menu entry “{title}” leads to {href}, but its page is at {expected}, so write href = "{expected}".',
     zh: '菜单里的“{title}”指向 {href}，而它的页面在 {expected}，请写成 href = "{expected}"。',
   },
+  'address-sign': {
+    severity: 'error',
+    en: 'No link can lead to the page “{title}”, because its name has the sign {sign} in it, so give it another file name and target.',
+    zh: '页面“{title}”的名字里有 {sign}，这样的网址打不开，请给它换一个文件名和 target。',
+  },
   'address-reserved': {
     severity: 'error',
     en: 'PRISM needs the address /{address} itself, so give the page “{title}” another file name and target.',
@@ -265,10 +270,10 @@ const siteRules = {
     en: 'The home page takes its papers only from content/publications.bib and leaves out those in {value}, so move them there.',
     zh: '首页只读取 content/publications.bib 里的论文，不会显示 {value} 里的，请把它们移过去。',
   },
-  'image-slash': {
+  'no-slash': {
     severity: 'warning',
     en: '{field} is “{value}”, which does not work on every page, so write it with a slash in front: “{suggestion}”.',
-    zh: '{field}是“{value}”，在有些页面上显示不出来，请在前面加上斜杠：“{suggestion}”。',
+    zh: '{field}是“{value}”，在有些页面上不起作用，请在前面加上斜杠：“{suggestion}”。',
   },
   'public-missing': {
     severity: 'warning',
@@ -295,7 +300,7 @@ const siteRules = {
 
   // Papers
   'bib-duplicate-key': {
-    severity: 'error',
+    severity: 'warning',
     en: 'The citation key {entry} is also used in line {other}, so give one of the two papers another key.',
     zh: '引用名 {entry} 在第 {other} 行已经用过，请给其中一篇论文换一个。',
   },

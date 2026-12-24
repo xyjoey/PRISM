@@ -20,9 +20,6 @@ export function isClearDate(value: string | number): boolean {
 
 export const isEmail = (value: string) => /^[^\s@,;]+@[^\s@,;]+\.[^\s@.,;]+$/.test(value.trim());
 
-/** Full web addresses, mail links, and places on this site. */
-export const leadsSomewhere = (value: string) => /^([a-z][a-z\d+.-]*:|\/|#)/i.test(value.trim());
-
 const isBlock = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value) && !(value instanceof Date);
 const isListOfBlocks = (value: unknown) => Array.isArray(value) && value.length > 0 && value.every(isBlock);
 
@@ -64,7 +61,6 @@ export function checkFields(schema: z.ZodObject, file: string, toml: TomlFile, r
     if (meta?.movedTo) add('moved-field', path, { place: meta.movedTo });
     else if (meta?.control === 'email' && typeof value === 'string' && !isEmail(value)) add('email', path, { value });
     else if (meta?.control === 'color' && typeof value === 'string' && !parseColor(value)) add('color', path, { value });
-    else if (meta?.control === 'link' && typeof value === 'string' && !leadsSomewhere(value)) add('web-address', path, { value });
     else if (meta?.control === 'date' && (typeof value === 'string' || typeof value === 'number') && !isClearDate(value)) add('date', path, { value });
   }
 }
@@ -109,6 +105,8 @@ function reportWrong(schema: z.ZodType, path: Path, value: unknown, data: unknow
     else add('expects-table', path, { name });
   } else if (isList) {
     add(holdsBlocks ? 'expects-blocks' : 'expects-list', path, { name });
+  } else if ((schema instanceof z.ZodBoolean || schema instanceof z.ZodNumber) && typeof value === 'object') {
+    add('expects-one-value', path);
   } else if (schema instanceof z.ZodBoolean) {
     add('expects-switch', path);
   } else if (schema instanceof z.ZodNumber) {

@@ -89,33 +89,33 @@ describe('runCheck', () => {
 
   test('groups the problems by file and ends with their number', () => {
     const { text, errors, warnings } = run(broken);
-    assert.deepEqual([errors, warnings], [1, 2]);
-    assert.equal(text, `content/config.toml
+    assert.deepEqual([errors, warnings], [1, 1]);
+    assert.equal(text, `content/awards.toml
+  hint     Nothing on the site uses this file, so add it to the menu or to a page, or delete it.
+
+content/bio.md
+  hint     line 1: “john.doe@example.com” is still the example text of the template, so replace it with your own or delete it.
+
+content/config.toml
   error    line 56: The menu entry “Awards” leads to a page that does not exist, so change its target to “awards” or create content/award.toml.
 
 content/cv.md
   warning  line 1: “/gone.pdf” does not exist, so put the file into public/ or correct the path.
 
-content/awards.toml
-  warning  Nothing on the site uses this file, so add it to the menu or to a page, or delete it.
-
-content/bio.md
-  hint     line 1: “john.doe@example.com” is still the example text of the template, so replace it with your own or delete it.
-
-Found 1 error and 2 warnings. Please fix the error first: content would be lost or a page would break.`);
+Found 1 error and 1 warning. Please fix the error first: content would be lost or a page would break.`);
   });
 
   test('writes annotations for GitHub', () => {
     const lines = run({ ...broken, 'content/a, 100%: b.md': '' }, 'github').text.split('\n');
     assert.match(lines[0], /^::error file=content\/config\.toml,line=56::The menu entry/);
     assert.ok(lines.some((line) => /^::notice file=content\/bio\.md,line=1::/.test(line)));
-    assert.ok(lines.some((line) => line.startsWith('::warning file=content/a%2C 100%25%3A b.md::Nothing')));
-    assert.match(lines.at(-1)!, /^Found 1 error and 3 warnings\./);
+    assert.ok(lines.some((line) => line.startsWith('::notice file=content/a%2C 100%25%3A b.md::Nothing')));
+    assert.match(lines.at(-1)!, /^Found 1 error and 1 warning\./);
   });
 
   test('writes JSON for other programs', () => {
     const { errors, warnings, issues } = JSON.parse(run(broken, 'json').text);
-    assert.deepEqual([errors, warnings, issues.length], [1, 2, 4]);
+    assert.deepEqual([errors, warnings, issues.length], [1, 1, 4]);
     assert.deepEqual(issues[0], {
       severity: 'error', code: 'page-similar', file: 'content/config.toml', path: ['navigation', 2, 'target'], line: 56,
       params: { title: 'Awards', page: 'content/award.toml', suggestion: 'awards' },

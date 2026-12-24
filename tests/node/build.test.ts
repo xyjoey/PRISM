@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { before, describe, test } from 'node:test';
 import { buildEngine, normalizeBase, siteBase, writeSite, type Engine } from '../../engine/node/build.ts';
+import { runCheck } from '../../engine/node/check.ts';
 import { makeFolder, makeProject, prism, read, replace, repository, write } from './project.ts';
 
 let engine: Engine;
@@ -84,6 +85,22 @@ describe('output folder', () => {
 
     assert.ok(!fs.lstatSync(path.join(root, 'out/papers')).isSymbolicLink());
     assert.equal(read(root, 'out/papers/one.pdf'), 'pdf');
+  });
+
+  test('has a link that fits each file, whichever way a computer stores accents', () => {
+    const root = makeProject();
+    const [typed, stored] = [(name: string) => name.normalize('NFC'), (name: string) => name.normalize('NFD')];
+    replace(root, 'content/config.toml', 'target = "cv"\nhref = "/cv"', typed('target = "Vorträge"\nhref = "/Vorträge"'));
+    write(root, stored('content/Vorträge.toml'), 'type = "text"\ntitle = "Vorträge"\nsource = "cv.md"\n');
+    write(root, stored('public/résumé.pdf'), 'pdf');
+    write(root, 'content/cv.md', `[one](/${typed('résumé')}.pdf) [two](/${stored('résumé')}.pdf)`);
+
+    const { errors, warnings, text } = runCheck({ root });
+    assert.deepEqual([errors, warnings], [0, 0], text);
+    assert.ok(build(root).includes(typed('Vorträge/index.html')));
+    assert.ok(fs.readdirSync(path.join(root, 'out')).includes(typed('résumé.pdf')));
+    const links = [...read(root, typed('out/Vorträge/index.html')).matchAll(/href="[^"]*\/([^"/]+\.pdf)"/g)].map(([, file]) => decodeURI(file));
+    assert.deepEqual(new Set(links), new Set([typed('résumé.pdf')]));
   });
 
   test('uses the page when public/ has a file with the same name, and says so', (context) => {

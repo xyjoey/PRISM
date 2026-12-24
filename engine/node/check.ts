@@ -31,7 +31,9 @@ function print(issues: Issue[], errors: number, warnings: number, format: CheckF
     return JSON.stringify({ errors, warnings, issues: issues.map((issue) => ({ ...issue, message: describeIssue(issue, 'en') })) }, null, 2);
   }
 
-  const lines = format === 'github' ? issues.map(annotate) : listByFile(issues);
+  // What matters most comes last, where a terminal shows it
+  const byWeight = [...issues.filter(({ severity }) => severity === 'hint'), ...issues.filter(({ severity }) => severity !== 'hint')];
+  const lines = format === 'github' ? issues.map(annotate) : listByFile(byWeight);
   return [...lines, summarize(errors, warnings)].join('\n');
 }
 

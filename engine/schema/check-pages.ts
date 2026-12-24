@@ -37,6 +37,7 @@ export function checkPage(site: Site, folder: string, target: string, address: s
   if ((target === HOME && !onePage) || (onePage && (type === HOME || 'sections' in toml.data))) {
     if (type !== undefined && type !== HOME) report('home-type', at);
     checkFields(aboutSchema, file, toml, report);
+    checkLinks(site, file, toml, aboutSchema, '');
     listOf(toml.data.sections).forEach((section, index) => checkSection(site, page, section, index));
   } else if (pageTypes.includes(type as PageType)) {
     const schema = pageSchemas[type as PageType];
@@ -46,7 +47,7 @@ export function checkPage(site: Site, folder: string, target: string, address: s
   } else if (type === undefined) {
     report('page-type-missing', { file, line: 1, params: { allowed } });
   } else {
-    report('page-type', { ...at, params: { value: String(type), allowed } });
+    report('page-type', { ...at, params: { value: textOf(type) ?? JSON.stringify(type), allowed } });
   }
 }
 
@@ -85,19 +86,22 @@ function checkSource(site: Site, { folder, file, toml, address }: Page, path: Pa
     checkBibtex(found, files[found], buttons, references, report);
   } else if (found.endsWith('.toml')) {
     const news = read(found);
-    if (news) checkFields(newsSchema, found, news, report);
+    if (!news) return;
+    checkFields(newsSchema, found, news, report);
+    checkLinks(site, found, news, newsSchema, address);
   } else {
     references.checkMarkdown(files[found], address, { file: found });
   }
 }
 
-/** Checks the images and the Markdown texts inside a TOML file. */
+/** Checks the links, the images and the Markdown texts inside a TOML file. */
 export function checkLinks({ references }: Site, file: string, toml: TomlFile, schema: z.ZodType, address: string) {
   for (const { path, value, meta } of walkFields(schema, toml.data)) {
     if (typeof value !== 'string' || !value || meta?.movedTo) continue;
 
     const place = { file, path, line: toml.lineOf(path) };
-    if (meta?.control === 'image') references.checkImage(value, place);
+    if (meta?.control === 'link') references.checkLink(value, place);
+    else if (meta?.control === 'image') references.checkImage(value, place);
     else if (meta?.control === 'markdown') references.checkMarkdown(value, address, place);
   }
 }

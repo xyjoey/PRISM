@@ -95,7 +95,7 @@ export function openSite(files: Record<string, string>, publicFiles: Record<stri
   const translations = i18n.locales.map((locale) => `content_${locale}`);
   const buttons = [...pages.values()].flatMap(({ target }) =>
     ['content', ...translations].map((folder) => `${folder}/${target}.toml`).filter((file) => Object.hasOwn(files, file))
-      .flatMap((file) => listOf(read(file)?.data.buttons).map(({ field }) => String(field).trim().toLowerCase())));
+      .flatMap((file) => listOf(read(file)?.data.buttons).flatMap(({ field }) => textOf(field)?.trim().toLowerCase() ?? [])));
 
   return {
     files,

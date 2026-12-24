@@ -132,6 +132,18 @@ describe('entries', () => {
     assert.equal(edited('@misc{a} @misc{b}\n', { action: 'remove', entry: 'a' }), '@misc{b}\n');
   });
 
+  test('a paper that is switched off with % stays where it is', () => {
+    const [first, off, last] = ['@misc{a, x = {1}}\n', '% @misc{off,\n%   x = {2}\n% }\n', '@misc{b, x = {3}}\n'];
+    assert.equal(edited(first + off + last, { action: 'remove', entry: 'b' }), first + off);
+    assert.equal(edited(first + off + last, { action: 'remove', entry: 'a' }), off + last);
+  });
+
+  test('a note in brackets goes with the paper below it', () => {
+    const [first, note, last] = ['@misc{a, x = {1}}\n', '% [1] accepted, wait for the DOI\n%\n', '@misc{b, x = {3}}\n'];
+    assert.equal(edited(first + note + last, { action: 'remove', entry: 'b' }), first);
+    assert.equal(edited(note + first + last, { action: 'remove', entry: 'a' }), last);
+  });
+
   test('a moved entry keeps its text', () => {
     const text = edited(PAPERS, { action: 'move', entry: 0, to: 1 });
     const [first] = scanBibtex(PAPERS).entries;

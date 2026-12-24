@@ -1,4 +1,3 @@
-import { leadsSomewhere } from './check-fields.ts';
 import { closest } from './closest.ts';
 import type { Place } from './issue.ts';
 import { addressOf, CONFIG, HOME, isPageEntry, type MenuEntry, type PageEntry, type Site } from './site.ts';
@@ -6,6 +5,9 @@ import type { TomlFile } from './toml.ts';
 
 /** Addresses that the engine writes itself. */
 const reservedAddresses = ['prism', '404'];
+
+/** Signs that mean something else in an address, so that no link can lead to such a page. */
+const addressSign = /[?#%\\]/;
 
 const isWebAddress = (href: string) => /^([a-z][a-z\d+.-]*:|\/\/)/i.test(href);
 
@@ -20,9 +22,8 @@ export function checkMenu(site: Site, file: string, toml: TomlFile, menu: MenuEn
       if (!href) continue;
       const address = addressOf(href);
       const isUnbuiltPage = href.startsWith('/') && !pages.has(address) && Object.hasOwn(files, `content/${address}.toml`);
-      if (!leadsSomewhere(href)) report('web-address', { ...at('href'), params: { value: href } });
-      else if (isUnbuiltPage && !Object.hasOwn(site.publicFiles ?? {}, `${address}/index.html`)) report('page-kind', { ...at('type'), params: { title } });
-      else if (href.startsWith('/')) references.checkAddress(href, at('href'));
+      if (isUnbuiltPage && !Object.hasOwn(site.publicFiles ?? {}, `${address}/index.html`)) report('page-kind', { ...at('type'), params: { title } });
+      else references.checkLink(href, at('href'));
       continue;
     }
     if (!target) {
@@ -39,7 +40,7 @@ export function checkMenu(site: Site, file: string, toml: TomlFile, menu: MenuEn
     }
     if (i18n.enabled && versions[0] !== `content/${name}`) report('page-translation-only', { ...at('target'), params: { title, page: versions[0], name } });
 
-    if (onePage) continue;
+    if (onePage || addressSign.test(target)) continue;
     if (target !== HOME && !pages.has(addressOf(target))) report('page-not-built', { ...at('target'), params: { title, target } });
     else if (href !== undefined) checkHref(site, href, target === HOME ? '/' : `/${addressOf(target)}`, title, at('href'));
   }
@@ -62,7 +63,7 @@ function unusedPages({ files, pages }: Site): string[] {
 }
 
 /** Whether every page has an address of its own. */
-export function checkAddresses({ config, menu, publicFiles = {}, report }: Site) {
+export function checkAddresses({ config, menu, onePage, publicFiles = {}, report }: Site) {
   const taken = new Map<string, PageEntry>();
 
   for (const entry of menu.filter(isPageEntry)) {
@@ -73,6 +74,8 @@ export function checkAddresses({ config, menu, publicFiles = {}, report }: Site)
     const id = address.toLowerCase();
     const replaced = address ? `${address}/index.html` : 'index.html';
 
+    const [sign] = address.match(addressSign) ?? [];
+    if (sign && !onePage) report('address-sign', { ...place, params: { title, sign } });
     if (reservedAddresses.includes(id)) report('address-reserved', { ...place, params: { title, address } });
     const other = taken.get(id);
     // Several entries can lead to the same page

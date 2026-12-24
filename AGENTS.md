@@ -54,4 +54,4 @@ Fetch the entry instead of writing it: `curl -sLH "Accept: application/x-bibtex"
 - `content/`, `public/` and `custom/` belong to the owner. `engine/` is PRISM, and an upgrade replaces it, so tell the owner before you change anything there.
 - `engine/site/` draws pages and holds components, styles and content loading, `engine/schema/` defines all content fields, `engine/node/` holds the commands.
 - Code in `engine/site/`, `engine/schema/` and `engine/edit/` also runs in browsers: no `node:` imports. Node runs the `.ts` files in `engine/node/`, `engine/schema/` and `engine/edit/` directly: import them with their ending, and use no enums.
-- Before you finish: `npm run typecheck && npm run lint && npm test && npm run build`.
+- Before you finish: `npm run typecheck && npm run lint && npm test && npm run build`. If pages can look or work differently, also run `npm run test:browser`, which needs `npx playwright install chromium` once.

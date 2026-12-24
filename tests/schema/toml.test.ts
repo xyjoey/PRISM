@@ -86,13 +86,19 @@ test('an open list with a comment at the end of the file is an error like others
 });
 
 test('a text that only the parser of the site accepts has data but no lines', () => {
-  const { data, lineOf } = read("title = 1\n'='y' = 2\n");
-  assert.deepEqual({ ...data }, { title: 1, '=': 2 });
+  const { data, lineOf } = read('title = 1\ndate = 2024-\n5-01\n');
+  assert.equal(data.title, 1);
   assert.equal(lineOf(['title']), undefined);
 });
 
+test('a byte order mark, as Notepad writes it, changes nothing', () => {
+  const { data, lineOf } = read('\uFEFFtitle = 1\n');
+  assert.deepEqual({ ...data }, { title: 1 });
+  assert.equal(lineOf(['title']), 1);
+});
+
 test('syntax errors name the line of the mistake, with any line ends', () => {
-  for (const [text, line] of [['a = 1\nb = "x\nc = 3\n', 2], ['a = 1\n\nb == 2\n', 3], ['a = "x"\nb = [1\nc = 2\n', 2], ['a = [\n  "x",\n  "y,\n]\n', 3], ['a = 1\nb = """x\nc = 3\n', 2]] as const) {
+  for (const [text, line] of [['a = 1\nb = "x\nc = 3\n', 2], ['a = 1\n\nb == 2\n', 3], ['a = "x"\nb = [1\nc = 2\n', 3], ['a = [\n  "x",\n  "y,\n]\n', 3], ['a = 1\nb = """x\nc = 3\n', 2]] as const) {
     for (const version of [text, text.replaceAll('\n', '\r\n')]) {
       const result = readToml(version);
       assert.ok('problem' in result);

@@ -39,8 +39,12 @@ const bodyStart = (text: string) => findFrontMatter(text)?.end ?? 0;
 /** The top-level blocks of a page. Between them are only blank lines; front matter is not a block. */
 export function splitMarkdown(source: string): MarkdownBlock[] {
   const offset = source.startsWith('\uFEFF') ? 1 : 0;
-  const text = source.slice(offset);
-  return readBlocks(text, bodyStart(text)).map((block) => ({ ...block, start: block.start + offset, end: block.end + offset }));
+  // A last line without a line ending can read as another block, so edits and this have to look at the same text
+  const { text } = openText(source);
+  return readBlocks(text, bodyStart(text)).map(({ type, ...block }) => {
+    const [start, end] = [block.start + offset, Math.min(block.end + offset, source.length)];
+    return { type, start, end, text: source.slice(start, end) };
+  });
 }
 
 /** Two lists that become neighbours turn into one list, as they do in any Markdown text. Nothing else may merge. */

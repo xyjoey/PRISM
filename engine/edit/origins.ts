@@ -8,8 +8,10 @@ import { Refusal } from './result.ts';
 export type Origins = Record<string, number[]>;
 
 export function originsOf(path: string, old: unknown[], next: unknown[], origins: Origins): number[] {
+  // A list can be called `constructor`, which every object has
+  if (!Object.hasOwn(origins, path)) return matchItems(old, next);
+
   const given = origins[path];
-  if (!given) return matchItems(old, next);
 
   const known = given.filter((from) => from >= 0);
   if (given.length !== next.length || new Set(known).size !== known.length || known.some((from) => from >= old.length)) {

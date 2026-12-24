@@ -10,8 +10,8 @@ let server: Awaited<ReturnType<typeof startDevServer>>;
 let socket: WebSocket;
 let reloads = 0;
 
-const get = async (address: string) => {
-  const response = await fetch(server.url + address, { redirect: 'manual' });
+const get = async (address: string, headers: Record<string, string> = {}) => {
+  const response = await fetch(server.url + address, { redirect: 'manual', headers });
   return { status: response.status, body: await response.text(), location: response.headers.get('location') };
 };
 
@@ -91,6 +91,7 @@ describe('dev server', () => {
     assert.match(broken.body, /content\/cv\.toml/);
     assert.doesNotMatch(broken.body, /<CV>/, 'text from the file is not run as HTML');
     assert.match(broken.body, /@vite\/client/, 'the page can reload itself');
+    assert.match((await get('cv/', { 'accept-language': 'zh-CN,zh;q=0.9' })).body, /内容里有错误.*第 2 行/);
     assert.match(String(log.mock.calls.at(-1)!.arguments[0]), /content\/cv\.toml/, 'the terminal shows it too');
 
     await change(() => replace(root, 'content/cv.toml', 'title = "<CV>', 'title = "CV"'));

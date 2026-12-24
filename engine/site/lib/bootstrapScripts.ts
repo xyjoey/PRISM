@@ -23,7 +23,8 @@ export function buildThemeBootstrapScript({ mode, switcher }: ThemeSettings): st
 }
 
 export function buildLocaleBootstrapScript(config: I18nRuntimeConfig): string {
-  const serializedConfig = JSON.stringify(config).replace(/</g, '\\u003c');
+  const serialize = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
+  const serializedConfig = serialize(config);
 
   return `
     try {
@@ -74,8 +75,8 @@ export function buildLocaleBootstrapScript(config: I18nRuntimeConfig): string {
       }
     } catch (e) {
       const root = document.documentElement;
-      root.lang = '${config.defaultLocale}';
-      root.setAttribute('data-locale', '${config.defaultLocale}');
+      root.lang = ${serialize(config.defaultLocale)};
+      root.setAttribute('data-locale', ${serialize(config.defaultLocale)});
     }
   `;
 }

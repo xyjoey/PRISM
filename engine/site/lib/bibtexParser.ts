@@ -44,6 +44,7 @@ export function parseBibTeX(bibtexContent: string, buttons: PaperButton[], local
   const findHomepage = loadHomepages(highlightNames, locale);
   const customFields = ['selected', 'preview', 'description', 'keywords', 'status', 'pdfurl', ...ownFields(buttons)];
   const entries = bibtexParse.toJSON(bibtexContent);
+  const ids = new Set<string>();
 
   return entries.map((entry: { entryType: string; citationKey: string; entryTags: Record<string, string> }, index: number) => {
     const tags = entry.entryTags;
@@ -74,7 +75,7 @@ export function parseBibTeX(bibtexContent: string, buttons: PaperButton[], local
 
     // Create publication object
     const publication: Publication = {
-      id: entry.citationKey || tags.id || `pub-${Date.now()}-${index}`,
+      id: freeId(entry.citationKey || tags.id || `paper-${index + 1}`, ids),
       title: title.plainText || 'Untitled',
       titleNodes: title.nodes,
       authors,
@@ -128,6 +129,13 @@ export function parseBibTeX(bibtexContent: string, buttons: PaperButton[], local
     // Sort by month descending (December to January)
     return monthB - monthA;
   });
+}
+
+function freeId(wanted: string, taken: Set<string>): string {
+  let id = wanted;
+  for (let number = 2; taken.has(id); number++) id = `${wanted}-${number}`;
+  taken.add(id);
+  return id;
 }
 
 function getHighlightNames(locale?: string): string[] {

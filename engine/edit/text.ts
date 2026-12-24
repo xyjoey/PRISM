@@ -7,6 +7,9 @@ export interface TextEdit extends Range {
   text: string;
 }
 
+/** What starts a comment. */
+type Mark = '#' | '%';
+
 /** Sets the byte order mark and a missing last newline aside, so that every line ends in one. */
 export function openText(source: string) {
   const bom = source.startsWith('\uFEFF') ? '\uFEFF' : '';
@@ -99,11 +102,25 @@ function isComment(line: string, mark: string): boolean {
   return content.startsWith(mark) && !content.startsWith('#:');
 }
 
-/** Includes the comment lines right above. */
-export function withCommentsAbove(text: string, start: number, mark: string): number {
+/** Entries that the author has switched off. Notes can start with a bracket too, such as `# [TODO] ask Anna`. */
+const switchedOff = {
+  // "# [[news]]" with "# date =" in the next line
+  '#': /[ \t]*#[# \t]*\[\[?[\w."' -]+\]\]?[ \t]*(#.*)?(\r\n|\n|\r)[ \t]*#[# \t]*[\w."'-]+[ \t]*=/y,
+  // "% @article{"
+  '%': /[ \t]*%[% \t]*@\w+[ \t]*[{(]/y,
+};
+
+function isSwitchedOff(text: string, lineStart: number, mark: Mark): boolean {
+  switchedOff[mark].lastIndex = lineStart;
+  return switchedOff[mark].test(text);
+}
+
+/** Includes the comment lines right above, unless they are an entry of their own that is switched off. */
+export function withCommentsAbove(text: string, start: number, mark: Mark): number {
   let at = start;
   while (at > 0) {
     const above = lineAbove(text, at);
+    if (isSwitchedOff(text, above, mark)) return start;
     if (!isComment(text.slice(above, at), mark)) break;
     at = above;
   }
@@ -111,10 +128,15 @@ export function withCommentsAbove(text: string, start: number, mark: string): nu
 }
 
 /** Includes the comment lines right below, unless they lead straight into something else. */
-export function withCommentsBelow(text: string, end: number, mark: string): number {
+export function withCommentsBelow(text: string, end: number, mark: Mark): number {
   let at = end;
-  while (at < text.length && isComment(text.slice(at, lineEnd(text, at)), mark)) at = lineEnd(text, at);
-  return isBlank(text.slice(at, lineEnd(text, at))) ? at : end;
+  while (at < text.length) {
+    const line = text.slice(at, lineEnd(text, at));
+    if (isSwitchedOff(text, at, mark)) return end;
+    if (!isComment(line, mark)) return isBlank(line) ? at : end;
+    at += line.length;
+  }
+  return at;
 }
 
 /** The text between two --- lines at the top of a file, and where the page itself starts. */

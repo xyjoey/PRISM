@@ -1,11 +1,17 @@
 import path from 'node:path';
 import tailwind from '@tailwindcss/postcss';
 import react from '@vitejs/plugin-react';
-import type { InlineConfig, Plugin } from 'vite';
+import { normalizePath, type InlineConfig, type Plugin } from 'vite';
+import { UserError } from './user-error.ts';
 
 const engine = path.resolve(import.meta.dirname, '..');
 const project = path.dirname(engine);
 const site = (file: string) => path.join(engine, 'site', file);
+/** In a replacement, a single $ would stand for something else. */
+const siteAlias = `${normalizePath(engine).replaceAll('$', '$$$$')}/site/`;
+
+// Vite reads paths as web addresses, where these two signs end the path
+if (/[#?]/.test(project)) throw new UserError(`PRISM cannot work in a folder with # or ? in its path. Please rename the folder: ${project}`);
 
 export const CACHE_FOLDER = path.join(project, '.prism');
 
@@ -20,7 +26,7 @@ export const baseConfig: InlineConfig = {
   // Fast Refresh would run the entry file a second time, and with it the start of the whole page
   plugins: [react({ refreshExclude: [/\/node_modules\//, /\/engine\/site\/client\.tsx$/] })],
   css: { postcss: { plugins: [tailwind({ optimize: true })] } },
-  resolve: { alias: [{ find: /^@\//, replacement: `${engine}/site/` }] },
+  resolve: { alias: [{ find: /^@\//, replacement: siteAlias }] },
   build: {
     rolldownOptions: {
       onLog(level, log, handler) {

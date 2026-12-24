@@ -13,14 +13,12 @@ export interface TomlFile {
 }
 
 export interface TomlProblem {
-  code: 'toml-syntax' | 'toml-open-text' | 'toml-quotes' | 'toml-backslash' | 'toml-duplicate' | 'byte-order-mark';
+  code: 'toml-syntax' | 'toml-open-text' | 'toml-quotes' | 'toml-backslash' | 'toml-duplicate';
   line: number;
   params: Record<string, string>;
 }
 
-export function readToml(source: string): TomlFile | { problem: TomlProblem } {
-  // In an open list, smol-toml looks forever for the end of a comment that has no line end
-  const text = /#[^\n]*$/.test(source) ? `${source} \n` : source;
+export function readToml(text: string): TomlFile | { problem: TomlProblem } {
   try {
     return { data: parse(text), lineOf: lineFinder(text) };
   } catch (error) {
@@ -30,13 +28,10 @@ export function readToml(source: string): TomlFile | { problem: TomlProblem } {
 }
 
 function explain(text: string, error: TomlError): TomlProblem {
-  if (text.startsWith('\uFEFF')) return { code: 'byte-order-mark', line: 1, params: {} };
-
   // For text without a second quote, smol-toml names the start of the list around it or the end of the file
   const openLine = lineOfOpenText(text);
-  const errorLine = lineOfError(text) ?? error.line;
-  const isOpenText = openLine !== undefined && (openLine <= errorLine || error.message.includes('unfinished'));
-  const line = isOpenText ? openLine : errorLine;
+  const isOpenText = openLine !== undefined && (openLine <= error.line || error.message.includes('unfinished'));
+  const line = isOpenText ? openLine : error.line;
   const params = { text: excerpt(text, line) };
 
   if (/[“”„‘’「」『』＂＝，［］]/.test(params.text)) return { code: 'toml-quotes', line, params };
@@ -44,16 +39,6 @@ function explain(text: string, error: TomlError): TomlProblem {
   if (error.message.includes('redefine')) return { code: 'toml-duplicate', line, params };
   if (error.message.includes('escape')) return { code: 'toml-backslash', line, params };
   return { code: 'toml-syntax', line, params };
-}
-
-/** With Windows line ends, smol-toml can name a line further down. */
-function lineOfError(text: string): number | undefined {
-  try {
-    parse(text.replaceAll('\r\n', '\n'));
-  } catch (error) {
-    if (error instanceof TomlError) return error.line;
-  }
-  return undefined;
 }
 
 /** Line of the first quote that has no partner. */

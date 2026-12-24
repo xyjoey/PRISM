@@ -251,6 +251,38 @@ describe('whole files', () => {
     assert.deepEqual(editToml('a = 1\n', { a: 1, b: undefined }), { ok: true, text: 'a = 1\n' });
   });
 
+  test('an entry that is switched off with # stays where it is', () => {
+    const off = '# [[news]]\n# date = "1"\n';
+    const [first, second] = ['[[news]]\ndate = "2"\n', '[[news]]\ndate = "3"\n'];
+    assert.equal(edited(first + off + second + off, (data) => data.news.pop()), first + off + off);
+    assert.equal(edited(first + off + second + off, (data) => data.news.shift()), off + second + off);
+  });
+
+  test('a note that leads into a switched off entry stays with it', () => {
+    const off = '# Hidden until the paper is out:\n# [[news]]\n# date = "1"\n';
+    const [first, second] = ['[[news]]\ndate = "2"\n', '[[news]]\ndate = "3"\n'];
+    assert.equal(edited(first + off + second, (data) => data.news.shift()), off + second);
+    assert.equal(edited(first + off + second, (data) => data.news.reverse()), `${off}${second}\n${first}`);
+  });
+
+  test('a note in brackets goes with the entry below it', () => {
+    const [first, second, third] = ['2', '3', '4'].map((date) => `[[news]]\ndate = "${date}"\n`);
+    for (const note of ['# [ ] ask Anna\n', '# [TODO] amount is 500 EUR\n', '# [2025-02] the big one = my favourite\n', '# [TODO]\n# ask Anna\n']) {
+      assert.equal(edited(first + note + second + third, (data) => data.news.splice(1, 1)), first + third, note);
+      assert.equal(edited(first + note + second + third, (data) => data.news.push(...data.news.splice(1, 1))), first + third + note + second, note);
+    }
+  });
+
+  test('comments in a list never swallow what follows them', () => {
+    const source = 'tags = ["a", # first\n  "b",\n# last\n  "c"]\n';
+    assert.equal(edited(source, (data) => data.tags.pop()), 'tags = ["a", # first\n  "b"\n# last\n]\n');
+    assert.equal(edited('tags = ["a",\n# old\n"b", "c"]\n', (data) => data.tags.splice(1, 1)), 'tags = ["a",\n# old\n "c"]\n');
+  });
+
+  test('a list can have the name of an object method', () => {
+    assert.equal(edited('[[constructor]]\nx = 1\n', (data) => (data.constructor[0].x = 2)), '[[constructor]]\nx = 2\n');
+  });
+
   test('a new file is easy to read', () => {
     const result = rewriteToml({
       type: 'card',

@@ -47,7 +47,6 @@ const examples: Record<IssueCode, Example | Example[]> = {
     { wrong: config('title = "Researcher"', 'title = "Researcher"\ntitle = "Countess"'), at: CONFIG, line: 'title = "Countess"' },
     { wrong: config('[features]', '[author]\n\n[features]'), at: CONFIG, line: '[author]' },
   ],
-  'byte-order-mark': { wrong: withFile(CV, `\uFEFF${files[CV]}`), at: CV, line: 'type = "text"' },
   'encoding': { wrong: edit('content/cv.md', 'Taught', '\uFFFD\uFFFD'), at: 'content/cv.md', line: '�� at home.' },
   'unused-file': [
     { wrong: withFile('content/talks.toml', ''), right: withFile('content_zh/cv.toml', files[CV]), at: 'content/talks.toml' },
@@ -88,6 +87,7 @@ const examples: Record<IssueCode, Example | Example[]> = {
   'expects-blocks': { wrong: edit(AWARDS, '[[items]]', '[items]'), at: AWARDS, line: '[items]' },
   'expects-table': { wrong: config('[features]\nenable_likes = true\nenable_one_page_mode = false\n', '[[features]]\nenable_likes = true\n'), at: CONFIG, line: '[[features]]' },
   'expects-switch': { wrong: config('enable_likes = true', 'enable_likes = "false"'), at: CONFIG, line: 'enable_likes = "false"' },
+  'expects-one-value': { wrong: edit(ABOUT, 'limit = 5', 'limit = [5, 10]'), at: ABOUT, line: 'limit = [5, 10]' },
   'expects-number': { wrong: edit(ABOUT, 'limit = 5', 'limit = "5"'), at: ABOUT, line: 'limit = "5"' },
   'list-name': [
     { wrong: withFile('content/news.toml', '[[items]]\ndate = "2025"\ncontent = "Hello"\n'), at: 'content/news.toml', line: '[[items]]' },
@@ -110,9 +110,15 @@ const examples: Record<IssueCode, Example | Example[]> = {
   'default-only': { wrong: edit('content_zh/config.toml', '[author]', '[features]\nenable_likes = false\n\n[author]'), at: 'content_zh/config.toml', line: '[features]' },
   'email': { wrong: config('ada@example.org', 'ada(at)example.org'), right: config('ada@example.org', ''), at: CONFIG, line: 'email = "ada(at)example.org"' },
   'web-address': [
-    { wrong: config('https://github.com/ada-lovelace', 'github.com/ada-lovelace'), at: CONFIG, line: 'github = "github.com/ada-lovelace"' },
-    { wrong: config('href = "/slides.pdf"', 'href = "www.example.org"'), right: config('href = "/slides.pdf"', 'href = "https://www.example.org"'), at: CONFIG, line: 'href = "www.example.org"' },
+    { wrong: config('https://github.com/ada-lovelace', 'ada-lovelace'), right: config('https://github.com/ada-lovelace', 'github.com/ada-lovelace'), at: CONFIG, line: 'github = "ada-lovelace"' },
+    { wrong: config('https://github.com/ada-lovelace', 'javascript:alert(1)'), at: CONFIG, line: 'github = "javascript:alert(1)"' },
+    { wrong: config('href = "/slides.pdf"', 'href = "slides"'), right: config('href = "/slides.pdf"', 'href = "www.example.org"'), at: CONFIG, line: 'href = "slides"' },
+    { wrong: config('https://github.com/ada-lovelace', 'https:/github.com/ada-lovelace'), right: config('https://github.com/ada-lovelace', 'example.org:8080/ada'), at: CONFIG, line: 'github = "https:/github.com/ada-lovelace"' },
+    { wrong: config('https://github.com/ada-lovelace', 'https://'), right: config('https://github.com/ada-lovelace', 'tel:+441234'), at: CONFIG, line: 'github = "https://"' },
+    { wrong: config('"https://github.com/ada-lovelace"', "'C:\\Users\\ada\\cv.pdf'"), at: CONFIG, line: "github = 'C:\\Users\\ada\\cv.pdf'" },
+    { wrong: withFile('content/collaborators.toml', '[[people]]\nname = "Luigi"\nhomepage = "C:/Users/ada/index.html"\n'), at: 'content/collaborators.toml', line: 'homepage = ' },
     { wrong: edit('content/bio.md', '(/slides.pdf)', '(www.example.org)'), at: 'content/bio.md', line: '(www.example.org)' },
+    { wrong: edit('content/bio.md', '(/slides.pdf)', '(example.org/ada)'), at: 'content/bio.md', line: '(example.org/ada)' },
   ],
   'color': [
     { wrong: config('accent = "#1e5aa8"', 'accent = "bleu"'), right: config('accent = "#1e5aa8"', 'accent = "navy"'), at: CONFIG, line: 'accent = "bleu"' },
@@ -141,6 +147,10 @@ const examples: Record<IssueCode, Example | Example[]> = {
     { wrong: config('href = "/cv"', 'href = "/resume"'), right: onePage(config('href = "/cv"', 'href = "/resume"')), at: CONFIG, line: 'href = "/resume"' },
     { wrong: config('href = "/cv"', 'href = "cv"'), right: config('href = "/cv"', 'href = "/#cv"'), at: CONFIG, line: 'href = "cv"' },
     { wrong: config('href = "/"', 'href = "/about"'), right: config('href = "/cv"', 'href = "https://example.org/cv"'), at: CONFIG, line: 'href = "/about"' },
+  ],
+  'address-sign': [
+    { wrong: { ...config('target = "cv"\nhref = "/cv"', 'target = "q&a?"\nhref = "/q&a?"'), 'content/q&a?.toml': files[CV] }, right: { ...config('target = "cv"\nhref = "/cv"', 'target = "q&a"\nhref = "/q&a"'), 'content/q&a.toml': files[CV] }, at: CONFIG, line: 'target = "q&a?"' },
+    { wrong: { ...config('target = "cv"\nhref = "/cv"', 'target = "c#"\nhref = "/c#"'), 'content/c#.toml': files[CV] }, at: CONFIG, line: 'target = "c#"' },
   ],
   'address-reserved': { wrong: { ...config('target = "cv"\nhref = "/cv"', 'target = "prism"\nhref = "/prism"'), 'content/prism.toml': files[CV] }, at: CONFIG, line: 'target = "prism"' },
   'address-taken': [
@@ -180,8 +190,14 @@ const examples: Record<IssueCode, Example | Example[]> = {
     right: { ...files, 'content/papers.bib': files[BIB] },
     at: ABOUT, line: '[[sections]]',
   },
-  'image-slash': { wrong: config('"/ada.jpg"', '"ada.jpg"'), right: config('"/ada.jpg"', '"https://example.org/ada.jpg"'), at: CONFIG, line: 'avatar = "ada.jpg"' },
+  'no-slash': [
+    { wrong: config('"/ada.jpg"', '"ada.jpg"'), right: config('"/ada.jpg"', '"https://example.org/ada.jpg"'), at: CONFIG, line: 'avatar = "ada.jpg"' },
+    { wrong: config('href = "/slides.pdf"', 'href = "slides.pdf"'), at: CONFIG, line: 'href = "slides.pdf"' },
+    { wrong: config('href = "/slides.pdf"', 'href = "../slides.pdf#page=2"'), right: config('href = "/slides.pdf"', 'href = "/slides.pdf#page=2"'), at: CONFIG, line: 'href = "../slides.pdf#page=2"' },
+    { wrong: config('https://github.com/ada-lovelace', 'my-cv.pdf'), right: config('https://github.com/ada-lovelace', 'example.org/my-cv.pdf'), at: CONFIG, line: 'github = "my-cv.pdf"' },
+  ],
   'public-missing': [
+    { wrong: config('https://github.com/ada-lovelace', '/my-code.html'), at: CONFIG, line: 'github = "/my-code.html"' },
     { wrong: config('"/ada.jpg"', '"/photo-of-me.png"'), at: CONFIG, line: 'avatar = "/photo-of-me.png"' },
     { wrong: edit('content/cv.md', 'Taught at home', '[Certificate](/certificate.pdf)'), right: edit('content/cv.md', 'Taught at home', '[Home](/) [Notes](https://example.org/notes.pdf) [top](#education) `[a](/b)`'), at: 'content/cv.md', line: '[Certificate](/certificate.pdf).' },
     { wrong: edit(AWARDS, '(/publications)', '(/books)'), at: AWARDS, line: 'content = "For the [notes](/books)."' },

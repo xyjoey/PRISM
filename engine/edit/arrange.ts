@@ -163,11 +163,12 @@ export function arrangeInline(text: string, area: Range, items: Range[], order: 
   const endsWithComma = cells.length > 0 && cells[cells.length - 1].comma !== '';
 
   let orphans = '';
+  const addOrphans = (rest: string) => (orphans && !/^[ \t]*[\r\n]/.test(rest) ? orphans + newline + rest : orphans + rest);
   cells.forEach((cell, i) => {
     if (!kept.has(i)) {
       if (cell.lead.includes(mark)) orphans += cell.lead.trimEnd();
     } else {
-      cell.lead = orphans + cell.lead;
+      cell.lead = addOrphans(cell.lead);
       orphans = '';
     }
   });
@@ -192,6 +193,6 @@ export function arrangeInline(text: string, area: Range, items: Range[], order: 
     inComment = Boolean(cell?.note) || (isLast && !endsWithComma && beforeComma.includes(mark));
   });
 
-  add(orphans + rest);
+  add(addOrphans(rest));
   return result;
 }

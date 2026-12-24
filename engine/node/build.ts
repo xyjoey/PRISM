@@ -3,6 +3,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parse } from 'smol-toml';
 import { build, type Manifest } from 'vite';
+import { composeLetters } from '../site/lib/letters.ts';
 import { isInside, isUserFile, listFiles, readContent } from './content.ts';
 import { UserError } from './user-error.ts';
 import { ASSET_FOLDER, CACHE_FOLDER, clientBuild, renderBuild } from './vite-config.ts';
@@ -120,9 +121,10 @@ export function writeSite(engine: Engine, { root, out, base }: BuildOptions): st
   for (const [file, content] of Object.entries(engine.files)) write(file, content);
 
   for (const file of listFiles(publicFolder)) {
-    fs.mkdirSync(path.dirname(target(file)), { recursive: true });
+    const copy = target(composeLetters(file));
+    fs.mkdirSync(path.dirname(copy), { recursive: true });
     // Clones instead of copying where the disk can do that
-    fs.copyFileSync(path.join(publicFolder, file), target(file), fs.constants.COPYFILE_FICLONE);
+    fs.copyFileSync(path.join(publicFolder, file), copy, fs.constants.COPYFILE_FICLONE);
   }
 
   for (const [file, html] of Object.entries(pages)) {
