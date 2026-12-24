@@ -22,7 +22,7 @@ export type Report = (code: IssueCode, where: Place & Partial<Pick<Issue, 'param
 export type Locale = 'en' | 'zh';
 
 /** ['navigation', 2, 'href'] is “href” in [[navigation]] no. 3. */
-function fieldName(path: Path, locale: Locale): string {
+export function fieldName(path: Path, locale: Locale): string {
   const zh = locale === 'zh';
   const last = path.at(-1);
   const parent = path.slice(0, -1);

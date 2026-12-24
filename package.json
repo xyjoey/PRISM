@@ -10,6 +10,7 @@
     "build": "node engine/cli.mjs build",
     "start": "node engine/cli.mjs serve",
     "upgrade": "node engine/cli.mjs upgrade",
+    "migrate": "node engine/cli.mjs migrate",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"tests/**/*.test.ts\"",

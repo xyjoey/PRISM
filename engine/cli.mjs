@@ -14,12 +14,14 @@ const usage = `Commands:
   npm run build    Write the finished website to out/
   npm start        Show the finished website
   npm run upgrade  Get the newest version of PRISM. Your content stays as it is
+  npm run migrate -- <old folder or zip>   Make a PRISM 2 website from one of PRISM 1
   node engine/cli.mjs pack          Write the website and its content into one zip file
   node engine/cli.mjs open my.zip   Take the content out of such a zip file or folder
 
 Options, after two dashes, as in "npm run build -- --base my-repo":
   --port 4000      builder, dev, start: use another port
   --out my-site    build, start: use another folder. pack: another file, such as my-site.zip
+                   migrate: the new folder
   --base my-repo   build, start: the website is in a subfolder, as on https://me.github.io/my-repo/
   --update my.zip  pack: only what is different from that website, with the steps to upload it
   --check          upgrade: only say what would change
@@ -29,6 +31,8 @@ Options, after two dashes, as in "npm run build -- --base my-repo":
   --no-check       build, pack: do not look for problems first
   --no-open        builder: only show the address
   --format json    check: print the problems for other programs`;
+
+const oldSiteAdvice = 'This is a website of PRISM 1. "npm run migrate -- <its folder or zip>" makes a PRISM 2 website from it and takes over changes in the code as well.';
 
 const { UserError } = await import('./node/user-error.ts');
 const root = process.cwd();
@@ -53,6 +57,8 @@ const commands = {
   /** Returns whether the website can be built. */
   async check({ format }) {
     const { runCheck } = await import('./node/check.ts');
+    const { isOldSite } = await import('./node/migrate.ts');
+    if (format === 'text' && isOldSite(root)) console.log(`${oldSiteAdvice}\n`);
     const { text, errors } = runCheck({ root, format });
     console.log(text);
     if (errors) process.exitCode = 1;
@@ -86,13 +92,22 @@ const commands = {
     if (!file) throw new UserError('Say what to open, for example: node engine/cli.mjs open my-website.zip');
 
     const { openInto } = await import('./node/bundle.ts');
-    const backup = await openInto(root, path.resolve(root, file));
+    const { backup, isOld } = await openInto(root, path.resolve(root, file));
+    if (isOld) console.log(oldSiteAdvice);
     if (backup) console.log(`Your earlier content is in ${backup}/. Delete that folder when you do not need it.`);
   },
 
   async upgrade({ file, to = file, from, check }) {
     const { upgrade } = await import('./node/upgrade.ts');
     await upgrade({ root, to, from: from && path.resolve(root, from), dryRun: check });
+  },
+
+  async migrate({ file, out }) {
+    if (!file) throw new UserError('Say where the old website is, for example: npm run migrate -- ../my-old-website');
+
+    const { moveSite } = await import('./node/migrate.ts');
+    const { text } = await moveSite({ from: path.resolve(root, file), out: out && path.resolve(root, out) });
+    console.log(text);
   },
 
   async online({ out = '.prism/online' }) {

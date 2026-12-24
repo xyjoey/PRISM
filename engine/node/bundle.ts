@@ -41,8 +41,8 @@ async function openPath(place: string): Promise<Opened> {
   }
 }
 
-/** Puts the content of a website into the project folder. What was there before is kept in another folder, whose name is returned. */
-export async function openInto(root: string, place: string): Promise<string | undefined> {
+/** Puts the content of a website into the project folder. What was there before is kept in the folder `backup`. */
+export async function openInto(root: string, place: string): Promise<{ backup?: string; isOld: boolean }> {
   const { found, project, notes } = await openPath(place);
   const earlier = userFolders(root);
   let backup: string | undefined;
@@ -61,7 +61,7 @@ export async function openInto(root: string, place: string): Promise<string | un
   const code = Object.keys(project.binaries).filter((file) => /^custom\/.*\.[cm]?[jt]sx?$/.test(file));
   printNotes([found, ...notes, ...notesAbout({ 'own-code': code })]);
 
-  return backup;
+  return { backup, isOld: found.code === 'old-repository' };
 }
 
 /** Only zip files that PRISM made are replaced, and nothing goes into the folders of the user. */

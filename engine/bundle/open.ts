@@ -48,7 +48,7 @@ function indexFiles(list: PackedFile[], notes: Note[]): Files {
 }
 
 /** Has to be called before files are read. */
-function limit(files: PackedFile[]) {
+export function limit(files: PackedFile[]) {
   const size = files.reduce((sum, file) => sum + file.size, 0);
   const packedSize = files.reduce((sum, file) => sum + (file.packedSize ?? file.size), 0);
   // Large videos are fine when the zip file is large as well
