@@ -1,0 +1,422 @@
+/* The blog: lists of posts, and what stands around the text of a post. */
+@layer components {
+  .blog {
+    --measure: 40rem;
+    /* Tags and buttons stand on the page here, and not on a card */
+    --chip: var(--neutral-100);
+    --row: calc(var(--spacing) * 7);
+  }
+
+  .blog-column {
+    max-width: var(--measure);
+    margin-inline: auto;
+  }
+
+  .blog-wide {
+    --measure: calc(52rem * var(--page-width));
+  }
+
+  /* Readers go from post to post here, so nothing slides in */
+  nav:has(+ main > .blog) .animate-slide-down {
+    animation: none;
+  }
+
+  /* Dots stand between the facts of a line, and the one that would start a line is cut off at the left */
+  .blog-facts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    row-gap: 0.125rem;
+    margin-left: -1.25rem;
+    clip-path: inset(-4px -4px -4px 1.125rem);
+    color: var(--muted);
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+
+  .blog-facts > li {
+    position: relative;
+    padding-left: 1.25rem;
+    white-space: nowrap;
+  }
+
+  .blog-facts > li:not(.blog-fact-badges)::before {
+    content: "·";
+    position: absolute;
+    left: 0.5rem;
+    color: var(--muted);
+  }
+
+  .blog-facts > :is(.blog-fact-tags, .blog-fact-badges) {
+    white-space: normal;
+  }
+
+  /* The whole entry is a link to the post, apart from its tags */
+  .blog-fact-tags a {
+    position: relative;
+  }
+
+  .blog-cover {
+    display: block;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--neutral-100);
+  }
+
+  .blog-cover img {
+    width: 100%;
+    height: 100%;
+  }
+
+  .card-picture.blog-cover {
+    border-radius: 0;
+  }
+
+  /* At the bottom of a box. In themes without boxes they stay with their post, so that nobody takes them for those of the next one. */
+  .blog-card-facts {
+    display: flex;
+    flex-direction: column;
+    flex-grow: var(--card-box);
+    justify-content: end;
+  }
+
+  .blog-formatted-title code {
+    font-size: 0.9em;
+  }
+
+  .blog-formatted-title .katex {
+    font-size: 1.05em;
+  }
+
+  /* Tags above the list */
+  .blog-tags {
+    position: relative;
+    display: flex;
+    align-items: start;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .blog-tag-row {
+    display: flex;
+    flex: 1;
+    gap: 0.5rem;
+    min-width: 0;
+    padding: 0.25rem 2rem 0.25rem 0.25rem;
+    margin: -0.25rem 0 -0.25rem -0.25rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+  }
+
+  .blog-chip {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    height: 2rem;
+    padding-inline: 0.75rem;
+    border-radius: var(--radius-control);
+    font-size: 0.8125rem;
+    line-height: 1;
+    white-space: nowrap;
+    transition: color 0.2s;
+  }
+
+  .blog-tags summary {
+    padding-inline: 0.25rem;
+    list-style: none;
+  }
+
+  .blog-tags summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .blog-tags details[open] summary svg {
+    rotate: 180deg;
+  }
+
+  .blog-all-tags {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 0.5rem);
+    inset-inline: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    max-height: 60vh;
+    padding: 1rem;
+    overflow-y: auto;
+    border: 1px solid var(--neutral-200);
+    border-radius: var(--radius-xl);
+    background: var(--surface);
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.12);
+  }
+
+  @media (min-width: 40rem) {
+    .blog-tags {
+      flex-wrap: wrap;
+    }
+
+    .blog-tag-row {
+      display: contents;
+    }
+
+    .blog-chip {
+      height: 1.75rem;
+    }
+  }
+
+  /* The list: the picture at the right of the title on phones, and at the right of everything on wider windows */
+  .blog-entry {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 1.25rem;
+    padding-block: var(--row);
+  }
+
+  .blog-entry + .blog-entry {
+    border-top: 1px solid var(--neutral-200);
+  }
+
+  .blog-tags + .blog-list > :first-child {
+    padding-top: 0.75rem;
+  }
+
+  .blog-entry-title {
+    font-size: calc(1.25rem * var(--heading-size));
+    line-height: 1.3;
+  }
+
+  .blog-entry-cover {
+    width: 5rem;
+    height: 5rem;
+  }
+
+  .blog-entry-text {
+    grid-column: 1 / -1;
+    margin-top: 0.5rem;
+  }
+
+  .blog-entry-facts {
+    grid-column: 1 / -1;
+    margin-top: 0.75rem;
+  }
+
+  @media (min-width: 40rem) {
+    .blog-entry {
+      grid-template-rows: auto auto 1fr;
+      column-gap: 2rem;
+    }
+
+    .blog-entry-title {
+      font-size: calc(1.375rem * var(--heading-size));
+    }
+
+    .blog-entry-cover {
+      grid-area: 1 / 2 / 4 / 3;
+      width: 10rem;
+      height: 6.75rem;
+    }
+
+    .blog-entry:has(.blog-entry-cover) :is(.blog-entry-text, .blog-entry-facts) {
+      grid-column: 1;
+    }
+  }
+
+  /* One line for each post: on the home page, and below a year */
+  .blog-row {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1rem;
+    padding-block: 0.625rem;
+  }
+
+  .blog-row-date {
+    width: 100%;
+    flex-shrink: 0;
+    font-size: 0.8125rem;
+    line-height: 1.375rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .blog-row-short {
+    flex-wrap: nowrap;
+  }
+
+  .blog-row-short .blog-row-date {
+    width: 4rem;
+  }
+
+  .blog-row-cover {
+    width: 4rem;
+    height: 3rem;
+    border-radius: var(--radius-md);
+  }
+
+  @media (min-width: 40rem) {
+    .blog-row {
+      flex-wrap: nowrap;
+    }
+
+    .blog-row:not(.blog-row-short) .blog-row-date {
+      width: 6.5rem;
+    }
+  }
+
+  /* Without scripts, nobody would answer */
+  @media (scripting: none) {
+    .blog-search {
+      display: none;
+    }
+  }
+
+  /* A post */
+  .blog-title {
+    font-size: calc(clamp(1.625rem, 1.2rem + 2vw, 2.375rem) * var(--heading-size));
+    line-height: 1.2;
+  }
+
+  .blog-title:lang(zh) {
+    line-height: 1.4;
+  }
+
+  .blog-title-long {
+    font-size: calc(clamp(1.375rem, 1rem + 1.6vw, 1.875rem) * var(--heading-size));
+    line-height: 1.25;
+  }
+
+  .blog-large-cover {
+    width: 100%;
+    margin: 0 auto 2.5rem;
+  }
+
+  .blog-large-cover-whole {
+    max-height: 24rem;
+  }
+
+  /* The size of the picture is not known */
+  .blog-large-cover-whole:not([style]) {
+    max-height: 28rem;
+    background: none;
+  }
+
+  .blog-large-cover-whole:not([style]) img {
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: 28rem;
+    margin-inline: auto;
+    border-radius: inherit;
+  }
+
+  .blog-contents-above {
+    margin-bottom: 2.5rem;
+    border-radius: var(--radius-lg);
+    background: var(--card);
+  }
+
+  .blog-contents-above summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 2.75rem;
+    padding-inline: 1rem;
+    color: var(--primary);
+    font-size: 0.875rem;
+    font-weight: 500;
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .blog-contents-above summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .blog-contents-above[open] summary svg {
+    rotate: 180deg;
+  }
+
+  .blog-contents-above nav {
+    padding: 0 1rem 0.5rem;
+  }
+
+  .blog-contents-link {
+    display: block;
+    padding-block: 0.5rem;
+    color: var(--body);
+    font-size: 0.875rem;
+    line-height: 1.45;
+    transition: color 0.2s;
+  }
+
+  .blog-contents-link:hover {
+    color: var(--accent-text);
+  }
+
+  .blog-contents-beside {
+    display: none;
+  }
+
+  /* The text stays in the middle of the page, with or without its headings at the right */
+  @media (min-width: 72rem) {
+    .blog-post {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, var(--measure)) minmax(0, 1fr);
+      padding-inline: 1.5rem;
+    }
+
+    .blog-post > .blog-column {
+      grid-column: 2;
+      width: 100%;
+    }
+
+    .blog-contents-above {
+      display: none;
+    }
+
+    .blog-contents-beside {
+      display: block;
+      max-width: 14rem;
+      /* Wide tables go up to 4rem beyond the text */
+      margin-left: 5.5rem;
+    }
+
+    .blog-contents-beside nav {
+      position: relative;
+      max-height: calc(100vh - 15rem);
+      overflow-y: auto;
+      border-left: 1px solid var(--neutral-200);
+      scrollbar-width: thin;
+    }
+
+    .blog-contents-beside .blog-contents-link {
+      padding: 0.25rem 0 0.25rem 1rem;
+      color: var(--muted);
+      font-size: 0.8125rem;
+    }
+
+    .blog-contents-beside .blog-contents-link:hover {
+      color: var(--accent-text);
+    }
+
+    .blog-contents-beside [aria-current] {
+      color: var(--primary);
+      font-weight: 500;
+    }
+
+    /* On the line at the left, also for entries that are further in */
+    .blog-contents-beside li:has([aria-current]) {
+      box-shadow: inset 2px 0 var(--accent);
+    }
+  }
+
+  @media print {
+    .blog-contents-above,
+    .blog-contents-beside,
+    .blog-post footer {
+      display: none;
+    }
+  }
+}

@@ -185,6 +185,27 @@ describe('in a folder', () => {
     assert.match(read(root, 'content/teaching.toml'), /Compilers for beginners/);
   }));
 
+  test('the search of a long blog works in the preview, also after a change', async () => {
+    const site = copyTemplate();
+    for (let number = 10; number < 30; number++) write(site, `content/blog/week-${number}.md`, `---\ntitle: Week ${number}\ndate: 2025-01-${number}\n---\n\nText.\n`);
+    write(site, 'content/blog.toml', 'type = "blog"\ntitle = "Blog"\n');
+    write(site, 'content/config.toml', `${read(site, 'content/config.toml')}\n[[navigation]]\ntitle = "Blog"\ntype = "page"\ntarget = "blog"\nhref = "/blog"\n`);
+    const other = await serveBuilder({ root: site, app, port: 0 });
+    try {
+      await visit(other.url, async (page) => {
+        await page.locator('.rail').getByText('Blog', { exact: true }).click();
+        const search = preview(page).getByRole('searchbox', { name: 'Search posts' });
+        // On the second page of the list
+        await search.fill('week 11');
+        await preview(page).getByRole('status').getByText('1 post').waitFor();
+        write(site, 'content/blog/week-12.md', '---\ntitle: Another week 11\n---\n');
+        await preview(page).getByRole('status').getByText('2 posts').waitFor();
+      });
+    } finally {
+      await other.close();
+    }
+  });
+
   test('many posts are found, selected and changed at once', async () => {
     for (let number = 10; number < 24; number++) write(root, `content/blog/post-${number}.md`, `---\ntitle: Post ${number}\ndate: 2025-01-${number}\ntags: [Old]\n---\n\nSee [another](/blog/post-10/).\n`);
     write(root, 'content/blog.toml', 'type = "blog"\ntitle = "Blog"\n');

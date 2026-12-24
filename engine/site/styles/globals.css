@@ -1,6 +1,7 @@
 @import "tailwindcss" source("../");
 @import "./fonts.css";
 @import "./markdown.css";
+@import "./blog.css";
 
 /* Components of the owner */
 @source "../../../custom";

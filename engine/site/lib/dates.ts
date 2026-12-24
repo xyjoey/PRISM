@@ -28,9 +28,23 @@ export function readDate(value: unknown): string | undefined {
   return date.toISOString().slice(0, day === undefined ? 7 : 10);
 }
 
+/** "long" is "November 18, 2025", "short" is "Nov 18, 2025", and "day" is "Nov 18" for places that show the year already. */
+export type DateStyle = 'long' | 'short' | 'day';
+
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
 /** "2025-11-18" in the words of a language, such as "November 18, 2025". */
-export function formatDate(date: string, locale: string): string {
+export function formatDate(date: string, locale: string, style: DateStyle = 'long'): string {
   const parts = date.split('-').length;
-  const options: Intl.DateTimeFormatOptions = { year: 'numeric', month: parts > 1 ? 'long' : undefined, day: parts > 2 ? 'numeric' : undefined, timeZone: 'UTC' };
-  return new Intl.DateTimeFormat(locale, options).format(new Date(date));
+  if (style === 'day' && parts === 1) return '';
+
+  const key = `${locale} ${style} ${parts}`;
+  const formatter = formatters.get(key) ?? new Intl.DateTimeFormat(locale, {
+    year: style === 'day' ? undefined : 'numeric',
+    month: parts === 1 ? undefined : style === 'long' ? 'long' : 'short',
+    day: parts > 2 ? 'numeric' : undefined,
+    timeZone: 'UTC',
+  });
+  formatters.set(key, formatter);
+  return formatter.format(new Date(date));
 }

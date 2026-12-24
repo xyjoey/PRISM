@@ -8,7 +8,7 @@ import App, { type PageData } from '../../site/App';
 import { useThemeStore } from '@/lib/stores/themeStore';
 import { HINT_MARK } from '../model/hints.ts';
 import { compact, findTarget, type Spot, type Target } from '../model/targets.ts';
-import { setFiles, SITE, withFiles } from './files';
+import { setFiles, setPosts, SITE, withFiles } from './files';
 import type { FromFrame, ToFrame } from './messages';
 
 const root = createRoot(document.getElementById('root')!);
@@ -120,6 +120,7 @@ function reveal(target: Target) {
 window.addEventListener('message', ({ data, source }: MessageEvent<ToFrame>) => {
   if (source !== window.parent) return;
   if (data.type === 'files') setFiles(data.files);
+  if (data.type === 'posts') setPosts(data.text);
   if (data.type === 'reveal') reveal(data.target);
   if (data.type === 'page') {
     targets = data.targets;

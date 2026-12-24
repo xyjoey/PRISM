@@ -96,7 +96,7 @@ href = "/research"
 | `"publications"` | Papers. Choose them with `filter = "selected"`, `keywords`, `types`, `years` and `limit`. `view = "full"` adds pictures, buttons, search and filters |
 | `"list"` | Short entries with a date, such as `source = "news.toml"` |
 | `"cards"`, `"timeline"`, `"gallery"` | [Projects, positions and pictures](Projects-timeline-and-pictures) |
-| `"posts"` | The newest posts of your [blog](Blog). Choose them with `tag` and `limit` |
+| `"posts"` | The newest posts of your [blog](Blog). Choose them with `tag` and `limit`, and their look with `layout` |
 | `"links"` | A row of buttons |
 | `"embed"` | [A map, a video](Projects-timeline-and-pictures#maps-videos-and-other-code) or other code |
 

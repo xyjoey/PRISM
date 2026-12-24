@@ -13,6 +13,7 @@ import type { LocaleMessages } from './i18n/messages';
 import { resolveLinks, toIcon, toLinkAddress } from './links';
 import { plainText, renderLines, renderMarkdown } from './markdown';
 import { getBlogPages, getHomeSlugs, getPageSlugs, HOME, pageAddress } from './pages';
+import { loadBlogHints } from './postPages';
 import { loadProfile } from './profile';
 import { siteAddress } from './siteAddress';
 import { hasOwnMessages, loadMessages } from './text';
@@ -31,6 +32,16 @@ export interface LayoutData {
   messages?: LocaleMessages;
 }
 
+/** What link previews and search engines want to know about a post. */
+export interface PageArticle {
+  published?: string;
+  authors: string[];
+  tags: string[];
+  /** Its cover, or else its first picture */
+  image?: string;
+  hasCover: boolean;
+}
+
 export interface PageMeta {
   title: string;
   description?: string;
@@ -40,6 +51,9 @@ export interface PageMeta {
   tags?: Array<[name: string, content: string]>;
   /** Day of the last change */
   modified?: string;
+  article?: PageArticle;
+  /** Search engines follow the links of the page, but do not list it */
+  unlisted?: boolean;
 }
 
 /** A page in one language, with everything that generate() needs for it. */
@@ -164,4 +178,4 @@ export function loadSubPage(slug: string, locale: string): SitePage {
 }
 
 export const loadNotFound = (locale: string) =>
-  ({ view: 'not-found', props: null, languages: [], meta: { title: `404: ${loadMessages(locale).notFound.text}` } }) satisfies Omit<SitePage, 'path'>;
+  ({ view: 'not-found', props: { blogs: loadBlogHints(locale) }, languages: [], meta: { title: `404: ${loadMessages(locale).notFound.text}` } }) satisfies Omit<SitePage, 'path'>;

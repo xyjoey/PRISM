@@ -53,14 +53,20 @@ export function venueAndYear(paper: Publication, short = false): string {
 /** Letters without accents, capitals and other differences that nobody types when searching. */
 const simplify = (text: string) => text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
 
+/** Whether every word of the search is somewhere in the text. */
+export function hasWords(text: string, query: string): boolean {
+  const simple = simplify(text);
+  return simplify(query).split(/\s+/).every((word) => simple.includes(word));
+}
+
 /** Whether every word of the search is somewhere in the paper's title, authors, venue, year, keywords or badges. */
 export function matchesSearch(paper: Publication, query: string): boolean {
   const { title, authors, journal, conference, institution, venueShort, keywords, badges, year } = paper;
-  const text = simplify([
+  const text = [
     title, ...authors.map(({ name }) => name), journal, conference, institution, venueShort, ...(keywords ?? []), ...(badges ?? []).map(({ label }) => label), year,
-  ].join(' \n '));
+  ].join(' \n ');
 
-  return simplify(query).split(/\s+/).every((word) => text.includes(word));
+  return hasWords(text, query);
 }
 
 export function filterPapers(papers: Publication[], { query, year, type, keyword }: PaperChoice): Publication[] {

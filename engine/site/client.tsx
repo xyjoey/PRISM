@@ -22,7 +22,7 @@ function readData(doc: Document): PageData {
 }
 
 function headTags(doc: Document): Element[] {
-  return [...doc.head.querySelectorAll('title, meta[name]:not([name="viewport"]), meta[property], link[rel="icon"]:not([type]), link[rel="canonical"], link[rel="alternate"]')];
+  return [...doc.head.querySelectorAll('title, meta[name]:not([name="viewport"]), meta[property], link[rel="icon"]:not([type]), link[rel="canonical"], link[rel="alternate"], script[type="application/ld+json"]')];
 }
 
 const stylesheets = new Map<string, Promise<unknown>>();
@@ -112,26 +112,17 @@ const nextFrame = () =>
     setTimeout(resolve, 100);
   });
 
-const startsInViewport = (element: Element) => {
-  const { top } = element.getBoundingClientRect();
-  return top >= 0 && top <= document.documentElement.clientHeight;
-};
-
-/** Where to scroll after a click on a link. Same rules as the Next.js router, which PRISM 1.x used. */
+/** Where to scroll after a click on a link: to a place on the page, or else to its top. */
 function scrollToTarget(hash: string, samePage: boolean, found: boolean) {
   const fragment = decodeURIComponent(hash.slice(1));
-  // The position stays if there is only "page not found" to see
-  const page = found ? document.querySelector('main')?.firstElementChild : null;
   const place = fragment === 'top' ? document.body : document.getElementById(fragment) ?? document.getElementsByName(fragment)[0];
-  const target = (fragment && place) || page;
-  if (!target) return;
+  // The position stays if there is only "page not found" to see
+  if (!found && !place) return;
 
   const root = document.documentElement;
   const scroll = () => {
-    if (fragment) return target.scrollIntoView();
-    if (startsInViewport(target)) return;
-    root.scrollTop = 0;
-    if (!startsInViewport(target)) target.scrollIntoView();
+    if (fragment && place) place.scrollIntoView();
+    else root.scrollTop = 0;
   };
 
   // Scroll smoothly within a page, but start a new page at once

@@ -5,6 +5,8 @@ export type ToFrame =
   | { type: 'page'; html: string; css?: string; targets: Target[] }
   /** Where the files in public/ are, by address. The frame cannot open addresses made from data by the Builder, so it gets the data. */
   | { type: 'files'; files: Record<string, string | Blob> }
+  /** The file that the search of the blog looks through */
+  | { type: 'posts'; text: string }
   | { type: 'look'; theme: 'light' | 'dark' }
   /** Scrolls to the place that is being edited */
   | { type: 'reveal'; target: Target };

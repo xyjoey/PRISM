@@ -1,13 +1,19 @@
 import { readDate } from '../site/lib/dates.ts';
 import { firstHeading, folderOf, readPostFile, tagsOf } from '../site/lib/postFiles.ts';
 import { siteAddress } from '../site/lib/siteAddress.ts';
+import { papersIn, readBibtex } from './bibtex-reader.ts';
 import { checkFields, isClearDate } from './check-fields.ts';
 import { checkLinks } from './check-pages.ts';
+import { closest } from './closest.ts';
 import type { Report } from './issue.ts';
 import { postsIn } from './post-addresses.ts';
 import { postSchema } from './posts.ts';
 import { CONFIG, tableOf, type Site } from './site.ts';
 import type { TomlFile } from './toml.ts';
+
+/** Keys of the papers that posts can name: those in all .bib files. */
+const paperKeys = (files: Site['files']) =>
+  Object.keys(files).filter((file) => /^content\/.+\.bib$/.test(file)).flatMap((file) => papersIn(readBibtex(files[file]).entries, () => true).map(({ key }) => key));
 
 /** Checks the posts of a blog in one language. */
 export function checkPosts(site: Site, folder: string, target: string, address: string) {
@@ -39,7 +45,8 @@ export function checkPosts(site: Site, folder: string, target: string, address: 
     const { settings, body } = post;
     const settingLines = files[file].slice(0, files[file].length - body.length).split('\n');
     const lineOf: TomlFile['lineOf'] = ([field]) => settingLines.findIndex((line) => line.startsWith(`${field}:`)) + 1 || 1;
-    const fields = { data: { ...settings, ...(typeof settings.tags === 'string' && { tags: tagsOf(settings.tags) }) }, lineOf };
+    const lists = (['tags', 'authors', 'papers'] as const).filter((field) => typeof settings[field] === 'string').map((field) => [field, tagsOf(settings[field])]);
+    const fields = { data: { ...settings, ...Object.fromEntries(lists) }, lineOf };
     // Lists look different in YAML and in TOML. Nothing else in a post has to be there.
     const reportField: Report = (code, where) =>
       code === 'expects-blocks' || code === 'missing-field' ? report('post-links', { ...where, path: ['links'] }) : report(code, where);
@@ -52,6 +59,13 @@ export function checkPosts(site: Site, folder: string, target: string, address: 
     // Without a date of its own, a translation has that of the original
     const hasDate = date === undefined || date === '' ? isTranslation || /(^|\/)\d{4}-\d{2}-\d{2}-/.test(name) : readDate(date) || !isClearDate(String(date));
     if (!hasDate) report('post-date', { file, line: lineOf(['date']) });
+
+    const wanted = tagsOf(settings.papers);
+    const known = wanted.length > 0 ? paperKeys(files) : [];
+    for (const key of wanted.filter((key) => !known.includes(key))) {
+      const suggestion = closest(key, known);
+      report(suggestion ? 'post-paper-misspelt' : 'post-paper', { file, line: lineOf(['papers']), params: { key, ...(suggestion && { suggestion }) } });
+    }
 
     references.checkMarkdown('\n'.repeat(settingLines.length - 1) + body, `${address}/${slug}`, { file });
   }

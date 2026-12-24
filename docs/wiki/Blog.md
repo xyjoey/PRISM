@@ -28,6 +28,15 @@ title = "Blog"
 description = "Notes on research and other things."
 ```
 
+Two more fields change how the posts are shown:
+
+| Field | What it does |
+| --- | --- |
+| `layout` | `"list"` shows title, beginning and tags of each post. `"years"` shows one line for each post below its year, all on one page. `"cards"` shows cards with the pictures |
+| `per_page` | The number of posts on each page of a list or of cards. Without it, 10 |
+
+From 15 posts on, the blog has a search field for titles, summaries, headings and tags.
+
 ## Write a post
 
 Each post is a file in `content/blog/`. Its name is its address: `my-first-post.md` is at `/blog/my-first-post`. Use small letters, digits and hyphens.
@@ -52,13 +61,15 @@ Between the two lines `---` stand the settings. Only `title` and `date` are need
 | `title` | The heading. Put it into quotation marks if it has a colon in it |
 | `date` | The posts are sorted by it. Write it as year, month and day |
 | `updated` | The day of a later change |
-| `description` | One or two sentences for the list. Without it, the list shows the beginning of the post |
+| `description` | One or two sentences for the list, for shared links, and below the title. Without it, the list shows the beginning of the post |
+| `authors` | Names, for posts by several people or by a guest, such as `[Ada Lovelace, Mary Somerville]`. Without it, you are the author |
 | `tags` | Each tag has a page with all its posts |
 | `cover` | A picture above the post and in the list, such as `/blog/engine.jpg` for the file `public/blog/engine.jpg` |
 | `draft: true` | Keeps the post out of the website while you are still writing. `npm run dev` and PRISM Builder show it |
 | `pinned: true` | Keeps the post at the top of the list |
 | `badges` | [Badges](Papers#badges) next to the title |
 | `links` | Buttons below the title, as in the next example |
+| `papers` | The papers that the post is about, by their keys in your `.bib` files, such as `[lovelace1843notes]`. The post shows them, and each paper gets a button **Blog** that leads to the post |
 
 A post with buttons, `content/blog/summer-school.md`:
 
@@ -77,6 +88,8 @@ links:
 
 It was warm.
 ```
+
+The title can have formulas and emphasis too, such as `title: "Why $e^{i\\pi} = -1$"`. Write each `\` twice between quotation marks.
 
 If you publish on GitHub, note that everybody can read the drafts in a public repository.
 
@@ -136,7 +149,7 @@ A translation is a file with the same name in the folder of the other language, 
 
 ## RSS and the home page
 
-Feed readers find the feed at `/rss.xml`. For that, PRISM needs the address of your website, below `[site]` in `content/config.toml`:
+Feed readers find the feed at `/rss.xml`, with the whole text of the ten newest posts. A link to a post that somebody shares shows its picture and its description. For both, PRISM needs the address of your website, below `[site]` in `content/config.toml`:
 
 ```toml content/config.toml [site]
 url = "https://username.github.io"
@@ -151,3 +164,5 @@ title = "Posts about numerics"
 tag = "Numerics"
 limit = 3
 ```
+
+The section shows one line for each post. With `layout = "cards"` it shows cards with pictures, and with `tag = "Teaching"` only the posts with this tag.

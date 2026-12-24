@@ -53,6 +53,14 @@ export function setFiles(files: Record<string, string | Blob>) {
   refresh(document.documentElement);
 }
 
+let posts = '';
+
+/** The search of a blog asks for this file of the finished website. */
+export const setPosts = (text: string) => void (posts = text);
+
+const { fetch } = window;
+window.fetch = async (input, init) => (String(input).startsWith(SITE) ? new Response(posts) : fetch(input, init));
+
 new MutationObserver((changes) => {
   for (const { addedNodes } of changes) for (const node of addedNodes) if (node instanceof Element) refresh(node.parentElement ?? node);
 }).observe(document, { childList: true, subtree: true });

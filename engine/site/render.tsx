@@ -3,22 +3,25 @@ import { renderToString } from 'react-dom/server.edge';
 import { buildFirstVisitScript, buildThemeBootstrapScript } from '@/lib/bootstrapScripts';
 import { getConfig, type SiteConfig } from '@/lib/config';
 import { getI18n, getLanguages, originalOf } from '@/lib/i18n/languages';
+import { articleTags, structuredData, type MetaTag } from '@/lib/articleTags';
 import { hasFeed, loadHomePage, loadLayoutData, loadNotFound, loadSubPage, type PageMeta, type SitePage } from '@/lib/pageData';
 import { loadPaperPages } from '@/lib/paperPages';
 import { getBlogPages, getPageSlugs } from '@/lib/pages';
 import { plainText } from '@/lib/markdown';
+import { loadMessages } from '@/lib/text';
 import { textsOf } from '@/lib/values';
 import { CUSTOM_CSS, themeCss } from '@/lib/theme/css';
 import { loadCustomCss, versionOf } from '@/lib/theme/customCss';
 import { startWarnings } from '@/lib/warnOnce';
 import App, { type PageData } from './App';
-import { drawFeed, drawRobots, drawSitemap, pageUrl, type SitemapEntry } from '@/lib/feeds';
+import { drawFeed, drawFeedCss, drawRobots, drawSitemap, FEED_CSS, pageUrl, type SitemapEntry } from '@/lib/feeds';
 import { readFile, setFiles } from '@/lib/files';
-import { loadPosts, setShowDrafts } from '@/lib/posts';
+import { loadPosts } from '@/lib/postPages';
+import { setShowDrafts } from '@/lib/posts';
 import { setSectionNotices } from '@/lib/sectionNotice';
 import { siteAddress } from '@/lib/siteAddress';
 import { PAGE_ADDRESS, SITE_ROOT } from '@/lib/siteRoot';
-import { isBelowPage, toRelative } from './page-context';
+import { isBelowPage, placeHtml, toRelative } from './page-context';
 
 /** Script and style files of the built engine, as paths from the site root. */
 export interface Assets {
@@ -60,11 +63,11 @@ function openGraphLocale(locale: string): string | undefined {
   }
 }
 
-function metaTags(config: SiteConfig, meta: PageMeta, locale: string): string {
+function metaTags(config: SiteConfig, meta: PageMeta, locale: string, more: MetaTag[]): string {
   const { site, author } = config;
   const shareTitle = meta.headline ?? (site.title || meta.title);
   const shareDescription = meta.headline ? meta.description : site.description || meta.description;
-  const tags: Array<['name' | 'property', string, string | undefined]> = [
+  const tags: MetaTag[] = [
     ['name', 'description', meta.description],
     ['name', 'author', author.name],
     ['name', 'keywords', [author.name, 'PhD', 'Research', textsOf(author.institution).flatMap((text) => text.trim().split('\n')).map(plainText).join(', ')].join(',')],
@@ -74,11 +77,10 @@ function metaTags(config: SiteConfig, meta: PageMeta, locale: string): string {
     ['property', 'og:description', shareDescription],
     ['property', 'og:site_name', locale.startsWith('en') ? `${author.name}'s Academic Website` : site.title],
     ['property', 'og:locale', openGraphLocale(locale)],
-    ['property', 'og:type', 'website'],
-    ['name', 'twitter:card', 'summary'],
     ['name', 'twitter:title', shareTitle],
     ['name', 'twitter:description', shareDescription],
-    ...(meta.tags ?? []).map(([name, content]): ['name', string, string] => ['name', name, content]),
+    ...more,
+    ...(meta.tags ?? []).map(([name, content]): MetaTag => ['name', name, content]),
   ];
 
   return tags
@@ -87,10 +89,13 @@ function metaTags(config: SiteConfig, meta: PageMeta, locale: string): string {
     .join('');
 }
 
+/** Turns addresses that a text on a page starts with "./" into those from the site root. */
+const fromRootOf = (path: string, text: string) =>
+  text.replace(PAGE_ADDRESS, (_, address) => SITE_ROOT + new URL(address, `https://site.invalid${path}`).pathname.slice(1));
+
 /** Finishes the addresses in the data of a page, now that it is known where the page is and which others there are. */
 function finishAddresses(page: PageData, base: string, places: Set<string>): PageData {
-  const fromPage = (_: string, address: string) => SITE_ROOT + new URL(address, `https://site.invalid${page.path}`).pathname.slice(1);
-  const json = JSON.stringify(page).replace(PAGE_ADDRESS, fromPage);
+  const json = fromRootOf(page.path, JSON.stringify(page));
   // Authors may write the folder of the site in front of these pictures. Without it, pages work in every folder.
   const finished: PageData = JSON.parse(json, (key, value) =>
     (key === 'avatar' || key === 'favicon') && value.startsWith?.(base) ? value.slice(base.length - 1) : value,
@@ -135,12 +140,18 @@ export function generate(files: Record<string, string>, assets: Assets, { base =
     ].join('');
   };
 
+  /** Address of a page for link previews. One that is not translated has that of its original. */
+  const mainUrl = (path: string, written: string[], language: string) => {
+    const urls = new Map(address ? translationsOf(path, written) : []);
+    return urls.get(language) ?? urls.get(originalOf(written));
+  };
+
   for (const { locale, folder } of languages) {
     const settings = getConfig(locale);
     const layout = loadLayoutData(locale);
     const htmlClass = layout.theme.mode === 'dark' ? 'scroll-smooth dark' : 'scroll-smooth';
 
-    const { pages: postPages, feed } = loadPosts(locale);
+    const { pages: postPages, feed, searches } = loadPosts(locale);
     const slugs = getPageSlugs().filter((slug) => !blogs.includes(slug));
     const sitePages = [loadHomePage(locale), ...slugs.map((slug) => loadSubPage(slug, locale)), ...loadPaperPages(locale), ...postPages];
     // Links have letters such as "é" as they are, or encoded
@@ -155,6 +166,7 @@ export function generate(files: Record<string, string>, assets: Assets, { base =
       const [, preloads, body] = renderToString(<App page={page} />).match(/^((?:<link [^>]*>)*)([\s\S]*)$/)!;
       const { favicon } = page.layout;
       const icon = favicon ? ` href="${escapeHtml(toRelative(root, favicon))}"` : '';
+      const place = { address, base, url: mainUrl(page.path, written, locale) };
       const isEntry = page.path === '/' && folder === '' && languages.length > 1;
 
       return [
@@ -165,7 +177,7 @@ export function generate(files: Record<string, string>, assets: Assets, { base =
         `<script>${buildThemeBootstrapScript(layout.theme)}</script>`,
         meta.title ? `<title>${escapeHtml(meta.title)}</title>` : '',
         `<link rel="icon"${icon} type="image/svg+xml"/>`,
-        page.view === 'not-found' ? '<meta name="robots" content="noindex"/>' : metaTags(settings, meta, locale) + languageLinks(page.path, written, locale),
+        page.view === 'not-found' ? '<meta name="robots" content="noindex"/>' : metaTags(settings, meta, locale, articleTags(meta, settings, place)) + languageLinks(page.path, written, locale) + structuredData(meta, settings, locale, place),
         icon ? `<link rel="icon"${icon}/>` : '',
         `<style id="prism-theme">${themeCss(config.theme)}</style>`,
         hasFeed() ? `<link rel="alternate" type="application/rss+xml" title="${escapeHtml(settings.site.title)}" href="${url(`${folder}rss.xml`)}"/>` : '',
@@ -181,17 +193,21 @@ export function generate(files: Record<string, string>, assets: Assets, { base =
     for (const page of sitePages) {
       const file = `${folder}${page.path.slice(1)}index.html`;
       pages[file] = drawPage(page, '../'.repeat(file.split('/').length - 1) || './');
-      if (address && page.languages.includes(locale)) {
+      if (address && page.languages.includes(locale) && !page.meta.unlisted) {
         const translations = translationsOf(page.path, page.languages);
         sitemap.push({ url: new Map(translations).get(locale)!, modified: page.meta.modified, translations: translations.length > 1 ? translations : [] });
       }
     }
 
+    for (const { file, posts } of searches) pages[file] = inlineJson(posts);
+
     // Most hosts show the file in the main folder for all unknown addresses. The script of the page then gets the one for the language.
     pages[`${folder}404.html`] = drawPage({ path: '/404.html', ...loadNotFound(locale) }, base);
-    if (hasFeed()) {
+    if (address && hasFeed()) {
       const { title, description } = settings.site;
-      pages[`${folder}rss.xml`] = drawFeed({ title, description, language: locale, home: address + folder }, feed);
+      const finishHtml = (html: string, path: string) => placeHtml({ path, root: address, language: layout.language }, fromRootOf(path, html));
+      pages[`${folder}rss.xml`] = drawFeed({ title, description, language: locale, address, home: address + folder, finishHtml }, feed);
+      pages[`${folder}${FEED_CSS}`] = drawFeedCss(loadMessages(locale).blog.feedHint);
     }
   }
 

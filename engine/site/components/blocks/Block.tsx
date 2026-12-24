@@ -1,6 +1,6 @@
 import SelectedPublications from '@/components/home/SelectedPublications';
 import PublicationsList from '@/components/publications/PublicationsList';
-import PostCard from '@/components/blog/PostCard';
+import Posts from '@/components/blog/Posts';
 import ContentLink from '@/components/ui/ContentLink';
 import LinkButton from '@/components/ui/LinkButton';
 import Markdown from '@/components/ui/Markdown';
@@ -44,7 +44,7 @@ function BlockBody({ block, compact, keepsChoice }: Pick<BlockProps, 'block' | '
         case 'gallery':
             return <Gallery items={block.items} columns={block.columns} imageFit={block.imageFit} />;
         case 'posts':
-            return <div className="grid gap-4">{block.posts.map((post) => <PostCard key={post.href} post={post} heading="h3" />)}</div>;
+            return <Posts posts={block.posts} layout={block.layout} heading="h3" small />;
         case 'links':
             return (
                 <div className="flex flex-wrap gap-3">

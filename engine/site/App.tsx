@@ -19,7 +19,7 @@ export type PageView =
   | { view: 'paper'; props: ComponentProps<typeof PaperPage> }
   | { view: 'post-list'; props: ComponentProps<typeof PostList> }
   | { view: 'post'; props: ComponentProps<typeof PostPage> }
-  | { view: 'not-found'; props: null };
+  | { view: 'not-found'; props: ComponentProps<typeof NotFound> };
 
 /** Everything the browser needs to draw one page in one language. Each page carries its own copy. */
 export type PageData = PageView & {
@@ -42,7 +42,7 @@ const View = memo(function View(page: PageView) {
     case 'post':
       return <PostPage {...page.props} />;
     case 'not-found':
-      return <NotFound />;
+      return <NotFound {...page.props} />;
   }
 });
 

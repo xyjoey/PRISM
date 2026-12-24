@@ -1,34 +1,25 @@
-import Image from '@/Image';
 import Markdown from '@/components/ui/Markdown';
 import Link from '@/Link';
+import { cn } from '@/lib/utils';
 import type { PostSummary } from '@/types/post';
-import { PostFacts, TagLink } from './PostMeta';
+import Cover from './Cover';
+import { EntryFacts } from './PostMeta';
+import PostTitle from './PostTitle';
 
-export default function PostCard({ post, heading: Heading = 'h2' }: { post: PostSummary; heading?: 'h2' | 'h3' }) {
+/** A post as a card, for a grid. */
+export default function PostCard({ post, heading: Heading }: { post: PostSummary; heading: 'h2' | 'h3' }) {
     return (
-        <article className="group relative flex gap-5 card">
-            <div className="min-w-0 flex-1">
-                <PostFacts post={post} />
-                <Heading lang={post.locale} className="mt-1.5 text-xl font-semibold leading-snug text-primary">
-                    {/* The whole card is the link, apart from its tags */}
-                    <Link href={post.href} className="after:absolute after:inset-0 after:rounded-xl group-hover:text-accent transition-colors">
-                        {post.title}
-                    </Link>
+        <article className="group card card-small card-lift relative flex flex-col overflow-hidden">
+            {post.cover && <Cover src={post.cover} className="card-picture aspect-video w-full" />}
+            <div className="card-body flex flex-1 flex-col">
+                <Heading lang={post.locale} className="font-serif text-lg font-bold leading-snug text-primary wrap-anywhere">
+                    <Link href={post.href} className="after:absolute after:inset-0 group-hover:text-accent transition-colors"><PostTitle post={post} /></Link>
                 </Heading>
                 {post.summary.html && (
-                    <p lang={post.locale} className="mt-2 text-neutral-600 dark:text-neutral-500 leading-relaxed line-clamp-3 wrap-anywhere"><Markdown inline content={post.summary} /></p>
+                    <p lang={post.locale} className={cn('mt-2 text-sm leading-relaxed text-neutral-600 dark:text-neutral-500 wrap-anywhere', post.cover ? 'line-clamp-3' : 'line-clamp-6')}><Markdown inline content={post.summary} /></p>
                 )}
-                {post.tags.length > 0 && (
-                    <div className="relative mt-4 flex w-fit flex-wrap gap-2">
-                        {post.tags.map((tag) => <TagLink key={tag.href} tag={tag} />)}
-                    </div>
-                )}
+                <div className="blog-card-facts pt-3"><EntryFacts post={post} /></div>
             </div>
-            {post.cover && (
-                <div className="hidden sm:block relative w-36 h-28 shrink-0 overflow-hidden rounded-lg bg-neutral-100 dark:bg-neutral-800">
-                    <Image src={post.cover} alt="" fill className="object-cover" />
-                </div>
-            )}
         </article>
     );
 }

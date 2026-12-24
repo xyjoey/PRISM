@@ -168,18 +168,25 @@ function withAccent(letters: string, name: string): string {
   return first ? accented + plain.slice(first.length) : '';
 }
 
-const SIGNS = '0123456789+−';
-const RAISED = [...'⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻'];
-const LOWERED = [...'₀₁₂₃₄₅₆₇₈₉₊₋'];
+const tableOf = (letters: string, signs: string): Record<string, string> => Object.fromEntries([...letters].map((letter, index) => [letter, [...signs][index]]));
+const RAISED = tableOf('0123456789+−=(), ni', '⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾, ⁿⁱ');
+const LOWERED = tableOf('0123456789+−=(), aeoxijknmt', '₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎, ₐₑₒₓᵢⱼₖₙₘₜ');
 
+/** The same as text: "x²", "10⁻⁶", "n^(−1/2)". */
 export function flattenBibTeXInlineNodes(nodes: BibTeXInlineNode[]): string {
   return nodes.map((node) => {
     if (node.type === 'text') return node.text;
 
     const text = flattenBibTeXInlineNodes(node.children);
     if (node.type !== 'sup' && node.type !== 'sub') return text;
-    if (/^[+−]?\d[\d, ]*$|^[+−]$/.test(text)) return text.replace(/[\d+−]/g, (sign) => (node.type === 'sup' ? RAISED : LOWERED)[SIGNS.indexOf(sign)]);
-    return node.type === 'sup' && /[/+−]/.test(text) ? `^(${text})` : text;
+
+    const isRaised = node.type === 'sup';
+    const signs = [...text].map((letter) => (isRaised ? RAISED : LOWERED)[letter]);
+    // Letters in italics are those of a formula, as in "$x^n$", and not of a word, as in "5\textsuperscript{th}"
+    const isFormula = node.children.some(({ type }) => type === 'em') || /\p{Script=Greek}/u.test(text);
+    if (signs.every(Boolean) && (isFormula || !/\p{L}/u.test(text))) return signs.join('');
+    if (!isFormula && !(isRaised && /[/+−]/.test(text))) return text;
+    return (isRaised ? '^' : '_') + ([...text].length === 1 || (!isRaised && /^\p{L}+$/u.test(text)) ? text : `(${text})`);
   }).join('');
 }
 

@@ -38,6 +38,7 @@ const blog = (posts: Record<string, string>, page = 'type = "blog"\ntitle = "Not
 });
 const goodPost = '---\ntitle: Hello\ndate: 2025-11-18\ntags: [Music]\n---\nSee [the tag](/notes/tags/music) and [the other](/notes/other).[^1]\n\n[^1]: Note\n';
 const POST = 'content/notes/hello.md';
+const [, KEY] = files[BIB].match(/@\w+\{([^,\s]+)/)!;
 
 const examples: Record<IssueCode, Example | Example[]> = {
   // The files
@@ -302,6 +303,8 @@ const examples: Record<IssueCode, Example | Example[]> = {
     { wrong: blog({ 'hello.md': '# Hello' }), right: blog({ '2025-11-18-hello.md': '# Hello' }), at: POST, line: '# Hello' },
     { wrong: blog({ 'hello.md': goodPost.replace('2025-11-18', 'Fall 2025') }), right: blog({ 'hello.md': goodPost.replace('2025-11-18', '2025年11月18日') }), at: POST, line: 'date: Fall 2025' },
   ],
+  'post-paper': { wrong: blog({ 'hello.md': goodPost.replace('tags:', 'papers: [nobody1900]\ntags:') }), right: { ...blog({ 'hello.md': goodPost.replace('tags:', `papers: [${KEY}, early]\ntags:`) }), 'content/preprints.bib': '@misc{early, title = {Early}}\n' }, at: POST, line: 'papers: [nobody1900]' },
+  'post-paper-misspelt': { wrong: blog({ 'hello.md': goodPost.replace('tags:', `papers: [${KEY}x]\ntags:`) }), at: POST, line: `papers: [${KEY}x]` },
   'post-same-address': { wrong: blog({ 'hello.md': goodPost, 'Hello!.md': goodPost }), right: blog({ 'hello.md': goodPost, 'other.md': goodPost }), at: POST },
 
   // Languages

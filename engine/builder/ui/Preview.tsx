@@ -75,6 +75,10 @@ export default function Preview({ pages, failed, page, onPage, onSearch, reveale
     if (isReady) send({ type: 'files', files: filesFor(files.assets) });
   }, [isReady, files.assets, send]);
   useEffect(() => {
+    const [, text = ''] = Object.entries(pages ?? {}).find(([file]) => file.endsWith('/search.json') && `${folder}${page}/`.startsWith(file.slice(0, -'search.json'.length))) ?? [];
+    if (isReady) send({ type: 'posts', text });
+  }, [isReady, pages, folder, page, send]);
+  useEffect(() => {
     if (isReady) send({ type: 'look', theme });
   }, [isReady, theme, send]);
   // Read by the effects below, which must not run again with every letter that is typed

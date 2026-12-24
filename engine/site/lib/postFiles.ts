@@ -26,9 +26,9 @@ export function toSlug(text: string): string {
 /** Folder with the posts of a page. The file in content/ names it for all languages. */
 export const folderOf = (source: unknown, page: string) => (typeof source === 'string' && source ? source : page).replace(/^\/+|\/+$/g, '');
 
-/** Tags can also be one text with commas. */
+/** Tags, authors and papers can also be one text with commas. */
 export const tagsOf = (value: unknown): string[] =>
-  (Array.isArray(value) ? value : typeof value === 'string' ? value.split(/[,，、]/) : []).map((tag) => String(tag).trim()).filter(Boolean);
+  (Array.isArray(value) ? value : typeof value === 'string' ? value.split(/[,，、]/) : []).filter((tag) => typeof tag !== 'object').map((tag) => String(tag).trim()).filter(Boolean);
 
 /** Whoever writes draft: "yes" does not want to publish the post either. */
 export const isOn = (value: unknown) => value !== undefined && !/^(false|no|off|0|)$/i.test(String(value));
@@ -58,7 +58,7 @@ export function listPosts(files: string[], folder: string): PostFile[] {
 }
 
 /** A first line that is meant as a setting, although it does not stand between lines of --- as "name: value". */
-const LOST_SETTING = /^\s*(?:\+\+\+[^\S\n]*\n|(?:---[^\S\n]*\n\s*)?(?:title|date|updated|description|tags|cover|links|pinned|draft)\s*[:：=])/i;
+const LOST_SETTING = /^\s*(?:\+\+\+[^\S\n]*\n|(?:---[^\S\n]*\n\s*)?(?:title|date|updated|description|authors|tags|cover|links|papers|pinned|draft)\s*[:：=])/i;
 
 /** YAML wants quotes around a title such as "Causal inference: a primer", but people leave them out. */
 const quoteWords = (text: string) =>

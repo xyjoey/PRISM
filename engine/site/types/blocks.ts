@@ -3,7 +3,7 @@ import type { Badge } from './badge';
 import type { IconData } from './icon';
 import type { MarkdownHtml } from './markdown';
 import type { PaperListOptions } from './page';
-import type { PostSummary } from './post';
+import type { PostLayout, PostSummary } from './post';
 import type { Publication } from './publication';
 
 export interface LinkData {
@@ -53,7 +53,7 @@ export type BlockData = BlockHead &
     | { type: 'publications'; view: 'short' | 'full'; publications: Publication[]; options: PaperListOptions; more?: string }
     | { type: 'list' | 'timeline'; items: ItemData[] }
     | { type: 'cards' | 'gallery'; items: ItemData[]; columns: number; imageFit: ImageFit }
-    | { type: 'posts'; posts: PostSummary[]; more: string }
+    | { type: 'posts'; posts: PostSummary[]; layout: PostLayout; more: string }
     | { type: 'links'; links: LinkData[] }
     | { type: 'embed'; html: string }
     | ({ type: 'custom'; component: string } & OwnSectionData)

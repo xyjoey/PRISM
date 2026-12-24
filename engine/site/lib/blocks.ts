@@ -9,7 +9,7 @@ import { fromRoot } from './markdownHtml';
 import { DEFAULT_PAPERS, papersAddress } from './pages';
 import { orderPapers } from './paperList';
 import { choosePapers, listOptionsOf, loadPapers } from './papers';
-import { loadLatestPosts } from './posts';
+import { layoutOf, loadLatestPosts } from './posts';
 import { explainMissing } from './sectionNotice';
 import { tablesOf, textOf, textsOf } from './values';
 import { warnOnce } from './warnOnce';
@@ -102,8 +102,8 @@ function loadBlock(section: SectionConfig, place: Place, isMain = false): BlockD
       return items.length > 0 ? { type, items, columns, imageFit: section.image_fit === 'contain' ? 'contain' : 'cover' } : undefined;
     }
     case 'posts': {
-      const latest = loadLatestPosts({ page: source?.replace(/\.toml$/, ''), limit: countOf(limit), tag: textOf(section.tag), locale: place.locale });
-      return latest?.posts.length ? { type, posts: latest.posts, more: latest.href } : undefined;
+      const latest = loadLatestPosts({ page: source?.replace(/\.toml$/, ''), limit: countOf(limit), tag: textOf(section.tag), layout: layoutOf(section.layout), locale: place.locale });
+      return latest?.posts.length ? { type, posts: latest.posts, layout: latest.layout, more: latest.href } : undefined;
     }
     case 'links': {
       const links = resolveLinks(section.links);

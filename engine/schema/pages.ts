@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { badgeNames, badges, label, linkFields, links, printed } from './fields.ts';
 import { paperListFields, paperTypes } from './paper-list.ts';
-import { blogPageSchema } from './posts.ts';
+import { blogPageSchema, postLayout } from './posts.ts';
 
 export const sectionTypes = ['markdown', 'publications', 'list', 'cards', 'timeline', 'gallery', 'posts', 'links', 'embed', 'custom'] as const;
 export type SectionType = (typeof sectionTypes)[number];
@@ -116,6 +116,7 @@ const sections = z.array(z.strictObject({
   tag: only(['posts'], printed().optional().meta(label(
     'Only with this tag', 'Shows only posts that have this tag.',
     '按标签筛选', '仅显示包含此标签的文章。', 'text'))),
+  layout: only(['posts'], postLayout()),
   columns: only(['cards', 'gallery'], columns),
   image_fit: only(['cards', 'gallery'], image_fit),
   component: only(['custom'], z.string().optional().meta(label(

@@ -1,49 +1,57 @@
-import { cn } from '@/lib/utils';
+import { Fragment } from 'react';
+import { Pin } from 'lucide-react';
 import Badges from '@/components/ui/Badges';
 import Link from '@/Link';
 import { useLocale } from '@/lib/i18n/useLocale';
 import { useMessages } from '@/lib/i18n/useMessages';
-import type { PlaceLink, PostSummary } from '@/types/post';
+import type { PostSummary } from '@/types/post';
 
-const chip = 'text-xs px-2 py-1 rounded border transition-colors';
+/** The page of the post has all of them. */
+const MAX_TAGS = 4;
 
-/** A tag that leads to the posts with it. */
-export function TagLink({ tag, active, count }: { tag: PlaceLink; active?: boolean; count?: number }) {
+export function Draft() {
+    const { blog } = useMessages();
+    return <Badges badges={[{ label: blog.draft, color: '#d97706' }]} className="whitespace-nowrap" />;
+}
+
+/** Date, reading time, tags and badges of a post in a list. */
+export function EntryFacts({ post }: { post: PostSummary }) {
+    const locale = useLocale();
+    const { blog } = useMessages();
+
     return (
-        <Link
-            href={tag.href}
-            prefetch={false}
-            aria-current={active ? 'page' : undefined}
-            className={cn(
-                chip,
-                active
-                    ? 'bg-accent text-on-accent border-accent'
-                    : 'text-neutral-600 bg-neutral-50 dark:bg-neutral-800/50 border-neutral-100 dark:border-neutral-800 hover:border-accent hover:text-accent',
+        <ul className="blog-facts">
+            {post.draft && <li className="blog-fact-badges"><Draft /></li>}
+            {post.pinned && <li className="text-accent"><Pin className="mr-1 inline-block h-3.5 w-3.5 align-[-0.125em]" aria-hidden="true" />{blog.pinned}</li>}
+            {post.date && <li>{post.date}</li>}
+            <li>{blog.minutes.replace('{n}', String(post.minutes))}</li>
+            {post.locale !== locale && <li>{post.language}</li>}
+            {post.tags.length > 0 && (
+                <li className="blog-fact-tags">
+                    {post.tags.slice(0, MAX_TAGS).map((tag, index) => (
+                        <Fragment key={tag.href}>
+                            {index > 0 && ', '}
+                            <Link href={tag.href} prefetch={false} className="hover:text-accent transition-colors">{tag.title}</Link>
+                        </Fragment>
+                    ))}
+                </li>
             )}
-        >
-            {tag.title}
-            {count !== undefined && <span className="ml-1 opacity-60">{count}</span>}
-        </Link>
+            {post.badges.length > 0 && <li className="blog-fact-badges"><Badges badges={post.badges} /></li>}
+        </ul>
     );
 }
 
-/** One line below the title: date, reading time, and what else there is to know. */
+/** The line above the title of a post. */
 export function PostFacts({ post, updated }: { post: PostSummary; updated?: string }) {
-    const locale = useLocale();
     const { blog } = useMessages();
-    const facts = [
-        post.date,
-        updated && updated !== post.date && `${blog.updated} ${updated}`,
-        blog.minutes.replace('{n}', String(post.minutes)),
-        post.locale !== locale && post.language,
-    ].filter(Boolean);
 
     return (
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-neutral-500">
-            {post.draft && <span className="rounded bg-warning/15 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-warning">{blog.draft}</span>}
-            {post.pinned && <span className="rounded bg-accent/15 px-2 py-0.5 text-xs font-medium text-accent-dark">{blog.pinned}</span>}
-            <span>{facts.join(' · ')}</span>
-            <Badges badges={post.badges} />
-        </p>
+        <ul className="blog-facts">
+            {post.draft && <li className="blog-fact-badges"><Draft /></li>}
+            {post.date && <li>{post.date}</li>}
+            {updated && updated !== post.date && <li>{blog.updated} {updated}</li>}
+            <li>{blog.minutes.replace('{n}', String(post.minutes))}</li>
+            {post.badges.length > 0 && <li className="blog-fact-badges"><Badges badges={post.badges} /></li>}
+        </ul>
     );
 }

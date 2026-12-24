@@ -30,7 +30,8 @@ test('short formulas become text, and others stay as they are', () => {
     '$x^2$ and $H_2$': 'x² and H₂',
     '$\\beta$-VAE in $O(n \\log n)$': 'β-VAE in O(n log n)',
     '$\\nu = \\frac{1}{3}$ at $10^{-6}$': 'ν = 1/3 at 10⁻⁶',
-    '$\\mathbb{R}^n$, $\\hat{H}$, $\\sqrt{2n}$': 'ℝn, Ĥ, √(2n)',
+    '$\\mathbb{R}^n$, $\\hat{H}$, $\\sqrt{2n}$': 'ℝⁿ, Ĥ, √(2n)',
+    '$x_i$, $T_{opt}$, $e^{i\\pi}$, $n^{-1/2}$, $x^{(1)}$, 5\\textsuperscript{th}': 'xᵢ, T_opt, e^(iπ), n^(−1/2), x⁽¹⁾, 5th',
     '$\\begin{matrix}a\\end{matrix}$': '$\\begin{matrix}a\\end{matrix}$',
   };
   for (const [written, shown] of Object.entries(cases)) assert.equal(title(written), shown, written);

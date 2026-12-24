@@ -73,17 +73,17 @@ export function drawMarkdown(text: string): string {
   return pages['cv/index.html'].match(/<div class="markdown[^"]*">([^]*)<\/div><\/div><\/section>/)![1];
 }
 
-/** A blog with the given posts, by their paths in content/ or content_zh/. */
-export function drawBlog(posts: Record<string, string>, options?: { drafts?: boolean }) {
+/** A blog with the given posts, by their paths in content/ or content_zh/, and with other files if a test needs them. */
+export function drawBlog(posts: Record<string, string>, options?: { drafts?: boolean }, others: Record<string, string> = {}) {
   const files = Object.fromEntries(Object.entries(posts).map(([file, text]) => [file.startsWith('zh:') ? `content_zh/posts/${file.slice(3)}` : `content/posts/${file}`, text]));
-  const { pages, warnings } = drawSite(files, options);
+  const { pages, warnings } = drawSite({ ...files, ...others }, options);
   const props = (address: string, locale: string) => propsOf(pages[`${locale === 'en' ? '' : `${locale}/`}notes/${address}index.html`]);
 
   return {
     pages,
     warnings,
     /** Addresses of all pages of the blog */
-    addresses: Object.keys(pages).filter((file) => file.startsWith('notes/')).map((file) => file.replace(/^notes\/|\/?index\.html$/g, '')).sort(),
+    addresses: Object.keys(pages).filter((file) => file.startsWith('notes/') && file.endsWith('index.html')).map((file) => file.replace(/^notes\/|\/?index\.html$/g, '')).sort(),
     list: (address = '', locale = 'en') => props(address, locale) as PostListData,
     post: (address: string, locale = 'en') => props(`${address}/`, locale).post as PostData,
     text: (address: string, locale = 'en') => props(`${address}/`, locale).content as PostContent,

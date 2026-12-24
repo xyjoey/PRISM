@@ -3,6 +3,7 @@ import type { Paragraph, PhrasingContent, Root } from 'mdast';
 import { toString } from 'mdast-util-to-string';
 import { visit } from 'unist-util-visit';
 import type { Heading, MarkdownHtml } from '@/types/markdown';
+import { formulaText } from './formulaText';
 import { toHtml } from './markdownHtml';
 import { readLine, readTree } from './markdownReader';
 import { SITE_ROOT } from './siteRoot';
@@ -21,7 +22,7 @@ export interface Excerpt extends MarkdownHtml {
 }
 
 export interface MarkdownText extends MarkdownHtml {
-  headings: Heading[];
+  headings: Array<Heading & Excerpt>;
   /** First paragraph, shortened */
   summary: Excerpt;
   /** Minutes that it takes to read the text */
@@ -65,15 +66,17 @@ function pickWords(nodes: PhrasingContent[], limit: { letters: number; isOver: b
       const children = pickWords(node.children, limit);
       return node.type === 'link' || node.type === 'linkReference' ? children : [{ ...node, children } as PhrasingContent];
     }
+    // Shown as it is written, like all HTML in a text
+    if (node.type === 'html' && !node.value.startsWith('<!--')) return [{ type: 'text', value: node.value }];
     if (node.type !== 'inlineCode' && node.type !== 'inlineMath') return [];
     limit.letters -= node.value.length;
     return [{ ...node, position: undefined }];
   });
 }
 
-/** The words as text. A formula that nobody can read in LaTeX becomes "…". */
+/** The words as text. A formula that nobody can read without its shape becomes "…". */
 const toText = (nodes: PhrasingContent[]): string =>
-  nodes.map((node) => ('children' in node ? toText(node.children) : node.type === 'inlineMath' && node.value.includes('\\') ? '…' : 'value' in node ? node.value : '')).join('');
+  nodes.map((node) => ('children' in node ? toText(node.children) : node.type === 'inlineMath' ? formulaText(node.value) ?? '…' : 'value' in node ? node.value : '')).join('');
 
 function makeExcerpt(nodes: PhrasingContent[], letters = Infinity): Excerpt {
   const limit = { letters, isOver: false };
@@ -104,12 +107,12 @@ function draw(text: string, { locale, anchors }: MarkdownOptions): MarkdownText 
   const plainText = toString(tree, { includeImageAlt: false });
   const summary = summarize(tree);
 
-  const headings: Heading[] = [];
+  const headings: MarkdownText['headings'] = [];
   const makeId = makeIds();
   if (anchors) {
     visit(tree, 'heading', (node) => {
       const id = makeId(toString(node, { includeImageAlt: false }));
-      headings.push({ id, html: makeExcerpt(node.children).html, level: node.depth });
+      headings.push({ id, ...makeExcerpt(node.children), level: node.depth });
       node.data = { ...node.data, hProperties: { id } };
     });
   }

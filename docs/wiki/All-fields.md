@@ -268,6 +268,8 @@ Shows the posts of a folder, newest first, with tags.
 | `title` | **Title**. Heading of the page and name in the browser tab. The name in the menu if left empty. | text |
 | `description` | **Description**. Shown below the title. Markdown works here. | text |
 | `source` | **Folder**. Folder in content/ with one .md file for each post. The name of the page if left empty. | text |
+| `layout` | **Layout**. “list” shows title, summary and tags of each post, “years” shows one line for each post below its year, “cards” shows cards with the pictures. “list” if left empty. | `list`, `years`, `cards` |
+| `per_page` | **Posts per page**. The other posts are on further pages. 10 if left empty. The layout “years” shows all on one page. | number |
 
 ## Parts of pages
 
@@ -300,6 +302,7 @@ Parts of the page, in this order.
 | `max_authors` | **Authors at first**. Longer author lists are cut after so many names. You are always shown, and a click opens the rest. Only for `publications`. | number |
 | `short_venues` | **Short venues**. Shows venue_short from the .bib file in place of the full name, or a series such as KDD '23. Only for `publications`. | `true` or `false` |
 | `tag` | **Only with this tag**. Shows only posts that have this tag. Only for `posts`. | text |
+| `layout` | **Layout**. “list” shows title, summary and tags of each post, “years” shows one line for each post below its year, “cards” shows cards with the pictures. “list” if left empty. Only for `posts`. | `list`, `years`, `cards` |
 | `columns` | **Columns**. 1, 2 or 3 next to each other. Phones show fewer. Only for `cards`, `gallery`. | number |
 | `image_fit` | **Pictures**. “cover” fills the frame and cuts off the edges, “contain” shows the whole picture, which is good for logos. Only for `cards`, `gallery`. | `cover`, `contain` |
 | `component` | **Component**. Name of the file in custom/sections/ without its ending, such as Map for custom/sections/Map.tsx. Only for `custom`. | text |
@@ -403,10 +406,12 @@ Between two lines `---` at the top of a `.md` file in the folder of the blog.
 | `date` | **Date**. Puts the posts in order, such as 2025-11-18. | text |
 | `updated` | **Last change**. Shown next to the date, if you changed the post later. | text |
 | `description` | **Summary**. One or two sentences for the list of posts, where bold text and formulas work. The first paragraph if left empty. | text |
+| `authors` | **Authors**. Only for posts by several people or by a guest. You are the author if left empty. | list |
 | `tags` | **Tags**. Each tag gets a page with all its posts. | list |
 | `cover` | **Picture**. Shown above the post and in the list. Put it in public/ and write its path, such as /blog/picture.jpg. | text |
 | `badges` | **Badges**. Coloured words next to the title, such as Best Demo. `[[badges]]` in config.toml gives them a colour. | list |
 | `links` | **Links**. Buttons below the title, such as code or slides. | [Links](#links) |
+| `papers` | **Papers**. Keys of the papers that the post is about, as in your .bib file. The post shows them, and each paper gets a button to the post. | list |
 | `pinned` | **Keep at the top**. Shows the post before all others. | `true` or `false` |
 | `draft` | **Draft**. Only you see it, in the preview. The finished site leaves it out. | `true` or `false` |
 
@@ -512,8 +517,20 @@ Put your own words below `[text]`, for example `profile.like = "Say hi"`: in `co
 | `blog.older` | Older | 较早 |
 | `blog.pages` | Pages | 分页 |
 | `blog.pageOf` | Page {page} of {pages} | 第 {page} 页，共 {pages} 页 |
-| `blog.onlyIn` | This post is only available in {language}. | 本文暂无中文版，以下为 {language} 原文。 |
+| `blog.onlyIn` | This post is only available in {language}. | 本文暂无中文版，以下为{language}原文。 |
 | `blog.feed` | RSS feed | RSS 订阅 |
+| `blog.feedHint` | This is an RSS feed. Copy its address into a feed reader to follow new posts. | 这是 RSS 订阅源。将此页网址复制到阅读器，即可订阅新文章。 |
+| `blog.allTags` | All tags | 全部标签 |
+| `blog.count` | {n} posts | {n} 篇文章 |
+| `blog.countOne` | 1 post | 1 篇文章 |
+| `blog.aboutTag` | Posts about {tag} | 关于“{tag}”的文章 |
+| `blog.backToTop` | Back to top | 返回顶部 |
+| `blog.paper` | Paper | 论文 |
+| `blog.papers` | Related papers | 相关论文 |
+| `blog.button` | Blog | 博客 |
+| `blog.search` | Search posts | 搜索文章 |
+| `blog.noResults` | No posts found. | 未找到相关文章。 |
+| `blog.noSearch` | Search is not available here at the moment. | 此处暂时无法搜索。 |
 | `footer.lastUpdated` | Last updated | 最近更新 |
 | `notFound.text` | This page could not be found. | 页面不存在。 |
 | `notFound.home` | Go to the home page | 返回首页 |

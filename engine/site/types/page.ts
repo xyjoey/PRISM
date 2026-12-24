@@ -1,4 +1,5 @@
 import type { BadgeConfig } from './badge';
+import type { PostLayout } from './post';
 
 /** A link as people write it: in a card, in the footer, under the photo. */
 export interface LinkConfig {
@@ -59,6 +60,8 @@ export interface SectionConfig extends PaperListOptions {
     view?: 'short' | 'full';
     /** Only posts with this tag */
     tag?: string;
+    /** How posts are shown */
+    layout?: PostLayout;
     /** Name of a file in custom/sections/ without its ending */
     component?: string;
     /** Values for the component */

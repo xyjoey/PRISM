@@ -405,6 +405,16 @@ const siteRules = {
     en: 'The post has no date that PRISM can sort by and comes last, so write one such as date: 2025-11-18 between the --- lines at the top.',
     zh: '文章没有有效日期，将排在最后，请在开头的两行 --- 之间添加日期，例如 date: 2025-11-18。',
   },
+  'post-paper': {
+    severity: 'warning',
+    en: 'No paper has the key “{key}”, so take it out, or write the key that stands behind @article{ or another type in your .bib file.',
+    zh: '没有引用键为“{key}”的论文，请删除，或填写 .bib 文件中 @article{ 等类型后面的引用键。',
+  },
+  'post-paper-misspelt': {
+    severity: 'warning',
+    en: 'No paper has the key “{key}”, so write “{suggestion}” if you mean that one.',
+    zh: '没有引用键为“{key}”的论文，如果指的是“{suggestion}”，请改正。',
+  },
   'post-same-address': {
     severity: 'warning',
     en: 'This post and {other} would have the same address, so this one is at {address} until you rename one of the files.',

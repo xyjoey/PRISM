@@ -80,6 +80,25 @@ export interface LocaleMessages {
     /** {language} is the name of a language */
     onlyIn: string;
     feed: string;
+    /** For browsers that show the feed as a page */
+    feedHint: string;
+    allTags: string;
+    /** {n} is a number */
+    count: string;
+    countOne: string;
+    /** For search engines. {tag} is the name of a tag */
+    aboutTag: string;
+    backToTop: string;
+    /** In front of the title of the paper that a post is about */
+    paper: string;
+    /** Above these papers at the end of the post */
+    papers: string;
+    /** On a paper, leads to the post about it */
+    button: string;
+    search: string;
+    noResults: string;
+    /** For readers without a connection */
+    noSearch: string;
   };
   footer: {
     lastUpdated: string;
@@ -188,6 +207,18 @@ const en: LocaleMessages = {
     pageOf: 'Page {page} of {pages}',
     onlyIn: 'This post is only available in {language}.',
     feed: 'RSS feed',
+    feedHint: 'This is an RSS feed. Copy its address into a feed reader to follow new posts.',
+    allTags: 'All tags',
+    count: '{n} posts',
+    countOne: '1 post',
+    aboutTag: 'Posts about {tag}',
+    backToTop: 'Back to top',
+    paper: 'Paper',
+    papers: 'Related papers',
+    button: 'Blog',
+    search: 'Search posts',
+    noResults: 'No posts found.',
+    noSearch: 'Search is not available here at the moment.',
   },
   footer: {
     lastUpdated: 'Last updated',
@@ -294,8 +325,20 @@ const zh: LocaleMessages = {
     older: '较早',
     pages: '分页',
     pageOf: '第 {page} 页，共 {pages} 页',
-    onlyIn: '本文暂无中文版，以下为 {language} 原文。',
+    onlyIn: '本文暂无中文版，以下为{language}原文。',
     feed: 'RSS 订阅',
+    feedHint: '这是 RSS 订阅源。将此页网址复制到阅读器，即可订阅新文章。',
+    allTags: '全部标签',
+    count: '{n} 篇文章',
+    countOne: '1 篇文章',
+    aboutTag: '关于“{tag}”的文章',
+    backToTop: '返回顶部',
+    paper: '论文',
+    papers: '相关论文',
+    button: '博客',
+    search: '搜索文章',
+    noResults: '未找到相关文章。',
+    noSearch: '此处暂时无法搜索。',
   },
   footer: {
     lastUpdated: '最近更新',
