@@ -1,5 +1,5 @@
 // Reads Markdown for the pages and for the check. Node runs it as it is, so it imports nothing from "@/".
-import type { Heading, Node, PhrasingContent, Root } from 'mdast';
+import type { Blockquote, Heading, Node, Paragraph, PhrasingContent, Root } from 'mdast';
 import { toString } from 'mdast-util-to-string';
 import remarkCjkFriendly from 'remark-cjk-friendly';
 import remarkCjkStrikethrough from 'remark-cjk-friendly-gfm-strikethrough';
@@ -128,14 +128,21 @@ function arrangeFormulas(text: string): Pick<MarkdownTree, 'source' | 'openFormu
 const EAST_ASIAN = '[\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\u3000-\\u303f\\uff01-\\uff60]';
 const LINE_BREAK = new RegExp(`(?<=${EAST_ASIAN}[“”‘’…—]*)[ \\t]*[\\r\\n]+[ \\t]*(?=[“”‘’…—]*${EAST_ASIAN})`, 'gu');
 
+/** Where the title of a box such as "[!TIP] 标题" ends, which its line break says. */
+const endOfTitle = ({ children: [first] }: Blockquote) =>
+  first?.type === 'paragraph' && toString(first).startsWith('[!') ? first.children.find((node) => node.type === 'break' || (node.type === 'text' && /[\r\n]/.test(node.value))) : undefined;
+
 /** Browsers draw a line break as a space, which does not belong between Chinese or Japanese letters and marks. */
 function joinLines(tree: Root) {
-  visit(tree, 'text', (node, index, parent) => {
-    if (!/[\r\n]/.test(node.value)) return;
-    const wordsAt = (place: number) => toString(parent!.children[place], { includeImageAlt: false });
-    const [before, after] = [wordsAt(index! - 1).slice(-1), wordsAt(index! + 1).slice(0, 1)];
-    const joined = (before + node.value + after).replace(LINE_BREAK, '');
-    node.value = joined.slice(before.length, joined.length - after.length);
+  const titles = new Set<Node | undefined>();
+  visit(tree, (node, index, parent) => {
+    if (node.type === 'blockquote') titles.add(endOfTitle(node));
+    if (node.type !== 'text' || !/[\r\n]/.test(node.value)) return;
+    const wordsAt = (place: number) => toString((parent as Paragraph).children[place], { includeImageAlt: false });
+    const title = titles.has(node) ? node.value.match(/^.*[\r\n]+/)![0] : '';
+    const [before, after] = [title ? '' : wordsAt(index! - 1).slice(-1), wordsAt(index! + 1).slice(0, 1)];
+    const joined = (before + node.value.slice(title.length) + after).replace(LINE_BREAK, '');
+    node.value = title + joined.slice(before.length, joined.length - after.length);
   });
 }
 

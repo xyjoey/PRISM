@@ -68,6 +68,21 @@ describe('boxes', () => {
     assert.match(draw('> [!定理]\n> 文字'), /<aside class="callout"><p class="callout-title">定理<\/p>/);
   });
 
+  test('end their title with the line in Chinese too, where line breaks draw no space', () => {
+    const box = (text: string) => draw(text.replace(/^/gm, '> ')).replace(/^<\w+ class="[^"]*">|<\/\w+>$/g, '');
+    const title = (words: string) => `<p class="callout-title">${words}</p>`;
+    assert.equal(box('[!TIP] 开始之前\n请安装新的版本，\n然后继续。'), `${title('开始之前')}<p>请安装新的版本，然后继续。</p>`);
+    assert.equal(box('[!TIP]\n请安装\n新的版本。'), `${title('Tip')}<p>请安装新的版本。</p>`);
+    assert.equal(box('[!定理]\n文字'), `${title('定理')}<p>文字</p>`);
+    assert.equal(box('[!TIP] 关于**重点**\n**文字**\n文字'), `${title('关于<strong>重点</strong>')}<p><strong>文字</strong>文字</p>`);
+    assert.equal(box('[!TIP] 清单\n- 一\n- 二\n  三'), `${title('清单')}<ul>\n<li>一</li>\n<li>二三</li>\n</ul>`);
+    assert.match(box('[!定理] 当 $x$ 为正\n设 $x$，\n则 $y$'), /为正<\/p><p>设 /);
+    assert.equal(box('[!TIP] 外\n文字\n\n> [!NOTE] 内\n> 文字'), `${title('外')}<p>文字</p><aside class="callout callout-note">${title('内')}<p>文字</p></aside>`);
+    assert.equal(draw('> [!证明]- 定理 1 的证明\n> 显然\n> 成立。'), '<details class="callout"><summary class="callout-title">定理 1 的证明</summary><p>显然成立。</p></details>');
+    assert.equal(draw('> [!PROOF]+ **证明**\n> 显然。'), '<details class="callout callout-proof" open><summary class="callout-title"><strong>证明</strong></summary><p>显然。</p></details>');
+    assert.match(draw('> 普通\n> 引用'), /<p>普通引用<\/p>/);
+  });
+
   test('take their words from the texts of the owner', () => {
     const { pages } = drawSite({ 'content/cv.md': '> [!NOTE]\n> Text', 'content/config.toml': `${drawSite.site['content/config.toml']}\n[text.markdown.callouts]\nnote = "Remark"\n` });
     assert.match(pages['cv/index.html'], /<p class="callout-title">Remark<\/p>/);
