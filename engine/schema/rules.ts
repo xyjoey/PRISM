@@ -317,8 +317,8 @@ const siteRules = {
   },
   'source-unused': {
     severity: 'warning',
-    en: '{field} is not used, because the section has content of its own and shows only that, so delete one of the two.',
-    zh: '{field}无效，因为区块中已直接填写内容，且仅显示该内容，请删除其中一处。',
+    en: 'The content of “{value}” is not shown, because the section has content of its own, so delete one of the two.',
+    zh: '“{value}”中的内容不会显示，因为区块中已直接填写内容，请删除其中一处。',
   },
   'section-no-blog': {
     severity: 'warning',

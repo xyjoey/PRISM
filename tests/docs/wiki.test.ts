@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { parse, stringify } from 'smol-toml';
 import { anchorOf, referencePages } from '../../docs/reference.ts';
 import { readContent } from '../../engine/node/content.ts';
-import { checkContent, formatIssue } from '../../engine/schema/index.ts';
+import { checkContent, fontList, formatIssue, themeList } from '../../engine/schema/index.ts';
 
 const repository = path.resolve(import.meta.dirname, '../..');
 const wiki = path.join(repository, 'docs/wiki');
@@ -71,6 +71,14 @@ const settingsOf = (table: Table, before = ''): string[] =>
 test('the lists of fields are up to date', () => {
   for (const [name, text] of Object.entries(referencePages())) {
     assert.equal(read(`docs/wiki/${name}`), text, 'Run "node docs/reference.ts" after a change in engine/schema.');
+  }
+});
+
+test('the comments in the settings name every theme and font', () => {
+  const comments = read('content/config.toml').split('\n');
+  for (const [start, list] of [['# classic', themeList], ['# font', fontList]] as const) {
+    const names = comments.find((line) => line.startsWith(start))!.match(/[a-z]+(-[a-z]+)*/g)!;
+    for (const { name } of list) assert.ok(names.includes(name), name);
   }
 });
 

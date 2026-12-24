@@ -16,7 +16,6 @@ const shared: Record<string, { en: string; zh: string }> = {
   items: { en: 'Items', zh: '条目' },
   links: { en: 'Links', zh: '链接' },
   buttons: { en: 'Buttons of papers', zh: '论文按钮' },
-  badges: { en: 'Colours of badges', zh: '徽章颜色' },
 };
 
 const words = {
@@ -133,14 +132,14 @@ function reference(locale: Locale): string {
   return `${[
     word.language, word.intro,
     `## ${word.settings}`, '`content/config.toml`',
-    ...Object.entries(settings).filter(([name, field]) => name !== 'text' && name !== 'badges' && !fieldMeta(field)?.movedTo).flatMap(([name, field]) => block(name, field)),
+    ...Object.entries(settings).filter(([name, field]) => name !== 'text' && !fieldMeta(field)?.movedTo).flatMap(([name, field]) => block(name, field)),
     `### ${word.themes}`, `${word.themesHead}\n${themeList.map(({ name, title, description }) => `| \`${name}\` | **${title[locale]}**${locale === 'zh' ? '：' : '. '}${description[locale]} |`).join('\n')}`,
     `### ${word.fonts}`, `${word.fontsHead}\n${fontList.map(({ name, title }) => `| \`${name}\` | ${title[locale]} |`).join('\n')}`,
     `## ${word.home}`, '`content/about.toml`', table(about as unknown as Fields, (name) => name !== 'profile'), ...block('profile', about.profile),
     `## ${word.pages}`, ...[sectionsPageSchema, textPageSchema, cardPageSchema, publicationPageSchema, blogPageSchema].flatMap((schema) => page(schema)),
     `## ${word.everywhere}`,
     ...part('sections', sectionsPageSchema.shape.sections), ...part('items', sections.items), ...part('links', sections.links, word.linksNote),
-    ...part('buttons', publicationPageSchema.shape.buttons), ...part('badges', publicationPageSchema.shape.badges),
+    ...part('buttons', publicationPageSchema.shape.buttons),
     `## ${word.papers}`, word.paperNote, table(entrySchema.shape as unknown as Fields),
     `## ${word.posts}`, word.postNote, table(postSchema.shape as unknown as Fields),
     `## ${word.other}`, ...[...block('news', newsSchema.shape.news), ...block('people', collaboratorsSchema.shape.people)].map((text) => text.replace('`[[news]]`', '`[[news]]` (news.toml)').replace('`[[people]]`', '`[[people]]` (collaborators.toml)')),

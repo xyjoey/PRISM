@@ -100,6 +100,7 @@ const textGroups: Record<string, [string, string]> = {
   status: ['Status', '状态'],
   types: ['Kinds', '类型'],
   markdown: ['Texts', '正文'],
+  callouts: ['Boxes', '提示框'],
   blog: ['Blog', '博客'],
   footer: ['Bottom of the page', '页脚'],
   notFound: ['Page that does not exist', '页面不存在时'],

@@ -208,4 +208,4 @@ tag = "Numerics"
 limit = 3
 ```
 
-The section shows one line for each post. With `layout = "cards"` it shows cards with pictures, and with `tag = "Teaching"` only the posts with this tag.
+The section shows the date, the title and one line of the summary for each post. With `layout = "cards"` it shows cards with pictures, and with `tag = "Teaching"` only the posts with this tag.

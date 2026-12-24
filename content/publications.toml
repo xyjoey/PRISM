@@ -13,20 +13,6 @@ paper_pages = true              # gives each paper a page of its own, which Goog
 # numbering = "down"            # or "up"
 # previews = "whole"            # or "square", "crop" (as now), "none"
 
-# Badges: write badges = {Best Paper, Oral} into a paper. Here you can choose their text and colour.
-[[badges]]
-name = "Best Paper"
-label = "🏆 Best Paper"
-color = "goldenrod"
-
-[[badges]]
-name = "Oral"
-color = "#0a7d4f"
-
-[[badges]]
-name = "Spotlight"
-color = "steelblue"
-
 # Your own buttons for papers. PDF, DOI, Paper, arXiv, Code, Slides and Video are there already.
 #
 # To add a button, copy a block below and change the text between the quotation marks.

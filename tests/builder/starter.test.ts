@@ -20,7 +20,7 @@ test('the Builder knows the example website', () => {
     const config = readTable(template, name)!;
     const { title, description } = tableOf(config.site);
     // How the website works is no question of whose it is
-    const personal = Object.entries(config).filter(([part]) => !['navigation', 'i18n', 'features', 'theme'].includes(part));
+    const personal = Object.entries(config).filter(([part]) => !['navigation', 'i18n', 'features', 'theme', 'badges'].includes(part));
     return { ...Object.fromEntries(personal), site: { title, description } };
   };
   const present: Example = {

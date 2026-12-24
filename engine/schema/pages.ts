@@ -124,7 +124,7 @@ const sections = z.array(z.strictObject({
   tag: only(['posts'], printed().optional().meta(label(
     'Only with this tag', 'Shows only posts that have this tag.',
     '按标签筛选', '仅显示包含此标签的文章。', 'text'))),
-  layout: only(['posts'], postLayout()),
+  layout: only(['posts'], postLayout('the title and one line of the summary', '标题和一行摘要')),
   columns: only(['cards', 'gallery'], columns),
   image_fit: only(['cards', 'gallery'], image_fit),
   component: only(['custom'], z.string().optional().meta(label(
@@ -198,7 +198,9 @@ export const publicationPageSchema = z.strictObject({
   paper_pages: z.boolean().optional().meta(label(
     'A page for each paper', 'Titles lead to a page with the abstract, all buttons and the BibTeX. Google Scholar can find these pages.',
     '每篇论文一个页面', '点击标题打开论文页面，包含摘要、全部按钮和 BibTeX，并可被谷歌学术收录。')),
-  badges: badges(),
+  badges: badges().meta(label(
+    'Badges', 'Like [[badges]] in config.toml, and these go first. It is easier to keep all of them there.',
+    '徽章', '写法与 config.toml 中的 [[badges]] 相同，并优先于后者。建议统一填写在 config.toml 中。')),
 }).meta(label('List of papers', 'Shows the entries of a BibTeX file, with search and filters.', '论文列表', '显示 BibTeX 文件中的论文，支持搜索和筛选。'));
 
 export const textPageSchema = z.strictObject({

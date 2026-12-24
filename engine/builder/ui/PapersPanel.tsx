@@ -71,6 +71,8 @@ function PaperList({ page, file, papers }: { page: Page; file: string; papers: P
   const general = issues.filter((issue) => issue.file === file && !papers.some(({ key }) => key === issue.entry));
   const bad = new Set(issues.filter((issue) => issue.file === file && issue.severity !== 'hint').map(({ entry }) => entry));
   const titleOf = (paper: Paper) => plain(paper.fields.title) || t('untitled');
+  // Badges are in the settings of the website, unless somebody has put some here
+  const elsewhere = ['source', 'sections', ...(readTable(files, pageFile)?.badges ? [] : ['badges'])];
 
   const years = [...new Set(papers.map(({ fields }) => fields.year))].filter(Boolean).sort((a, b) => b.localeCompare(a));
   const badges = namesIn(files).filter(({ kind, places }) => kind === 'badge' && places.some((place) => place.file === file));
@@ -151,7 +153,7 @@ function PaperList({ page, file, papers }: { page: Page; file: string; papers: P
         <Field label={t('menuName')} htmlFor="menu-name">
           <TextInput id="menu-name" value={page.title} onChange={(title) => edit(t('menuName'), (all) => renamePage(all, page.index, language, title), `menu/${page.index}`)} />
         </Field>
-        {hasFile(files, pageFile) || !hasFile(files, `content/${page.name}.toml`) ? <SchemaForm schema={pageSchemas.publication} file={pageFile} skip={['source', 'sections']} /> : <NotTranslated names={[`${page.name}.toml`]} />}
+        {hasFile(files, pageFile) || !hasFile(files, `content/${page.name}.toml`) ? <SchemaForm schema={pageSchemas.publication} file={pageFile} skip={elsewhere} /> : <NotTranslated names={[`${page.name}.toml`]} />}
       </More>
       {asking?.what === 'badges' && <NamesDialog kind="badge" given={asked.map(({ fields }) => splitBadges(fields.badges))} onChange={setBadge} onClose={() => setAsking(null)} />}
       {asking?.what === 'delete' && (

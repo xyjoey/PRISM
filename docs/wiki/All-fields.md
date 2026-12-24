@@ -145,6 +145,16 @@ For visitor statistics, such as Google Analytics or Plausible. Only add code fro
 | --- | --- | --- |
 | `html` | **HTML**. Goes into the head of every page. It can also stand in the file content/head.html. | text |
 
+### Badges `[[badges]]`
+
+Text and colour of the badges on papers, cards and posts. Badges that are not listed here work too.
+
+| Field | What it is | Value |
+| --- | --- | --- |
+| `name` * | **Name**. What you write into the papers, such as Oral in badges = {Oral}. | text |
+| `label` | **Text**. Shown to visitors. The name if left empty. | text |
+| `color` | **Colour**. Such as green, or #0a7d4f. PRISM keeps it readable in light and dark. | text |
+
 ### Themes
 
 | Name | Look |
@@ -256,7 +266,7 @@ Shows the entries of a BibTeX file, with search and filters.
 | `max_authors` | **Authors at first**. Longer author lists are cut after so many names. You are always shown, and a click opens the rest. | number |
 | `short_venues` | **Short venues**. Shows venue_short from the .bib file in place of the full name, or a series such as KDD '23. | `true` or `false` |
 | `paper_pages` | **A page for each paper**. Titles lead to a page with the abstract, all buttons and the BibTeX. Google Scholar can find these pages. | `true` or `false` |
-| `badges` | **Badges**. Text and colour of your badges. Badges that are not listed here work too. | [Colours of badges](#colours-of-badges) |
+| `badges` | **Badges**. Like `[[badges]]` in config.toml, and these go first. It is easier to keep all of them there. | blocks |
 
 ### Blog `type = "blog"`
 
@@ -303,7 +313,7 @@ Parts of the page, in this order.
 | `max_authors` | **Authors at first**. Longer author lists are cut after so many names. You are always shown, and a click opens the rest. Only for `publications`. | number |
 | `short_venues` | **Short venues**. Shows venue_short from the .bib file in place of the full name, or a series such as KDD '23. Only for `publications`. | `true` or `false` |
 | `tag` | **Only with this tag**. Shows only posts that have this tag. Only for `posts`. | text |
-| `layout` | **Layout**. “list” shows title, summary and tags of each post, “years” shows one line for each post below its year, “cards” shows cards with the pictures. “list” if left empty. Only for `posts`. | `list`, `years`, `cards` |
+| `layout` | **Layout**. “list” shows the title and one line of the summary of each post, “years” shows one line for each post below its year, “cards” shows cards with the pictures. “list” if left empty. Only for `posts`. | `list`, `years`, `cards` |
 | `columns` | **Columns**. 1, 2 or 3 next to each other. Phones show fewer. Only for `cards`, `gallery`. | number |
 | `image_fit` | **Pictures**. “cover” fills the frame and cuts off the edges, “contain” shows the whole picture, which is good for logos. Only for `cards`, `gallery`. | `cover`, `contain` |
 | `component` | **Component**. Name of the file in custom/sections/ without its ending, such as Map for custom/sections/Map.tsx. Only for `custom`. | text |
@@ -347,16 +357,6 @@ Your own buttons for papers, besides PDF, DOI, Paper, arXiv, Code, Slides and Vi
 | `field` * | **BibTeX field**. One word, such as poster. A paper with this field shows the button. The name of a built-in button, such as pdf, changes that one. | text |
 | `label` | **Text**. Shown on the button. The name of the field if left empty. | text |
 | `icon` | **Icon**. A name from v0.lucide.dev/icons, a logo such as bluesky or zhihu, an emoji, or an image such as /icons/lab.svg. | text |
-
-### Colours of badges
-
-Text and colour of your badges. Badges that are not listed here work too.
-
-| Field | What it is | Value |
-| --- | --- | --- |
-| `name` * | **Name**. What you write into the papers, such as Oral in badges = {Oral}. | text |
-| `label` | **Text**. Shown to visitors. The name if left empty. | text |
-| `color` | **Colour**. Such as green, or #0a7d4f. PRISM keeps it readable in light and dark. | text |
 
 ## Papers
 

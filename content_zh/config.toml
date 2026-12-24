@@ -97,6 +97,23 @@ label = "源代码"
 url = "https://github.com/xyjoey/PRISM"
 icon = "github"
 
+# 徽章的中文名称，颜色沿用 content/config.toml。
+[[badges]]
+name = "Best Paper"
+label = "🏆 最佳论文"
+
+[[badges]]
+name = "Oral"
+label = "口头报告"
+
+[[badges]]
+name = "Spotlight"
+label = "亮点论文"
+
+[[badges]]
+name = "Editors' Suggestion"
+label = "编辑推荐"
+
 # 替换界面上的文字
 # [text]
 # profile.like = "打个招呼"
