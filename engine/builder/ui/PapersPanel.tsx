@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { ArrowLeft, CopyPlus, Eye, Star, Tag, Trash2 } from 'lucide-react';
 import type { NewBibEntry } from '../../edit/index.ts';
 import { linkFields } from '../../schema/bibtex.ts';
+import { newestFirst } from '../../schema/bibtex-reader.ts';
 import { pageSchemas } from '../../schema/index.ts';
-import { paperAddresses } from '../../site/lib/paperAddress.ts';
 import { hasBadge, joinBadges, splitBadges, toggleBadge } from '../model/badges.ts';
 import { namesIn } from '../model/names.ts';
-import { addPapers, byDate, changePapers, duplicatePaper, isSelected, plain, readPapers, removePapers, setPaperField, splitAuthors, withHomePapers, type Paper } from '../model/papers.ts';
-import { usesOfPages } from '../model/rename.ts';
+import { addPapers, appearedIn, authorNames, changePapers, duplicatePaper, fullSection, isSelected, listedPapers, paperAt, plain, readPapers, removePapers, setPaperField, withHomePapers, type Paper } from '../model/papers.ts';
+import { paperAddressesOf, usesOfPapers } from '../model/rename.ts';
 import { renamePage, textOf, type Page } from '../model/site.ts';
 import { hasFile, readTable } from '../model/toml.ts';
 import ActionsMenu from './ActionsMenu.tsx';
@@ -15,6 +15,7 @@ import Collection, { type Filter } from './Collection.tsx';
 import { Field, More, Problems, TextInput } from './controls.tsx';
 import ExamplesNotice from './ExamplesNotice.tsx';
 import FindPapers, { type FoundPaper } from './FindPapers.tsx';
+import HomeLimit from './HomeLimit.tsx';
 import { DeleteDialog, NamesDialog } from './ManageDialogs.tsx';
 import { assetAddress, nameAll, placeId, useStudio, useTop } from './studio.ts';
 import PaperForm from './PaperForm.tsx';
@@ -30,16 +31,15 @@ export function bibFileOf(files: Parameters<typeof readTable>[0], page: string, 
 export default function PapersPanel({ page, paper }: { page: Page; paper?: number }) {
   const { files, language } = useStudio();
   const file = bibFileOf(files, page.name, language.folder);
-  const papers = readPapers(files.texts[file]);
-  const chosen = paper === undefined ? undefined : papers[paper];
+  const chosen = paper === undefined ? undefined : readPapers(files.texts[file])[paper];
 
-  if (!chosen) return <PaperList page={page} file={file} papers={papers} />;
+  if (!chosen) return <PaperList page={page} file={file} />;
   return <OpenPaper key={placeId({ file, paper })} page={page} file={file} paper={chosen} />;
 }
 
 function OpenPaper({ page, file, paper }: { page: Page; file: string; paper: Paper }) {
   const { files, t, edit, show, tell, preview } = useStudio();
-  const [address] = paperAddressesOf(readPapers(files.texts[file]), page.name, [paper]);
+  const address = paperAddressesOf(files, page.name, file).get(paper.index);
   useTop();
   const duplicate = () => {
     const message = t('duplicated', { what: plain(paper.fields.title) });
@@ -53,7 +53,7 @@ function OpenPaper({ page, file, paper }: { page: Page; file: string; paper: Pap
       <header className="panel-head">
         <button type="button" className="quiet" onClick={() => show({ kind: 'page', page: page.name })}><ArrowLeft size={16} />{t('papers')}</button>
         <div className="row end">
-          {readTable(files, `content/${page.name}.toml`)?.paper_pages === true && <button type="button" className="quiet" onClick={() => preview(address)}><Eye size={16} />{t('showPaperPage')}</button>}
+          {readTable(files, `content/${page.name}.toml`)?.paper_pages === true && address && <button type="button" className="quiet" onClick={() => preview(address)}><Eye size={16} />{t('showPaperPage')}</button>}
           <ActionsMenu actions={[{ name: t('duplicate'), icon: CopyPlus, run: duplicate }]} />
         </div>
       </header>
@@ -64,22 +64,25 @@ function OpenPaper({ page, file, paper }: { page: Page; file: string; paper: Pap
 
 const hasLink = ({ fields }: Paper) => [...linkFields, 'eprint'].some((field) => fields[field]);
 
-function PaperList({ page, file, papers }: { page: Page; file: string; papers: Paper[] }) {
+function PaperList({ page, file }: { page: Page; file: string }) {
   const { files, language, issues, t, edit, editMany, show, tell } = useStudio();
   const [asking, setAsking] = useState<{ what: 'badges' | 'delete'; papers: Paper[]; end: () => void } | null>(null);
   const pageFile = `${language.folder}/${page.name}.toml`;
-  const general = issues.filter((issue) => issue.file === file && !papers.some(({ key }) => key === issue.entry));
-  const bad = new Set(issues.filter((issue) => issue.file === file && issue.severity !== 'hint').map(({ entry }) => entry));
+  const all = readPapers(files.texts[file]);
+  const papers = listedPapers(files, file);
+  const about = issues.filter((issue) => issue.file === file).map((issue) => ({ issue, paper: paperAt(all, issue) }));
+  const general = about.filter(({ paper }) => !paper).map(({ issue }) => issue);
+  const bad = new Set(about.filter(({ issue }) => issue.severity !== 'hint').map(({ paper }) => paper));
   const titleOf = (paper: Paper) => plain(paper.fields.title) || t('untitled');
 
-  const years = [...new Set(papers.map(({ fields }) => fields.year))].filter(Boolean).sort((a, b) => b.localeCompare(a));
+  const years = [...new Set(papers.flatMap(({ year }) => year ?? []))].sort((a, b) => b - a);
   const badges = namesIn(files).filter(({ kind, places }) => kind === 'badge' && places.some((place) => place.file === file));
   const filters: Array<Filter<Paper>> = [
     { value: 'home', name: t('onHome'), test: isSelected },
-    { value: 'problem', name: t('hasProblem'), test: ({ key }) => bad.has(key) },
+    { value: 'problem', name: t('hasProblem'), test: (paper) => bad.has(paper) },
     { value: 'link', name: t('noLink'), test: (paper) => !hasLink(paper) },
     { value: 'picture', name: t('noPicture'), test: ({ fields }) => !fields.preview },
-    ...years.map((year) => ({ value: `year/${year}`, name: year, group: t('years'), test: ({ fields }: Paper) => fields.year === year })),
+    ...years.map((year) => ({ value: `year/${year}`, name: String(year), group: t('years'), test: (paper: Paper) => paper.year === year })),
     ...badges.map(({ name }) => ({ value: `badge/${name}`, name, group: t('badges'), test: ({ fields }: Paper) => hasBadge(splitBadges(fields.badges), name) })),
   ];
 
@@ -87,8 +90,18 @@ function PaperList({ page, file, papers }: { page: Page; file: string; papers: P
     const changed = selected.filter((paper) => isSelected(paper) !== isOn);
     editMany(t(isOn ? 'showOnHome' : 'hideOnHome'), (all) => changePapers(all, file, changed.map((paper) => ({ paper, field: 'selected', value: isOn ? 'true' : '' }))), t('changedCount', { count: changed.length }));
   };
+  const toggleHome = (paper: Paper) => {
+    const isOn = !isSelected(paper);
+    let full: ReturnType<typeof fullSection>;
+    edit(t('notOnHome'), (before) => {
+      const next = setPaperField(before, file, paper, 'selected', isOn ? 'true' : '');
+      full = isOn ? fullSection(next, language.folder, file) : undefined;
+      return next;
+    });
+    if (full) tell(t('homeLimit', { count: full.count, limit: full.limit }));
+  };
   // The papers that were selected, as they are now
-  const asked = asking?.papers.flatMap(({ index, key }) => (papers[index]?.key === key ? [papers[index]] : [])) ?? [];
+  const asked = asking?.papers.flatMap(({ index, key }) => (all[index]?.key === key ? [all[index]] : [])) ?? [];
   const setBadge = (name: string, isOn: boolean) =>
     editMany(t('editBadges'), (all) => changePapers(all, file, asked.flatMap((paper) => {
       const badges = splitBadges(paper.fields.badges);
@@ -98,19 +111,20 @@ function PaperList({ page, file, papers }: { page: Page; file: string; papers: P
   return (
     <>
       <header className="panel-head"><h2>{page.title}</h2></header>
-      <AddPaper page={page.name} file={file} papers={papers} />
+      <AddPaper page={page.name} file={file} papers={all} />
       <ExamplesNotice file={file} />
       <Problems issues={general} />
       {papers.length === 0 && <p className="note">{t('noPapers')}</p>}
+      <HomeLimit file={file} />
       <Collection
         id={`papers/${file}`}
         className="papers"
-        items={[...papers].sort(byDate)}
+        items={[...papers].sort(newestFirst)}
         keyOf={({ index, key }) => `${index}/${key}`}
         nameOf={titleOf}
-        wordsOf={({ key, fields, venue }) => [key, venue, ...Object.entries(fields).map(([name, text]) => (name === 'author' ? splitAuthors(text).map((author) => author.name).join('\n') : plain(text)))]}
+        wordsOf={({ key, fields, venue, year }) => [key, venue, String(year ?? ''), ...Object.entries(fields).map(([name, text]) => (name === 'author' ? authorNames(text).join('\n') : plain(text)))]}
         filters={filters}
-        sortings={[{ value: '', name: t('newestFirst') }, { value: 'oldest', name: t('oldestFirst'), compare: (a, b) => byDate(b, a) }, { value: 'title', name: t('byTitle'), compare: (a, b) => titleOf(a).localeCompare(titleOf(b)) }]}
+        sortings={[{ value: '', name: t('newestFirst') }, { value: 'oldest', name: t('oldestFirst'), compare: (a, b) => newestFirst(b, a) }, { value: 'title', name: t('byTitle'), compare: (a, b) => titleOf(a).localeCompare(titleOf(b)) }]}
         actions={(selected, end) => (
           <>
             {selected.some((paper) => !isSelected(paper)) && <button type="button" onClick={() => setHome(selected, true)}><Star size={16} fill="currentColor" />{t('showOnHome')}</button>}
@@ -128,10 +142,10 @@ function PaperList({ page, file, papers }: { page: Page; file: string; papers: P
                 {picture && <img src={picture} alt="" loading="lazy" />}
                 <span className="paper-text">
                   <strong>{titleOf(paper)}</strong>
-                  <small>{splitAuthors(paper.fields.author).map(({ name }) => name).join(', ')}</small>
-                  <small>{[paper.venue, paper.fields.year].filter(Boolean).join(', ')}</small>
+                  <small>{authorNames(paper.fields.author).join(', ')}</small>
+                  <small>{appearedIn(paper)}</small>
                 </span>
-                {bad.has(paper.key) && <span className="dot" data-severity="warning" />}
+                {bad.has(paper) && <span className="dot" data-severity="warning" />}
               </button>
               <button
                 type="button"
@@ -139,7 +153,7 @@ function PaperList({ page, file, papers }: { page: Page; file: string; papers: P
                 aria-pressed={isSelected(paper)}
                 title={t(isSelected(paper) ? 'onHome' : 'notOnHome')}
                 aria-label={t('notOnHome')}
-                onClick={() => edit(t('notOnHome'), (all) => setPaperField(all, file, paper, 'selected', isSelected(paper) ? '' : 'true'))}
+                onClick={() => toggleHome(paper)}
               >
                 <Star size={18} fill={isSelected(paper) ? 'currentColor' : 'none'} />
               </button>
@@ -157,7 +171,7 @@ function PaperList({ page, file, papers }: { page: Page; file: string; papers: P
       {asking?.what === 'delete' && (
         <DeleteDialog
           what={nameAll(asked.map(titleOf), t, 'papersMany')}
-          places={usesOfPages(files, paperAddressesOf(papers, page.name, asked), (other) => other === file)}
+          places={usesOfPapers(files, page.name, file, asked)}
           onAnswer={(yes) => {
             setAsking(null);
             const message = t('deleted', { what: nameAll(asked.map(titleOf), t, 'papersMany') });
@@ -170,12 +184,6 @@ function PaperList({ page, file, papers }: { page: Page; file: string; papers: P
     </>
   );
 }
-
-/** Where the pages of single papers are */
-const paperAddressesOf = (papers: Paper[], page: string, wanted: Paper[]) => {
-  const addresses = paperAddresses(papers.map(({ key }) => key));
-  return wanted.map(({ key }) => `${page}/${addresses.get(key)}`);
-};
 
 function AddPaper({ page, file, papers }: { page: string; file: string; papers: Paper[] }) {
   const { t, edit, show, tell } = useStudio();

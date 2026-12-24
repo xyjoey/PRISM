@@ -40,7 +40,7 @@ Everything can be undone with the arrows at the top, or with Ctrl+Z (Command+Z o
 
 **Sections.** The home page and all other pages are made of sections, such as text, papers, cards or a timeline. Select **Add section**, and drag sections into the order that you like.
 
-**Papers.** Paste a DOI, an arXiv number, a link or BibTeX below **Add a paper**, and select **Find**. **Import a BibTeX file** takes all your papers at once, for example from Zotero or Google Scholar. You choose which of them you want, and those that you have already are marked. In the form of a paper you can add buttons for the PDF, the slides or the code, upload files for them, and choose **Add your own** for a button that PRISM does not have. The star puts a paper on the home page.
+**Papers.** Paste a DOI, an arXiv number, a link or BibTeX below **Add a paper**, and select **Find**. **Import a BibTeX file** takes all your papers at once, for example from Zotero or Google Scholar. You choose which of them you want, and those that you have already are marked. In the form of a paper you can add buttons for the PDF, the slides or the code, upload files for them, and choose **Add your own** for a button that PRISM does not have. The star puts a paper on the home page. If more papers have a star than the home page shows, a line above the list says so and leads to the number. The citation key is below **Details**, and posts and links follow when you change it.
 
 **Posts.** Add **Your own page: Blog**, then select **New post**.
 

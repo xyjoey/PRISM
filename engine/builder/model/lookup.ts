@@ -1,4 +1,5 @@
-import { scanBibtex, type NewBibEntry } from '../../edit/index.ts';
+import { papersIn, readBibtex, valuesOf, type BibEntry } from '../../schema/bibtex-reader.ts';
+import type { NewBibEntry } from '../../edit/index.ts';
 
 export type LookupProblem = 'not-understood' | 'not-found' | 'no-data' | 'offline' | 'busy';
 
@@ -17,15 +18,20 @@ const DOI = /\b10\.\d{4,9}\/[^\s"<>{}]+/;
 /** What publishers put behind a DOI in the addresses of their pages */
 const PAGE_PARTS = /(?:[?#].*|\/(?:full|pdf|pdfft|epdf|abstract|html|meta|summary)|(?:\.full)?\.(?:pdf|html))+$/i;
 
-export type Reference = { kind: 'doi' | 'arxiv'; id: string } | { kind: 'bibtex'; entries: NewBibEntry[]; /** Lines with an entry that has a mistake */ unreadable: number[] };
+export interface FoundEntry extends NewBibEntry {
+  /** The volume of other entries. They have what they need of it already. */
+  isVolume?: boolean;
+}
+
+export type Reference = { kind: 'doi' | 'arxiv'; id: string } | { kind: 'bibtex'; entries: FoundEntry[]; /** Lines with an entry that has a mistake */ unreadable: number[] };
 
 /** Finds out what somebody pasted: BibTeX, a DOI, an arXiv number, or an address with one of them. */
 export function readReference(input: string): Reference | undefined {
   const text = input.trim();
   if (text.includes('@') && text.includes('{')) {
-    const entries = readEntries(text);
-    const unreadable = scanBibtex(text).parts.filter(({ kind }) => kind === 'unreadable').map(({ line }) => line);
-    return entries.length > 0 ? { kind: 'bibtex', entries, unreadable } : undefined;
+    const { entries, problems } = readBibtex(text);
+    const unreadable = problems.filter(({ lost }) => lost).map(({ line }) => line);
+    return entries.length > 0 ? { kind: 'bibtex', entries: tidy(entries), unreadable } : undefined;
   }
 
   const arxiv = text.match(ARXIV)?.[1];
@@ -44,35 +50,6 @@ function decode(text: string): string {
   }
 }
 
-/** The parts of a value that are joined by #, without their braces or quotes. Names of @string definitions are written out. */
-function join(raw: string, strings: Map<string, string>): string {
-  const parts = [''];
-  let depth = 0;
-  let isQuoted = false;
-  for (const piece of raw.match(/\\[^]|[^]/g) ?? []) {
-    if (piece === '#' && depth === 0 && !isQuoted) {
-      parts.push('');
-      continue;
-    }
-    if (piece === '{') depth += 1;
-    if (piece === '}') depth -= 1;
-    if (piece === '"' && depth === 0) isQuoted = !isQuoted;
-    parts[parts.length - 1] += piece;
-  }
-  return parts.map((part) => part.trim()).map((part) => (/^["{]/.test(part) ? part.slice(1, -1) : strings.get(part.toLowerCase()) ?? part)).join('');
-}
-
-function readEntries(text: string, clean?: (value: string) => string): NewBibEntry[] {
-  const { entries, parts } = scanBibtex(text);
-  const strings = new Map<string, string>();
-  for (const { start, end } of parts.filter(({ kind }) => kind === 'string')) {
-    // Read like an entry, because a definition has a field, too
-    const [definition] = scanBibtex(text.slice(start, end).replace(/^@[^{(]*([{(])/, '@definition$1key,')).entries;
-    for (const { name, raw } of definition?.fields ?? []) strings.set(name.toLowerCase(), join(raw, strings));
-  }
-  return entries.map(({ type, key, fields }) => tidyEntry(type, key, fields.map(({ name, raw }) => [name, clean ? clean(join(raw, strings)) : join(raw, strings)])));
-}
-
 const ENTITIES: Record<string, string> = { amp: '\\&', lt: '<', gt: '>', quot: '"', apos: '’', nbsp: ' ' };
 const TAG = /<\/?(?:i|em|b|strong|u|sub|sup|sc|scp|tt|span|p|br|(?:jats|mml):[\w-]+)(?:\s+[\w:-]+="[^"]*")*\s*\/?>/gi;
 
@@ -83,13 +60,30 @@ const withoutHtml = (value: string) =>
     .replace(TAG, '')
     .replace(/&(?:amp;)?(\w+);/g, (all, name: string) => ENTITIES[name] ?? all);
 
-function tidyEntry(type: string, key: string, pairs: Array<[string, string]>): NewBibEntry {
+/** Fields that a citation takes from the volume, besides those that the website shows */
+const OF_VOLUME = ['editor', 'address', 'location', 'organization', 'isbn', 'issn'];
+
+/** The fields of an entry. What it takes from the volume that its `crossref` names becomes its own, so that it can stand alone. */
+function fieldsOf(entry: BibEntry): Record<string, string> {
+  if (!entry.parent) return valuesOf(entry);
+  const own = valuesOf({ ...entry, parent: undefined });
+  const ofVolume = Object.entries(valuesOf(entry.parent)).filter(([name]) => OF_VOLUME.includes(name));
+  const fields = { ...own, ...Object.fromEntries(ofVolume), ...valuesOf(entry) };
+  delete fields.crossref;
+  return fields;
+}
+
+function tidy(entries: BibEntry[]): FoundEntry[] {
+  const papers = new Set(papersIn(entries, () => false));
+  return entries.map((entry) => ({ ...tidyEntry(entry.type, entry.key, fieldsOf(entry)), ...(!papers.has(entry) && { isVolume: true }) }));
+}
+
+function tidyEntry(type: string, key: string, values: Record<string, string>): NewBibEntry {
   const fields: Record<string, string> = {};
-  for (const [name, value] of pairs) {
+  for (const [name, value] of Object.entries(values)) {
     const text = value.replace(/\s+/g, ' ').trim();
-    if (text) fields[name.toLowerCase()] = text;
+    if (text) fields[name] = text;
   }
-  if (fields.month) fields.month = fields.month.toLowerCase().slice(0, 3);
   // The DOI says the same, and gives the paper its button
   if (fields.doi && /^https?:\/\/(dx\.)?doi\.org\//i.test(fields.url ?? '')) delete fields.url;
   if (fields.pages) fields.pages = fields.pages.replace(/\s*[–—]\s*/g, '--');
@@ -119,13 +113,13 @@ async function fetchBibtex(doi: string): Promise<NewBibEntry> {
   if (response.status === 406) throw new LookupError('no-data');
   if (!response.ok) throw new LookupError('busy');
 
-  const [entry] = readEntries(await response.text(), withoutHtml);
+  const [entry] = readBibtex(await response.text()).entries;
   if (!entry) throw new LookupError('no-data');
-  return entry;
+  return tidyEntry(entry.type, entry.key, Object.fromEntries(Object.entries(valuesOf(entry)).map(([name, value]) => [name, withoutHtml(value)])));
 }
 
 /** BibTeX entries for whatever was pasted. Asks doi.org, which knows arXiv papers too. */
-export async function lookUp(input: string): Promise<NewBibEntry[]> {
+export async function lookUp(input: string): Promise<FoundEntry[]> {
   const reference = readReference(input);
   if (!reference) throw new LookupError('not-understood');
   if (reference.kind === 'bibtex') return reference.entries;

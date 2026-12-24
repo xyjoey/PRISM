@@ -78,6 +78,10 @@ describe('in a folder', () => {
     server = await serveBuilder({ root, app, port: 0 });
   });
   after(() => server?.close());
+  const expectFile = async (name: string, text: RegExp) => {
+    for (let wait = 0; wait < 50 && !text.test(read(root, name)); wait += 1) await new Promise((done) => setTimeout(done, 100));
+    assert.match(read(root, name), text);
+  };
 
   test('a new user gets a name, a photo, a text and a paper onto the site', () => visit(server.url, async (page) => {
     await page.getByRole('button', { name: 'Next' }).click();
@@ -141,6 +145,28 @@ describe('in a folder', () => {
     assert.match(bib, /author = \{Hopper, Grace and van der Berg, Jan\}/);
     assert.match(bib, /status = \{In press\}/);
     assert.match(bib, /Second paragraph\./);
+    // The key follows what was typed, until somebody chooses another one
+    assert.match(bib, /@article\{hopper\d{4}notes,/);
+    await page.locator('summary', { hasText: 'Details' }).click();
+    const key = page.getByLabel('Citation key');
+    await key.fill('my notes');
+    await page.getByText('A key is one word').waitFor();
+    await key.fill('mine');
+    await key.press('Enter');
+    await expectFile('content/publications.bib', /@article\{mine,/);
+  }));
+
+  test('the search and the filters of the papers can be switched off', () => visit(server.url, async (page) => {
+    await page.locator('.rail').getByText('Publications').click();
+    await page.getByText('Page and buttons').click();
+    const filters = page.getByRole('group', { name: 'Search and filters' });
+    const search = preview(page).getByPlaceholder('Search publications');
+    await search.waitFor();
+    for (const chosen of await filters.getByRole('checkbox', { checked: true }).all().then((all) => all.reverse())) await chosen.uncheck();
+    await search.waitFor({ state: 'detached' });
+    await expectFile('content/publications.toml', /^filters = \[\]/m);
+    // The page has not scrolled away with the hidden boxes
+    assert.equal(await page.evaluate(() => document.scrollingElement?.scrollTop), 0);
   }));
 
   test('trying several photos leaves one', () => visit(server.url, async (page) => {

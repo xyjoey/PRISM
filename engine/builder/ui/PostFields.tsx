@@ -1,4 +1,5 @@
-import { byDate, papersOf, plain, readCoauthors } from '../model/papers.ts';
+import { newestFirst } from '../../schema/bibtex-reader.ts';
+import { appearedIn, papersOf, plain, readCoauthors } from '../model/papers.ts';
 import { CONFIG, tableOf, textOf } from '../model/site.ts';
 import { readTable } from '../model/toml.ts';
 import { fold, wordsOf } from '../model/words.ts';
@@ -21,13 +22,13 @@ export function PapersField(props: FieldProps) {
       placeholder={props.placeholder ? props.placeholder.split(t('listSign')).map(titleOf).join(t('listSign')) : t('choosePapers')}
       nameOf={titleOf}
       nothing={t('noMatches')}
-      offersFor={(typed) => [...papers].sort(byDate)
-        .filter(({ key, fields }) => {
-          const all = fold([key, plain(fields.title), plain(fields.author), fields.year].join(' '));
+      offersFor={(typed) => [...papers].sort(newestFirst)
+        .filter(({ key, fields, year }) => {
+          const all = fold([key, plain(fields.title), plain(fields.author), year].join(' '));
           return wordsOf(typed).every((word) => all.includes(word));
         })
         .slice(0, MOST)
-        .map(({ key, fields, venue }) => ({ value: key, name: plain(fields.title) || key, detail: [venue, fields.year].filter(Boolean).join(', ') }))}
+        .map((paper) => ({ value: paper.key, name: plain(paper.fields.title) || paper.key, detail: appearedIn(paper) }))}
       read={(typed) => papers.find(({ key }) => key.toLowerCase() === typed.toLowerCase())?.key}
     />
   );
@@ -43,7 +44,7 @@ export function AuthorsField(props: FieldProps) {
       {...props}
       label={t('authors')}
       placeholder={props.placeholder ?? owner}
-      offersFor={(typed) => [...new Set([owner, ...readCoauthors(files, [owner, nameIn('content')]).map(({ name }) => name)])]
+      offersFor={(typed) => [...new Set([owner, ...readCoauthors(files).map(({ name }) => name)])]
         .filter((name) => name && wordsOf(typed).every((word) => fold(name).includes(word)))
         .slice(0, MOST)
         .map((name) => ({ value: name, name }))}

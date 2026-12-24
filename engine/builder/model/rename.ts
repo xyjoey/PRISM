@@ -1,9 +1,11 @@
 // Gives files and pages new names, and corrects everything that leads to them.
-import { listPosts } from '../../site/lib/postFiles.ts';
+import { paperAddresses, paperIds } from '../../site/lib/paperAddress.ts';
+import { listPosts, tagsOf } from '../../site/lib/postFiles.ts';
 import { moveAddresses, usesIn } from './addresses.ts';
 import { changeEach, type Outcome } from './outcome.ts';
+import { changePapers, listedPapers, readPapers, setPaperKey, type Paper } from './papers.ts';
 import { freeName, newPostName, setSettings, versionsOf } from './posts.ts';
-import { beside, getFile, withFile, type ProjectFiles } from './project.ts';
+import { beside, getFile, nameIn, withFile, type ProjectFiles } from './project.ts';
 import { blogFolder, languagesOf, listOf, menuFiles, pageAddress, pagesOf, textOf, toAddressName } from './site.ts';
 import type { Place } from './places.ts';
 import { hasFile, readTable, setValue } from './toml.ts';
@@ -114,6 +116,38 @@ export function renamePost(files: ProjectFiles, post: string, name: string, lock
   return { files: result, skipped: linked.skipped };
 }
 
+/** Where the page of each paper is, by its position in the file */
+export function paperAddressesOf(files: ProjectFiles, page: string, file: string): Map<number, string> {
+  const papers = listedPapers(files, file);
+  const ids = paperIds(papers.map(({ key, fields }) => key || fields.id));
+  const addresses = paperAddresses(ids);
+  return new Map(papers.map(({ index }, at) => [index, `${page}/${addresses.get(ids[at])}`]));
+}
+
+/** Gives a paper another citation key, and corrects everything that names it. */
+export function renamePaper(files: ProjectFiles, file: string, paper: Paper, key: string, locked?: string[]): Outcome {
+  const { index, key: old } = paper;
+  const renamed = setPaperKey(files, file, paper, key);
+  const pages = Object.keys(files.texts).flatMap((path) => /^content\/([^/]+)\.toml$/.exec(path)?.[1] ?? []).filter((page) => {
+    const { type, source, paper_pages: hasPages } = readTable(files, `content/${page}.toml`) ?? {};
+    return type === 'publication' && hasPages === true && source === nameIn(file);
+  });
+  const moves = new Map(pages.flatMap((page) => {
+    const after = paperAddressesOf(renamed, page, file);
+    return [...paperAddressesOf(files, page, file)].map(([at, before]) => [before, after.get(at)] as const).filter(([before, next]) => before !== next);
+  }));
+  const linked = moveAddresses(renamed, (address) => moves.get(address), locked);
+
+  // As long as two papers have the same key, everything else means the other one
+  const papers = readPapers(files.texts[file]);
+  if (papers.some((other) => other.index !== index && other.key === old)) return linked;
+  const inVolume = papers.filter(({ fields }) => fields.crossref?.toLowerCase() === old.toLowerCase());
+  const posts = Object.keys(files.texts).filter((path) => path.endsWith('.md') && files.texts[path].includes(old) && tagsOf(readTable(files, path)?.papers).includes(old));
+  const named = changeEach(changePapers(linked.files, file, inVolume.map((other) => ({ paper: other, field: 'crossref', value: key }))).files, posts, (post) => post, (all, post) =>
+    setSettings(all, post, (data) => ({ ...data, papers: tagsOf(data.papers).map((name) => (name === old ? key : name)) })), locked);
+  return { files: named.files, skipped: [...linked.skipped, ...named.skipped] };
+}
+
 /** Everything that leads to a file in public/. */
 export const usesOfFile = (files: ProjectFiles, path: string): Place[] => addressesOf(path).flatMap((address) => usesIn(files).get(address) ?? []);
 
@@ -123,6 +157,13 @@ export function usesOfPages(files: ProjectFiles, addresses: string[], own: (file
     .filter(([address]) => addresses.some((page) => isBelow(files, address, page)))
     .flatMap(([, places]) => places)
     .filter(({ file, path }) => !own(file) && path?.[0] !== 'navigation');
+}
+
+/** What leads to the pages of some papers, and other papers that take their venue and year from them */
+export function usesOfPapers(files: ProjectFiles, page: string, file: string, papers: Paper[]): Place[] {
+  const addresses = paperAddressesOf(files, page, file);
+  const others = readPapers(files.texts[file]).filter(({ index, fields }) => !papers.some((paper) => paper.index === index) && papers.some(({ key }) => key.toLowerCase() === fields.crossref?.toLowerCase()));
+  return [...usesOfPages(files, papers.flatMap(({ index }) => addresses.get(index) ?? []), (other) => other === file), ...others.map(({ index }) => ({ file, paper: index }))];
 }
 
 /** Sections of other pages that show the content of this page */
