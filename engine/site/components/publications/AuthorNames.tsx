@@ -45,7 +45,7 @@ export default function AuthorNames({ paper, max = 30 }: AuthorNamesProps) {
             {hideable > 0 && (
                 <>
                     {isOpen && ' '}
-                    <button type="button" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)} className="whitespace-nowrap underline decoration-dotted underline-offset-4 hover:text-accent">
+                    <button type="button" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)} className="prints whitespace-nowrap underline decoration-dotted underline-offset-4 hover:text-accent print:no-underline">
                         {isOpen ? messages.fewerAuthors : messages.moreAuthors.replace('{count}', String(hidden))}
                     </button>
                 </>

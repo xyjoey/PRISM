@@ -353,7 +353,7 @@
 
   nav,
   footer,
-  button,
+  button:not(.prints),
   :has(> input):not(.task-list-item) {
     display: none !important;
   }

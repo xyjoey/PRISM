@@ -1,30 +1,22 @@
 // What buttons and pictures in a text do. Their HTML comes from lib/markdownHtml.ts, and works as plain links without this.
+import { copyFrom } from '@/lib/clipboard';
 import type { LocaleMessages } from '@/lib/i18n/messages';
 
 const COPIED_FOR = 2000;
 
-function copyCode(button: HTMLElement, { copyToClipboard, copied }: LocaleMessages['common']) {
+async function copyCode(button: HTMLElement, { copyToClipboard, copied }: LocaleMessages['common']) {
+    if (!(await copyFrom(button.closest('.code')!.querySelector('code')!))) return;
+
     const say = (text: string) => {
         button.setAttribute('aria-label', text);
         button.title = text;
     };
-    const code = button.closest('.code')!.querySelector('code')!;
-    const confirm = () => {
-        button.setAttribute('data-copied', '');
-        say(copied);
-        setTimeout(() => {
-            button.removeAttribute('data-copied');
-            say(copyToClipboard);
-        }, COPIED_FOR);
-    };
-    // Browsers only offer the clipboard to sites with https. Selected code can at least be copied with the keyboard.
-    const select = () => {
-        getSelection()!.selectAllChildren(code);
-        if (document.execCommand('copy')) confirm();
-    };
-
-    if (navigator.clipboard) navigator.clipboard.writeText(code.textContent!.replace(/\n$/, '')).then(confirm, select);
-    else select();
+    button.setAttribute('data-copied', '');
+    say(copied);
+    setTimeout(() => {
+        button.removeAttribute('data-copied');
+        say(copyToClipboard);
+    }, COPIED_FOR);
 }
 
 function playVideo(start: HTMLElement) {
