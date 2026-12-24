@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ChevronDown, CopyPlus, Plus, Trash2 } from 'lucide-react';
 import { z } from 'zod';
 import { fontList } from '../../schema/theme.ts';
-import { fieldMeta, newsSchema, unwrap, type FieldMeta, type Path } from '../../schema/index.ts';
+import { fieldMeta, itemsSchema, newsSchema, unusedContent, unwrap, type FieldMeta, type Path } from '../../schema/index.ts';
 import { nameIn, withFile, type ProjectFiles } from '../model/project.ts';
 import { translatePost } from '../model/posts.ts';
 import { CONFIG, listOf, setField, tableOf, textOf, translateFiles } from '../model/site.ts';
@@ -35,11 +35,8 @@ const common = new Set(['email', 'location', 'location_details', 'google_scholar
 /** Markdown that is only a line or two, and needs no toolbar, with its lines */
 const short = new Map([['title', 1], ['subtitle', 1], ['institution', 1], ['description', 2]]);
 
-/** Whether a field means something for this kind of section. The schema says so, or the list below. */
-function isFor(name: string, field: z.ZodType, type: string): boolean {
-  const { onlyFor } = (fieldMeta(field) ?? {}) as { onlyFor?: string[] };
-  return !type || (onlyFor?.includes(type) ?? notFor[name]?.includes(type) !== true);
-}
+/** Whether a field means something for this kind of section. */
+const isFor = (field: z.ZodType, type: string) => !type || (fieldMeta(field)?.onlyFor?.includes(type) ?? true);
 
 /** The kind of section that a form is about. A card or an entry does not say it itself, but the section or page around it does. */
 export function kindOf(files: ProjectFiles, file: string, path: Path): string {
@@ -49,7 +46,6 @@ export function kindOf(files: ProjectFiles, file: string, path: Path): string {
   const around = textOf(tableOf(shownAt(files, file, path.slice(0, -2))).type);
   return around === 'card' ? 'cards' : around;
 }
-const notFor: Record<string, string[]> = { filter: ['markdown', 'list'], limit: ['markdown', 'list'], source: ['publications'] };
 
 /** The fields of a table. If there are several kinds of it, the one that fits the data. */
 export function shapeOf(schema: z.ZodType, value: unknown): Shape {
@@ -109,9 +105,6 @@ const textsOf = (meta: FieldMeta | undefined, name: string, locale: 'en' | 'zh')
   return { label: texts?.title ?? name, help: texts?.description };
 };
 
-/** The text of a section is in a file or in the settings, so there is one input for it. */
-const hasOther = (name: string, { source, content }: Data) => (name === 'content' && Boolean(source) && !content) || (name === 'source' && Boolean(content) && !source);
-
 export interface FormProps {
   schema: z.ZodType;
   file: string;
@@ -126,7 +119,8 @@ export default function SchemaForm({ schema, file, path = [], skip = [], only, h
   const { files } = useStudio();
   const value = shownAt(files, file, path);
   const type = kindOf(files, file, path);
-  const fields = Object.entries(shapeOf(schema, value)).filter(([name, field]) => isFor(name, field, type) && !skip.includes(name) && (!only || only.includes(name)) && !fieldMeta(field)?.movedTo && !(unwrap(field) instanceof z.ZodLiteral) && !hasOther(name, tableOf(value)));
+  const unused = unusedContent(tableOf(value));
+  const fields = Object.entries(shapeOf(schema, value)).filter(([name, field]) => isFor(field, type) && name !== unused && !skip.includes(name) && (!only || only.includes(name)) && !fieldMeta(field)?.movedTo && !(unwrap(field) instanceof z.ZodLiteral));
   // Decided once, so that a field stays in its place while somebody types in it
   const [filled] = useState(() => new Set(Object.keys(tableOf(value)).filter((name) => textOf(tableOf(value)[name]))));
   const isSection = path.at(-2) === 'sections';
@@ -289,7 +283,7 @@ function SourceField({ file, source, issues }: { file: string; source: string; i
 
   if (!source) return issues;
   if (source.endsWith('.bib')) return <div className="row"><button type="button" onClick={() => show({ kind: 'page', page: 'publications' })}>{t('editPapers')}</button></div>;
-  if (source.endsWith('.toml')) return hasFile(files, own) || !hasFile(files, `content/${source}`) ? <SchemaForm schema={newsSchema} file={own} /> : <NotTranslated names={[source]} />;
+  if (source.endsWith('.toml')) return hasFile(files, own) || !hasFile(files, `content/${source}`) ? <SchemaForm schema={'items' in (readTable(files, own) ?? {}) ? itemsSchema : newsSchema} file={own} /> : <NotTranslated names={[source]} />;
 
   const text = files.texts[own] ?? files.texts[`content/${source}`] ?? '';
   return (

@@ -124,7 +124,7 @@ const sections = z.array(z.strictObject({
   tag: only(['posts'], printed().optional().meta(label(
     'Only with this tag', 'Shows only posts that have this tag.',
     '按标签筛选', '仅显示包含此标签的文章。', 'text'))),
-  layout: only(['posts'], postLayout()),
+  layout: only(['posts'], postLayout('the title and one line of the summary', '标题和一行摘要')),
   columns: only(['cards', 'gallery'], columns),
   image_fit: only(['cards', 'gallery'], image_fit),
   component: only(['custom'], z.string().optional().meta(label(
@@ -145,6 +145,17 @@ const buttons = z.array(z.strictObject({
     '文字', '显示在按钮上，留空时使用字段名。', 'text')),
   icon: linkFields.icon,
 })).optional().meta(label('Buttons', 'Your own buttons for papers, besides PDF, DOI, Paper, arXiv, Code, Slides and Video.', '按钮', '自定义论文按钮，补充内置的 PDF、DOI、论文、arXiv、代码、幻灯片和视频。'));
+
+/**
+ * A section shows its own text or entries, or else its file. Of the two fields for it, this is the one that means nothing:
+ * "source", or the field that the file stands for.
+ */
+export function unusedContent({ type, source, ...own }: Record<string, unknown>): string | undefined {
+  const field = type === 'embed' ? 'html' : type === 'markdown' || (type === 'custom' && !String(source).endsWith('.toml')) ? 'content' : withItems.includes(type as SectionType) ? 'items' : undefined;
+  if (!source || !field) return undefined;
+  const value = own[field];
+  return (typeof value === 'string' ? value.trim() : Array.isArray(value) && value.length > 0) ? 'source' : field;
+}
 
 export const aboutSchema = z.strictObject({
   type: pageType('about').optional(),
@@ -187,7 +198,9 @@ export const publicationPageSchema = z.strictObject({
   paper_pages: z.boolean().optional().meta(label(
     'A page for each paper', 'Titles lead to a page with the abstract, all buttons and the BibTeX. Google Scholar can find these pages.',
     '每篇论文一个页面', '点击标题打开论文页面，包含摘要、全部按钮和 BibTeX，并可被谷歌学术收录。')),
-  badges: badges(),
+  badges: badges().meta(label(
+    'Badges', 'Like [[badges]] in config.toml, and these go first. It is easier to keep all of them there.',
+    '徽章', '写法与 config.toml 中的 [[badges]] 相同，并优先于后者。建议统一填写在 config.toml 中。')),
 }).meta(label('List of papers', 'Shows the entries of a BibTeX file, with search and filters.', '论文列表', '显示 BibTeX 文件中的论文，支持搜索和筛选。'));
 
 export const textPageSchema = z.strictObject({
@@ -217,7 +230,7 @@ export const newsSchema = z.strictObject({
       '时间', '格式不限，例如 2025-11。', 'date')),
     content: printed().optional().meta(label(
       'News', 'One sentence. Links such as [text](https://example.com), **bold** and *italics* work here. Several lines can have lists and tables.',
-      '动态', '一句话。支持链接 [文字](https://example.com)、**粗体**和 *斜体*。分多行填写时支持列表和表格。', 'markdown')),
+      '动态', '一句话。支持链接 [文字](https://example.com)、**粗体**和 *强调*。分多行填写时支持列表和表格。', 'markdown')),
     links: links('Buttons', 'Links below the news, such as Paper.', '按钮', '显示在动态下方的链接，例如论文。'),
   })).optional().meta(label('News', 'Shown in this order, so put the newest first.', '动态', '按此顺序显示，最新动态请置于最前。')),
 }).meta(label('News list', 'Items for a section of type “list”.', '动态列表', 'list 区块的内容。'));

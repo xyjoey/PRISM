@@ -99,9 +99,9 @@ Here, `poster = {notes.pdf}` opens `public/poster/notes.pdf`. The third block ch
 
 ## Badges
 
-Write `badges = {Best Paper, Oral}` into a paper. A badge works without any further setting. To choose its text or colour, define it in `content/publications.toml`. The example does this for three badges:
+Write `badges = {Best Paper, Oral}` into a paper. A badge works without any further setting. To choose its text or colour, define it in `content/config.toml`. The example does this for three badges:
 
-```toml content/publications.toml
+```toml content/config.toml
 [[badges]]
 name = "Best Paper"
 label = "🏆 Best Paper"

@@ -6,23 +6,7 @@ source = "publications.bib"
 # 排序、分组、筛选等选项沿用 content/publications.toml，在此处填写则只影响中文页面。
 # 全部选项：https://github.com/xyjoey/PRISM/wiki/论文
 
-# 徽章和按钮的中文名称，颜色和图标沿用 content/publications.toml。
-[[badges]]
-name = "Best Paper"
-label = "🏆 最佳论文"
-
-[[badges]]
-name = "Oral"
-label = "口头报告"
-
-[[badges]]
-name = "Spotlight"
-label = "亮点论文"
-
-[[badges]]
-name = "Editors' Suggestion"
-label = "编辑推荐"
-
+# 按钮的中文名称，图标沿用 content/publications.toml。
 [[buttons]]
 field = "poster"
 label = "海报"

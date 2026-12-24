@@ -81,7 +81,7 @@ export default function QuickStart({ isOpen, inBrowser, onClose, onLocale, onOpe
   const mode = chosen ?? locale;
   const main = mode === 'both' ? first ?? locale : mode;
   const codes = mode === 'both' ? [main, main === 'zh' ? 'en' : 'zh'] : [mode];
-  const isComplete = codes.every((code) => isGiven(texts.names, code));
+  const isComplete = codes.some((code) => isGiven(texts.names, code));
   const wanted = pages.includes('publications') ? found.filter(({ isWanted }) => isWanted) : [];
   const authors = otherAuthors(wanted, codes.map((code) => texts.names[code] ?? ''));
   const isLast = step === steps.length - 1;
@@ -93,13 +93,14 @@ export default function QuickStart({ isOpen, inBrowser, onClose, onLocale, onOpe
       const label = codes.length > 1 ? t('inLanguage', { what: t(word), language: t(code === 'zh' ? 'chinese' : 'english') }) : t(word);
       return <Field key={id} label={label} htmlFor={id}>{draw(id, texts[name][code] ?? '', (value) => setTexts((before) => ({ ...before, [name]: { ...before[name], [code]: value } })), code)}</Field>;
     });
-  const line = (field: string, isRequired = false) => (id: string, value: string, change: (value: string) => void, code: string) =>
-    <input id={id} required={isRequired} autoComplete="off" value={value} placeholder={exampleFor(['author', field], code === 'zh' ? 'zh' : 'en')} onChange={(event) => change(event.target.value)} />;
+  // The browser says what is missing. Spaces are no name.
+  const line = (field: string, isMissing = false) => (id: string, value: string, change: (value: string) => void, code: string) =>
+    <input id={id} required={isMissing} pattern={isMissing ? '.*\\S.*' : undefined} autoComplete="off" value={value} placeholder={exampleFor(['author', field], code === 'zh' ? 'zh' : 'en')} onChange={(event) => change(event.target.value)} />;
 
   const create = () => {
     const answers = {
       ...texts,
-      names: Object.fromEntries(codes.map((code) => [code, texts.names[code].trim()])),
+      names: Object.fromEntries(codes.map((code) => [code, texts.names[code]?.trim() ?? ''])),
       interests: Object.fromEntries(codes.map((code) => [code, (texts.interests[code] ?? '').split(/[,，、;；\n]/).map((word) => word.trim()).filter(Boolean)])),
       social,
       photo,
@@ -135,7 +136,6 @@ export default function QuickStart({ isOpen, inBrowser, onClose, onLocale, onOpe
         ref={form}
         onSubmit={(event) => {
           event.preventDefault();
-          if (step > 0 && !isComplete) return;
           if (isLast) create();
           else setStep(step + 1);
         }}
@@ -160,7 +160,7 @@ export default function QuickStart({ isOpen, inBrowser, onClose, onLocale, onOpe
         )}
         {step === 1 && (
           <div className="fields">
-            <div className="columns">{inEach('names', 'yourName', line('name', true))}</div>
+            <div className="columns">{inEach('names', 'yourName', line('name', !isComplete))}</div>
             <div className="columns">{inEach('position', 'position', line('title'))}{codes.length === 1 && inEach('institution', 'affiliation', line('institution'))}</div>
             {codes.length > 1 && <div className="columns">{inEach('institution', 'affiliation', line('institution'))}</div>}
             <Field label={t('photo')}>
@@ -226,8 +226,8 @@ export default function QuickStart({ isOpen, inBrowser, onClose, onLocale, onOpe
         <footer>
           {step === 0 && <button type="button" className="quiet aside" onClick={onClose}>{t('lookAround')}</button>}
           {step > 0 && <button type="button" className="quiet aside" onClick={() => setStep(step - 1)}>{t('back')}</button>}
-          {step > 0 && !isLast && <button type="button" className="quiet" disabled={!isComplete} onClick={create}>{t('finishNow')}</button>}
-          <button type="submit" className="main" disabled={step > 0 && !isComplete}>{t(isLast ? 'createSite' : 'next')}</button>
+          {step > 0 && !isLast && <button type="button" className="quiet" onClick={() => form.current!.reportValidity() && create()}>{t('finishNow')}</button>}
+          <button type="submit" className="main">{t(isLast ? 'createSite' : 'next')}</button>
         </footer>
       </form>
       {cropping && (

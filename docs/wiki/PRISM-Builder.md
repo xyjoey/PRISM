@@ -23,7 +23,7 @@ On your computer, the Builder opens only with the address that `npm run builder`
 2. **Next steps** shows what is still missing: a text about yourself, a paper, your links.
 3. Click on anything in the preview to edit it. The buttons above the preview show your website as on a phone, and in light and dark.
 
-Everything can be undone with the arrows at the top, or with Ctrl+Z (Command+Z on a Mac). Changes are saved by themselves.
+Everything can be undone with the arrows at the top, or with Ctrl+Z (Command+Z on a Mac). Changes are saved by themselves. The globe at the top right changes the language of PRISM Builder.
 
 ## Where to find things
 
@@ -35,7 +35,7 @@ Everything can be undone with the arrows at the top, or with Ctrl+Z (Command+Z o
 | **Co-authors** | Homepages, so that names in your papers become links |
 | **Pictures and files** | Upload pictures, PDFs and slides, and find those that nothing uses |
 | **Languages** | Add a second language. Tabs above each form then lead from one language to the other |
-| **Site settings** | Site title and address, footer, wording, badges, visitor statistics |
+| **Site settings** | Site title and address, footer, wording, badges, like button, one-page mode, and **Code for every page** for visitor statistics |
 | **To check** | Mistakes in your content, in plain words. A click leads to the right place |
 
 **A new page.** Select **+** next to **Pages** and choose what the page is for, such as Projects, Talks or Teaching. **Hide page** takes a page off the menu and keeps its content.

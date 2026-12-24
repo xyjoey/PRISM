@@ -183,6 +183,17 @@ test('every rule tells the same in English and Chinese', () => {
   for (const [code, { en, zh }] of Object.entries(rules)) assert.deepEqual(placeholders(zh), placeholders(en), code);
 });
 
+test('every group of words has a heading, and not its name in the code', () => {
+  const check = (schema: z.ZodType) => {
+    for (const [name, field] of Object.entries((unwrap(schema) as z.ZodObject).shape as Record<string, z.ZodType>)) {
+      if (!(unwrap(field) instanceof z.ZodObject)) continue;
+      assert.match(fieldMeta(field)!.zh.title, /\p{Script=Han}/u, name);
+      check(field);
+    }
+  };
+  check(configSchema.shape.text);
+});
+
 test('every field has a title and a description in English and Chinese for forms', () => {
   const visit = (schema: z.ZodType, where: string) => {
     const meta = fieldMeta(schema);

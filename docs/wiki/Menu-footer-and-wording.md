@@ -82,7 +82,7 @@ profile.like = "Say hi"
 profile.researchInterests = "I think about"
 home.viewAll = "Show everything"
 publications.buttons.pdf = "Read"
-blog.latestPosts = "Notebook"
+blog.allPosts = "The whole notebook"
 ```
 
 In a translation, write `[text]` into `content_<locale>/config.toml`. The words of `content/config.toml` are only for the main language.
@@ -91,7 +91,7 @@ All names are in the file [`messages.ts`](https://github.com/xyjoey/PRISM/blob/m
 
 ## Visitor statistics
 
-PRISM counts nobody. Services such as Google Analytics, Cloudflare Web Analytics, Umami or GoatCounter give you a few lines of code. Put them between three single quotation marks, at the end of `content/config.toml`:
+PRISM counts nobody. Services such as Google Analytics, Cloudflare Web Analytics, Umami or GoatCounter give you a few lines of code. In PRISM Builder, put them into **Code for every page**, or in the file between three single quotation marks, at the end of `content/config.toml`:
 
 ```toml content/config.toml
 [head]

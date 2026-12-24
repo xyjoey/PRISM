@@ -66,7 +66,7 @@ name = "classic"
 # What visitors see first: system (as their device is set), light or dark
 mode = "system"
 # switcher = false      # takes away the button for light and dark
-# font = "georgia"      # or palatino, stix, helvetica, atkinson
+# font = "georgia"      # or source-serif, garamond, palatino, stix, system, inter, geist, helvetica, atkinson
 # radius = "medium"     # round corners: none, small, medium or large
 # width = "normal"      # of the page: narrow, normal or wide
 # density = "normal"    # space between things: compact, normal or spacious
@@ -160,6 +160,20 @@ url = "https://example.com/privacy"
 label = "Source"
 url = "https://github.com/xyjoey/PRISM"
 icon = "github"
+
+# Badges on papers, cards and posts: write badges = {Best Paper, Oral} into a paper. Here you can choose their text and colour.
+[[badges]]
+name = "Best Paper"
+label = "🏆 Best Paper"
+color = "goldenrod"
+
+[[badges]]
+name = "Oral"
+color = "#0a7d4f"
+
+[[badges]]
+name = "Spotlight"
+color = "steelblue"
 
 # Other words for the interface
 # [text]

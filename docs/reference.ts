@@ -16,7 +16,6 @@ const shared: Record<string, { en: string; zh: string }> = {
   items: { en: 'Items', zh: '条目' },
   links: { en: 'Links', zh: '链接' },
   buttons: { en: 'Buttons of papers', zh: '论文按钮' },
-  badges: { en: 'Colours of badges', zh: '徽章颜色' },
 };
 
 const words = {
@@ -34,17 +33,17 @@ const words = {
     paperNote: 'Fields of an entry in the `.bib` file. All other fields are kept in the BibTeX that visitors can copy.',
   },
   zh: {
-    intro: 'PRISM 认识的全部字段，按文件排列。这一页和 `npm run check` 用的是同一份清单。带 * 的必须写，其他的都可以不写。',
+    intro: '本页按文件列出 PRISM 支持的全部字段，与 `npm run check` 使用同一份清单。标有 * 的字段为必填，其余均可省略。',
     language: '[English](All-fields) · **中文**',
     head: '| 字段 | 作用 | 值 |\n| --- | --- | --- |',
-    profilesHead: '| 个人主页 | 值 |\n| --- | --- |', linksNote: '写在 `links = [...]` 里，或写成 `[[sections.links]]` 这样的块。',
+    profilesHead: '| 个人主页 | 值 |\n| --- | --- |', linksNote: '写作 `links = [...]`，或使用单独的块，例如 `[[sections.links]]`。',
     text: '文字', number: '数字', list: '列表', blocks: '多个块', table: '一个块', or: '或',
-    settings: '网站设置', home: '首页', pages: '页面', everywhere: '页面里的内容', other: '其他文件', papers: '论文', posts: '文章',
+    settings: '网站设置', home: '首页', pages: '页面', everywhere: '页面内容', other: '其他文件', papers: '论文', posts: '文章',
     words: '界面文字', wordsHead: '| 名称 | 英文 | 中文 |\n| --- | --- | --- |',
-    wordsIntro: '在 `[text]` 下面写上自己的文字，例如 `profile.like = "打个招呼"`：默认语言写在 `content/config.toml` 里，其他语言写在各自的 `content_<locale>/config.toml` 里。花括号里的内容（例如 `{count}`）要保留。',
+    wordsIntro: '在 `[text]` 中填写自定义文字，例如 `profile.like = "打个招呼"`。默认语言填写在 `content/config.toml` 中，其他语言填写在相应的 `content_<locale>/config.toml` 中。请保留花括号中的内容，例如 `{count}`。',
     themes: '主题', themesHead: '| 名称 | 外观 |\n| --- | --- |', fonts: '字体', fontsHead: '| 名称 | 字体 |\n| --- | --- |',
-    postNote: '写在博客文件夹里 `.md` 文件的开头，两行 `---` 之间。',
-    paperNote: '`.bib` 文件里一个条目的字段。其他字段会保留在访客可以复制的 BibTeX 里。',
+    postNote: '位于博客文件夹中 `.md` 文件开头的两行 `---` 之间。',
+    paperNote: '`.bib` 文件中论文条目的字段。其他字段保留在访客复制的 BibTeX 中。',
   },
 };
 
@@ -64,7 +63,7 @@ function reference(locale: Locale): string {
   function valueOf(name: string, field: z.ZodType): string {
     const schema = unwrap(field);
     if (isBlocks(schema)) return Object.hasOwn(shared, name) ? `[${nameOf(name)}](#${anchorOf(nameOf(name))})` : word.blocks;
-    if (schema instanceof z.ZodArray) return schema.element instanceof z.ZodEnum ? `${word.list}: ${valueOf(name, schema.element)}` : word.list;
+    if (schema instanceof z.ZodArray) return schema.element instanceof z.ZodEnum ? `${word.list}${locale === 'zh' ? '：' : ': '}${valueOf(name, schema.element)}` : word.list;
     if (schema instanceof z.ZodObject) return word.table;
     if (schema instanceof z.ZodEnum) return codes(schema.options as string[]);
     if (schema instanceof z.ZodLiteral) return `\`${schema.value}\``;
@@ -78,7 +77,7 @@ function reference(locale: Locale): string {
     const rows = Object.entries(fields).filter(([name, field]) => isShown(name) && !fieldMeta(field)?.movedTo).map(([name, field]) => {
       const meta = fieldMeta(field)!;
       const { title, description } = inWords(meta);
-      const only = meta.onlyFor ? (locale === 'zh' ? `只用于 ${codes(meta.onlyFor)}。` : ` Only for ${codes(meta.onlyFor)}.`) : '';
+      const only = meta.onlyFor ? (locale === 'zh' ? `仅用于 ${codes(meta.onlyFor)}。` : ` Only for ${codes(meta.onlyFor)}.`) : '';
       return `| \`${name}\`${field instanceof z.ZodOptional ? '' : ' *'} | **${plain(title)}**${locale === 'zh' ? '：' : '. '}${plain(description)}${only} | ${valueOf(name, field)} |`;
     });
     return `${word.head}\n${rows.join('\n')}`;
@@ -133,14 +132,14 @@ function reference(locale: Locale): string {
   return `${[
     word.language, word.intro,
     `## ${word.settings}`, '`content/config.toml`',
-    ...Object.entries(settings).filter(([name, field]) => name !== 'text' && name !== 'badges' && !fieldMeta(field)?.movedTo).flatMap(([name, field]) => block(name, field)),
+    ...Object.entries(settings).filter(([name, field]) => name !== 'text' && !fieldMeta(field)?.movedTo).flatMap(([name, field]) => block(name, field)),
     `### ${word.themes}`, `${word.themesHead}\n${themeList.map(({ name, title, description }) => `| \`${name}\` | **${title[locale]}**${locale === 'zh' ? '：' : '. '}${description[locale]} |`).join('\n')}`,
     `### ${word.fonts}`, `${word.fontsHead}\n${fontList.map(({ name, title }) => `| \`${name}\` | ${title[locale]} |`).join('\n')}`,
     `## ${word.home}`, '`content/about.toml`', table(about as unknown as Fields, (name) => name !== 'profile'), ...block('profile', about.profile),
     `## ${word.pages}`, ...[sectionsPageSchema, textPageSchema, cardPageSchema, publicationPageSchema, blogPageSchema].flatMap((schema) => page(schema)),
     `## ${word.everywhere}`,
     ...part('sections', sectionsPageSchema.shape.sections), ...part('items', sections.items), ...part('links', sections.links, word.linksNote),
-    ...part('buttons', publicationPageSchema.shape.buttons), ...part('badges', publicationPageSchema.shape.badges),
+    ...part('buttons', publicationPageSchema.shape.buttons),
     `## ${word.papers}`, word.paperNote, table(entrySchema.shape as unknown as Fields),
     `## ${word.posts}`, word.postNote, table(postSchema.shape as unknown as Fields),
     `## ${word.other}`, ...[...block('news', newsSchema.shape.news), ...block('people', collaboratorsSchema.shape.people)].map((text) => text.replace('`[[news]]`', '`[[news]]` (news.toml)').replace('`[[people]]`', '`[[people]]` (collaborators.toml)')),

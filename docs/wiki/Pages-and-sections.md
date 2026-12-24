@@ -100,7 +100,7 @@ href = "/research"
 | `"links"` | A row of buttons |
 | `"embed"` | [A map, a video](Projects-timeline-and-pictures#maps-videos-and-other-code) or other code |
 
-Each section can have a `title` and a `description`. Without a title it follows the section above without a heading. A section with nothing to show is left out.
+Each section can have a `title` and a `description`. Without a title it follows the section above without a heading. A section with nothing to show is left out. One that has a `source` and also a text or entries of its own shows only its own.
 
 Two sections in a row with `width = "half"` stand side by side. On phones they are below each other.
 

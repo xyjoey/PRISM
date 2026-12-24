@@ -87,7 +87,7 @@ export function ownSettings(files: ProjectFiles, file: string): Data {
 type Texts = Record<string, string>;
 
 export interface Answers {
-  /** The languages of the website are those that have a name, the first is the main one. */
+  /** By language, the main one first. One name is enough for all of them. */
   names: Texts;
   /** How the papers spell the name, if they do it in another way */
   aliases?: string[];
@@ -149,6 +149,7 @@ function homeSections(sections: Data[], pages: string[]): Data[] {
 export function startClean(files: ProjectFiles, { names, aliases = [], position = {}, institution = {}, bio = {}, interests = {}, social = {}, photo, pages = [PAPERS], papers = [], theme = {} }: Answers): ProjectFiles {
   const codes = Object.keys(names);
   const [main] = codes;
+  const mainName = names[main] || Object.values(names).find(Boolean)!;
   let next = files;
   for (const path of Object.keys(files.texts).filter((name) => name.endsWith('/config.toml'))) {
     next = writeTable(next, path, ownSettings(files, path));
@@ -172,8 +173,8 @@ export function startClean(files: ProjectFiles, { names, aliases = [], position 
     } else if (name === 'config.toml' && path !== CONFIG) {
       // The former main language had all settings, and most of them exist only once
       const config = Object.fromEntries(Object.entries(readTable(next, path) ?? {}).filter(([part]) => part in translatedConfigSchema.shape));
-      const author = { name: names[code], ...(position[code] && { title: position[code] }), ...(institution[code] && { institution: institution[code] }) };
-      next = writeTable(next, path, { ...config, site: { ...tableOf(config.site), title: names[code] }, author: { ...tableOf(config.author), ...author } });
+      const author = { ...(names[code] && { name: names[code] }), ...(position[code] && { title: position[code] }), ...(institution[code] && { institution: institution[code] }) };
+      next = writeTable(next, path, { ...config, site: { ...tableOf(config.site), ...(names[code] && { title: names[code] }) }, author: { ...tableOf(config.author), ...author } });
     } else if ((isWritten(path) && name !== `${PAPERS}.toml`) || isExampleText(files, next, path)) next = withFile(next, path, undefined);
   }
 
@@ -182,8 +183,8 @@ export function startClean(files: ProjectFiles, { names, aliases = [], position 
   if (photo) next = withFile(next, photoPath, photo);
   next = writeTable(next, CONFIG, {
     ...config,
-    site: { description: '', ...tableOf(config.site), title: names[main] },
-    author: { ...tableOf(config.author), name: names[main], title: position[main] ?? '', institution: institution[main] ?? '', avatar: photo ? photoPath.slice('public'.length) : textOf(tableOf(config.author).avatar), ...(aliases.length > 0 && { aliases }) },
+    site: { description: '', ...tableOf(config.site), title: mainName },
+    author: { ...tableOf(config.author), name: mainName, title: position[main] ?? '', institution: institution[main] ?? '', avatar: photo ? photoPath.slice('public'.length) : textOf(tableOf(config.author).avatar), ...(aliases.length > 0 && { aliases }) },
     social: { ...tableOf(config.social), ...Object.fromEntries(Object.entries(social).filter(([, value]) => value.trim())) },
     features: { ...tableOf(config.features), enable_likes: false },
     theme: { ...tableOf(config.theme), ...theme },

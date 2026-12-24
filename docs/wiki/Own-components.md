@@ -51,10 +51,26 @@ date = "2027-06-30"
 | `items` | The `[[sections.items]]`, with the same fields as [cards](Projects-timeline-and-pictures) |
 | `links` | The `[[sections.links]]` |
 
-From `@/custom` you can import `Badges`, `Icon`, `Image`, `Link`, `LinkButton`, `Markdown` and `useLocale`. They stay the same when PRISM is updated. Other files of PRISM can be imported as well, but they can change with every version.
+## Parts that you can use
+
+Import these from `@/custom`. They stay the same when PRISM is updated. Other files of PRISM can be imported as well, but they can change with every version.
+
+| Part | Example | What it shows |
+| --- | --- | --- |
+| `Markdown` | `<Markdown content={content} />` | The text of the section, or of an item |
+| `Badges` | `<Badges badges={item.badges} />` | Badges. Your own ones are `[{ label: 'New', color: 'green' }]` |
+| `Icon` | `{item.icon && <Icon icon={item.icon} className="h-5 w-5" />}` | The icon of an item or a link. The class names say how large it is |
+| `Image` | `<Image src="/papers/engine.png" alt="The engine" />` | A picture in `public/` |
+| `Link` | `<Link href="/cv">My CV</Link>` | A link to a page, a file or another website |
+| `LinkButton` | `<LinkButton link={links[0]} />` | A link as a button. Your own one is `{ label: 'Code', url: 'https://example.com' }` |
+| `useLocale` | `const locale = useLocale();` | The language of the page, such as `"en"` or `"zh"` |
+
+In these examples, `item` is one of the `items`. Icons, badges and texts come from the content files: a component cannot make an icon from its name.
+
+## Good to know
 
 - Tailwind CSS works in components, with PRISM's colours, such as `text-accent`. You can also import a `.css` file of your own.
 - Files that several components share can be in other folders of `custom/`, such as `custom/lib/`.
 - For a package from npm, run `npm install <name>`.
-- If a component has a mistake, `npm run dev` and `npm run build` name the file and the line.
+- If a component has a mistake, `npm run dev` and `npm run build` name the file, and mostly the line. `npm run typecheck` finds parts that are used in a wrong way.
 - The online PRISM Builder does not run your code. It shows a note in its place and keeps the section as it is. Publish such a website with [GitHub Pages, Netlify or Vercel](Publishing), which build it from your files.

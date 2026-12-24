@@ -79,6 +79,7 @@ const pairs = {
   coauthors: ['Co-authors', '合作者'],
   library: ['Pictures and files', '图片和文件'],
   settings: ['Site settings', '网站设置'],
+  sharedSettings: ['The same in all languages', '由所有语言共用'],
   look: ['Look', '外观'],
   badges: ['Badges', '徽章'],
   newBadge: ['New badge, such as Oral', '新徽章，例如 Oral'],
@@ -184,7 +185,6 @@ const pairs = {
 
   // Fields
   more: ['More', '更多'],
-  required: ['Please fill this in', '请填写'],
   thisField: ['This field', '此项'],
   onePerLine: ['One per line', '每行一项'],
   none: ['None', '无'],

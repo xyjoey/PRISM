@@ -178,7 +178,6 @@ function SectionsEditor({ page, file, schema }: { page: string; file: string; sc
         }}
       >
         {(index, handle) => {
-          const { source, content } = sections[index];
           const type = textOf(sections[index].type);
           const isOpen = open === index;
           return (
@@ -204,7 +203,7 @@ function SectionsEditor({ page, file, schema }: { page: string; file: string; sc
               </div>
               {isOpen && (
                 <div className="item-body">
-                  <SchemaForm schema={element} file={file} path={['sections', index]} skip={source && !content ? ['type', 'content'] : ['type']} />
+                  <SchemaForm schema={element} file={file} path={['sections', index]} skip={['type']} />
                   <button type="button" className="quiet copy" onClick={() => edit(t('duplicated', { what: nameOf(index) }), (all) => duplicateSection(all, page, language.folder, index, copyName)) && setOpen(index + 1)}><CopyPlus size={16} />{t('duplicate')}</button>
                 </div>
               )}

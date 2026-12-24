@@ -44,20 +44,25 @@ export function ProfilePanel() {
 }
 
 export function SettingsPanel() {
-  const { language, locale, t } = useStudio();
+  const { languages, locale, t } = useStudio();
   const { file, isBroken } = useConfigFile();
   if (isBroken) return <SourceEditor file={file} />;
 
-  // Some settings can be different in a translation, and the rest is set once
-  const schemaHere = language.folder === 'content' ? configSchema : translatedConfigSchema;
-  const others = Object.entries(schemaHere.shape as Record<string, z.ZodType>).filter(([name, schema]) => name !== 'site' && !elsewhere.includes(name) && !fieldMeta(schema)?.movedTo);
+  const others = Object.entries(configSchema.shape as Record<string, z.ZodType>).filter(([name, schema]) => name !== 'site' && !elsewhere.includes(name) && !fieldMeta(schema)?.movedTo);
   return (
     <>
       <header className="panel-head"><h2>{t('settings')}</h2></header>
       <SchemaForm schema={unwrap(configSchema.shape.site)} file={file} path={['site']} />
       {others.map(([name, schema]) => {
         const meta = fieldMeta(schema)!;
-        return <More key={name} label={locale === 'zh' ? meta.zh.title : meta.title}><SchemaForm schema={schemaHere} file={file} only={[name]} /></More>;
+        // Some settings can be different in a translation, and the rest is set once
+        const isShared = !Object.hasOwn(translatedConfigSchema.shape, name);
+        return (
+          <More key={name} label={locale === 'zh' ? meta.zh.title : meta.title}>
+            {isShared && languages.length > 1 && <p className="note">{t('sharedSettings')}</p>}
+            <SchemaForm schema={configSchema} file={isShared ? CONFIG : file} only={[name]} />
+          </More>
+        );
       })}
     </>
   );

@@ -271,6 +271,15 @@ const examples: Record<IssueCode, Example | Example[]> = {
     { wrong: withFile(AWARDS, `${files[AWARDS]}\n[[items]]\ndate = "2023"\ntitle = ""\n`), right: withFile(AWARDS, `${files[AWARDS]}\n[[items]]\nimage = "/ada.jpg"\n`), at: AWARDS, line: '[[items]]' },
     { wrong: edit(ABOUT, 'source = "news.toml"', '[[sections.items]]\nplace = "London"'), at: ABOUT, line: '[[sections.items]]' },
   ],
+  'source-unused': [
+    { wrong: edit(ABOUT, 'source = "news.toml"', 'source = "news.toml"\nitems = [{ content = "Hello" }]'), right: edit(ABOUT, 'source = "news.toml"', 'source = "news.toml"\nitems = []'), at: ABOUT, line: 'source = "news.toml"' },
+    { wrong: edit(ABOUT, 'source = "bio.md"', 'source = "bio.md"\ncontent = "Hello"'), right: edit(ABOUT, 'source = "bio.md"', 'source = "bio.md"\ncontent = ""'), at: ABOUT, line: 'source = "bio.md"' },
+    {
+      wrong: withFile(ABOUT, `${files[ABOUT]}\n[[sections]]\ntype = "custom"\ncomponent = "PaperMap"\nsource = "news.toml"\nitems = [{ title = "Hello" }]\n`),
+      right: withFile(ABOUT, `${files[ABOUT]}\n[[sections]]\ntype = "custom"\ncomponent = "PaperMap"\nsource = "news.toml"\ncontent = "Hello"\n`),
+      components: ['PaperMap'], at: ABOUT, line: 'source = "news.toml"',
+    },
+  ],
   'section-empty': [
     { wrong: edit(ABOUT, 'source = "bio.md"\n', ''), right: edit(ABOUT, 'source = "bio.md"', 'content = "Hello"'), at: ABOUT, line: 'type = "markdown"' },
     { wrong: edit(ABOUT, 'source = "news.toml"', 'source = ""'), right: edit(ABOUT, 'source = "news.toml"', 'items = [{ date = "2025", content = "Hello" }]'), at: ABOUT, line: 'type = "list"' },

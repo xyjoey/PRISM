@@ -46,6 +46,10 @@ const texts: Partial<Record<IssueCode, Record<Locale, string>>> = {
     en: 'This section has no content yet, so it does not appear.',
     zh: '此区块暂无内容，不会显示。',
   },
+  'source-unused': {
+    en: 'This section has content of its own, so what is in {value} does not appear. To show it again, delete the content of the section.',
+    zh: '此区块已直接填写内容，因此不显示 {value} 中的内容。如需恢复显示，请删除区块中的内容。',
+  },
   'gallery-picture': {
     en: 'This entry has no picture, so it does not appear. Choose one, or delete the entry.',
     zh: '此项没有图片，不会显示。请选择图片，或删除此项。',

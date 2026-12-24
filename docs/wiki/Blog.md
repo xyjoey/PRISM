@@ -146,6 +146,7 @@ def greet(name):
 ````
 
 - Pictures of your own belong into `public/`: write `![Description](/blog/engine.jpg "Caption")` for the file `public/blog/engine.jpg`. The caption is optional.
+- `*emphasis*` is in italics, and in Chinese with dots below the characters.
 - Write `%20` for each space in an address: `[CV](/My%20CV.pdf)` leads to `public/My CV.pdf`.
 - Put `\` in front of a dollar sign that does not start a formula: `\$5`.
 - These HTML elements work: `<b>`, `<i>`, `<sub>`, `<sup>`, `<kbd>`, `<mark>`, `<br>`, and `<details>` with `<summary>` for a part that is folded away. All other HTML shows up as it is written. For a map or a form, add a [section of the type `embed`](Projects-timeline-and-pictures#maps-videos-and-other-code) to a page.
@@ -213,4 +214,4 @@ tag = "Numerics"
 limit = 3
 ```
 
-The section shows one line for each post. With `layout = "cards"` it shows cards with pictures, and with `tag = "Teaching"` only the posts with this tag.
+The section shows the date, the title and one line of the summary for each post. With `layout = "cards"` it shows cards with pictures, and with `tag = "Teaching"` only the posts with this tag.

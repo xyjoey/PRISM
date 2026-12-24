@@ -24,7 +24,7 @@ export function label(title: string, description: string, zhTitle: string, zhDes
 /** Text that goes on the page as it is. A number without quotes, such as date = 2024, looks the same there. */
 export const printed = () => z.union([z.string(), z.number()]);
 
-/** Text and colour of the small labels on papers, cards and posts. For config.toml and all page files. */
+/** Text and colour of the small labels on papers, cards and posts. */
 export const badges = () => z.array(z.strictObject({
   name: printed().meta(label(
     'Name', 'What you write into the papers, such as Oral in badges = {Oral}.',
@@ -35,7 +35,7 @@ export const badges = () => z.array(z.strictObject({
   color: z.string().optional().meta(label(
     'Colour', 'Such as green, or #0a7d4f. PRISM keeps it readable in light and dark.',
     '颜色', '例如 green 或 #0a7d4f。自动适配浅色和深色模式。')),
-})).optional().meta(label('Badges', 'Text and colour of your badges. Badges that are not listed here work too.', '徽章', '徽章的文字和颜色。未列出的徽章同样可用。'));
+})).optional().meta(label('Badges', 'Text and colour of the badges on papers, cards and posts. Badges that are not listed here work too.', '徽章', '论文、卡片和文章上徽章的文字和颜色。未列出的徽章同样可用。'));
 
 /** The schema inside .optional(). */
 export function unwrap(schema: z.ZodType): z.ZodType {

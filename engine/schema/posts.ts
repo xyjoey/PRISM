@@ -1,10 +1,10 @@
 import { z } from 'zod';
 import { badgeNames, label, links, printed } from './fields.ts';
 
-/** How posts are shown, on the page of a blog and in a section with posts. */
-export const postLayout = () => z.enum(['list', 'years', 'cards']).optional().meta(label(
-  'Layout', '“list” shows title, summary and tags of each post, “years” shows one line for each post below its year, “cards” shows cards with the pictures. “list” if left empty.',
-  '布局', 'list 显示每篇文章的标题、摘要和标签，years 按年份分组、每篇一行，cards 以卡片显示封面。留空时为 list。'));
+/** How posts are shown, on the page of a blog and in a section with posts. A list shows more of them in a blog. */
+export const postLayout = (list: string, zhList: string) => z.enum(['list', 'years', 'cards']).optional().meta(label(
+  'Layout', `“list” shows ${list} of each post, “years” shows one line for each post below its year, “cards” shows cards with the pictures. “list” if left empty.`,
+  '布局', `list 显示每篇文章的${zhList}，years 按年份分组、每篇一行，cards 以卡片显示封面。留空时为 list。`));
 
 export const blogPageSchema = z.strictObject({
   type: z.literal('blog').meta(label(
@@ -19,7 +19,7 @@ export const blogPageSchema = z.strictObject({
   source: z.string().optional().meta(label(
     'Folder', 'Folder in content/ with one .md file for each post. The name of the page if left empty.',
     '文件夹', 'content/ 中存放文章的文件夹，每篇文章对应一个 .md 文件。留空时使用页面名称。')),
-  layout: postLayout(),
+  layout: postLayout('title, summary and tags', '标题、摘要和标签'),
   per_page: z.number().optional().meta(label(
     'Posts per page', 'The other posts are on further pages. 10 if left empty. The layout “years” shows all on one page.',
     '每页文章数', '其余文章显示在后续页面，留空时为 10。years 布局在一页中显示全部文章。')),
