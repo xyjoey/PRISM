@@ -33,7 +33,7 @@ Everything can be undone with the arrows at the top, or with Ctrl+Z (Command+Z o
 | **Co-authors** | Homepages, so that names in your papers become links |
 | **Pictures and files** | Upload pictures, PDFs and slides, and find those that nothing uses |
 | **Languages** | Add a second language. Tabs above each form then lead from one language to the other |
-| **Site settings** | Site title and address, footer, wording, badges, visitor statistics |
+| **Site settings** | Site title and address, footer, wording, badges, like button, one-page mode, and **Code for every page** for visitor statistics |
 | **To check** | Mistakes in your content, in plain words. A click leads to the right place |
 
 **A new page.** Select **+** next to **Pages** and choose what the page is for, such as Projects, Talks or Teaching. **Hide page** takes a page off the menu and keeps its content.
