@@ -2,6 +2,8 @@
 
 PRISM Builder is the visual editor of PRISM. You fill in forms on the left and see your website on the right. It writes the same text files that you could also edit yourself.
 
+![PRISM Builder with the form of a paper on the left and the website on the right](images/builder.webp)
+
 ## Online or on your computer
 
 | | Online | On your computer |
