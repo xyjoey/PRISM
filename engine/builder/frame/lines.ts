@@ -4,6 +4,7 @@ import type { Origin } from '../../site/lib/origin.ts';
 import { compact } from '../model/compact.ts';
 import type { Place } from '../model/places.ts';
 import { nameIn } from '../model/project.ts';
+import { SITE } from './files';
 
 const BLOCK = '[data-line]';
 
@@ -76,11 +77,12 @@ type Found = Omit<Words, 'before'> & { done: number };
 /** Stands around a formula, whose letters are no words */
 const FORMULA = '\ufffc';
 
-/** What stands before a place in an element, with formulas as in the source */
-function textBefore(element: Element, node: Node, offset: number): string {
+/** What stands before a place in an element, or behind it, with formulas as in the source */
+function textIn(element: Element, node: Node, offset: number, isBehind = false): string {
   const range = document.createRange();
-  range.setStart(element, 0);
-  range.setEnd(node, offset);
+  range.selectNodeContents(element);
+  if (isBehind) range.setStart(node, offset);
+  else range.setEnd(node, offset);
   const text = range.cloneContents();
   for (const formula of text.querySelectorAll('.katex')) formula.replaceWith(FORMULA, formula.querySelector('annotation')?.textContent ?? '', FORMULA);
   return text.textContent!;
@@ -115,11 +117,25 @@ export function wordAt(around: Element, x: number, y: number): Words {
   if (node?.nodeType !== Node.TEXT_NODE || !around.contains(node) || node.parentElement!.closest('.katex')) return {};
   const code = node.parentElement!.closest('pre');
   // Only words of the same paragraph or cell belong together
-  const own = textBefore(code ?? node.parentElement!, node, offset);
-  const { done, ...words } = code ? lineAt(own, code.textContent!.slice(own.length)) : wordIn(own, node.nodeValue!.slice(offset));
+  const box = code ?? node.parentElement!.closest(':not(.with-formula)')!;
+  const own = textIn(box, node, offset);
+  // The sign behind a formula is in one box with it, and the next words are outside
+  const rest = () => (box === node.parentElement ? node.nodeValue!.slice(offset) : textIn(box, node, offset, true));
+  const { done, ...words } = code ? lineAt(own, code.textContent!.slice(own.length)) : wordIn(own, rest());
   if (!words.word) return {};
-  const before = textBefore(around, node, offset);
+  const before = textIn(around, node, offset);
   return { ...words, before: before.slice(0, before.length - done).split(words.word).length - 1 };
+}
+
+/** The address of a picture as the text has it. A paragraph can have several pictures. */
+export function addressAt(around: Element, picture: Element): Words {
+  const addressOf = (image: Element) => {
+    const address = image.getAttribute('data-site-address');
+    return address ? decodeURI(address.replace(SITE, '/')) : image.getAttribute('src') ?? '';
+  };
+  const all = [...around.querySelectorAll('img')];
+  const word = addressOf(picture);
+  return { word, before: all.slice(0, all.findIndex((image) => image === picture)).filter((image) => addressOf(image) === word).length };
 }
 
 /** Scrolls to the block with a line if it is out of sight. */

@@ -43,6 +43,8 @@ export interface Studio {
   endStep: () => void;
   /** Why the text in a field is not part of the content yet, by the id of the field */
   refused: Record<string, string>;
+  /** Says that the text in a field is what the content has. */
+  accept: (id: string) => void;
   /** Counts Undo and Redo, to tell them from what another program has changed */
   round: number;
   /** Files that can be read but not changed */

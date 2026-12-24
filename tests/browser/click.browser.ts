@@ -139,6 +139,7 @@ A loom weaves[^1] cloth.
 
 It is *old*.
 Nobody knows its age (about $10^3$ years).
+A formula such as $x^2$, and more. Is it?
 
 ## Numbers
 
@@ -347,7 +348,7 @@ describe('a click in the preview', { concurrency: true }, () => {
     await frame.locator('pre').click({ position: { x: 100, y: y + height * 6.5 } });
     await endsWith(page, 'return []\n');
     const text = frame.getByText('It is');
-    for (const [words, before] of [['It is old.', 'It is *old*.'], ['years).', 'years).'], ['cloth.', 'cloth.']]) {
+    for (const [words, before] of [['It is old.', 'It is *old*.'], ['years).', 'years).'], [',', '$x^2$, '], ['cloth.', 'cloth.']]) {
       await clickBehind(words === 'cloth.' ? frame.getByText('A loom weaves') : text, words);
       await endsWith(page, before);
     }

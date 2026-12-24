@@ -35,7 +35,13 @@ export default function DateField({ id, value, label, onChange, onFocus }: DateF
         // On the way to 2026, the year is 0002, 0020 and 0202
         if (/^[1-9]/.test(next)) onChange(next);
       }}
-      onBlur={(event) => event.target.value === '' && !event.target.validity.badInput && onChange('')}
+      onBlur={({ target }) => {
+        if (target.value === '') return target.validity.badInput ? undefined : onChange('');
+        // Somebody who types 26 means 2026. A year such as 0202 was left unfinished.
+        const [, day] = /^00(\d\d-.*)$/.exec(target.value) ?? [];
+        if (day) onChange(`20${day}`);
+        else if (target.value !== value) setState({ ...state, shown: value });
+      }}
     />
   );
 }

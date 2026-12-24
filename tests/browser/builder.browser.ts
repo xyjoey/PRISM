@@ -1205,6 +1205,71 @@ describe('in a folder', () => {
     }).finally(() => other.close());
   });
 
+  test('what is typed into the fields of a picture, a date or an unfinished text stays there', async () => {
+    const own = copyTemplate();
+    addBlog(own);
+    const [first, second, third] = ['ising-ordered', 'ising-critical', 'ising-disordered'].map((name) => `/gallery/${name}.webp`);
+    write(own, 'content/bio.md', `Hello.\n\n![Ordered state of the model](${first})\n\n![Critical state](${second})\n\n![One](${first})\n![Two](${second})\n![Three](${third})\n`);
+    write(own, 'content/blog/day.md', '---\ntitle: A day\ndate: 2026-01-02\n---\n\nText\n');
+    write(own, 'content/publications.bib', '@misc{one, title = {About one}, author = {Ada}, year = {2020}, description = {In short}}\n');
+    const other = await serveBuilder({ root: own, app, port: 0 });
+    await visit(other.startUrl, async (page) => {
+      const shown = page.locator('.picture-bar').getByLabel('What can be seen?');
+      const click = (alt: string) => preview(page).getByAltText(alt, { exact: true }).click();
+      await click('Ordered state of the model');
+      await shown.click();
+      await page.keyboard.press('ControlOrMeta+A');
+      await page.keyboard.type('Cold');
+      assert.equal(await shown.inputValue(), 'Cold');
+      for (const alt of ['Two', 'Three', 'One']) {
+        await click(alt);
+        await until(async () => assert.equal(await shown.inputValue(), alt));
+      }
+      await saved(page);
+      assert.match(read(own, 'content/bio.md'), /!\[Cold\][^]*!\[Critical state\]/);
+
+      // A click somewhere else in the same form leaves what is not saved, and its note
+      await page.locator('.rail').getByText('Publications').click();
+      await page.getByRole('button', { name: /About one/ }).click();
+      const title = page.getByLabel('Title', { exact: true });
+      const [braces, broken] = [page.getByText('The braces { } do not match'), page.getByText('This is not one complete BibTeX entry')];
+      await title.click();
+      await page.keyboard.press('End');
+      await page.keyboard.type(' in {Two');
+      await braces.waitFor();
+      await preview(page).getByText('In short').click();
+      await page.locator('[id="content/publications.bib/0/description"]:focus').waitFor();
+      assert.deepEqual([await braces.count(), await title.inputValue()], [1, 'About one in {Two']);
+      await title.click();
+      await page.keyboard.press('End');
+      await page.keyboard.type('}');
+      await braces.waitFor({ state: 'detached' });
+
+      // Where another field takes the place of the unfinished text, its note goes along
+      const source = page.locator('textarea.source');
+      await page.locator('.panel details', { has: source }).locator('summary').click();
+      await source.fill((await source.inputValue()).replace(/\}\s*$/, ''));
+      await broken.waitFor();
+      await page.getByLabel('Year', { exact: true }).fill('2021');
+      await broken.waitFor({ state: 'detached' });
+      assert.match(await source.inputValue(), /year = \{2021\}[^]*\}$/);
+      await page.getByRole('button', { name: 'Undo' }).click();
+      await saved(page);
+      assert.match(read(own, 'content/publications.bib'), /in \{Two\}\}[^]*year = \{2020\}/);
+
+      await page.locator('.rail').getByText('Blog').click();
+      await page.locator('.panel').getByText('A day').click();
+      const date = page.locator('.panel input[type="date"]').first();
+      for (const [typed, day] of [['0025-05-03', '2025-05-03'], ['0202-05-03', '2025-05-03']]) {
+        await date.fill(typed);
+        await date.blur();
+        await until(async () => assert.equal(await date.inputValue(), day));
+      }
+      await saved(page);
+      assert.match(read(own, 'content/blog/day.md'), /date: "?2025-05-03/);
+    }).finally(() => other.close());
+  });
+
   test('Undo brings back what was typed into a dialog or a search, and leaves the website alone', async () => {
     const own = copyTemplate();
     const other = await serveBuilder({ root: own, app, port: 0 });

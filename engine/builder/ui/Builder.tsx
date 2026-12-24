@@ -70,6 +70,8 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
   const [isPreviewHidden, setPreviewHidden] = useState(() => localStorage.getItem(PREVIEW_KEY) === 'hidden');
   const [refusal, setRefusal] = useState<{ error: EditRefused; label: string; merge?: string } | null>(null);
   const [refused, setRefused] = useState<Record<string, string>>({});
+  /** The form that the refused texts belong to */
+  const [noted, setNoted] = useState('');
   const [round, setRound] = useState(0);
   const [message, setMessage] = useState<{ text: string; key: number } | null>(null);
   const [pane, setPane] = useState<'contents' | 'edit' | 'preview'>('edit');
@@ -123,13 +125,14 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
     const { files } = session.store.getState();
     const next = wanted.kind === 'page' && wanted.paper !== undefined ? { bib: bibFileOf(files, wanted.page, language.folder), ...wanted } : wanted;
     setPlaced((before) => {
-      const isSame = before.view.kind === 'page' && next.kind === 'page' && before.view.page === next.page && before.view.paper === next.paper && before.view.bib === next.bib;
+      const isSame = before.view.kind === 'page' && next.kind === 'page'
+        ? before.view.page === next.page && before.view.paper === next.paper && before.view.bib === next.bib
+        : next.kind !== 'link' && JSON.stringify(before.view) === JSON.stringify(next);
       return { view: next, files, count: before.count + (isSame ? 0 : 1) };
     });
   }, [session, language.folder]);
   const show = useCallback((next: View) => {
     setView(next);
-    setRefused({});
     setWanted(undefined);
     setPane('edit');
     if (next.kind === 'page') setShownPage(next.page);
@@ -171,11 +174,11 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
     // Some settings are in content/config.toml for all languages, and most papers are in one file
     const isBib = file.endsWith('.bib');
     if (language && (isBib ? language.folder !== 'content' : follows && file !== CONFIG)) setCode(language.code);
-    setRefused({});
     setWanted(place);
     setPane('edit');
   }, [session, setView]);
 
+  const accept = useCallback((id: string) => setRefused((before) => (id in before ? Object.fromEntries(Object.entries(before).filter(([other]) => other !== id)) : before)), []);
   const edit = useCallback<Studio['edit']>((label, change, merge) => {
     ownText.current = null;
     const refuse = (text: string) => {
@@ -201,9 +204,9 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
       else if (!reason || !merge) tell(t(reason ?? 'refusedPlain', { file: error.file }));
       return refuse(t(reason ?? 'notSaved'));
     }
-    if (merge) setRefused((before) => (merge in before ? Object.fromEntries(Object.entries(before).filter(([place]) => place !== merge)) : before));
+    if (merge) accept(merge);
     return true;
-  }, [session, t, tell]);
+  }, [session, t, tell, accept]);
 
   const editMany = useCallback<Studio['editMany']>((label, change, done) => {
     let left: string[] = [];
@@ -315,10 +318,17 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
     localStorage.setItem(PREVIEW_KEY, isPreviewHidden ? 'shown' : 'hidden');
     setPreviewHidden(!isPreviewHidden);
   };
-  const studio: Studio = { files, latestFiles: () => session.store.getState().files, languages, language, setLanguage, locale, t, view, show, edit, editMany, endStep: session.endStep, refused, round, readOnly: session.readOnly, issues, isChecked: pages !== undefined || failed, wanted, goTo, reveal, isPreviewHidden, togglePreview, preview: setShownPage, tell };
+  const studio: Studio = { files, latestFiles: () => session.store.getState().files, languages, language, setLanguage, locale, t, view, show, edit, editMany, endStep: session.endStep, refused, accept, round, readOnly: session.readOnly, issues, isChecked: pages !== undefined || failed, wanted, goTo, reveal, isPreviewHidden, togglePreview, preview: setShownPage, tell };
   const page = view.kind === 'page' ? menu.find((other) => other.name === view.page && other.link === undefined) ?? menu.find(({ isHome }) => isHome) : undefined;
   const isPost = page?.type === 'blog' && wanted?.file.endsWith('.md') && nameIn(wanted.file).startsWith(`${blogFolder(files, page.name)}/`) && languages.some(({ folder }) => [folder, 'content'].some((each) => hasFile(files, `${each}/${nameIn(wanted.file)}`)));
   const post = isPost ? `${language.folder}/${nameIn(wanted!.file)}` : undefined;
+
+  // What a field could not save goes with its form
+  const form = `${placed.count} ${language.code} ${post}`;
+  if (form !== noted) {
+    setNoted(form);
+    setRefused({});
+  }
 
   const address = toAddress(files, { view, post, language: languages.length > 1 ? language.code : undefined });
   const last = useRef({ count: placed.count, isBack: false });

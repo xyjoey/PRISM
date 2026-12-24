@@ -272,7 +272,10 @@ export default function MarkdownEditor({ id, label, value, onChange, onFocus, on
               const { start } = writing();
               const text = draft.slice(0, picture.start) + writePicture({ ...picture, ...next }) + draft.slice(picture.end);
               const at = start > picture.start && start <= picture.end ? picture.start : placeAfter(changeBetween(draft, text), start);
-              flushSync(() => take(text));
+              flushSync(() => {
+                take(text);
+                setCursor(at);
+              });
               area.current!.setSelectionRange(at, at);
             }}
           />

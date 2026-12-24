@@ -32,7 +32,7 @@ interface Draft {
  * take it yet. Changes from elsewhere replace it, such as undo, but not while a word is being composed.
  */
 export function useDraft<Extra extends unknown[]>(element: RefObject<TextElement | null>, given: string, commit: (value: string, ...extra: Extra | []) => void) {
-  const { round } = useStudio();
+  const { round, accept } = useStudio();
   // Inputs know only one kind of line end, and would lose the cursor over the other one
   const value = given.includes('\r') ? given.replace(/\r\n?/g, '\n') : given;
   const [state, setState] = useState<Draft>({ draft: value, value, round });
@@ -56,6 +56,10 @@ export function useDraft<Extra extends unknown[]>(element: RefObject<TextElement
   });
 
   const { moved } = state;
+  useEffect(() => {
+    // What could not be saved went with the draft
+    if (moved?.to === value && element.current) accept(element.current.id);
+  }, [element, moved, value, accept]);
   useLayoutEffect(() => {
     const input = element.current;
     if (!moved || moved.from.text === moved.to || !input || input.selectionStart === null) return;
