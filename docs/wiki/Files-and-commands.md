@@ -13,6 +13,8 @@ Your website is made from text files. This page explains where they are, how to 
 | `engine/` | PRISM itself. An [update](Updating-PRISM) replaces it, so leave it as it is |
 | `out/` | The finished website. Every build makes it again, so do not edit it |
 
+After you opened the zip file of a website, there is also `prism.json`. PRISM Builder needs it for **Download changes**.
+
 In the example website, `content/` is in English and `content_zh/` in Chinese. If you need no Chinese pages, see [Only one language](Languages#only-one-language).
 
 The files in `content/` are:
@@ -72,7 +74,7 @@ Run them in a terminal in the folder of your website.
 | `npm run upgrade` | [Gets a new version](Updating-PRISM) of PRISM |
 | `npm run migrate` | [Takes over](Move-from-PRISM-1) a PRISM 1 website |
 | `node engine/cli.mjs pack` | Writes the finished website into one zip file, as PRISM Builder does |
-| `node engine/cli.mjs open my-website.zip` | Takes the content out of such a zip file |
+| `node engine/cli.mjs open my-website.zip` | Takes the content out of such a zip file. Yours stays in `old-content/` |
 
 Options stand behind two dashes: `npm run dev -- --port 4000` uses another port.
 
