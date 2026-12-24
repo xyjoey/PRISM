@@ -5,7 +5,7 @@ import { moveAddresses, usesIn } from './addresses.ts';
 import { changeEach, type Outcome } from './outcome.ts';
 import { changePapers, listedPapers, readPapers, setPaperKey, type Paper } from './papers.ts';
 import { newPostName, setSettings, versionsOf } from './posts.ts';
-import { beside, freeName, getFile, nameIn, withFile, type ProjectFiles } from './project.ts';
+import { beside, freeName, getFile, nameIn, toFileStem, withFile, type ProjectFiles } from './project.ts';
 import { blogFolder, languagesOf, listOf, menuFiles, pageAddress, pagesOf, textOf, toAddressName } from './site.ts';
 import type { Place } from './places.ts';
 import { hasFile, readTable, setValue } from './toml.ts';
@@ -20,7 +20,7 @@ const cleanName = (name: string) => name.normalize('NFC').trim().replace(/[^\p{L
 export function newFilePath(files: ProjectFiles, path: string, name: string): string {
   const [, folder, ending] = /^(.*\/)[^/]*?((?:\.[A-Za-z0-9]+)?)$/.exec(path)!;
   const given = cleanName(name);
-  const stem = (given.toLowerCase().endsWith(ending.toLowerCase()) && ending ? given.slice(0, -ending.length) : given) || 'file';
+  const stem = toFileStem((given.toLowerCase().endsWith(ending.toLowerCase()) && ending ? given.slice(0, -ending.length) : given) || 'file');
   const others = Object.keys(files.assets).filter((other) => other !== path);
   return freeName(others, (number) => `${folder}${stem}${number > 1 ? `-${number}` : ''}${ending}`);
 }

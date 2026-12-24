@@ -12,6 +12,10 @@ test('a new file gets a name that is free, also on disks that see no difference 
     ['public/icons', 'b.svg', 'public/icons/b.svg'],
     ['public/images', '图片.png', 'public/images/图片.png'],
     ['public', 'photo.jpg', 'public/photo.jpg'],
+    // Windows has no files with such a name
+    ['public/files', 'aux.pdf', 'public/files/aux-2.pdf'],
+    ['public/slides', 'CON.tar.gz', 'public/Slides/con-2.tar.gz'],
+    ['public/files', 'auxiliary.pdf', 'public/files/auxiliary.pdf'],
   ];
   for (const [folder, name, path] of cases) assert.equal(freePath(files, folder, name), path);
 });

@@ -33,7 +33,7 @@ const pairs = {
   replace: ['Replace', '替换'],
   replacedBrowser: ['“Undo” brings your earlier website back, until you close this page.', '关闭此页面前，可通过“撤销”恢复之前的网站。'],
   replacedFolder: ['Your earlier website is in the folder {folder}. Delete that folder when you do not need it.', '之前的网站保存在 {folder} 文件夹中，不再需要时可删除。'],
-  leftOut: ['PRISM Builder only writes to content and public, so these files were left out: {files}. “node engine/cli.mjs open” takes them over, too.', 'PRISM Builder 只写入 content 和 public 文件夹，以下文件未载入：{files}。如需一并载入，请运行“node engine/cli.mjs open”。'],
+  leftOut: ['PRISM Builder does not write hidden files, files outside of content and public, or names that this computer does not allow, so these were left out: {files}. “node engine/cli.mjs open” takes them over, too.', 'PRISM Builder 不写入隐藏文件、content 和 public 以外的文件，以及当前系统不支持的文件名，因此以下文件未载入：{files}。如需一并载入，请运行“node engine/cli.mjs open”。'],
   notReplaced: ['Nothing was replaced, because your files could not be copied to old-content. Check that PRISM Builder is still running in the terminal, and that there is room on the disk.', '无法将现有文件复制到 old-content，当前网站未被替换。请检查终端中的 PRISM Builder 是否仍在运行，以及磁盘空间是否充足。'],
   saveProject: ['Save a copy', '保存副本'],
   downloadSite: ['Download website', '下载网站'],

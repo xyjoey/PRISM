@@ -5,7 +5,7 @@ import { editBibtex, removeBibtexEntries, scanBibtex, type NewBibEntry } from '.
 import { parseBibTeXInline } from '../../site/lib/bibtexInline.ts';
 import { firstNameFirst, nameKeys, ownerKeys } from '../../site/lib/names.ts';
 import type { Outcome } from './outcome.ts';
-import { nameIn, withFile, type ProjectFiles } from './project.ts';
+import { isDeviceName, nameIn, withFile, type ProjectFiles } from './project.ts';
 import { HOME, listOf, tableOf, textOf } from './site.ts';
 import { arrangeList, done, EditRefused, hasFile, readTable, setValue, type Data } from './toml.ts';
 import { remembered } from './words.ts';
@@ -450,7 +450,8 @@ export function addButton(files: ProjectFiles, page: string, { label, icon }: Pi
   const base = latin(label).replace(/ /g, '').replace(/^\d+/, '') || 'button';
   const used = new Set([...taken, ...buttons.map(({ field }) => field)]);
   let field = base;
-  for (let number = 2; used.has(field); number++) field = `${base}${number}`;
+  // Its files are in a folder with the name of the field
+  for (let number = 2; used.has(field) || isDeviceName(field); number++) field = `${base}${number}`;
   const entry: Data = { field, label, ...(icon && { icon }) };
   return { files: arrangeList(files, page, ['buttons'], [...buttons.map((_, i) => i), entry]), field };
 }

@@ -67,7 +67,7 @@ describe('strangers', () => {
 });
 
 describe('files outside of the content', () => {
-  const names = ['package.json', 'content/../package.json', '../secret.txt', '/etc/hosts', 'content/.env', 'content/run.js', 'public/../../secret.txt', 'content_zh/../engine/cli.mjs', 'public/a\\..\\b', 'public/con'];
+  const names = ['package.json', 'content/../package.json', '../secret.txt', '/etc/hosts', 'content/.env', 'content/run.js', 'public/../../secret.txt', 'content_zh/../engine/cli.mjs', 'public/a\\..\\b', 'public/.htaccess', 'content/.drafts/a.md', ...(process.platform === 'win32' ? ['public/con', 'public/a.txt:b'] : [])];
   for (const name of names) {
     test(`${name} cannot be read or written`, async () => {
       for (const method of ['GET', 'PUT', 'DELETE']) {
@@ -199,6 +199,21 @@ describe('the storage', () => {
     session.undo();
     await session.save();
     assert.deepEqual([getState().status, onDisk()], ['saved', before]);
+  });
+
+  test('changes a file with a name that Windows does not allow', { skip: process.platform === 'win32' }, async () => {
+    const [post, picture] = ['content/blog/What is it?.md', 'public/Why?.svg'];
+    write(root, post, 'one');
+    write(root, picture, 'one');
+    const storage = open();
+    const { files, versions } = await storage.open();
+    assert.ok(files.texts[post] && files.assets[picture]);
+    await storage.write(post, 'two', versions[post]);
+    assert.equal(read(root, post), 'two');
+    await storage.remove(picture, versions[picture]);
+    await storage.write(picture, files.assets[picture]);
+    assert.equal(read(root, picture), 'one');
+    for (const file of [post, picture]) fs.rmSync(path.join(root, file));
   });
 
   test('never overwrites what another program wrote', async () => {

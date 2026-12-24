@@ -134,6 +134,8 @@ test('own buttons get a field name that no other field has', () => {
   const second = addButton(first.files, page, { label: '海报', icon: '' }, ['title', 'data']);
   assert.notEqual(second.field, first.field);
   assert.deepEqual(readButtons(second.files, page).map(({ label }) => label), ['Data', '海报']);
+  // Windows has no folder with this name
+  assert.equal(addButton(example, page, { label: 'Aux.', icon: '' }, []).field, 'aux2');
   assert.deepEqual(problemsIn(second.files), []);
 });
 

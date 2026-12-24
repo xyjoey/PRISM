@@ -1,6 +1,6 @@
 import { readDate } from '../../site/lib/dates.ts';
 import { firstHeading, isOn, listPosts, readPostFile, tagsOf, toSlug } from '../../site/lib/postFiles.ts';
-import { beside, freeName, getFile, nameIn, withFile, withoutFiles, type ProjectFiles } from './project.ts';
+import { beside, freeName, getFile, nameIn, toFileStem, withFile, withoutFiles, type ProjectFiles } from './project.ts';
 import { blogFolder, textOf, translateFiles, type Language } from './site.ts';
 import { hasFile, readTable, withValue, writeTable, type Data } from './toml.ts';
 import { remembered } from './words.ts';
@@ -103,7 +103,7 @@ export const freeText = (files: ProjectFiles, wanted: (number: number) => string
 
 /** A name for a post, such as "blog/hello.md". Files called readme or _index are notes and no posts. */
 export function newPostName(files: ProjectFiles, folder: string, typed: string, ending = '.md', own?: string): string {
-  const slug = toSlug(typed) || 'post';
+  const slug = toFileStem(toSlug(typed) || 'post');
   const isNote = ending === '.md' && /^(readme|_index)$/.test(slug);
   return freeText(files, (number) => `${folder}/${slug}${number > 1 || isNote ? `-${isNote ? number + 1 : number}` : ''}${ending}`, own);
 }

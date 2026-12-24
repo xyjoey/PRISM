@@ -2,7 +2,7 @@ import { useImperativeHandle, useMemo, useState, type Ref } from 'react';
 import { Download, FolderOpen, Save } from 'lucide-react';
 import { BundleError, describeNote, type Note } from '../../bundle/index.ts';
 import { downloadProject, downloadUpdate, downloadWebsite, onlineOf, openZip, type Moved, type OpenedFiles } from '../../online/transfer.ts';
-import { getFile, withFile, withoutFiles } from '../model/project.ts';
+import { getFile, isBuilderFile, isPortable, withFile, withoutFiles } from '../model/project.ts';
 import type { Session } from '../model/session.ts';
 import { isUntouched } from '../model/starter.ts';
 import Dialog from './Dialog.tsx';
@@ -42,7 +42,8 @@ export default function TransferButtons({ ref, session, inBrowser }: { ref: Ref<
   };
   const show = ({ files: next, notes, moved: report }: OpenedFiles, ...about: string[]) => {
     // Such as the code of own components, which nobody should get into a folder without knowing
-    const leftOut = inBrowser ? [] : Object.keys(next.assets).filter((path) => !path.startsWith('public/'));
+    const isPossible = (path: string) => isBuilderFile(path) && (isPortable(path) || !/^Win/.test(navigator.platform));
+    const leftOut = inBrowser ? [] : [...Object.keys(next.texts), ...Object.keys(next.assets)].filter((path) => !isPossible(path));
     if (leftOut.length > 0) about.push(t('leftOut', { files: leftOut.join(', ') }));
     if (session.readOnly.length > 0) about.push(t('readOnly', { file: session.readOnly.join(', ') }));
     const current = session.store.getState().files;

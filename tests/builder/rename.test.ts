@@ -68,6 +68,7 @@ describe('a file with another name', () => {
     assert.equal(newFilePath(files, 'public/images/a.png', ' My new / picture.png '), 'public/images/My-new-picture.png');
     assert.equal(newFilePath(files, 'public/images/a.png', 'b'), 'public/images/b-2.png');
     assert.equal(newFilePath(files, 'public/images/a.png', 'a.png'), 'public/images/a.png');
+    assert.equal(newFilePath(files, 'public/images/a.png', 'aux'), 'public/images/aux-2.png');
     // Capital letters matter on the finished website
     assert.equal(newFilePath(files, 'public/images/B.png', 'b'), 'public/images/b.png');
   });
@@ -110,6 +111,7 @@ describe('a page with another address', () => {
   test('never takes the address of another page', () => {
     assert.equal(newPageAddress(example, 'awards', 'cv'), 'cv-2');
     assert.equal(newPageAddress(example, 'cv', 'CV'), 'cv');
+    assert.equal(newPageAddress(example, 'cv', 'Con'), 'con-2');
     assert.equal(newPageAddress(example, 'cv', '我的简历'), '');
     assert.equal(newPageAddress(renamePageAddress(example, 'awards', 'cv-2').files, 'cv-2', 'cv'), 'cv-2');
     // The text of the page has kept its name, cv.md
