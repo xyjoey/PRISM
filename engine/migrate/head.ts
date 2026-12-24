@@ -1,5 +1,5 @@
 // Visitor statistics, web fonts and other code that people of 1.x put into layout.tsx, and the address of the site.
-import { constantsOf, evaluate, walkElements, type Element, type Scope } from './code.ts';
+import { constantsOf, evaluate, walkElements, withSigns, type Element, type Scope } from './code.ts';
 import { setFonts } from './look.ts';
 import { CONFIG, isText, tableIn, type Migration } from './migration.ts';
 
@@ -40,7 +40,7 @@ function toHtml(element: Element, scope: Scope): string | undefined {
   if (tag !== 'script') return start;
 
   const [, inner] = element.attributes.dangerouslySetInnerHTML?.code.match(/__html\s*:\s*([^]+?),?\s*\}\s*$/) ?? [];
-  const parts = inner ? [evaluate(inner, scope)] : element.children.map((child) => (typeof child === 'string' ? child.trim() : 'code' in child ? evaluate(child.code, scope) : undefined));
+  const parts = inner ? [evaluate(inner, scope)] : element.children.map((child) => (typeof child === 'string' ? withSigns(child).trim() : 'code' in child ? evaluate(child.code, scope) : undefined));
   if (!parts.every((part) => typeof part === 'string')) return undefined;
   const code = parts.join('').trim();
   return code || element.attributes.src ? `${start}${code}</script>` : undefined;

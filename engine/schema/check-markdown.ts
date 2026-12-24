@@ -5,8 +5,12 @@ import { decode } from '../site/lib/address.ts';
 import { idsOfHeadings, type MarkdownTree } from '../site/lib/markdownReader.ts';
 import type { Issue } from './issue.ts';
 
-/** Elements that somebody wants to have an effect, and no List<String> */
-const HTML = /^<(a|audio|br|button|center|details|div|embed|figure|figcaption|font|h[1-6]|hr|iframe|img|li|object|ol|p|picture|script|small|span|style|sub|summary|sup|svg|table|u|ul|video)\b[^>]*>?/i;
+/** The start of an HTML element, and no List<String> or Set<S> */
+const TAG = /^<([a-z][\w-]*|[A-Z](?:[A-Z\d]+|(?=\s)))(?=[\s/>]|$)[^>]*>?/;
+/** Elements that somebody wants to have an effect. Others, such as <title>, are more often a blank to fill in. */
+const ELEMENTS = new Set(('a abbr article aside audio b big blockquote br button canvas center cite code dd del details div dl dt em embed figcaption figure font footer form h1 h2 h3 h4 h5 h6 '
+  + 'header hr i iframe img ins kbd label li mark nav object ol p picture pre q s samp script section small span strike strong style sub summary sup svg table tbody td th thead tr tt u ul video').split(' '));
+const isElement = (tag: string, name: string) => ELEMENTS.has(name) || /\s[\w-]+=["']/.test(tag);
 const NOTE = /(?<!\\)\[\^[^\]\s]+\]/g;
 /** \(x^2\) and \[ x^2 \]. Without a sign or a single letter in them, somebody only wants to see the brackets. */
 const FORMULA = /\\\(\s*([^]+?)\s*\\\)|\\\[\s*([^]+?)\s*\\\]/g;
@@ -26,9 +30,10 @@ export function findMistakes({ tree, source }: MarkdownTree, anchors?: string[])
 
   visit(tree, (node: Nodes) => {
     if (node.type === 'html') {
-      const [tag, name] = node.value.trim().match(HTML) ?? [];
+      const [tag, written] = node.value.trim().match(TAG) ?? [];
+      const name = written?.toLowerCase();
       // Once is enough for each kind of element
-      if (tag && !elements.has(name)) add('html-as-text', node, { text: shorten(tag) });
+      if (tag && !elements.has(name) && isElement(tag, name)) add('html-as-text', node, { text: shorten(tag) });
       elements.add(name);
     } else if (node.type === 'text') {
       const written = node.position ? source.slice(node.position.start.offset, node.position.end.offset) : node.value;

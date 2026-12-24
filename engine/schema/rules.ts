@@ -515,13 +515,18 @@ const siteRules = {
   // Languages
   'locale-code': {
     severity: 'error',
-    en: '“{locale}” is not the code of a language, so write one such as en, zh or pt-br, and put its name below [i18n.labels].',
-    zh: '“{locale}”不是有效的语言代码，请使用 en、zh、pt-br 等代码，语言名称在 [i18n.labels] 中设置。',
+    en: '“{locale}” is not the code of a language, so write one such as en, zh or pt-br. A name of your own can stand below [i18n.labels].',
+    zh: '“{locale}”不是有效的语言代码，请使用 en、zh、pt-br 等代码。自定义名称可写入 [i18n.labels]。',
   },
   'locale-country': {
     severity: 'warning',
     en: '“{locale}” is a country and not a language, so browsers and search engines do not understand it. Write “{suggestion}” instead, and call the folder content_{suggestion}/.',
     zh: '“{locale}”是国家代码而非语言代码，浏览器和搜索引擎无法识别，请改为“{suggestion}”，并将文件夹重命名为 content_{suggestion}/。',
+  },
+  'locale-name': {
+    severity: 'warning',
+    en: 'The button for languages shows only “{locale}”, because no language with this code is known, so correct it, or write the name below [i18n.labels].',
+    zh: '“{locale}”没有对应的语言名称，语言按钮仅显示此代码，请修正，或在 [i18n.labels] 中填写名称。',
   },
   'locale-default': {
     severity: 'warning',

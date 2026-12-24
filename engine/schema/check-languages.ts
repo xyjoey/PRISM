@@ -1,3 +1,4 @@
+import { labelOf } from '../site/lib/i18n/config.ts';
 import { CONFIG, tableOf, textOf, type Site } from './site.ts';
 
 const normalize = (locale: string) => locale.trim().replace('_', '-').toLowerCase();
@@ -27,6 +28,7 @@ export function checkLanguages({ files, config, i18n, translations, report }: Si
   for (const locale of i18n.enabled ? i18n.locales : []) {
     const suggestion = COUNTRIES[locale];
     if (suggestion) report('locale-country', { ...at('locales'), params: { locale, suggestion } });
+    else if (settings.switcher !== false && [i18n.labels[locale], labelOf(locale)].every((label) => label === locale)) report('locale-name', { ...at('locales'), params: { locale } });
   }
 
   for (const key of ['default_locale', 'fixed_locale'] as const) {

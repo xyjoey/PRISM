@@ -1,5 +1,8 @@
 // Pages that the owner wrote as code, and everything in the code that no rule has dealt with.
+import { toString } from 'mdast-util-to-string';
+import { readLine } from '../site/lib/markdownReader.ts';
 import { isPrismFile } from './baseline.ts';
+import { withSigns } from './code.ts';
 import { textOfCode } from './code-text.ts';
 import { kindOf } from './findings.ts';
 import { CONFIG, isTableList, listIn, words, type Migration } from './migration.ts';
@@ -38,13 +41,13 @@ function movePages(site: Migration) {
     if (own.markdown.length < MIN_PAGE) continue;
 
     const [, heading] = own.markdown.match(/^#{1,2} (.+)$/m) ?? [];
-    const title = heading ?? words(name.split('/').at(-1)!);
+    const title = (heading && toString(readLine(heading))) || words(name.split('/').at(-1)!);
     const file = `${name}.md`;
     for (const { language, markdown } of texts) {
       const folder = language === main ? 'content' : `content_${language}`;
       if (language !== main && markdown === own.markdown) continue;
       // The page shows its title already
-      site.files[`${folder}/${file}`] = `${markdown.replace(`# ${title}`, '').replace(/^#+$/m, '').trim()}\n`;
+      site.files[`${folder}/${file}`] = `${markdown.replace(`# ${heading ?? title}`, '').replace(/^#+$/m, '').trim()}\n`;
     }
     site.change(`content/${name}.toml`, (data) => Object.assign(data, { type: 'text', title, source: file }));
     site.change(CONFIG, (data) => {
@@ -65,12 +68,12 @@ function keep(site: Migration, path: string) {
   site.files[`${KEPT}/${path}.txt`] = site.old[path];
 }
 
-/** Texts that visitors saw and that are only in the code. */
+/** Texts and pictures that visitors saw and that are only in the code. */
 function visibleText(site: Migration, path: string): string {
   if (!/\.(tsx|jsx)$/.test(path)) return '';
   const { markdown } = textOfCode(site.old, path, site.languages.main);
-  const lines = markdown.split('\n').map((line) => line.replace(/^[#>*\s-]+/, '').trim()).filter((line) => /\p{L}{3}/u.test(line));
-  const own = lines.filter((line) => site.changed.get(path)!.some(({ text }) => text.includes(line.slice(0, 20))));
+  const lines = withSigns(markdown).replace(/!\[[^\]]*\]\(([^)]*)\)/g, '\n$1\n').split('\n').map((line) => line.replace(/^[#>*\s-]+/, '').trim()).filter((line) => /\p{L}{3}/u.test(line));
+  const own = lines.filter((line) => site.changed.get(path)!.some(({ text }) => withSigns(text).includes(line.slice(0, 20))));
   return [...new Set(own)].join(' / ');
 }
 

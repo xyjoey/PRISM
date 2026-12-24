@@ -1,9 +1,10 @@
 import type { NewBibEntry } from '../../edit/index.ts';
 import { templateTexts, translatedConfigSchema } from '../../schema/index.ts';
+import { labelOf } from '../../site/lib/i18n/config.ts';
 import example from './example.json' with { type: 'json' };
 import { freePath, withFile, withoutFiles, type Asset, type ProjectFiles } from './project.ts';
 import { addPapers, plain, readPapers, removePapers, withHomePapers } from './papers.ts';
-import { addPage, CONFIG, HOME, languageNames, listOf, pagesOf, languagesOf, removePage, tableOf, textOf, usualPages } from './site.ts';
+import { addPage, CONFIG, HOME, listOf, pagesOf, languagesOf, removePage, tableOf, textOf, usualPages } from './site.ts';
 import { arrangeList, hasFile, readTable, withValue, writeTable, type Data } from './toml.ts';
 
 /**
@@ -198,7 +199,7 @@ export function startClean(files: ProjectFiles, { names, aliases = [], position 
       locales: codes,
       default_locale: main,
       fixed_locale: main,
-      labels: Object.fromEntries(codes.map((code) => [code, languageNames[code] ?? code])),
+      labels: Object.fromEntries(codes.map((code) => [code, labelOf(code)])),
     },
   });
 

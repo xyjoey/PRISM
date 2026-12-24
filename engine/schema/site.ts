@@ -90,12 +90,13 @@ export function openSite(files: Record<string, string>, publicFiles: Record<stri
   const config = read(CONFIG);
   if (!config) return undefined;
 
-  const { enabled, locales, default_locale, fixed_locale } = tableOf(config.data.i18n);
+  const { enabled, locales, default_locale, fixed_locale, labels } = tableOf(config.data.i18n);
   const i18n = getRuntimeI18nConfig({
     enabled: Boolean(enabled),
     locales: Array.isArray(locales) ? locales.filter((locale) => typeof locale === 'string') : undefined,
     default_locale: textOf(default_locale),
     fixed_locale: textOf(fixed_locale),
+    labels: tableOf(labels) as Record<string, string>,
   });
   const menu = menuOf(config);
   const pages = new Map(menu.filter(isPageEntry).filter(({ target }) => target !== HOME).map((entry) => [addressOf(entry.target), entry]));

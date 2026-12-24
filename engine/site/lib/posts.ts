@@ -5,6 +5,7 @@ import { getConfig } from './config';
 import { getPageConfig } from './content';
 import { formatDate, readDate, type DateStyle } from './dates';
 import { listFiles, readFile, remember } from './files';
+import { languageName } from './i18n/config';
 import { getI18n, languagesOf, mainLocale, originalOf } from './i18n/languages';
 import { toImageAddress } from './links';
 import { readExcerpt, readMarkdown, type Excerpt, type MarkdownText } from './markdown';
@@ -63,15 +64,6 @@ export const showDate = (value: unknown, locale: string, style?: DateStyle) => {
   return date ? formatDate(date, locale, style) : value ? String(value) : undefined;
 };
 
-/** "Chinese" on an English page. The settings have a name for codes that no language has. */
-function languageName(language: string, locale: string): string {
-  try {
-    return new Intl.DisplayNames([locale], { type: 'language', fallback: 'none' }).of(language) ?? getI18n().labels[language];
-  } catch {
-    return getI18n().labels[language];
-  }
-}
-
 /** The versions of a post, by language. */
 function readVersions(name: string, locales: string[], main: string): Record<string, Version> {
   const folders = ['content', ...locales.map((locale) => `content_${locale}`)];
@@ -109,7 +101,7 @@ function summarize(name: string, href: string, versions: Post['versions'], blog:
     ...(title.html.includes('<') && { titleHtml: title.html }),
     href,
     locale: language,
-    language: languageName(language, locale),
+    language: languageName(language, locale) ?? getI18n().labels[language],
     date: showDate(settings.date, locale),
     minutes: text.minutes,
     summary: { html: summary.html },

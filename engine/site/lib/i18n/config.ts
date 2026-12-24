@@ -13,6 +13,23 @@ function uniqueLocales(locales: string[]): string[] {
   return Array.from(new Set(locales.map(normalizeLocaleCode).filter(Boolean)));
 }
 
+/** The name of a language in another one, or in itself. Nothing if the code belongs to no language. */
+export function languageName(language: string, locale = language): string | undefined {
+  try {
+    return new Intl.DisplayNames([locale, DEFAULT_LOCALE], { type: 'language', fallback: 'none' }).of(language);
+  } catch {
+    return undefined;
+  }
+}
+
+/** What stands on the button if the settings give no name: "Português" for "pt-br", and "Português (Brasil)" beside "pt". */
+export function labelOf(locale: string, locales: string[] = []): string {
+  const [language] = locale.split('-');
+  const hasOther = locales.some((other) => other !== locale && other.split('-')[0] === language);
+  const name = languageName(hasOther ? locale : locale.replace(/-([a-z]{2}|\d{3})$/, ''));
+  return name?.replace(/^[\p{Script=Latin}\p{Script=Cyrillic}]/u, (letter) => letter.toUpperCase()) ?? locale;
+}
+
 export function getRuntimeI18nConfig(i18n?: I18nConfig): I18nRuntimeConfig {
   const rawLocales = i18n?.locales && i18n.locales.length > 0 ? i18n.locales : [DEFAULT_LOCALE];
   const locales = uniqueLocales(rawLocales);
@@ -24,10 +41,8 @@ export function getRuntimeI18nConfig(i18n?: I18nConfig): I18nRuntimeConfig {
   const fixedCandidate = normalizeLocaleCode(i18n?.fixed_locale || '');
   const fixedLocale = locales.includes(fixedCandidate) ? fixedCandidate : defaultLocale;
 
-  const labels: Record<string, string> = {};
-  for (const locale of locales) {
-    labels[locale] = i18n?.labels?.[locale] || locale;
-  }
+  const names = Object.fromEntries(Object.entries(i18n?.labels ?? {}).map(([code, name]) => [normalizeLocaleCode(code), name]));
+  const labels = Object.fromEntries(locales.map((locale) => [locale, names[locale] || labelOf(locale, locales)]));
 
   const enabled = i18n?.enabled ?? false;
 
@@ -41,7 +56,7 @@ export function getRuntimeI18nConfig(i18n?: I18nConfig): I18nRuntimeConfig {
       persist: false,
       switcher: false,
       labels: {
-        [defaultLocale]: labels[defaultLocale] || defaultLocale,
+        [defaultLocale]: labels[defaultLocale],
       },
     };
   }

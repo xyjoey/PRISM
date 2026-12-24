@@ -1,5 +1,5 @@
 // Writes down what a page or component made of TSX shows, as Markdown.
-import { bind, constantsOf, elementsOf, evaluate, UNKNOWN, View, type Element, type Scope, type Value } from './code.ts';
+import { bind, constantsOf, elementsOf, evaluate, isPicture, UNKNOWN, View, withSigns, type Element, type Scope, type Value } from './code.ts';
 
 export interface CodeText {
   markdown: string;
@@ -28,8 +28,12 @@ function importsOf(files: Record<string, string>, path: string): Map<string, str
   return found;
 }
 
+/** Codes such as &apos;, apart from those without which Markdown would read something else */
+const CODES = /&(?!amp;#?\w+;|lt;[a-z/!?]|gt;)#?\w+;/gi;
+
 /** Texts of JSX lose their line breaks. */
-function plainText(text: string): string {
+function plainText(source: string): string {
+  const text = source.replace(CODES, (code) => withSigns(code));
   const lines = text.split('\n').map((line, index, all) => (index === 0 ? line.trimEnd() : index === all.length - 1 ? line.trimStart() : line.trim()));
   return lines.length === 1 ? text : lines.filter((line, index) => line || index === 0 || index === lines.length - 1).join(' ').replace(/ {2,}/g, ' ');
 }
@@ -115,7 +119,7 @@ export function textOfCode(files: Record<string, string>, path: string, language
       const source = attribute(element, 'src', scope);
       return source ? ` ![${attribute(element, 'alt', scope) ?? ''}](${source.replaceAll(' ', '%20')}) ` : show(UNKNOWN, file, depth, element.attributes.src?.code ?? '');
     }
-    if (name === 'iframe' || name === 'video') {
+    if (isPicture(element)) {
       missing.add(`<${name}> ${attribute(element, 'src', scope) ?? ''}`.trim());
       return '';
     }

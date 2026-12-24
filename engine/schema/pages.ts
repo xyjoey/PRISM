@@ -25,7 +25,7 @@ const itemWidth = z.enum(['full', 'half']).optional().meta(label(
   'Width', '“full” takes the whole row, “half” leaves room for another one beside it. Without it, the columns decide. On phones everything is full.',
   '宽度', 'full 占满一行；half 占半行，可与另一项并排。未填写时由列数决定。手机上均为整行。'));
 
-const items = z.array(z.strictObject({
+const itemFields = {
   title: printed().optional().meta(label(
     'Title', 'Plain text, such as the name of an award, a project or a position.',
     '标题', '纯文字，例如奖项、项目或职位的名称。', 'text')),
@@ -54,7 +54,8 @@ const items = z.array(z.strictObject({
     'Tags', 'Short words at the bottom.',
     '标签', '显示在底部的短标签。'))),
   badges: only(['list', 'cards', 'timeline', 'custom'], badgeNames),
-})).optional().meta(label('Items', 'Shown in this order.', '条目', '按此顺序显示。'));
+};
+const items = z.array(z.strictObject(itemFields)).optional().meta(label('Items', 'Shown in this order.', '条目', '按此顺序显示。'));
 
 const columns = z.number().optional().meta(label(
   'Columns', '1, 2 or 3 next to each other. Phones show fewer.',
@@ -223,16 +224,23 @@ export const cardPageSchema = z.strictObject({
   sections: moreSections,
 }).meta(label('Cards page', 'A list of cards. Good for projects, awards, teaching and services.', '卡片页面', '一组卡片，适合项目、奖项、教学和学术服务。'));
 
+/** What nearly all news consist of */
+const newsFields = {
+  date: printed().optional().meta(label(
+    'Date', 'Any form works, such as 2025-11.',
+    '时间', '格式不限，例如 2025-11。', 'date')),
+  content: printed().optional().meta(label(
+    'News', 'One sentence. Links such as [text](https://example.com), **bold** and *italics* work here. Several lines can have lists and tables.',
+    '动态', '一句话。支持链接 [文字](https://example.com)、**粗体**和 *强调*。分多行填写时支持列表和表格。', 'markdown')),
+  links: links('Buttons', 'Links below the news, such as Paper.', '按钮', '显示在动态下方的链接，例如论文。'),
+};
+export const isNewsField = (name: string) => Object.hasOwn(newsFields, name);
+
 export const newsSchema = z.strictObject({
-  news: z.array(z.strictObject({
-    date: printed().optional().meta(label(
-      'Date', 'Any form works, such as 2025-11.',
-      '时间', '格式不限，例如 2025-11。', 'date')),
-    content: printed().optional().meta(label(
-      'News', 'One sentence. Links such as [text](https://example.com), **bold** and *italics* work here. Several lines can have lists and tables.',
-      '动态', '一句话。支持链接 [文字](https://example.com)、**粗体**和 *强调*。分多行填写时支持列表和表格。', 'markdown')),
-    links: links('Buttons', 'Links below the news, such as Paper.', '按钮', '显示在动态下方的链接，例如论文。'),
-  })).optional().meta(label('News', 'Shown in this order, so put the newest first.', '动态', '按此顺序显示，最新动态请置于最前。')),
+  // Named twice, so that they come first and still have their own words
+  news: z.array(z.strictObject({ ...newsFields, ...itemFields, ...newsFields })).optional().meta(label(
+    'News', 'Shown in this order, so put the newest first. The other fields of items, such as title and link, work here too.',
+    '动态', '按此顺序显示，最新动态请置于最前。条目的其他字段（例如 title 和 link）同样可用。')),
 }).meta(label('News list', 'Items for a section of type “list”.', '动态列表', 'list 区块的内容。'));
 
 /** A file of items that is not a page itself. */

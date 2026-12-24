@@ -45,10 +45,10 @@ The languages are below `[i18n]` in `content/config.toml`. To add German, for ex
 locales = ["en", "zh", "de"]
 ```
 
-Below `[i18n.labels]`, write the name for the button:
+The button shows the name that the language has for itself, here “Deutsch”. To show something else, write it below `[i18n.labels]`:
 
 ```toml content/config.toml [i18n.labels]
-de = "Deutsch"
+de = "DE"
 ```
 
 Then put the translated files into the folder `content_de/`, for example `content_de/bio.md`:

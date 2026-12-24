@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 
 const [major, minor] = process.versions.node.split('.').map(Number);
@@ -120,7 +121,6 @@ const commands = {
   async serve({ out = 'out', base, port }) {
     const { siteBase } = await import('./node/build.ts');
     const { serve } = await import('./node/serve.ts');
-    const { existsSync } = await import('node:fs');
     const folder = path.resolve(root, out);
     if (!existsSync(path.join(folder, 'index.html'))) throw new UserError(`There is no website in ${folder} yet. Run "npm run build" first.`);
 
@@ -155,10 +155,11 @@ function findLostOptions(options, words) {
     return { name, value: type === 'boolean' ? '' : value };
   });
 
-  // "--out my-site" arrives as "out" without a value, and "my-site" as one more word
+  // "--out my-site" arrives as "out" without a value, and "my-site" as one more word. Of two places, the new one is not there yet.
   const left = [...words];
   const open = lost.filter(({ value }) => value === 'true');
-  for (const option of open) option.value = (open.length === 1 && left.pop()) || '...';
+  const at = open[0]?.name === 'out' ? left.findLastIndex((word) => !existsSync(word)) : -1;
+  for (const option of open) option.value = (open.length === 1 && left.splice(at, 1)[0]) || '...';
 
   const quote = (word) => (/\s/.test(word) ? `"${word}"` : word);
   return lost.length > 0 ? [...left.map(quote), ...lost.map(({ name, value }) => `--${name} ${quote(value)}`.trim())] : [];

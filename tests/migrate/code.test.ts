@@ -129,6 +129,46 @@ test('a link in the code keeps its name, and the words around it are not lost', 
   assert.match(String(find(move(profile('<Image src={author.avatar} alt="" />\n<p>In the photo: my horse</p>')), 'rest-photo')?.params.text), /my horse/);
 });
 
+test('a picture beside a link is no part of it, and one in a link is its icon or is named', () => {
+  const link = '<a href="https://bilibili.example/ada">Bilibili</a>';
+  const beside = move({ ...profile(`<div className="flex">\n  ${link}\n  <img src="/wechat.png" alt="WeChat" />\n</div>`), 'public/wechat.png': 'x' });
+  assert.equal(find(beside, 'social-code')?.params.label, 'Bilibili');
+  assert.deepEqual([find(beside, 'rest-photo')?.line, find(beside, 'rest-photo')?.params.text], [8, '/wechat.png']);
+  assert.ok(beside.files['old-code/src/components/home/Profile.tsx.txt']);
+  assert.equal(find(move(profile('<Image src={author.avatar} alt="" />\n<img src="/wechat.png" alt="" />')), 'rest-photo')?.line, 7, 'below the photo');
+
+  const map = move(profile('<a href="https://maps.example/ada" title="Visitors"><img src="//maps.example/ada.png" /></a>'));
+  assert.deepEqual(config(map.files).links, [{ label: 'Visitors', url: 'https://maps.example/ada', icon: 'link' }]);
+  assert.ok(find(map, 'rest-photo'));
+
+  const logo = move({ ...profile('<a href="https://lab.example"><img src="/icons/lab.svg" alt="My lab" /></a>'), 'public/icons/lab.svg': '<svg/>' });
+  assert.deepEqual(config(logo.files).links, [{ label: 'My lab', url: 'https://lab.example', icon: '/icons/lab.svg' }]);
+  assert.deepEqual(codes(logo), ['social-code']);
+});
+
+test('a map or a video at the bottom of the pages is named', () => {
+  assert.ok(find(move({ 'src/components/layout/Footer.tsx': 'export default function Footer() {\n  return <footer><p>PRISM</p><iframe src="https://maps.example/ada" /></footer>;\n}\n' }), 'rest-menu'));
+});
+
+test('codes for signs become the signs, apart from those that Markdown needs', () => {
+  const page = `export default function Talks() {
+  return (
+    <main>
+      <h1>Talks &amp; <em>Lectures</em></h1>
+      <p>I don&apos;t give many talks &mdash;&nbsp;but 1 &lt; 2, and an element is written &lt;div&gt;.</p>
+      <Box title="What&apos;s new" />
+    </main>
+  );
+}
+const Box = ({ title }) => <h2>{title}</h2>;
+`;
+  const links = '<a href="https://lab.example/?a=1&amp;b=2">Lab &amp; group</a>\n<a href="https://code.example" aria-label="Tom &amp; Jerry"><Github /></a>';
+  const { files } = move({ ...profile(links), 'src/app/talks/page.tsx': page });
+  assert.equal(read(files, 'content/talks.toml').title, 'Talks & Lectures');
+  assert.equal(files['content/talks.md'], "I don't give many talks — but 1 < 2, and an element is written &lt;div&gt;.\n\n## What's new\n");
+  assert.deepEqual(config(files).links.map(({ label, url }: Record<string, string>) => [label, url]), [['Lab & group', 'https://lab.example/?a=1&b=2'], ['Tom & Jerry', 'https://code.example']]);
+});
+
 test('icons in the code are named by their data or by what screen readers say', () => {
   const list = "const more = [\n  {\n    name: 'Bilibili',\n    href: 'https://bilibili.example/ada',\n    icon: Tv,\n  },\n  { name: 'Mastodon', href: 'https://mastodon.example/@ada', icon: Tv },\n];\n";
   const icon = profile('<a href="https://code.example/ada" aria-label="My code"><Github /></a>\n<a href="https://nameless.example/ada"> <Github /> </a>');

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
+import { parse } from 'smol-toml';
+import { getRuntimeI18nConfig } from '../../engine/site/lib/i18n/config.ts';
 import { drawSite } from '../writing/site.ts';
 
 const HOME = 'https://ada.example.org/home/';
@@ -145,6 +147,13 @@ test('a third language has addresses of its own, too', () => {
   assert.deepEqual(alternates(pages['de/cv/index.html']), { en: '/cv/', zh: '/zh/cv/', de: '/de/cv/', 'x-default': '/cv/' });
   assert.equal(canonical(pages['de/notes/index.html']), `${HOME}notes/`, 'what is not translated names the original');
   assert.deepEqual(linksOf(pages['de/cv/index.html'].match(/<details[^]*?<\/details>/)![0]), ['../../cv/', '../../zh/cv/', '../../de/cv/']);
+});
+
+test('the switch calls each language by the name that it has for itself, unless the settings say another one', () => {
+  const labelsFor = (i18n: string) => Object.values(getRuntimeI18nConfig(parse(i18n)).labels);
+  const names = 'enabled = true\nlocales = ["en", "zh", "pt-BR", "zh_TW", "ka", "qaa"]\n';
+  assert.deepEqual(labelsFor(names), ['English', '中文', 'Português', '中文（台灣）', 'ქართული', 'qaa']);
+  assert.deepEqual(labelsFor(`${names}[labels]\nen = "EN"\npt-BR = "Brasileiro"\n`).slice(0, 3), ['EN', '中文', 'Brasileiro']);
 });
 
 test('a site in one language has no addresses for others', () => {

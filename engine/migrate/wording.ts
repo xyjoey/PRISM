@@ -71,11 +71,11 @@ export function moveFooter(site: Migration) {
   // Counters say "Loading..." until their code has run, and a picture alone is no text
   const isRunning = (line: string) => /loading\s*(\.\.|…)/i.test(line) || !/[\p{L}\p{N}]/u.test(line.replace(/!\[[^\]]*\]\([^)]*\)/g, ''));
   const texts = [main, ...others].map((language) => {
-    const { markdown } = text === undefined ? { markdown: '' } : textOfCode(site.old, FOOTER, language);
+    const { markdown, missing } = text === undefined ? { markdown: '', missing: [] } : textOfCode(site.old, FOOTER, language);
     const lines = markdown.split('\n').map(withoutPrism).filter((line) => /[\p{L}\p{N}]/u.test(line));
-    return { language, lines: [...new Set(lines)] };
+    return { language, lines: [...new Set(lines)], hasFrame: missing.some((part) => part.startsWith('<')) };
   });
-  const hasCode = texts.some(({ lines }) => lines.some(isRunning)) || /fetch\(|createElement\(|useEffect\(/.test(text ?? '');
+  const hasCode = texts.some(({ lines, hasFrame }) => hasFrame || lines.some(isRunning)) || /fetch\(|createElement\(|useEffect\(/.test(text ?? '');
   for (const own of texts) own.lines = own.lines.filter((line) => !isRunning(line));
   for (const { language, lines } of texts) {
     const own = { ...(language === main && settings), ...(lines.length > 0 && { text: lines.join('\n') }) };
@@ -87,6 +87,6 @@ export function moveFooter(site: Migration) {
   if (lines.length > 0) site.note('footer-text', place, { text: lines.join(' / ').slice(0, 80) });
   if (settings.show_date === false) site.note('footer-date', place);
   if (text === undefined || !/PRISM/i.test(text)) site.note('footer-prism', place);
-  // Code that fetches a number or draws a map is left for the report
+  // Code that fetches a number and a map from elsewhere are left for the report
   if (!hasCode) site.explain(FOOTER);
 }

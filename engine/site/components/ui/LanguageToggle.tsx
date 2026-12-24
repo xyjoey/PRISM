@@ -51,7 +51,7 @@ export default function LanguageToggle() {
         <ChevronDownIcon className="h-3.5 w-3.5" />
       </summary>
 
-      <ul className="absolute right-0 z-50 mt-2 w-36 rounded-lg border border-neutral-200 bg-background py-1 shadow-lg dark:bg-neutral-800">
+      <ul className="absolute right-0 z-50 mt-2 w-max min-w-36 rounded-lg border border-neutral-200 bg-background py-1 shadow-lg dark:bg-neutral-800">
         {language.all.map(({ locale, label, folder }) => (
           <li key={locale}>
             <a
@@ -61,7 +61,7 @@ export default function LanguageToggle() {
               aria-current={locale === language.locale ? 'true' : undefined}
               onClick={(event) => open(event, locale)}
               className={cn(
-                'flex items-center justify-between px-3 py-2 text-sm transition-colors duration-200 hover:bg-neutral-50',
+                'flex items-center justify-between gap-4 px-3 py-2 text-sm transition-colors duration-200 hover:bg-neutral-50',
                 locale === language.locale ? 'text-accent bg-accent/10' : 'text-neutral-700'
               )}
             >

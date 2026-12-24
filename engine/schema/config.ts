@@ -180,8 +180,8 @@ const i18n = z.strictObject({
     'Language switcher', 'Shows a button to change the language.',
     '语言切换按钮', '显示语言切换按钮。')),
   labels: z.record(z.string(), printed()).optional().meta(label(
-    'Language names', 'Names in the language switcher, one per language code.',
-    '语言名称', '切换按钮中显示的名称，每个语言代码对应一个。')),
+    'Language names', 'Names in the language switcher, one per language code. A language without one shows its own name, such as Deutsch.',
+    '语言名称', '切换按钮中显示的名称，每个语言代码对应一个。未填写时使用该语言自身的名称，例如 Deutsch。')),
 }).meta(label('Languages', 'For sites in more than one language.', '多语言设置', '用于多语言网站。'));
 
 const sections = z.array(z.unknown()).optional().meta({ ...label(

@@ -1,6 +1,6 @@
 // Settings in config.toml: contacts, names, links and the menu.
 import { socialPresets } from '../site/lib/socialLinks.ts';
-import { tableAround, textOf, walkElements, wordsIn } from './code.ts';
+import { isPicture, shownIn, tableAround, textOf, walkElements, withSigns } from './code.ts';
 import { basePathOf } from './head.ts';
 import { CONFIG, decoded, isTable, isTableList, isText, listIn, tableIn, words, type Migration, type TomlData } from './migration.ts';
 
@@ -12,7 +12,9 @@ const SOCIAL_NAMES: Record<string, string> = {
   rednote: 'xiaohongshu', twitter_x: 'x', open_review: 'openreview', resume: 'cv', telephone: 'phone', tel: 'phone', mobile: 'phone',
 };
 const isKnown = (name: string) => socialPresets.some(({ field }) => field === name) || CONTACTS.includes(name);
-const isPicture = (value: unknown) => isText(value) && /\.(png|jpe?g|webp|svg|gif)$/i.test(value);
+const isPictureFile = (value: unknown) => isText(value) && /\.(png|jpe?g|webp|svg|gif)$/i.test(value);
+/** An address of a file in the quotes of code */
+const FILES = /(?<=['"`])\/[^'"`$]+(?=['"`])/g;
 
 const configFiles = (site: Migration) => Object.keys(site.files).filter((file) => /^content(_[\w-]+)?\/config\.toml$/.test(file));
 
@@ -55,7 +57,7 @@ function moveSocial(site: Migration, file: string) {
     const plain = name.toLowerCase().replace(/_(qr|qrcode|qr_code|url|link|id|image|img)$/, '');
     const field = isKnown(plain) ? plain : SOCIAL_NAMES[plain];
     const place = { file, line: site.lineOf(file, new RegExp(`^\\s*${name}\\s*=`)) };
-    if (isPicture(value)) {
+    if (isPictureFile(value)) {
       const icon = socialPresets.find((preset) => preset.field === field)?.icon ?? 'qr-code';
       site.change(file, (data) => {
         delete tableIn(data, 'social')[name];
@@ -80,20 +82,25 @@ function moveLinksInCode(site: Migration) {
   const config = site.files[CONFIG] ?? '';
   const lineAt = (position: number) => text.slice(0, position).split('\n').length;
   const links = [...walkElements(text)].filter(({ attributes }) => attributes.href);
-  const places = wordsIn(text);
+  const places = shownIn(text);
+  const pictures = [...walkElements(text)].filter(isPicture).map(({ start }) => start);
 
-  for (const { index, 1: url } of text.matchAll(/(?<=href[:=]\s*\{?['"`])(https?:\/\/[^'"`$]+|\/[\w./%-]+\.\w+)(?=['"`])/g)) {
+  for (const { index, 1: written } of text.matchAll(/(?<=href[:=]\s*\{?['"`])(https?:\/\/[^'"`$]+|\/[\w./%-]+\.\w+)(?=['"`])/g)) {
     const number = lineAt(index);
+    const url = withSigns(written);
     if (config.includes(url) || !own.some((line) => line.number === number)) continue;
     const link = links.find(({ attributes: { href } }) => index >= href.start && index <= href.start + href.code.length);
     const { start, end } = link ?? tableAround(text, index) ?? { start: index, end: index };
-    const [, name] = text.slice(start, end).match(/(?:name|label|title|aria-label)[:=]\s*\{?['"`]([^'"`$]+)['"`]/) ?? [];
-    const label = [link && textOf(link), name].find((shown) => shown && /[\p{L}\p{N}]/u.test(shown));
-    const icon = socialPresets.find(({ field, name }) => label && [field, name].some((known) => known.toLowerCase() === label.toLowerCase()))?.icon;
+    const code = text.slice(start, end);
+    const [, name = ''] = code.match(/(?:name|label|title|aria-label)[:=]\s*\{?['"`]([^'"`$]+)['"`]/) ?? code.match(/\balt=['"]([^'"]+)['"]/) ?? [];
+    const label = [link && textOf(link), withSigns(name)].find((shown) => shown && /[\p{L}\p{N}]/u.test(shown));
+    const icon = socialPresets.find(({ field, name }) => label && [field, name].some((known) => known.toLowerCase() === label.toLowerCase()))?.icon
+      ?? code.match(FILES)?.find((file) => isPictureFile(file) && file !== url && Object.hasOwn(site.publicFiles, file.slice(1)));
     site.change(CONFIG, (data) => listIn(data, 'links').push({ ...(label && { label }), url, icon: icon ?? 'link' }));
     site.note('social-code', { file: PROFILE, line: number }, { label: label ?? url });
-    // Whatever is around the link belongs to it, but not other words
-    const others = places.filter((position) => position < start || position >= end).map(lineAt);
+    // Whatever is around the link belongs to it, but not other words and pictures. A picture in it is lost if it is not the icon.
+    const isOther = (position: number) => position < start || position >= end || (!icon && pictures.includes(position));
+    const others = places.filter(isOther).map(lineAt);
     site.explain(PROFILE, ({ number: other }) => other > lineAt(start) - 4 && other < lineAt(end) + 4 && !others.includes(other));
   }
 }

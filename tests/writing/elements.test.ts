@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
+import { findMistakes } from '../../engine/schema/check-markdown.ts';
+import { readTree } from '../../engine/site/lib/markdownReader.ts';
 import { videoAddress } from '../../engine/site/lib/videos.ts';
 import { drawBlog, drawMarkdown, drawPost, drawSite } from './site.ts';
 
@@ -20,6 +22,18 @@ describe('HTML in a text', () => {
       assert.ok(html.includes(shown), `${text} became ${html}`);
       assert.doesNotMatch(html, /<(?:script|iframe|img|sub|svg)|<\/(?:sub|script)>/);
     }
+  });
+
+  test('either works, or the check says that visitors see it as it is written', () => {
+    const isReported = (text: string) => findMistakes(readTree(text)).some(({ code }) => code === 'html-as-text');
+    const names = 'a abbr article aside audio b big blockquote button center cite code dd del details div dl dt em embed figcaption figure font footer form h1 h6 header hr i iframe img ins kbd label li mark nav object ol p picture pre q s samp script section small span strike strong style sub sup svg table td tr tt u ul video';
+    for (const name of names.split(' ')) {
+      for (const text of [`Some <${name}>words</${name}> here`, `<${name}>words</${name}>`, `<${name} class="x">words</${name}>`]) {
+        assert.ok(isReported(text) || draw(text).includes(`<${{ b: 'strong', i: 'em' }[name] ?? name}>`), `${text} became ${draw(text)}`);
+      }
+    }
+    for (const text of ['<time datetime="2025">2025</time>', '<A HREF="x">x</A>', '<IMG src=x>', '<br/>x']) assert.ok(isReported(text) || draw(text).includes('<br>'), text);
+    for (const text of ['A List<String> and a Set<S>', 'Write "Re: <title>" there', 'See <https://example.org>']) assert.ok(!isReported(text), text);
   });
 
   test('closes in the order in which it was opened', () => {
