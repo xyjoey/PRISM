@@ -155,6 +155,12 @@ test('both languages have the same pages, headings and examples', () => {
   }
 });
 
+// GitHub writes the name of such a file as UTF-8 into a zip only in a way that the unzip of macOS cannot read, unless the file may be run
+test('pages with a Chinese name may be run, so that every program can unpack them', { skip: !fs.existsSync(path.join(repository, '.git')) && 'needs git' }, () => {
+  const files = execFileSync('git', ['ls-files', '--stage', '-z', 'docs'], { cwd: repository, encoding: 'utf8' }).split('\0');
+  assert.deepEqual(files.filter((line) => /[^\0-\x7f]/.test(line) && !line.startsWith('100755')), [], 'run: git add --chmod=+x <file>');
+});
+
 test('all commands that the documentation names exist', () => {
   const { scripts } = JSON.parse(read('package.json'));
   const texts = [...Object.values(pages), ...readmes.map(read)].join('\n');
