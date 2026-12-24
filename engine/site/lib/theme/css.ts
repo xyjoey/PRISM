@@ -149,7 +149,7 @@ export function themeCss(config: ThemeConfig = {}): string {
     'photo-size': theme.photo === 'circle' ? '13.5rem' : '16rem',
     role: theme.role === 'accent' ? 'var(--accent-text)' : 'var(--muted)',
     link: theme.links === 'accent' ? 'var(--accent-text)' : 'var(--primary)',
-    'link-line': theme.links === 'accent' ? 'transparent' : 'color-mix(in srgb, var(--accent) 60%, transparent)',
+    'link-line': theme.links === 'accent' ? 'transparent' : 'var(--accent)',
     ...named('card', choose(CARDS, config.cards, theme.cards)),
     ...named('menu', choose(MENU, config.menu, theme.menu)),
   });

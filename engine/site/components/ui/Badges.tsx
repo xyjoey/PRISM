@@ -1,11 +1,11 @@
 import { Fragment, type CSSProperties } from 'react';
 import type { Badge } from '@/types/badge';
 
-/** The colour is mixed with those of the theme, so that any colour is readable in light and dark. */
+/** The letters take on some of the colour of the text, so that any colour is readable in light and dark. The rest lets the card or page shine through. */
 const colors: CSSProperties = {
     color: 'color-mix(in oklab, var(--badge) 40%, var(--foreground))',
-    backgroundColor: 'color-mix(in oklab, var(--badge) 14%, var(--background))',
-    borderColor: 'color-mix(in oklab, var(--badge) 45%, var(--background))',
+    backgroundColor: 'color-mix(in oklab, var(--badge) 14%, transparent)',
+    borderColor: 'color-mix(in oklab, var(--badge) 45%, transparent)',
 };
 
 export default function Badges({ badges, className }: { badges?: Badge[]; className?: string }) {

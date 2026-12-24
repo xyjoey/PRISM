@@ -111,7 +111,7 @@ export const themes = [
     title: { en: 'Silver', zh: '银灰' },
     description: { en: 'White cards that float on light grey, tight bold headings, a round photo and clear blue.', zh: '浅灰底上的白色卡片，紧凑有力的标题，圆形头像，清澈的蓝色。' },
     light: {
-      background: '#f5f5f7', text: '#1d1d1f', accent: '#0071e3', surface: '#ffffff', card: '#ffffff', chip: '#f0f0f3',
+      background: '#f5f5f7', text: '#1d1d1f', accent: '#0071e3', surface: '#ffffff', card: '#ffffff', chip: '#e6e6eb',
       greys: ['#fafafc', '#ededf0', '#dcdce0', '#c6c6cb', '#98989d', '#66666b', '#48484c', '#333336', '#1d1d1f'],
     },
     dark: {
