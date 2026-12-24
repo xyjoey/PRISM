@@ -309,8 +309,11 @@ const pairs = {
   noMatches: ['Nothing found.', '未找到结果。'],
   onHome: ['On the home page', '显示在首页'],
   notOnHome: ['Show on the home page', '显示在首页'],
+  homeLimit: ['{count} papers have a star, and the home page shows {limit} of them.', '已标星 {count} 篇论文，首页显示其中 {limit} 篇。'],
   title: ['Title', '标题'],
   authors: ['Authors', '作者'],
+  authorsHelp: ['Put a name that contains “and” in braces: {Institute for Science and Technology}.', '名称中包含 and 时，请用花括号括起，例如 {Institute for Science and Technology}。'],
+  andOthers: ['and others', '及其他作者'],
   addAuthors: ['Add authors, such as Ada Lovelace, Alan Turing', '添加作者，例如 Ada Lovelace, Alan Turing'],
   equal: ['Equal contribution', '共同一作'],
   corresponding: ['Corresponding author', '通讯作者'],
@@ -344,6 +347,10 @@ const pairs = {
   linkOrFile: ['Paste a link or upload a file', '粘贴链接或上传文件'],
   previewPicture: ['Picture', '配图'],
   details: ['Details', '详细信息'],
+  citationKey: ['Citation key', '引用名'],
+  citationKeyHelp: ['The name of the paper in BibTeX. It is also in the address of the paper’s own page.', '论文在 BibTeX 中的名称，也用于论文独立页面的网址。'],
+  keyTaken: ['Another paper has this key, so it is not saved yet.', '此引用名已被其他论文使用，尚未保存。'],
+  keyLetters: ['A key is one word without commas, quotes or braces, so this is not saved yet.', '引用名不能包含空格、逗号、引号或花括号，尚未保存。'],
   bibtexSource: ['BibTeX', 'BibTeX'],
   bibtexBroken: ['This is not one complete BibTeX entry yet, so it is not saved.', 'BibTeX 条目不完整，尚未保存。'],
   deletePaper: ['Delete paper', '删除论文'],
@@ -531,7 +538,7 @@ export const translator = (locale: Locale): Translate => (key, values = {}) =>
 
 export const isWord = (key: string): key is WordKey => Object.hasOwn(pairs, key);
 
-/** Names for the values that a field can have. Others are shown as they are. */
+/** Names for the values that a field can have, by the value alone or with the name of the field. Others are shown as they are. */
 const options: Record<string, [string, string]> = {
   markdown: ['Text', '文字'],
   publications: ['Papers', '论文'],
@@ -595,9 +602,38 @@ const options: Record<string, [string, string]> = {
   grey: ['Grey', '灰底'],
   underline: ['Underline', '下划线'],
   misc: ['Preprint or other', '预印本或其他'],
+  online: ['Web page', '网页'],
+  workshop: ['Workshop paper', '研讨会论文'],
+  inbook: ['Book chapter', '书籍章节'],
+  booklet: ['Booklet', '小册子'],
+  mvbook: ['Book in several volumes', '多卷本书籍'],
+  collection: ['Edited book', '编著书籍'],
+  proceedings: ['Conference proceedings', '会议论文集'],
+  manual: ['Manual', '手册'],
+  journal: ['Journal article', '期刊论文'],
+  preprint: ['Preprint', '预印本'],
+  'book-chapter': ['Book chapter', '书籍章节'],
+  'technical-report': ['Report', '技术报告'],
+  other: ['Other', '其他'],
+  newest: ['Newest first', '从新到旧'],
+  oldest: ['Oldest first', '从旧到新'],
+  file: ['As in the .bib file', '按 .bib 文件中的顺序'],
+  year: ['Year', '年份'],
+  type: ['Type', '类型'],
+  search: ['Search', '搜索'],
+  keywords: ['Keywords', '关键词'],
+  up: ['1, 2, 3 …', '从 1 递增'],
+  down: ['… 3, 2, 1', '递减至 1'],
+  crop: ['Cropped to a wide frame', '裁剪为横图'],
+  whole: ['Whole picture', '显示完整图片'],
+  'previews/square': ['Cropped to a square', '裁剪为方图'],
+  'previews/none': ['Hidden', '不显示'],
+  'layout/list': ['List', '列表'],
+  'layout/years': ['By year', '按年份分组'],
 };
 
-export const optionName = (value: string, locale: Locale) => options[value]?.[locale === 'zh' ? 1 : 0] ?? value;
+/** What a value means, which can depend on its field */
+export const optionName = (value: string, locale: Locale, field = '') => (options[`${field}/${value}`] ?? options[value])?.[locale === 'zh' ? 1 : 0] ?? value;
 
 /** A language in a sentence, such as "德文". In lists, each language has the name that it gives itself. */
 export function languageIn({ code, name }: { code: string; name: string }, locale: Locale): string {

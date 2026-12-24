@@ -5,7 +5,7 @@ import type { Locale } from '../../bundle/index.ts';
 import type { Asset } from '../model/project.ts';
 import { CONFIG, HOME, languagesOf, tableOf, textOf, usualPages } from '../model/site.ts';
 import { isTemplate, ownSettings, startClean } from '../model/starter.ts';
-import { splitAuthors } from '../model/papers.ts';
+import { authorNames } from '../model/papers.ts';
 import { allNameKeys, nameKeys } from '../../site/lib/names.ts';
 import { Field, LongText, Segments } from './controls.tsx';
 import CropDialog from './CropDialog.tsx';
@@ -24,7 +24,7 @@ type Texts = Record<string, string>;
 /** The authors of some papers, who wrote most of them first, if none of them has one of the given names. */
 function otherAuthors(papers: FoundPaper[], names: string[]): string[] {
   const counts = new Map<string, number>();
-  for (const { entry } of papers) for (const { name } of splitAuthors(entry.fields.author)) counts.set(name, (counts.get(name) ?? 0) + 1);
+  for (const { entry } of papers) for (const name of authorNames(entry.fields.author)) counts.set(name, (counts.get(name) ?? 0) + 1);
 
   const own = new Set(names.flatMap((name) => allNameKeys({ name })));
   if ([...counts.keys()].some((name) => nameKeys(name).some((key) => own.has(key)))) return [];

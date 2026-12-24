@@ -2,16 +2,16 @@
 import { useState } from 'react';
 import { FileUp } from 'lucide-react';
 import { decodeText } from '../../bundle/encoding.ts';
-import type { NewBibEntry } from '../../edit/index.ts';
-import { lookUp, LookupError, readReference, type LookupProblem } from '../model/lookup.ts';
-import { isSamePaper, plain, splitAuthors, type Paper } from '../model/papers.ts';
+import { readDate } from '../../schema/bibtex-reader.ts';
+import { lookUp, LookupError, readReference, type FoundEntry, type LookupProblem } from '../model/lookup.ts';
+import { appearedIn, authorNames, isSamePaper, plain, venueIn, type Paper } from '../model/papers.ts';
 import { LongText } from './controls.tsx';
 import { DropZone, FileButton } from './files.tsx';
 import { useStudio } from './studio.ts';
 import type { WordKey } from './words.ts';
 
 export interface FoundPaper {
-  entry: NewBibEntry;
+  entry: FoundEntry;
   isWanted: boolean;
   /** It is in the list already */
   isKnown: boolean;
@@ -35,11 +35,11 @@ export default function FindPapers({ id, papers, found, onFound, collect }: Prop
   const [state, setState] = useState<'ready' | 'looking' | keyof typeof problemWords>('ready');
   const [unreadable, setUnreadable] = useState<number[]>([]);
 
-  const take = (entries: NewBibEntry[], broken: number[] = []) => {
+  const take = (entries: FoundEntry[], broken: number[] = []) => {
     const all = collect ? [...found] : [];
     for (const entry of entries) {
       const isKnown = [...papers, ...all.map((other) => other.entry)].some(({ fields }) => isSamePaper(fields, entry.fields));
-      if (!isKnown || !collect) all.push({ entry, isKnown, isWanted: !isKnown || entries.length === 1 });
+      if (!isKnown || !collect) all.push({ entry, isKnown, isWanted: (!isKnown || entries.length === 1) && !entry.isVolume });
     }
     onFound(all);
     setUnreadable(broken);
@@ -107,8 +107,8 @@ export default function FindPapers({ id, papers, found, onFound, collect }: Prop
                   {(found.length > 1 || collect) && <input type="checkbox" checked={isWanted} onChange={(event) => tick(index, event.target.checked)} />}
                   <span>
                     <strong>{plain(fields.title) || t('untitled')}</strong>
-                    <small>{splitAuthors(fields.author).map(({ name }) => name).join(', ')}</small>
-                    <small>{[plain(fields.journal || fields.booktitle || fields.archiveprefix), fields.year].filter(Boolean).join(', ')}</small>
+                    <small>{authorNames(fields.author).join(', ')}</small>
+                    <small>{appearedIn({ venue: venueIn(fields) || plain(fields.archiveprefix), ...readDate(fields) })}</small>
                     {isKnown && <small className="problem">{t('alreadyThere')}</small>}
                   </span>
                 </label>

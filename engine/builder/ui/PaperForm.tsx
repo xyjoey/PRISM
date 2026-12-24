@@ -1,20 +1,23 @@
 import { useEffect, useState } from 'react';
 import { Link2, Plus, Trash2, X } from 'lucide-react';
 import { linkFields } from '../../schema/bibtex.ts';
+import { MONTHS } from '../../schema/bibtex-reader.ts';
 import { entrySchema, fieldMeta, type EntryField } from '../../schema/index.ts';
+import { isBibKey } from '../../edit/index.ts';
 import {
-  addButton, findPerson, joinAuthors, monthNames, monthOf, plain, readButtons, readNames, readPeople, removePapers, renameAuthor, sameName, setHomepage, setPaperField, setPaperSource, setPaperType, sourceOf, splitAuthors,
-  venueOfKind, type Author, type Paper,
+  addButton, findPerson, followWithKey, isSelected, isUnnamed, joinAuthors, monthOf, ownerIn, paperAt, plain, readButtons, readNames, readPapers, readPeople, removePapers, renameAuthor, setHomepage, setMonth, setPaperField,
+  setPaperSource, setPaperType, setYear, sourceOf, splitAuthors, venueFieldOf, venueOfKind, yearOf, type Author, type Paper,
 } from '../model/papers.ts';
+import { renamePaper, usesOfPapers } from '../model/rename.ts';
 import { joinBadges, splitBadges } from '../model/badges.ts';
 import type { ProjectFiles } from '../model/project.ts';
-import { CONFIG, tableOf, textOf } from '../model/site.ts';
-import { readTable } from '../model/toml.ts';
 import BadgesField from './BadgesField.tsx';
-import Dialog, { Confirm } from './Dialog.tsx';
+import Dialog from './Dialog.tsx';
 import { Field, LongText, More, Problems, Select, Switch, TextInput } from './controls.tsx';
 import { LinkOrFile, PictureField } from './files.tsx';
+import HomeLimit from './HomeLimit.tsx';
 import IconField, { IconPreview } from './IconField.tsx';
+import { DeleteDialog } from './ManageDialogs.tsx';
 import Sortable from './Sortable.tsx';
 import { placeId, useStudio } from './studio.ts';
 import { optionName, type WordKey } from './words.ts';
@@ -28,30 +31,34 @@ interface PaperFormProps {
 const kinds = ['article', 'inproceedings', 'misc', 'incollection', 'book', 'phdthesis', 'mastersthesis', 'techreport', 'unpublished'];
 
 /** What the venue is called */
-const venueWords: Record<string, WordKey> = { journal: 'venue', booktitle: 'conference', publisher: 'publisher', school: 'school', institution: 'institution' };
+const venueWords: Record<string, WordKey> = { journal: 'venue', journaltitle: 'venue', booktitle: 'conference', publisher: 'publisher', school: 'school', institution: 'institution' };
 
 const statuses = ['', 'accepted', 'under-review', 'submitted', 'in-preparation', 'draft'] as const;
 
 /** Fields that the form has a place for. All others that the website knows are under "Details". */
-const placed = new Set<string>(['title', 'author', 'year', 'month', 'status', 'selected', 'preview', 'description', 'abstract', 'pdfurl', 'eprinttype', 'id', 'badges', ...linkFields, ...Object.keys(venueWords)]);
+const placed = new Set<string>(['title', 'author', 'year', 'month', 'date', 'status', 'selected', 'preview', 'description', 'abstract', 'pdfurl', 'eprinttype', 'id', 'badges', ...linkFields, ...Object.keys(venueWords)]);
 
 export default function PaperForm({ page, file, paper }: PaperFormProps) {
-  const { issues, locale, t, edit, reveal, show } = useStudio();
+  const { files, issues, locale, t, edit, reveal, show } = useStudio();
   const [deleting, setDeleting] = useState(false);
+  // The key of a new paper follows its first author, year and title as long as the form is open
+  const [isNew] = useState(() => isUnnamed(paper));
   const { fields, type } = paper;
-  const own = issues.filter((issue) => issue.file === file && issue.entry === paper.key);
+  const papers = readPapers(files.texts[file]);
+  const own = issues.filter((issue) => issue.file === file && paperAt(papers, issue)?.index === paper.index);
   const idOf = (field: string) => placeId({ file, paper: paper.index, field });
   const focus = (field: string) => () => reveal({ file, paper: paper.index, field });
+  const change = (label: string, field: string, next: (files: ProjectFiles) => ProjectFiles) => edit(label, (all) => (isNew ? followWithKey(next(all), file, paper) : next(all)), idOf(field));
   const set = (label: string, field: string, value: string, withUpload?: (files: ProjectFiles) => ProjectFiles) =>
-    edit(label, (all) => setPaperField(withUpload ? withUpload(all) : all, file, paper, field, value), idOf(field));
+    change(label, field, (all) => setPaperField(withUpload ? withUpload(all) : all, file, paper, field, value));
 
   useEffect(() => reveal({ file, paper: paper.index, field: 'title' }), [reveal, file, paper.index]);
 
-  const venue = venueOfKind(type);
-  const venueWord = type === 'misc' ? 'appeared' : venueWords[venue];
+  const venue = venueOfKind(type, fields);
+  const venueWord = venue.startsWith('journal') && type !== 'article' ? 'appeared' : venueWords[venue];
   const changeKind = (next: string) =>
     edit(t('kind'), (all) => {
-      const target = venueOfKind(next);
+      const target = venueOfKind(next, fields);
       const typed = setPaperType(all, file, paper, next);
       if (target === venue || !fields[venue] || fields[target]) return typed;
       // The name of a journal becomes that of a conference
@@ -69,25 +76,26 @@ export default function PaperForm({ page, file, paper }: PaperFormProps) {
       <Field label={t('title')} htmlFor={idOf('title')}>
         <LongText id={idOf('title')} rows={1} value={fields.title ?? ''} onFocus={focus('title')} onChange={(value) => set(t('title'), 'title', value.replace(/\n/g, ' '))} />
       </Field>
-      <Field label={t('authors')} htmlFor={idOf('author')}>
+      <Field label={t('authors')} help={t('authorsHelp')} htmlFor={idOf('author')}>
         <AuthorsEditor id={idOf('author')} value={fields.author ?? ''} onFocus={focus('author')} onChange={(value) => set(t('authors'), 'author', value)} />
       </Field>
 
       <div className="columns">
         <Field label={t('kind')} htmlFor={idOf('type')}>
-          <Select id={idOf('type')} value={type} choices={kinds.map((value) => ({ value, name: optionName(value, locale) }))} onChange={changeKind} />
+          <Select id={idOf('type')} value={type} choices={[...new Set([...kinds, type])].map((value) => ({ value, name: optionName(value, locale) }))} onChange={changeKind} />
         </Field>
         {/* Some papers name it in the field of another kind */}
         {[venue, ...Object.keys(venueWords).filter((field) => field !== venue && fields[field] && !fields[venue])].map((field) => (
-          <Field key={field} label={t(field === venue ? venueWord : venueWords[field])} htmlFor={idOf(field)}>
-            <TextInput id={idOf(field)} value={fields[field] ?? ''} onFocus={focus('venue')} onChange={(value) => set(t(venueWords[field]), field, value)} />
+          <Field key={field === venue ? 'venue' : field} label={t(field === venue ? venueWord : venueWords[field])} htmlFor={idOf(field)}>
+            {/* Grey, what the paper takes from the volume that it is in */}
+            <TextInput id={idOf(field)} value={fields[field] ?? ''} placeholder={venueFieldOf(type, fields) ? undefined : paper.venue} onFocus={focus('venue')} onChange={(value) => set(t(venueWords[field]), field, value)} />
           </Field>
         ))}
         <Field label={t('year')} htmlFor={idOf('year')}>
-          <TextInput id={idOf('year')} value={fields.year ?? ''} onFocus={focus('year')} onChange={(value) => set(t('year'), 'year', value)} />
+          <TextInput id={idOf('year')} value={yearOf(paper)} placeholder={paper.year?.toString()} onFocus={focus('year')} onChange={(value) => change(t('year'), 'year', (all) => setYear(all, file, paper, value))} />
         </Field>
         <Field label={t('month')} htmlFor={idOf('month')}>
-          <Select id={idOf('month')} value={monthNames[monthOf(fields.month) - 1] ?? ''} choices={[{ value: '', name: '' }, ...monthNames.map((value, index) => ({ value, name: new Date(2024, index).toLocaleString(locale, { month: 'long' }) }))]} onChange={(value) => set(t('month'), 'month', value)} />
+          <Select id={idOf('month')} value={monthOf(paper)} choices={[{ value: '', name: '' }, ...MONTHS.map((value, index) => ({ value, name: new Date(2024, index).toLocaleString(locale, { month: 'long' }) }))]} onChange={(value) => change(t('month'), 'month', (all) => setMonth(all, file, paper, value))} />
         </Field>
       </div>
 
@@ -97,7 +105,8 @@ export default function PaperForm({ page, file, paper }: PaperFormProps) {
       <Field label={t('badges')} htmlFor={idOf('badges')}>
         <BadgesField id={idOf('badges')} value={splitBadges(fields.badges)} onChange={(names) => set(t('badges'), 'badges', joinBadges(names))} />
       </Field>
-      <Switch id={idOf('selected')} label={t('notOnHome')} checked={['true', 'yes'].includes(fields.selected)} onChange={(checked) => set(t('notOnHome'), 'selected', checked ? 'true' : '')} />
+      <Switch id={idOf('selected')} label={t('notOnHome')} checked={isSelected(paper)} onChange={(checked) => set(t('notOnHome'), 'selected', checked ? 'true' : '')} />
+      {isSelected(paper) && <HomeLimit file={file} />}
 
       <ButtonsEditor page={page} file={file} paper={paper} />
 
@@ -108,15 +117,15 @@ export default function PaperForm({ page, file, paper }: PaperFormProps) {
 
       <More label={t('details')}>
         {details.map(([name]) => <EntryInput key={name} name={name as EntryField} value={fields[name] ?? ''} id={idOf(name)} onChange={(label, value) => set(label, name, value)} />)}
+        <KeyInput key={paper.key} file={file} paper={paper} />
         <BibtexSource file={file} paper={paper} />
       </More>
 
       <div><button type="button" className="quiet danger" onClick={() => setDeleting(true)}><Trash2 size={16} />{t('deletePaper')}</button></div>
       {deleting && (
-        <Confirm
-          title={t('deletePaper')}
-          text={plain(fields.title)}
-          action={t('deletePaper')}
+        <DeleteDialog
+          what={t('quoted', { what: plain(fields.title) || t('untitled') })}
+          places={usesOfPapers(files, page, file, [paper])}
           onAnswer={(yes) => {
             setDeleting(false);
             if (yes && edit(t('deleted', { what: plain(fields.title) }), (all) => removePapers(all, file, [paper.index]))) show({ kind: 'page', page });
@@ -166,7 +175,7 @@ function AuthorsEditor({ id, value, onFocus, onChange }: { id: string; value: st
   const [linking, setLinking] = useState<number | null>(null);
   const authors = splitAuthors(value);
   const people = readPeople(files);
-  const own = textOf(tableOf(readTable(files, CONFIG)?.author).name);
+  const isOwner = ownerIn(files);
   const save = (next: Author[]) => onChange(joinAuthors(next));
   const change = (index: number, author: Partial<Author>) => save(authors.map((other, i) => (i === index ? { ...other, ...author } : other)));
 
@@ -187,7 +196,8 @@ function AuthorsEditor({ id, value, onFocus, onChange }: { id: string; value: st
       >
         {(index, handle) => {
           const author = authors[index];
-          const isOwn = sameName(author.name, own);
+          if (author.isRest) return <div className="author">{handle}<span className="author-name rest">{t('andOthers')}</span><RemoveButton name={t('andOthers')} onClick={() => save(authors.filter((other) => other !== author))} /></div>;
+          const isOwn = isOwner(author.name);
           const homepage = findPerson(people, author.name)?.homepage;
           return (
             <>
@@ -209,7 +219,7 @@ function AuthorsEditor({ id, value, onFocus, onChange }: { id: string; value: st
                 <button type="button" className="mark" aria-pressed={author.equal} title={t('equal')} aria-label={`${author.name}: ${t('equal')}`} onClick={() => change(index, { equal: !author.equal })}>#</button>
                 <button type="button" className="mark" aria-pressed={author.corresponding} title={t('corresponding')} aria-label={`${author.name}: ${t('corresponding')}`} onClick={() => change(index, { corresponding: !author.corresponding })}>*</button>
                 <button type="button" className="mark" disabled={isOwn} aria-pressed={Boolean(homepage)} title={t('homepage')} aria-label={t('homepageOf', { name: author.name })} onClick={() => setLinking(linking === index ? null : index)}><Link2 size={15} /></button>
-                <button type="button" className="quiet square" aria-label={`${t('remove')}: ${author.name}`} onClick={() => save(authors.filter((_, i) => i !== index))}><X size={15} /></button>
+                <RemoveButton name={author.name} onClick={() => save(authors.filter((other) => other !== author))} />
               </div>
               {linking === index && (
                 <div className="author-link">
@@ -237,6 +247,11 @@ function AuthorsEditor({ id, value, onFocus, onChange }: { id: string; value: st
       <p className="note"># {t('equal')}, * {t('corresponding')}</p>
     </div>
   );
+}
+
+function RemoveButton({ name, onClick }: { name: string; onClick: () => void }) {
+  const { t } = useStudio();
+  return <button type="button" className="quiet square" aria-label={`${t('remove')}: ${name}`} onClick={onClick}><X size={15} /></button>;
 }
 
 function ButtonsEditor({ page, file, paper }: PaperFormProps) {
@@ -318,6 +333,23 @@ function NewButtonDialog({ onClose, onCreate }: { onClose: () => void; onCreate:
         <button type="button" className="main" disabled={!label.trim()} onClick={() => onCreate(label.trim(), icon.value, icon.withPicture)}>{t('add')}</button>
       </footer>
     </Dialog>
+  );
+}
+
+/** The citation key. It changes in one go, because everything that names the paper follows. */
+function KeyInput({ file, paper }: Pick<PaperFormProps, 'file' | 'paper'>) {
+  const { files, readOnly, t, editMany } = useStudio();
+  const [input, setInput] = useState(paper.key);
+  const id = placeId({ file, paper: paper.index, field: 'key' });
+  const next = input.trim();
+  const isTaken = readPapers(files.texts[file]).some(({ index, key }) => index !== paper.index && key === next);
+  const problem = isTaken ? 'keyTaken' : isBibKey(next) ? undefined : 'keyLetters';
+  const save = () => void (next !== paper.key && !problem && editMany(t('citationKey'), (all) => renamePaper(all, file, paper, next, readOnly)));
+  return (
+    <Field label={t('citationKey')} help={t('citationKeyHelp')} htmlFor={id}>
+      <input id={id} value={input} autoCapitalize="off" autoComplete="off" spellCheck={false} onChange={(event) => setInput(event.target.value)} onBlur={save} onKeyDown={(event) => event.key === 'Enter' && !event.nativeEvent.isComposing && save()} />
+      {problem && <p className="problem" role="status">{t(problem)}</p>}
+    </Field>
   );
 }
 

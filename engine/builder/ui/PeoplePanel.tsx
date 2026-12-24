@@ -1,6 +1,5 @@
 import { collaboratorsSchema } from '../../schema/index.ts';
 import { PEOPLE, findPerson, readCoauthors, readPeople, setHomepage } from '../model/papers.ts';
-import { tableOf, textOf } from '../model/site.ts';
 import { readTable } from '../model/toml.ts';
 import Collection from './Collection.tsx';
 import { More, TextInput } from './controls.tsx';
@@ -12,9 +11,7 @@ import { useStudio } from './studio.ts';
 export default function PeoplePanel({ person }: { person?: string }) {
   const { files, t, edit } = useStudio();
   const people = readPeople(files);
-  const own = Object.keys(files.texts).filter((file) => file.endsWith('/config.toml')).map((file) => textOf(tableOf(readTable(files, file)?.author).name));
-
-  const authors = readCoauthors(files, own);
+  const authors = readCoauthors(files);
 
   if (readTable(files, PEOPLE) === null) return <SourceEditor file={PEOPLE} />;
   return (

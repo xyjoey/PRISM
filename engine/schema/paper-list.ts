@@ -15,9 +15,12 @@ export const paperListFields = {
   group_by: z.enum(['year', 'type']).optional().meta(label(
     'Headings', '“year” puts each year under a heading of its own, “type” each kind of publication.',
     '分组', 'year 按年份分组，type 按论文类型分组，每组显示小标题。')),
-  filters: z.array(z.enum(['search', 'year', 'type', 'keywords'])).optional().meta(label(
-    'Search and filters', 'Any of search, year, type and keywords. The first three if left out, and none with [].',
-    '搜索和筛选', '可选 search（搜索）、year（年份）、type（类型）、keywords（关键词）。默认为前三项，[] 表示全部不显示。')),
+  filters: z.array(z.enum(['search', 'year', 'type', 'keywords'])).optional().meta({
+    ...label(
+      'Search and filters', 'Any of search, year, type and keywords. The first three if left out, and none with [].',
+      '搜索和筛选', '可选 search（搜索）、year（年份）、type（类型）、keywords（关键词）。默认为前三项，[] 表示全部不显示。'),
+    usual: ['search', 'year', 'type'],
+  }),
   numbering: z.enum(['up', 'down']).optional().meta(label(
     'Numbers', '“up” counts 1, 2, 3 and so on, “down” ends with 1. No numbers if left empty.',
     '编号', 'up 从 1 递增，down 递减至 1。留空时不编号。')),

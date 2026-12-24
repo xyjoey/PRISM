@@ -2132,6 +2132,11 @@ li[data-selected] .item {
   }
 }
 
+.author-name.rest {
+  min-height: 32px;
+  padding: 3px 8px;
+}
+
 .author-name small {
   flex: none;
   margin-left: 4px;
@@ -2442,6 +2447,11 @@ li[data-selected] .item {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+/* Holds the hidden input, which the browser scrolls to */
+.chips label {
+  position: relative;
 }
 
 .chips input {

@@ -2,7 +2,7 @@
 import { translatedConfigSchema } from '../../schema/config.ts';
 import type { Path } from '../../schema/index.ts';
 import type { Origin } from '../../site/lib/origin.ts';
-import { readPapers, venueFieldOf } from './papers.ts';
+import { readPapers, venueFieldOf, venueOfKind, type Paper } from './papers.ts';
 import { postOn } from './posts.ts';
 import { nameIn, type ProjectFiles } from './project.ts';
 import { CONFIG, listOf, tableOf, textOf, type Language } from './site.ts';
@@ -22,11 +22,12 @@ export interface Place {
 }
 
 /** The field of the form that has what the website shows. The website knows some by a common name. */
-function paperField(fields: Record<string, string>, type: string, field: string, word?: string): string {
-  const has = (name: string) => word !== undefined && (fields[name]?.split(/[^\p{L}\p{N}]+/u).includes(word) ?? false);
+function paperField({ fields, type, venue: shownVenue, year }: Paper, field: string, word?: string): string {
+  const has = (name: string) => word !== undefined && ((name === 'year' ? String(year) : fields[name])?.split(/[^\p{L}\p{N}]+/u).includes(word) ?? false);
   switch (field) {
     case 'venue': {
-      const venue = venueFieldOf(type, fields) ?? 'year';
+      // It can also stand in the volume that the paper is in
+      const venue = venueFieldOf(type, fields) ?? (shownVenue ? venueOfKind(type, fields) : 'year');
       return [venue, 'venue_short', 'series', 'year'].find(has) ?? venue;
     }
     case 'author':
@@ -54,7 +55,7 @@ export function placeOf(files: ProjectFiles, { folder }: Pick<Language, 'folder'
     const same = readPapers(files.texts[file]).filter((paper) => paper.key === key);
     const paper = same[Number(place)] ?? same[0];
     if (!paper) return { file };
-    const field = paperField(paper.fields, paper.type, String(part), at.word);
+    const field = paperField(paper, String(part), at.word);
     return { file, paper: paper.index, field: field === 'author' && index !== undefined ? `author/${index}` : field, ...at };
   }
   // Some settings exist only once

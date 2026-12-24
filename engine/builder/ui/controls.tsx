@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ChangeEvent, type CompositionEvent, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
-import { ChevronDown, CircleHelp } from 'lucide-react';
+import { Check, ChevronDown, CircleHelp } from 'lucide-react';
 import type { Issue } from '../../schema/index.ts';
 import { advice } from '../model/advice.ts';
 import { changeBetween } from '../model/text-change.ts';
@@ -217,6 +217,20 @@ export function Segments({ value, choices, onChange, label }: { value: string; c
         </label>
       ))}
     </fieldset>
+  );
+}
+
+/** Several of a few choices */
+export function Checks({ value, choices, onChange, label }: { value: string[]; choices: Choice[]; onChange: (value: string) => void; label: string }) {
+  return (
+    <div className="chips" role="group" aria-label={label}>
+      {choices.map((choice) => (
+        <label key={choice.value}>
+          <input type="checkbox" checked={value.includes(choice.value)} onChange={() => onChange(choice.value)} />
+          <span>{value.includes(choice.value) && <Check size={14} />}{choice.name}</span>
+        </label>
+      ))}
+    </div>
   );
 }
 

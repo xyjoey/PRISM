@@ -49,3 +49,18 @@ test('a paper is found by its key, and its fields by the names of the form', () 
   assert.deepEqual(originOf(papers, { file, paper: 2, field: 'title' }), ['publications.bib', 't', 1, 'title']);
   assert.deepEqual(originOf(papers, { file: 'content/about.toml', path: ['sections', 0] }), ['about.toml', 'sections', 0]);
 });
+
+test('a click finds the input also where the entry has the fields of BibLaTeX or takes them from a volume', () => {
+  const file = 'content/publications.bib';
+  const papers = withTexts({
+    ...example.texts,
+    [file]: '@article{a, title={One}, journaltitle={Physica A}, date={2011-03}}\n@inproceedings{b, title={Two}, crossref={vol}}\n@proceedings{vol, title={Volume}, year={2018}}\n@thesis{c, title={Three}, institution={University}, year={2020}}',
+  });
+  const fieldOf = (key: string, word: string) => {
+    const { paper, field } = placeOf(papers, english, ['publications.bib', key, 0, 'venue'], { word });
+    return [paper, field];
+  };
+  assert.deepEqual([fieldOf('a', 'Physica'), fieldOf('a', '2011')], [[0, 'journaltitle'], [0, 'year']]);
+  assert.deepEqual([fieldOf('b', 'Volume'), fieldOf('b', '2018')], [[1, 'booktitle'], [1, 'year']]);
+  assert.deepEqual([fieldOf('c', 'University'), fieldOf('c', '2020')], [[3, 'institution'], [3, 'year']]);
+});

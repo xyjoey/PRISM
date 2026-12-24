@@ -3,7 +3,7 @@ import { isKnownCommand } from '../site/lib/latexTables.ts';
 import { nameKeys, ownerKeys } from '../site/lib/names.ts';
 import { entrySchema, linkFields, textCommands, type EntryField } from './bibtex.ts';
 import { splitNames, unclearName } from './bibtex-names.ts';
-import { papersIn, readBibtex, valuesOf, type BibEntry } from './bibtex-reader.ts';
+import { monthIn, papersIn, readBibtex, valuesOf, type BibEntry } from './bibtex-reader.ts';
 import { closest } from './closest.ts';
 import type { Report } from './issue.ts';
 import { COLLABORATORS, CONFIG, listOf, tableOf, textOf, type Site } from './site.ts';
@@ -12,8 +12,6 @@ const knownFields = Object.keys(entrySchema.shape) as EntryField[];
 
 /** Fields of BibTeX and reference managers that look like the ones above but are not misspelt. */
 const otherFields = ['issue', 'edition', 'type', 'urldate', 'shorttitle', 'crossref', 'annote', 'annotation', 'file', 'part', 'isbn', 'issn', 'key', 'notes', 'code_url', 'eid', 'day'];
-
-const MONTH = /^(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sept?(ember)?|oct(ober)?|nov(ember)?|dec(ember)?|\s*\d.*)$/i;
 
 /** Fields that show their text on the page. */
 const shownFields: EntryField[] = ['title', 'author', 'journal', 'journaltitle', 'booktitle', 'description', 'note', 'abstract'];
@@ -78,7 +76,7 @@ function checkEntry({ buttons: ownButtons, references, report }: Site, file: str
   if (!value('author') && !values.editor) add('bib-missing-field', lineOf('author'), { name: 'author' });
   // Unpublished papers may do without a year
   if (!/\d{4}/.test(`${value('year')} ${value('date')}`) && !value('status')) add('bib-year', lineOf('year'));
-  if (value('month') && !MONTH.test(value('month'))) add('bib-month', lineOf('month'), { value: value('month') });
+  if (value('month') && !monthIn(value('month'))) add('bib-month', lineOf('month'), { value: value('month') });
   if (value('selected') && !/^(true|yes|false|no)$/i.test(value('selected'))) add('bib-selected', lineOf('selected'), { value: value('selected') });
   if (splitNames(value('author')).length > value('author').split(/\s+and\s+/i).length) add('bib-authors', lineOf('author'));
   const unclear = unclearName(value('author'));

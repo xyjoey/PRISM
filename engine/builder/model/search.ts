@@ -1,11 +1,12 @@
 // Everything of the website that somebody may look for, with the place where it is edited.
 import type { z } from 'zod';
+import { newestFirst } from '../../schema/bibtex-reader.ts';
 import { aboutSchema, configSchema, fieldMeta, unwrap, type Path } from '../../schema/index.ts';
 import { namesIn, type NameKind } from './names.ts';
-import { byDate, plain, readCoauthors, readPapers, splitAuthors } from './papers.ts';
+import { appearedIn, authorNames, listedPapers, plain, readCoauthors, readPapers } from './papers.ts';
 import { postsOf } from './posts.ts';
 import type { ProjectFiles } from './project.ts';
-import { blogFolder, CONFIG, HOME, languagesOf, listOf, pagesOf, tableOf, textOf, type Language } from './site.ts';
+import { blogFolder, CONFIG, HOME, languagesOf, listOf, pagesOf, textOf, type Language } from './site.ts';
 import type { Place } from './places.ts';
 import { hasFile, readTable } from './toml.ts';
 import { fold, wordsOf } from './words.ts';
@@ -99,14 +100,13 @@ export function searchable(files: ProjectFiles, language: Language, locale: 'en'
   }
 
   for (const file of Object.keys(files.texts).filter((path) => /^content\/.*\.bib$/.test(path))) {
-    for (const paper of [...readPapers(files.texts[file])].sort(byDate)) {
-      const { fields, key, index, venue } = paper;
-      all.push(entry('paper', plain(fields.title) || key, [venue, fields.year].filter(Boolean).join(', '), { to: 'place', place: { file, paper: index, field: 'title' } }, [splitAuthors(fields.author).map(({ name }) => name).join('\n'), key, plain(fields.keywords), plain(fields.badges)]));
+    for (const paper of listedPapers(files, file).sort(newestFirst)) {
+      const { fields, key, index } = paper;
+      all.push(entry('paper', plain(fields.title) || key, appearedIn(paper), { to: 'place', place: { file, paper: index, field: 'title' } }, [authorNames(fields.author).join('\n'), key, plain(fields.keywords), plain(fields.badges)]));
     }
   }
 
-  const owner = Object.keys(files.texts).filter((file) => file.endsWith('/config.toml')).map((file) => textOf(tableOf(readTable(files, file)?.author).name));
-  for (const { name, count } of readCoauthors(files, owner)) all.push(entry('person', name, String(count), { to: 'person', name }));
+  for (const { name, count } of readCoauthors(files)) all.push(entry('person', name, String(count), { to: 'person', name }));
   for (const { kind, name, count } of namesIn(files)) all.push(entry(kind, name, String(count), { to: 'name', kind, name }));
   for (const path of Object.keys(files.assets)) all.push(entry('file', path.slice(path.lastIndexOf('/') + 1), path, { to: 'file', path }));
 

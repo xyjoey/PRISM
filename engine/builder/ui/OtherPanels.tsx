@@ -4,7 +4,7 @@ import type { z } from 'zod';
 import { Languages as LanguagesIcon, Trash2 } from 'lucide-react';
 import { translatedConfigSchema } from '../../schema/config.ts';
 import { aboutSchema, configSchema, fieldMeta, unwrap } from '../../schema/index.ts';
-import { readPapers } from '../model/papers.ts';
+import { paperAt, readPapers } from '../model/papers.ts';
 import { advice } from '../model/advice.ts';
 import { addLanguage, CONFIG, languageNames, removeLanguage } from '../model/site.ts';
 import { hasFile, readTable } from '../model/toml.ts';
@@ -130,7 +130,7 @@ export function ProblemsPanel() {
               type="button"
               data-severity={issue.severity}
               onClick={() => {
-                const paper = issue.entry ? readPapers(files.texts[issue.file]).find(({ key }) => key === issue.entry) : undefined;
+                const paper = issue.entry ? paperAt(readPapers(files.texts[issue.file]), issue) : undefined;
                 if (paper) goTo({ file: issue.file, paper: paper.index });
                 // Without a form for it, the file itself has to be corrected
                 else if (/^(toml|bib|byte|unused)-/.test(issue.code)) setSource(issue.file);

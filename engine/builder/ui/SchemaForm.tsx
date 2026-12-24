@@ -12,7 +12,7 @@ import { duplicateItem } from '../model/duplicate.ts';
 import { withLineEnds } from '../model/text-change.ts';
 import { arrangeList, hasFile, moved, readTable, setValue, valueAt, without, type Data } from '../model/toml.ts';
 import BadgesField from './BadgesField.tsx';
-import { Field, Lines, LongText, More, Problems, Segments, Select, Switch, TextInput } from './controls.tsx';
+import { Checks, Field, Lines, LongText, More, Problems, Segments, Select, Switch, TextInput } from './controls.tsx';
 import DateField from './DateField.tsx';
 import { PictureField } from './files.tsx';
 import IconField from './IconField.tsx';
@@ -177,7 +177,7 @@ function SchemaControl({ name, schema, file, path, hint }: SchemaFieldProps) {
     return <Field label={label} help={help} issues={issues}><Segments label={label} value={chosen} choices={choices} onChange={(next) => change(label, next || undefined)} /></Field>;
   }
   if (inner instanceof z.ZodEnum) {
-    const nameOf = (option: string) => (meta?.control === 'font' && fontList.find(({ name: font }) => font === option)?.title[locale]) || optionName(option, locale);
+    const nameOf = (option: string) => (meta?.control === 'font' && fontList.find(({ name: font }) => font === option)?.title[locale]) || optionName(option, locale, name);
     const choices = (inner.options as string[]).map((option) => ({ value: option, name: nameOf(option) }));
     const ofTheme = path[0] === 'theme' && name !== 'mode';
     return (
@@ -198,6 +198,16 @@ function SchemaControl({ name, schema, file, path, hint }: SchemaFieldProps) {
     const element = inner.element as z.ZodType;
     if (isTableSchema(element)) return <ItemsEditor schema={element} file={file} path={path} label={label} />;
     if (unwrap(element) instanceof z.ZodUnknown) return null;
+    if (unwrap(element) instanceof z.ZodEnum) {
+      const options = (unwrap(element) as z.ZodEnum).options as string[];
+      const usual = options.filter((option) => (Array.isArray(original) ? original : (meta?.usual ?? [])).includes(option));
+      const chosen = Array.isArray(value) ? value : usual;
+      const choose = (option: string) => {
+        const next = options.filter((each) => (each === option) !== chosen.includes(each));
+        change(label, next.join() === usual.join() ? undefined : next);
+      };
+      return <Field label={label} issues={issues}><Checks label={label} value={chosen} choices={options.map((option) => ({ value: option, name: optionName(option, locale, name) }))} onChange={choose} /></Field>;
+    }
     const isNumber = unwrap(element) instanceof z.ZodNumber;
     const linesOf = (list: unknown) => (Array.isArray(list) ? list.map(textOf) : [textOf(list)].filter(Boolean));
     const lines = linesOf(value);

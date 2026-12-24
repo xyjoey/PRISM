@@ -1,59 +1,67 @@
-import { readBibtex, valuesOf } from '../../schema/bibtex-reader.ts';
+import { splitAtCommas, splitNames, splitOutsideBraces } from '../../schema/bibtex-names.ts';
+import { MONTHS, newestFirst, papersIn, readDate, readDefinitions, readEntries, valuesOf, type PaperDate } from '../../schema/bibtex-reader.ts';
+import type { Issue } from '../../schema/index.ts';
 import { editBibtex, removeBibtexEntries, scanBibtex, type NewBibEntry } from '../../edit/index.ts';
 import { parseBibTeXInline } from '../../site/lib/bibtexInline.ts';
-import { firstNameFirst, nameKeys } from '../../site/lib/names.ts';
+import { firstNameFirst, nameKeys, ownerKeys } from '../../site/lib/names.ts';
 import type { Outcome } from './outcome.ts';
-import { withFile, type ProjectFiles } from './project.ts';
-import { listOf, textOf } from './site.ts';
-import { arrangeList, done, EditRefused, readTable, setValue, type Data } from './toml.ts';
+import { nameIn, withFile, type ProjectFiles } from './project.ts';
+import { HOME, listOf, tableOf, textOf } from './site.ts';
+import { arrangeList, done, EditRefused, hasFile, readTable, setValue, type Data } from './toml.ts';
 import { remembered } from './words.ts';
 
-export interface Paper {
+/** An entry of a .bib file, with the date that visitors read */
+export interface Paper extends PaperDate {
   /** Position in the file */
   index: number;
   key: string;
   type: string;
-  /** Field names are in lower case. Values have no outer braces. */
+  /** Field names are in lower case. Values have no outer braces, and abbreviations are written out. */
   fields: Record<string, string>;
   /** Where it appeared, as visitors read it */
   venue: string;
+  /** Only there for other papers, such as the volume that they are in */
+  isHelper: boolean;
+  /** The first and the last one of the entry */
+  lines: [number, number];
 }
 
 /** Programs break long texts into lines. Only an empty line starts a new paragraph. */
 const withoutBreaks = (text: string) => text.trim().split(/\n\s*\n/).map((paragraph) => paragraph.replace(/\s+/g, ' ').trim()).join('\n\n');
 
-const VENUES = ['journal', 'booktitle', 'publisher', 'school', 'institution'];
-const venueIn = (fields: Record<string, string>) => plain(VENUES.map((name) => fields[name]).find(Boolean));
+const VENUES = ['journal', 'journaltitle', 'booktitle', 'publisher', 'school', 'institution'];
+export const venueIn = (fields: Record<string, string>) => plain(VENUES.map((name) => fields[name]).find(Boolean));
 
-/** Reads the venue of the first entry in a text as the website does, with the abbreviations of its file. Most papers share a few. */
-const venueReader = remembered((definitions) => remembered((text) => {
-  const [paper] = readBibtex(`${text}\n${definitions}`).entries;
-  return paper ? venueIn(valuesOf(paper)) : '';
-}, 2000), 5);
-
-/** The field that says where each kind of paper has appeared */
-const venueFields: Record<string, string> = {
-  inproceedings: 'booktitle', conference: 'booktitle', incollection: 'booktitle', book: 'publisher', phdthesis: 'school', mastersthesis: 'school', techreport: 'institution',
+/** The fields that say where each kind of paper has appeared. BibLaTeX has other names for some of them. */
+const venueFields: Record<string, string[]> = {
+  ...Object.fromEntries(['inproceedings', 'conference', 'workshop', 'incollection', 'inbook'].map((type) => [type, ['booktitle']])),
+  ...Object.fromEntries(['book', 'booklet', 'mvbook', 'collection', 'proceedings'].map((type) => [type, ['publisher']])),
+  ...Object.fromEntries(['phdthesis', 'mastersthesis', 'thesis'].map((type) => [type, ['school', 'institution']])),
+  ...Object.fromEntries(['techreport', 'report', 'manual'].map((type) => [type, ['institution', 'school']])),
 };
-export const venueOfKind = (type: string) => venueFields[type] ?? 'journal';
+
+/** The one of these fields that the paper has, or else the usual one */
+export function venueOfKind(type: string, fields: Record<string, string>): string {
+  const names = venueFields[type] ?? ['journal', 'journaltitle'];
+  return names.find((name) => fields[name]) ?? names[0];
+}
 
 /** The field with the venue of a paper, if it has one */
-export const venueFieldOf = (type: string, fields: Record<string, string>) => [venueOfKind(type), ...VENUES].find((field) => fields[field]);
+export const venueFieldOf = (type: string, fields: Record<string, string>) => [venueOfKind(type, fields), ...VENUES].find((field) => fields[field]);
+
+/** Venue and year for lists */
+export const appearedIn = ({ venue, year }: Pick<Paper, 'venue' | 'year'>) => [venue, year].filter(Boolean).join(', ');
 
 function toPapers(text: string): Paper[] {
-  const { entries, parts } = scanBibtex(text);
-  const partOf = ({ start, end }: { start: number; end: number }) => text.slice(start, end);
-  const readVenue = venueReader(parts.filter(({ kind }) => kind === 'string').map(partOf).join('\n'));
+  const { entries: scanned, parts } = scanBibtex(text);
+  const entries = readEntries(text, scanned, readDefinitions(parts.filter(({ kind }) => kind === 'string').map(({ start, end }) => text.slice(start, end))));
+  const papers = new Set(papersIn(entries, () => false));
 
   return entries.map((entry, index) => {
-    const { key, type } = entry;
-    const fields = Object.fromEntries(entry.fields.map((field) => [field.name.toLowerCase(), withoutBreaks(field.text ?? field.raw)]));
-    const venues = entry.fields.filter(({ name }) => VENUES.includes(name.toLowerCase()));
-    // A paper can name the entry of the volume that it is in, and a value without braces is an abbreviation
-    const volume = fields.crossref && entries.find((other) => other.key.toLowerCase() === fields.crossref.toLowerCase());
-    const isShort = venues.some((field) => (field.text ?? field.raw) === field.raw);
-    const venue = volume ? readVenue(`${partOf(entry)}\n${partOf(volume)}`) : isShort ? readVenue(`@misc{key, ${venues.map(partOf).join(',\n')}}`) : venueIn(fields);
-    return { index, key, type: type.toLowerCase(), fields, venue };
+    const { key, type, line, source } = entry;
+    const values = valuesOf(entry);
+    const fields = Object.fromEntries(entry.fields.map(({ name, value }) => [name.toLowerCase(), withoutBreaks(value)]));
+    return { index, key, type: type.toLowerCase(), fields, venue: venueIn(values), ...readDate(values), isHelper: !papers.has(entry), lines: [line, line + source.split('\n').length - 1] };
   });
 }
 
@@ -94,13 +102,6 @@ export function followPaper(before: string | undefined, after: string | undefine
   return changed.length === next.length ? index : undefined;
 }
 
-const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
-export const monthOf = (value = '') => MONTHS.indexOf(value.toLowerCase().slice(0, 3)) + 1 || parseInt(value) || 0;
-export const monthNames = MONTHS;
-
-/** Newest first, as on the website. */
-export const byDate = (a: Pick<Paper, 'fields'>, b: Pick<Paper, 'fields'>) => (parseInt(b.fields.year) || 9999) - (parseInt(a.fields.year) || 9999) || monthOf(b.fields.month) - monthOf(a.fields.month);
-
 const toPlain = remembered((text) => parseBibTeXInline(text).plainText.replace(/\s+/g, ' ').trim(), 50_000);
 
 /** Text without LaTeX, for lists and for comparing. */
@@ -115,10 +116,28 @@ export function setPaperField(files: ProjectFiles, file: string, paper: Paper, f
   return Object.hasOwn(paper.fields, field) ? change(files, file, { action: 'removeField', entry: paper.index, field }) : files;
 }
 
+/** BibLaTeX writes year and month into one field, such as date = {2025-06}. */
+const isInDate = ({ fields }: Paper, part: 'year' | 'month') => Boolean(fields.date && !fields.year && !(part === 'month' && fields.month));
+
+/** The year as it stands in the file, such as "in press" */
+export const yearOf = (paper: Paper) => (isInDate(paper, 'year') ? /^[^-/]*/.exec(paper.fields.date)![0] : paper.fields.year ?? '');
+
+export const setYear = (files: ProjectFiles, file: string, paper: Paper, year: string) =>
+  isInDate(paper, 'year') ? setPaperField(files, file, paper, 'date', paper.fields.date.replace(/^[^-/]*/, () => year.trim())) : setPaperField(files, file, paper, 'year', year);
+
+/** The name of the month that the paper itself has, such as "jun" */
+export const monthOf = ({ fields }: Paper) => MONTHS[(readDate(fields).month ?? 0) - 1] ?? '';
+
+export function setMonth(files: ProjectFiles, file: string, paper: Paper, month: string): ProjectFiles {
+  if (!isInDate(paper, 'month')) return setPaperField(files, file, paper, 'month', month);
+  return setPaperField(files, file, paper, 'date', [yearOf(paper), ...(month ? [String(MONTHS.indexOf(month) + 1).padStart(2, '0')] : [])].join('-'));
+}
+
+export const setPaperKey = (files: ProjectFiles, file: string, paper: Paper, key: string) => change(files, file, { action: 'setKey', entry: paper.index, key });
 export const setPaperType = (files: ProjectFiles, file: string, paper: Paper, type: string) => change(files, file, { action: 'setType', entry: paper.index, type });
 export const removePapers = (files: ProjectFiles, file: string, indexes: number[]) => withFile(files, file, done(file, removeBibtexEntries(files.texts[file] ?? '', indexes)));
 
-export const isSelected = ({ fields }: Paper) => ['true', 'yes'].includes(fields.selected);
+export const isSelected = ({ fields }: Paper) => /^(true|yes)$/i.test(fields.selected ?? '');
 
 export interface PaperChange {
   paper: Paper;
@@ -156,6 +175,9 @@ export function changePapers(files: ProjectFiles, file: string, changes: PaperCh
   return { files: withFile(files, file, result), skipped };
 }
 
+/** The paper that a problem is about. Two papers can have the same key, so the line decides. */
+export const paperAt = (papers: Paper[], { entry, line = 0 }: Pick<Issue, 'entry' | 'line'>) => papers.find(({ lines: [first, last] }) => entry !== undefined && line >= first && line <= last);
+
 /** The entry as it stands in the file */
 export function sourceOf(text: string, index: number): string {
   const { start, end } = scanBibtex(text).entries[index];
@@ -173,22 +195,27 @@ export function setPaperSource(files: ProjectFiles, file: string, index: number,
   return withFile(files, file, next);
 }
 
+function freeKey(wanted: string, taken: Set<string>): string {
+  let key = wanted;
+  for (let number = 2; taken.has(key); number++) key = `${wanted}-${number}`;
+  return key;
+}
+
 /** Adds papers at the end of the file and gives them keys that no other paper has. */
 export function addPapers(files: ProjectFiles, file: string, papers: NewBibEntry[]): ProjectFiles {
-  const keys = new Set(readPapers(files.texts[file]).map(({ key }) => key));
+  const present = readPapers(files.texts[file]);
+  const keys = new Set(present.map(({ key }) => key));
   // Each one only has to look at the paper before it, which keeps this fast in long lists
   let [before, end] = ['', files.texts[file] ?? ''];
   for (const paper of papers) {
-    const base = /^[\w:.+-]+$/.test(paper.key) ? paper.key : makeKey(paper.fields);
-    let key = base;
-    for (let number = 2; keys.has(key); number++) key = `${base}-${number}`;
+    const key = freeKey(/^[\w:.+-]+$/.test(paper.key) ? paper.key : makeKey(paper.fields), keys);
     keys.add(key);
 
     const last = scanBibtex(end).entries.at(-1)?.start ?? 0;
     before += end.slice(0, last);
     end = done(file, editBibtex(end.slice(last), { action: 'add', entry: { ...paper, key } }));
   }
-  if (readPapers(before + end).length !== keys.size) throw new EditRefused(file, 'check-failed');
+  if (readPapers(before + end).length !== present.length + papers.length) throw new EditRefused(file, 'check-failed');
   return withFile(files, file, before + end);
 }
 
@@ -198,14 +225,31 @@ export function isSamePaper(a: Record<string, string>, b: Record<string, string>
   return Boolean(doi && doi === other) || plain(a.title).toLowerCase() === plain(b.title).toLowerCase();
 }
 
+/** The section of the home page for the papers with a star, if there are more of them than it shows */
+export function fullSection(files: ProjectFiles, folder: string, file: string) {
+  const home = [`${folder}/${HOME}.toml`, `content/${HOME}.toml`].find((name) => hasFile(files, name)) ?? '';
+  const sections = listOf(readTable(files, home)?.sections);
+  const index = sections.findIndex(({ type, filter, source, keywords, types, years }) =>
+    type === 'publications' && filter === 'selected' && (textOf(source) || 'publications.bib') === nameIn(file) && !keywords && !types && !years);
+  if (index < 0) return undefined;
+
+  const { limit: written, view } = sections[index];
+  // As many as in a short list that says nothing about it
+  const limit = Number(written) >= 1 ? Math.floor(Number(written)) : view === 'full' ? Infinity : 5;
+  const count = listedPapers(files, file).filter(isSelected).length;
+  return count > limit ? { count, limit, place: { file: home, path: ['sections', index, 'limit'] } } : undefined;
+}
+
 /** How many papers a new home page shows, as long as the user has not chosen any. */
 const ON_HOME = 3;
 
-/** Puts the newest of the new papers on the home page if it has hardly any. */
+/** Puts the newest of the new papers on the home page if it has hardly any. Those without a year can be of any age. */
 export function withHomePapers(present: number, papers: NewBibEntry[]): NewBibEntry[] {
   if (papers.some(({ fields }) => fields.selected)) return papers;
-  const newest = papers.map((entry, index) => ({ ...entry, index })).sort(byDate).slice(0, Math.max(ON_HOME - present, 0)).map(({ index }) => index);
-  return papers.map((entry, index) => (newest.includes(index) ? { ...entry, fields: { ...entry.fields, selected: 'true' } } : entry));
+  const newest = papers.map((entry) => ({ entry, ...readDate(entry.fields) }))
+    .sort((a, b) => Number(!a.year) - Number(!b.year) || newestFirst(a, b))
+    .slice(0, Math.max(ON_HOME - present, 0)).map(({ entry }) => entry);
+  return papers.map((entry) => (newest.includes(entry) ? { ...entry, fields: { ...entry.fields, selected: 'true' } } : entry));
 }
 
 /** Puts a copy of a paper behind it, with a key of its own. */
@@ -213,27 +257,39 @@ export function duplicatePaper(files: ProjectFiles, file: string, index: number)
   const text = files.texts[file];
   const { entries } = scanBibtex(text);
   const { key, start, end } = entries[index];
-  const keys = new Set(entries.map((entry) => entry.key));
-  let number = 2;
-  while (keys.has(`${key}-${number}`)) number++;
+  const copyKey = freeKey(key, new Set(entries.map((entry) => entry.key)));
 
-  const copy = done(file, editBibtex(text.slice(start, end), { action: 'setKey', entry: 0, key: `${key}-${number}` }));
+  const copy = done(file, editBibtex(text.slice(start, end), { action: 'setKey', entry: 0, key: copyKey }));
   const newline = text.includes('\r\n') ? '\r\n' : '\n';
   // A comment behind the entry stays with it
   const at = end + (/^[ \t]*(%[^\r\n]*)?(?=[\r\n]|$)/.exec(text.slice(end))?.[0].length ?? 0);
   const next = text.slice(0, at) + newline + newline + copy + text.slice(at);
-  if (scanBibtex(next).entries.map((entry) => entry.key).join() !== entries.map((entry) => entry.key).toSpliced(index + 1, 0, `${key}-${number}`).join()) throw new EditRefused(file, 'check-failed');
+  if (scanBibtex(next).entries.map((entry) => entry.key).join() !== entries.map((entry) => entry.key).toSpliced(index + 1, 0, copyKey).join()) throw new EditRefused(file, 'check-failed');
   return withFile(files, file, next);
 }
 
 const latin = (text: string) => text.normalize('NFKD').replace(/[^a-zA-Z0-9 ]/g, '').toLowerCase();
 
 /** Such as "lovelace2026programs". */
-export function makeKey({ author = '', year = '', title = '' }: Record<string, string>): string {
-  const [first] = splitAuthors(author);
-  const surname = latin(first?.name ?? '').trim().split(' ').at(-1);
-  const word = latin(plain(title)).split(' ').find((part) => part.length > 3);
-  return `${surname || 'paper'}${year}${word ?? ''}`;
+export function makeKey(fields: Record<string, string>): string {
+  const surname = latin(authorNames(fields.author)[0] ?? '').trim().split(' ').at(-1);
+  const word = latin(plain(fields.title)).split(' ').find((part) => part.length > 3);
+  return `${surname || 'paper'}${readDate(fields).year ?? ''}${word ?? ''}`;
+}
+
+/** Whether the key was made from the fields as they are now */
+const isMadeKey = ({ key, fields }: Paper) => key.replace(/-\d+$/, '') === makeKey(fields);
+
+/** Whether a paper that was added empty still waits for its first author, and so for a key with a name */
+export const isUnnamed = (paper: Paper) => paper.key.startsWith('paper') && isMadeKey(paper);
+
+/** Makes the key anew after a change of the fields, unless somebody has chosen another one. */
+export function followWithKey(files: ProjectFiles, file: string, paper: Paper): ProjectFiles {
+  const { index, fields } = paper;
+  if (!isMadeKey(paper)) return files;
+  const papers = readPapers(files.texts[file]);
+  const wanted = makeKey(papers[index].fields);
+  return makeKey(fields) === wanted ? files : setPaperKey(files, file, paper, freeKey(wanted, new Set(papers.map((other) => other.key))));
 }
 
 export interface Author {
@@ -243,18 +299,30 @@ export interface Author {
   corresponding: boolean;
   /** As it stands in the file, without the marks */
   raw: string;
+  /** Not a person, but the words "and others" */
+  isRest: boolean;
 }
 
-export const splitAuthors = (text = ''): Author[] =>
-  text.split(/\sand\s/).map((part) => part.trim()).filter(Boolean).map((part) => {
+const readAuthors = remembered((text): Author[] => {
+  const authors = splitNames(text).map((part) => {
     const raw = part.replace(/[#*]/g, '').trim();
-    return { name: plain(firstNameFirst(raw)), equal: part.includes('#'), corresponding: part.includes('*'), raw };
-  });
+    const isRest = /^(others|et\.?\s*al\.?)$/i.test(raw);
+    return { name: plain(firstNameFirst(raw)), equal: part.includes('#'), corresponding: part.includes('*'), raw: isRest ? 'others' : raw, isRest };
+  }).filter(({ name }) => name);
+  return [...authors.filter(({ isRest }) => !isRest), ...authors.filter(({ isRest }) => isRest)];
+}, 20_000);
+
+/** The authors as the website reads them, in its order. "And others" comes last. */
+export const splitAuthors = (text = '') => readAuthors(text);
+export const authorNames = (text?: string) => splitAuthors(text).filter(({ isRest }) => !isRest).map(({ name }) => name);
 
 /** An author with another name. "Lovelace, Ada" keeps its order in the file. Nothing if the text is no single name. */
 export function renameAuthor(author: Author, text: string): Author | undefined {
   const name = text.replace(/[#*{}\\]/g, '').replace(/\s+/g, ' ').trim();
-  if (!name || /\sand(\s|$)/.test(name)) return undefined;
+  if (!name) return undefined;
+  // Braces hold a name with "and" together
+  if (/^\{[^{}]*\}$/.test(author.raw)) return { ...author, name, raw: `{${name}}` };
+  if (/\sand$/i.test(name) || splitNames(name).length > 1) return undefined;
   const [last, first, ...others] = author.raw.split(',').map((part) => part.trim());
   if (!first || others.length > 0 || name.includes(',')) return { ...author, name, raw: name };
   const [surname, given] = [plain(last), plain(first)];
@@ -271,10 +339,13 @@ const isEastAsian = (text: string) => /^[\p{scx=Han}\p{scx=Hiragana}\p{scx=Katak
 const isLastNameFirst = (last: string, first: string) =>
   !isEastAsian(last) && !isEastAsian(first) && (!/\s/.test(last) || !/\s/.test(first) || /^\p{Ll}/u.test(last) || /^(\p{Lu}\.?[\s-]*)+$/u.test(first));
 
-/** Reads names as people type them: "Ada Lovelace, Alan Turing", "Lovelace, Ada; Turing, Alan", one per line, or joined by "and" or a Chinese comma. */
+/**
+ * Reads names as people type them: "Ada Lovelace, Alan Turing", "Lovelace, Ada; Turing, Alan", one per line, or joined by "and" or a Chinese comma.
+ * Braces hold a name together, as in "{Institute for Science and Technology}".
+ */
 export function readNames(text: string): Author[] {
-  return text.split(/\sand\s|[;；、，&\n]/).flatMap((group) => {
-    const parts = group.split(',').map((part) => part.trim()).filter(Boolean);
+  return splitOutsideBraces(text, /\sand(?=\s|$)|[;；、，&\n]/).flatMap((group) => {
+    const parts = splitAtCommas(group);
     const pairs = parts.flatMap((part, index) => (index % 2 === 0 ? [[part, parts[index + 1] ?? '']] : []));
     return parts.length % 2 === 0 && pairs.every(([last, first]) => isLastNameFirst(last, first)) ? pairs.map((pair) => pair.join(', ')) : parts;
   }).flatMap((name) => splitAuthors(name));
@@ -297,16 +368,30 @@ export interface Coauthor {
   count: number;
 }
 
+/** Tells the owner of the website from others, by every name that the website knows. */
+export function ownerIn(files: ProjectFiles): (name: string) => boolean {
+  const authors = Object.keys(files.texts).filter((file) => file.endsWith('/config.toml')).map((file) => tableOf(readTable(files, file)?.author));
+  const own = ownerKeys(authors, listOf(readTable(files, PEOPLE)?.people));
+  return (name) => keysOf(name).some((key) => own.has(key));
+}
+
+/** The papers that visitors see in a list. */
+export function listedPapers(files: ProjectFiles, file: string): Paper[] {
+  const isOwner = ownerIn(files);
+  // A volume that the owner has edited is a work of its own
+  return readPapers(files.texts[file]).filter(({ isHelper, fields }) => !isHelper || authorNames(fields.editor).some(isOwner));
+}
+
 /** The papers of all lists. */
-export const papersOf = (files: ProjectFiles): Paper[] => Object.keys(files.texts).filter((path) => /^content\/.*\.bib$/.test(path)).flatMap((path) => readPapers(files.texts[path]));
+export const papersOf = (files: ProjectFiles): Paper[] => Object.keys(files.texts).filter((path) => /^content\/.*\.bib$/.test(path)).flatMap((path) => listedPapers(files, path));
 
 /** Everybody who appears in the papers, except for the owner of the website. */
-export function readCoauthors(files: ProjectFiles, owner: string[]): Coauthor[] {
+export function readCoauthors(files: ProjectFiles): Coauthor[] {
   const found = new Map<string, Coauthor>();
-  const own = new Set(owner.flatMap(keysOf));
-  for (const { name } of papersOf(files).flatMap(({ fields }) => splitAuthors(fields.author))) {
+  const isOwner = ownerIn(files);
+  for (const name of papersOf(files).flatMap(({ fields }) => authorNames(fields.author))) {
+    if (isOwner(name)) continue;
     const keys = keysOf(name);
-    if (keys.some((key) => own.has(key))) continue;
     const coauthor = keys.map((key) => found.get(key)).find(Boolean) ?? { name, count: 0 };
     coauthor.count += 1;
     keys.forEach((key) => found.set(key, coauthor));

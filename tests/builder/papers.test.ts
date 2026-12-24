@@ -1,13 +1,22 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, test } from 'node:test';
 import { lookUp, LookupError, readReference } from '../../engine/builder/model/lookup.ts';
-import { addButton, addPapers, findPerson, followPaper, isSamePaper, joinAuthors, readButtons, readCoauthors, readNames, readPapers, readPeople, removePapers, renameAuthor, setHomepage, setPaperField, setPaperSource, setPaperType, sourceOf, splitAuthors } from '../../engine/builder/model/papers.ts';
+import {
+  addButton, addPapers, authorNames, findPerson, followPaper, followWithKey, fullSection, isSamePaper, isUnnamed, joinAuthors, listedPapers, monthOf, paperAt, readButtons, readCoauthors, readNames, readPapers, readPeople, removePapers, renameAuthor,
+  setHomepage, setMonth, setPaperField, setPaperSource, setPaperType, setYear, sourceOf, splitAuthors, venueOfKind, withHomePapers, yearOf,
+} from '../../engine/builder/model/papers.ts';
+import { renamePaper, usesOfPapers } from '../../engine/builder/model/rename.ts';
 import type { ProjectFiles } from '../../engine/builder/model/project.ts';
-import { EditRefused } from '../../engine/builder/model/toml.ts';
+import { EditRefused, readTable } from '../../engine/builder/model/toml.ts';
+import { checkContent } from '../../engine/schema/index.ts';
+import { newestFirst } from '../../engine/schema/bibtex-reader.ts';
+import { blogSite, withTexts } from './big-changes.ts';
 import { example, problemsIn } from './files.ts';
 
 const BIB = 'content/publications.bib';
 const papersOf = (files: ProjectFiles) => readPapers(files.texts[BIB]);
+const withPapers = (bib: string, more: Record<string, string> = {}) => withTexts({ ...example.texts, ...more, [BIB]: bib });
+const titles = (files: ProjectFiles) => papersOf(files).map(({ fields }) => fields.title);
 
 describe('an open paper is found again', () => {
   const entry = (key: string, title = key) => `@article{${key}, title = {${title}}}\n`;
@@ -107,8 +116,8 @@ describe('authors', () => {
 test('a person is the same with and without accents, as on the website', () => {
   const people = setHomepage(example, 'Jose Garcia', 'https://old.example.org');
   const files = addPapers(people, BIB, [{ type: 'misc', key: 'a', fields: { title: 'A', author: 'José García and Ada Lovelace' } }, { type: 'misc', key: 'b', fields: { title: 'B', author: 'Garcia, Jose' } }]);
-  assert.equal(readCoauthors(files, ['Ada Lovelace']).find(({ name }) => name === 'José García')?.count, 2);
-  assert.ok(!readCoauthors(files, ['Ada Lovelace']).some(({ name }) => name === 'Ada Lovelace'));
+  assert.equal(readCoauthors(files).find(({ name }) => name === 'José García')?.count, 2);
+  assert.ok(!readCoauthors(files).some(({ name }) => name === 'Ada Lovelace'));
 
   const next = setHomepage(files, 'José García', 'https://new.example.org');
   assert.equal(readPeople(next).length, readPeople(files).length);
@@ -217,10 +226,15 @@ test('a paper is recognised by its DOI or title', () => {
   assert.ok(!isSamePaper({ doi: '10.1000/abc', title: 'One' }, { doi: '10.1000/abcd', title: 'Two' }));
 });
 
-test('a paper is listed with the full name of its venue', () => {
+test('a paper has the full name of its venue, in the list and in its form', () => {
   const text = '@string{nips = "Advances in Neural Information Processing Systems"}\n@inproceedings{a, title={A}, booktitle = nips}\n@inproceedings{b, title={B}, crossref={v}}\n@proceedings{v, title={The Volume}}\n';
   const [a, b] = readPapers(text);
-  assert.deepEqual([a.venue, a.fields.booktitle, b.venue], ['Advances in Neural Information Processing Systems', 'nips', 'The Volume']);
+  assert.deepEqual([a.venue, a.fields.booktitle, b.venue], ['Advances in Neural Information Processing Systems', 'Advances in Neural Information Processing Systems', 'The Volume']);
+
+  // What nobody touches keeps the abbreviation, and what changes gets the name
+  const files = withPapers(text);
+  assert.ok(setPaperField(files, BIB, a, 'title', 'Another').texts[BIB].includes('booktitle = nips}'));
+  assert.ok(setPaperField(files, BIB, a, 'booktitle', `${a.fields.booktitle} 2024`).texts[BIB].includes('{Advances in Neural Information Processing Systems 2024}'));
 });
 
 test('an author gets another name in the order in which the file has it', () => {
@@ -232,4 +246,150 @@ test('an author gets another name in the order in which the file has it', () => 
   assert.equal(rename('刘嘉乐', '刘 嘉'), '刘 嘉');
   // On the way to another name, and more than one name
   for (const text of ['', '  ', 'Ada and ', 'Ada and Alan']) assert.equal(rename('Ada Lovelace', text), 'Ada Lovelace');
+});
+
+describe('files of other programs', () => {
+  const importOf = (text: string) => {
+    const reference = readReference(text);
+    assert.ok(reference?.kind === 'bibtex');
+    return reference.entries;
+  };
+  const zotero = (year: string, more = '') => `@article{a${year.slice(0, 4)}, title = {Of ${year}}, author = {Ann Lee}, journaltitle = {Physica A}, date = {${year}}${more}}`;
+
+  test('with the date and the journal of BibLaTeX are read like the website reads them', () => {
+    const files = addPapers(withPapers(''), BIB, withHomePapers(0, importOf(['2009-06', '2011-03-01', '2013', '2025-11-02', '2024-07'].map((date) => zotero(date)).join('\n'))));
+    const papers = papersOf(files);
+    assert.deepEqual([...papers].sort(newestFirst).map(({ year, month, venue, fields }) => [year, month, venue, fields.selected]), [
+      [2025, 11, 'Physica A', 'true'], [2024, 7, 'Physica A', 'true'], [2013, undefined, 'Physica A', 'true'], [2011, 3, 'Physica A', undefined], [2009, 6, 'Physica A', undefined],
+    ]);
+  });
+
+  test('get what changes into the field that they have', () => {
+    const start = withPapers(zotero('2011-03-01'));
+    const now = (files: ProjectFiles) => papersOf(files)[0].fields;
+    const [paper] = papersOf(start);
+    assert.deepEqual([yearOf(paper), monthOf(paper), venueOfKind(paper.type, paper.fields)], ['2011', 'mar', 'journaltitle']);
+    assert.equal(now(setYear(start, BIB, paper, '2012')).date, '2012-03-01');
+    assert.equal(now(setMonth(start, BIB, paper, 'nov')).date, '2011-11');
+    assert.equal(now(setMonth(start, BIB, paper, '')).date, '2011');
+    assert.equal(now(setYear(start, BIB, paper, '')).year, undefined);
+    // Letter by letter
+    const typed = ['', '2', '20', '201', '2014'].reduce((all, text) => setYear(all, BIB, papersOf(all)[0], text), start);
+    assert.deepEqual([now(typed).date, papersOf(typed)[0].year, papersOf(typed)[0].month], ['2014-03-01', 2014, 3]);
+
+    const usual = withPapers('@article{a, title = {A}, year = {in press}, month = {12 March}}');
+    assert.deepEqual([yearOf(papersOf(usual)[0]), papersOf(usual)[0].year, monthOf(papersOf(usual)[0])], ['in press', undefined, 'mar']);
+    assert.deepEqual([now(setYear(usual, BIB, papersOf(usual)[0], '2025')).year, now(setMonth(usual, BIB, papersOf(usual)[0], 'jun')).month], ['2025', 'jun']);
+  });
+
+  test('keep a month that is more than a name', () => {
+    const entries = importOf('@misc{a, title={A}, month = {10 July}}\n@misc{b, title={B}, month = "8~" # jan}\n@misc{c, title={C}, month = {Summer}}');
+    assert.deepEqual(entries.map(({ fields }) => fields.month), ['10 July', '8~jan', 'Summer']);
+    assert.deepEqual(papersOf(addPapers(withPapers(''), BIB, entries)).map(({ month }) => month), [7, 1, undefined]);
+  });
+
+  test('put papers without a year on the home page last', () => {
+    const papers = withHomePapers(0, ['', 'year = {forthcoming}', 'year = 2001', 'date = {2003-02}', 'year = 2002'].map((date, index) => importOf(`@misc{p${index}, title = {P}, ${date}}`)[0]));
+    assert.deepEqual(papers.map(({ fields }) => Boolean(fields.selected)), [false, false, true, true, true]);
+  });
+
+  const volume = '@inproceedings{DBLP:conf/icml/Lee18, author = {Ann Lee}, title = {On Convergence}, pages = {1--2}, crossref = {DBLP:conf/icml/2018}}\n@proceedings{DBLP:conf/icml/2018, editor = {Jennifer Dy}, title = {Proceedings of ICML}, year = {2018}, volume = {80}, url = {https://icml.cc}}';
+  test('have papers that take year and venue from a volume, which is no paper itself', () => {
+    const [paper, proceedings] = importOf(volume);
+    assert.deepEqual(paper.fields, { author: 'Ann Lee', title: 'On Convergence', pages: '1--2', editor: 'Jennifer Dy', booktitle: 'Proceedings of ICML', year: '2018', volume: '80' });
+    assert.deepEqual([paper.isVolume, proceedings.isVolume], [undefined, true]);
+
+    // By hand, both are in the file
+    const files = withPapers(volume);
+    const [listed, ...others] = listedPapers(files, BIB);
+    assert.deepEqual([listed.year, listed.venue, listed.fields.year, others.length], [2018, 'Proceedings of ICML', undefined, 0]);
+    // The owner of the example has edited this one
+    const edited = withPapers(volume.replace('Jennifer Dy', 'Lovelace, Ada'));
+    assert.equal(listedPapers(edited, BIB).length, 2);
+    assert.deepEqual(usesOfPapers(edited, 'publications', BIB, [papersOf(edited)[1]]), [{ file: BIB, paper: 0 }]);
+  });
+});
+
+test('papers are added to a file in which two have the same key', () => {
+  const twins = '@article{lee2020, title = {One}, year = {2020}}\n@article{lee2020, title = {Two}, year = {2020}, month = {Summer}}\n';
+  const files = addPapers(withPapers(twins), BIB, [{ type: 'misc', key: 'lee2020', fields: { title: 'Three', author: 'Ann Lee' } }]);
+  assert.deepEqual(papersOf(files).map(({ key }) => key), ['lee2020', 'lee2020', 'lee2020-2']);
+
+  // Each problem belongs to one of the two
+  const issues = checkContent(files.texts).filter(({ file, entry }) => file === BIB && entry === 'lee2020');
+  const about = (code: string) => issues.filter((issue) => issue.code === code).map((issue) => paperAt(papersOf(files), issue)?.fields.title);
+  assert.deepEqual([about('bib-duplicate-key'), about('bib-month')], [['Two'], ['Two']]);
+  assert.deepEqual(papersOf(renamePaper(files, BIB, papersOf(files)[1], 'lee2020b').files).map(({ key }) => key), ['lee2020', 'lee2020b', 'lee2020-2']);
+});
+
+test('what names a paper follows when its key changes', () => {
+  const post = 'content/blog/engine.md';
+  const files = withPapers('@misc{one, title = {One}, crossref = {book}}\n@misc{book, title = {Two}, selected = {true}}\n', {
+    ...blogSite.texts,
+    'content/publications.toml': 'type = "publication"\ntitle = "Papers"\nsource = "publications.bib"\npaper_pages = true\n',
+    [post]: '---\ntitle: Engine\npapers: [one, book]\n---\n\nSee [this](/publications/book/).\n',
+  });
+  const { files: next, skipped } = renamePaper(files, BIB, papersOf(files)[1], 'volume2');
+  assert.deepEqual(skipped, []);
+  assert.deepEqual(papersOf(next).map(({ key, fields }) => [key, fields.crossref]), [['one', 'volume2'], ['volume2', undefined]]);
+  assert.deepEqual(readTable(next, post)?.papers, ['one', 'volume2']);
+  assert.match(next.texts[post], /\(\/publications\/volume2\/\)/);
+});
+
+test('a paper that is written by hand gets its key from what is typed', () => {
+  const start = addPapers(withPapers('@misc{lovelace2026notes, title = {X}}\n'), BIB, [{ type: 'article', key: '', fields: { title: '', author: '', year: '2026' } }]);
+  const type = (files: ProjectFiles, field: string, value: string) => {
+    const paper = papersOf(files)[1];
+    return followWithKey(setPaperField(files, BIB, paper, field, value), BIB, paper);
+  };
+  const keyOf = (files: ProjectFiles) => papersOf(files)[1].key;
+  assert.equal(keyOf(start), 'paper2026');
+  assert.ok(isUnnamed(papersOf(start)[1]));
+  const titled = ['N', 'Note', 'Notes on Engines'].reduce((files, text) => type(files, 'title', text), start);
+  assert.equal(keyOf(titled), 'paper2026notes');
+  const complete = type(titled, 'author', 'Lovelace, Ada');
+  assert.equal(keyOf(complete), 'lovelace2026notes-2');
+  assert.ok(!isUnnamed(papersOf(complete)[1]));
+  // A key of somebody's own stays
+  const own = type(renamePaper(complete, BIB, papersOf(complete)[1], 'mine').files, 'title', 'Something Else');
+  assert.equal(keyOf(own), 'mine');
+});
+
+test('the home page says when it has no room for a paper with a star', () => {
+  const papers = (count: number) => Array.from({ length: count }, (_, index) => `@misc{p${index}, title = {P${index}}, selected = {true}}`).join('\n');
+  const home = (section: string) => ({ 'content/about.toml': `[[sections]]\ntype = "markdown"\n\n[[sections]]\ntype = "publications"\nfilter = "selected"\n${section}` });
+  assert.deepEqual(fullSection(withPapers(papers(8), home('limit = 6')), 'content', BIB), { count: 8, limit: 6, place: { file: 'content/about.toml', path: ['sections', 1, 'limit'] } });
+  assert.equal(fullSection(withPapers(papers(6), home('')), 'content_zh', BIB)?.limit, 5);
+  assert.equal(fullSection(withPapers(papers(6), home('view = "full"')), 'content', BIB), undefined);
+  assert.equal(fullSection(withPapers(papers(5), home('')), 'content', BIB), undefined);
+});
+
+test('organisations, "and others" and other spellings of the owner are no co-authors', () => {
+  const text = '{World Health Organization} and {Institute for Science and Technology} and Schäfer, Jörg and others';
+  const authors = splitAuthors(text);
+  assert.deepEqual(authors.map(({ name, isRest }) => [name, isRest]), [['World Health Organization', false], ['Institute for Science and Technology', false], ['Jörg Schäfer', false], ['others', true]]);
+  assert.equal(joinAuthors(authors), text);
+  assert.equal(joinAuthors([...authors, ...readNames('Lee, Ann')]), `${text} and Lee, Ann`);
+  assert.deepEqual(authorNames('Ann Lee and others and Bo Li et al.'), ['Ann Lee', 'Bo Li']);
+  // The name in braces stays one while somebody types
+  assert.equal(renameAuthor(authors[1], 'Institute for Art and')?.raw, '{Institute for Art and}');
+  assert.deepEqual(readNames('{Institute for Science and Technology}; Ada Lovelace').map(({ raw }) => raw), ['{Institute for Science and Technology}', 'Ada Lovelace']);
+
+  const files = withPapers(`@misc{a, title = {A}, author = {${text}}}\n@misc{b, title = {B}, author = {Joerg Schaefer and J. Schäfer and Ann Lee}}`, {
+    'content/config.toml': example.texts['content/config.toml'].replace(/^name = .*$/m, 'name = "Jörg Schäfer"\naliases = ["J. Schäfer", "Joerg Schaefer"]'),
+  });
+  assert.deepEqual(readCoauthors(files).map(({ name }) => name).sort(), ['Ann Lee', 'Institute for Science and Technology', 'World Health Organization']);
+});
+
+test('a deleted paper leaves the heading above it', () => {
+  const files = withPapers('%% ---- Books ----\n@book{a, title = {A}}\n\n@book{b, title = {B}}\n');
+  const next = removePapers(files, BIB, [0]);
+  assert.deepEqual([next.texts[BIB], titles(next)], ['%% ---- Books ----\n@book{b, title = {B}}\n', ['B']]);
+});
+
+test('each kind of paper has a field for where it appeared', () => {
+  const kinds: Array<[string, Record<string, string>, string]> = [
+    ['article', {}, 'journal'], ['article', { journaltitle: 'N' }, 'journaltitle'], ['inbook', {}, 'booktitle'], ['thesis', { school: 'U' }, 'school'], ['thesis', { institution: 'U' }, 'institution'], ['phdthesis', {}, 'school'], ['report', {}, 'institution'], ['misc', {}, 'journal'],
+  ];
+  for (const [type, fields, field] of kinds) assert.equal(venueOfKind(type, fields), field, type);
 });

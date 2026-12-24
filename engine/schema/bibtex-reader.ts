@@ -140,7 +140,7 @@ const textOf = (raw: string, abbreviations: Abbreviations) =>
 /** The names in a value that stand for a text elsewhere in the file. Those of months work everywhere. */
 export const abbreviationsIn = (raw: string) => partsOf(raw).filter((part) => isWord(part) && !MONTHS.includes(part.toLowerCase()));
 
-function readDefinitions(definitions: string[]): Abbreviations {
+export function readDefinitions(definitions: string[]): Abbreviations {
   const abbreviations: Abbreviations = new Map(MONTHS.map((month) => [month, month]));
   for (const definition of definitions) {
     const [entry] = scanBibtex(definition.replace(/^@[^{(]*([{(])/, '@string-definition$1key,')).entries;
@@ -204,18 +204,45 @@ function fieldWithoutComma(text: string, { fields }: ScannedEntry) {
   return fields.find((field, index) => index < fields.length - 1 && text[skipSpace(text, field.end, '%')] !== ',');
 }
 
+/** What the entries of a text say. Each is linked to the one that its `crossref` names. */
+export function readEntries(text: string, scanned: ScannedEntry[], abbreviations: Abbreviations): BibEntry[] {
+  const lineAt = lineCounter(text);
+  const entries: BibEntry[] = scanned.map(({ type, key, start, end, bodyEnd, fields }) => ({
+    type,
+    key,
+    line: lineAt(start),
+    fields: fields.map((field) => ({
+      name: field.name,
+      // Most values are one text in braces, which the scanner has read already
+      value: field.text !== null && /^["{]/.test(field.raw) ? field.text.trim() : textOf(field.raw, abbreviations),
+      line: lineAt(field.start),
+      raw: field.raw,
+      start: field.start - start,
+      end: field.end - start,
+    })),
+    source: text.slice(start, end),
+    bodyEnd: bodyEnd - start,
+  }));
+
+  const byKey = new Map(entries.map((entry) => [entry.key.toLowerCase(), entry]));
+  for (const entry of entries) {
+    const wanted = entry.fields.find(({ name }) => name.toLowerCase() === 'crossref')?.value.toLowerCase();
+    const parent = wanted && byKey.get(wanted);
+    if (parent && parent !== entry) entry.parent = parent;
+  }
+  return entries;
+}
+
 /** Reads every paper that can be read. The others are among the problems, and so is whatever looks like a mistake. */
 export function readBibtex(source: string): BibFile {
   const text = source.replace(/\r\n?/g, '\n');
   const lineAt = lineCounter(text);
   const { entries: scanned, broken, definitions } = scan(text);
   const abbreviations = readDefinitions(definitions);
-  const entries: BibEntry[] = [];
   const problems: BibProblem[] = [];
 
   for (const entry of scanned) {
     const { type, key, start, end } = entry;
-    const line = lineAt(start);
     const report = (code: BibProblemCode, at: number, params: Record<string, string> = {}, lost = false) =>
       problems.push({ code, line: lineAt(at), entry: key || `@${type}`, params, ...(lost && { lost }) });
 
@@ -223,16 +250,6 @@ export function readBibtex(source: string): BibFile {
       report('bib-empty', start, {}, true);
       continue;
     }
-
-    const fields = entry.fields.map((field) => ({
-      name: field.name,
-      value: textOf(field.raw, abbreviations),
-      line: lineAt(field.start),
-      raw: field.raw,
-      start: field.start - start,
-      end: field.end - start,
-    }));
-    entries.push({ type, key, line, fields, source: text.slice(start, end), bodyEnd: entry.bodyEnd - start });
 
     for (const { name, raw, start: at } of entry.fields) {
       if (FIELD_IN_VALUE.test(raw)) report('bib-unclosed-value', at, { field: name });
@@ -255,13 +272,7 @@ export function readBibtex(source: string): BibFile {
     if (!isInside(index)) problems.push({ code: 'bib-stray-at', line: lineAt(index), params: { text: excerpt(text, lineAt(index)) }, lost: true });
   }
 
-  const byKey = new Map(entries.map((entry) => [entry.key.toLowerCase(), entry]));
-  for (const entry of entries) {
-    const wanted = entry.fields.find(({ name }) => name.toLowerCase() === 'crossref')?.value.toLowerCase();
-    const parent = wanted && byKey.get(wanted);
-    if (parent && parent !== entry) entry.parent = parent;
-  }
-
+  const entries = readEntries(text, scanned.filter(({ fields }) => fields.length > 0), abbreviations);
   return { entries, problems: problems.sort((a, b) => a.line - b.line) };
 }
 
@@ -288,4 +299,31 @@ export function papersIn(entries: BibEntry[], isOwner: (names: string) => boolea
     // A volume that the owner edited or wants to show is more than a source for other papers
     return !volumes.has(entry) || Boolean(author || selected || preview) || isOwner(editor);
   });
+}
+
+/** The month that a text names, such as "jun", "12 March", "July-September" or "6". */
+export function monthIn(text: string): number | undefined {
+  const [name] = text.toLowerCase().match(new RegExp(MONTHS.join('|'))) ?? [];
+  const number = name ? MONTHS.indexOf(name) + 1 : parseInt(text);
+  return number >= 1 && number <= 12 ? number : undefined;
+}
+
+export interface PaperDate {
+  year?: number;
+  month?: number;
+  day?: number;
+}
+
+export function readDate({ year = '', month = '', date = '' }: Record<string, string>): PaperDate {
+  // BibLaTeX writes 2025-06-30, and 2025-06/2025-07 for a time span
+  const [, dateYear, dateMonth, dateDay] = date.match(/(\d{4})(?:-(\d\d))?(?:-(\d\d))?/) ?? [];
+  const foundYear = Number(year.match(/\d{4}/)?.[0] ?? dateYear) || undefined;
+  if (month) return { year: foundYear, month: monthIn(month) };
+  return foundYear === Number(dateYear) ? { year: foundYear, month: Number(dateMonth) || undefined, day: Number(dateDay) || undefined } : { year: foundYear };
+}
+
+/** The newest first. A paper without a year is most often not published yet, and one without a month comes after the others of its year. */
+export function newestFirst(a: PaperDate, b: PaperDate): number {
+  if (a.year !== b.year) return (b.year ?? Infinity) - (a.year ?? Infinity);
+  return (b.month ?? 1) - (a.month ?? 1) || (b.day ?? 0) - (a.day ?? 0);
 }
