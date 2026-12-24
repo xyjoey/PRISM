@@ -60,6 +60,15 @@ export interface LocaleMessages {
   markdown: {
     footnotes: string;
     backToText: string;
+    /** Titles of the boxes that start with "> [!NOTE]" */
+    callouts: Record<
+      | 'note' | 'tip' | 'important' | 'warning' | 'caution' | 'info' | 'todo' | 'abstract' | 'summary' | 'hint' | 'success' | 'question' | 'danger' | 'error' | 'example'
+      | 'theorem' | 'lemma' | 'proposition' | 'corollary' | 'definition' | 'proof' | 'remark',
+      string
+    >;
+    playVideo: string;
+    enlarge: string;
+    close: string;
   };
   blog: {
     latestPosts: string;
@@ -190,6 +199,33 @@ const en: LocaleMessages = {
   markdown: {
     footnotes: 'Footnotes',
     backToText: 'Back to the text',
+    callouts: {
+      note: 'Note',
+      tip: 'Tip',
+      important: 'Important',
+      warning: 'Warning',
+      caution: 'Caution',
+      info: 'Info',
+      todo: 'To do',
+      abstract: 'Abstract',
+      summary: 'Summary',
+      hint: 'Hint',
+      success: 'Success',
+      question: 'Question',
+      danger: 'Danger',
+      error: 'Error',
+      example: 'Example',
+      theorem: 'Theorem',
+      lemma: 'Lemma',
+      proposition: 'Proposition',
+      corollary: 'Corollary',
+      definition: 'Definition',
+      proof: 'Proof',
+      remark: 'Remark',
+    },
+    playVideo: 'Play video',
+    enlarge: 'Enlarge picture',
+    close: 'Close',
   },
   blog: {
     latestPosts: 'Latest Posts',
@@ -310,6 +346,33 @@ const zh: LocaleMessages = {
   markdown: {
     footnotes: '脚注',
     backToText: '返回正文',
+    callouts: {
+      note: '说明',
+      tip: '提示',
+      important: '重要',
+      warning: '警告',
+      caution: '注意',
+      info: '信息',
+      todo: '待办',
+      abstract: '摘要',
+      summary: '小结',
+      hint: '提示',
+      success: '成功',
+      question: '问题',
+      danger: '危险',
+      error: '错误',
+      example: '示例',
+      theorem: '定理',
+      lemma: '引理',
+      proposition: '命题',
+      corollary: '推论',
+      definition: '定义',
+      proof: '证明',
+      remark: '注',
+    },
+    playVideo: '播放视频',
+    enlarge: '放大图片',
+    close: '关闭',
   },
   blog: {
     latestPosts: '最新文章',

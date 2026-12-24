@@ -141,7 +141,48 @@ def greet(name):
 
 - Pictures of your own belong into `public/`: write `![Description](/blog/engine.jpg "Caption")` for the file `public/blog/engine.jpg`. The caption is optional.
 - Put `\` in front of a dollar sign that does not start a formula: `\$5`.
-- HTML in a text shows up as it is written. For a video or a map, add a [section of the type `embed`](Projects-timeline-and-pictures#maps-videos-and-other-code) to a page.
+- These HTML elements work: `<b>`, `<i>`, `<sub>`, `<sup>`, `<kbd>`, `<mark>`, `<br>`, and `<details>` with `<summary>` for a part that is folded away. All other HTML shows up as it is written. For a map or a form, add a [section of the type `embed`](Projects-timeline-and-pictures#maps-videos-and-other-code) to a page.
+
+### Boxes
+
+A quotation that starts with `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]` becomes a coloured box, as on GitHub. Text behind it is the title. With `-` the box is closed at first, and any other word, such as `[!THEOREM]`, makes a plain box. Here are two for a post or a page such as `content/cv.md`:
+
+```markdown content/cv.md
+> [!TIP] Before you start
+> Install Python 3.12 or newer.
+
+> [!PROOF]- Proof of theorem 1
+> By induction over $n$.
+```
+
+### Code with a title
+
+A title stands behind the language, in a post as in `content/cv.md`:
+
+````markdown content/cv.md
+```python title="greet.py"
+print("Hello")
+```
+````
+
+Every block of code has a button that copies it.
+
+### Videos
+
+Put the address of a video on YouTube, Vimeo or Bilibili alone in a paragraph. The address of a file in `public/` that ends in `.mp4` or `.webm`, such as `/blog/experiment.mp4`, works in the same way. A picture that links to a video is shown until the video starts. In a post or in `content/cv.md`:
+
+```markdown content/cv.md
+https://www.youtube.com/watch?v=aqz-KE-bpKQ
+
+[![The first run](https://example.com/run.jpg "What happens after an hour.")](https://vimeo.com/76979871)
+```
+
+The website of the video learns about a visitor only when the visitor starts it.
+
+### Pictures and tables in a post
+
+- Pictures in the same paragraph stand beside each other, in as many rows as they need. A picture that is larger than its place opens in full size with a click.
+- A paragraph such as `Table 1: Errors of both methods` directly above or below a table becomes its caption.
 
 ## Translations
 

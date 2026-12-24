@@ -73,6 +73,8 @@ const SLOTS: Array<[sign: string, slot: RegExp]> = [
   ['=', /(?<=\s(?:src|href|poster|data)\s*=\s*")[^"]+/gi],
   ['=', /(?<=\s(?:src|href|poster|data)\s*=\s*')[^']+/gi],
   ['srcset', /(?<=\ssrcset\s*=\s*["'](?:[^"']*,)?\s*)[^\s"',]+/gi],
+  // The address of a video by itself
+  ['/', /(?<=^[ \t>]*)\/[^\s<>]+\.(?:mp4|webm)(?=[ \t]*$)/gim],
   // Styles
   ['url(', /(?<=url\(\s*["']?)[^\s"')]+/gi],
   ['@import', /(?<=@import\s+["'])[^"']+/gi],

@@ -88,7 +88,7 @@ function readVersions(name: string, locales: string[], main: string): Record<str
     const heading = firstHeading(post.body);
     const title = String(settings.title || heading?.text || (original?.ok && original.settings.title) || titleInName);
     // The page shows the title by itself
-    const text = readMarkdown(heading && heading.text === title.replace(/[*`]/g, '') ? post.body.slice(heading.end) : post.body, { locale, anchors: true });
+    const text = readMarkdown(heading && heading.text === title.replace(/[*`]/g, '') ? post.body.slice(heading.end) : post.body, { locale, anchors: true, isPost: true });
     return [[locale, { title: readExcerpt(title), settings, text, summary: settings.description ? readExcerpt(String(settings.description)) : text.summary }]];
   }));
 }

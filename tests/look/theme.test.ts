@@ -2,11 +2,13 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import fc from 'fast-check';
 import { contrast, mix, parseColor, toHex, type Rgb } from '../../engine/site/lib/theme/color.ts';
-import { resolveColors, themeCss } from '../../engine/site/lib/theme/css.ts';
+import { INK_TINT, resolveColors, themeCss } from '../../engine/site/lib/theme/css.ts';
 import { themes } from '../../engine/site/lib/theme/themes.ts';
 
 const PANELS = ['background', 'surface', 'card', 'panel', 'chip', 'neutral-50', 'neutral-100'];
 const TEXTS = ['foreground', 'primary', 'strong', 'body', 'muted', 'accent-text'];
+
+const INKS = ['ink-violet', 'ink-green', 'ink-amber', 'ink-blue', 'ink-teal', 'ink-red'];
 
 const hex = fc.integer({ min: 0, max: 0xffffff }).map((value) => `#${value.toString(16).padStart(6, '0')}`);
 const modes = themes.flatMap((theme) => (['light', 'dark'] as const).map((mode) => ({ name: `${theme.name}, ${mode}`, palette: theme[mode] })));
@@ -25,6 +27,9 @@ function unreadable(colors: Record<string, string>, { ownBackground = false } = 
     if (!ownBackground) for (const name of ['primary', 'accent-text']) compare(name, `tinted ${panel}`, mix(rgb(panel), rgb('accent'), 0.1));
   }
   if (!ownBackground) for (const name of ['primary', 'strong', 'body']) compare(name, 'neutral-200', rgb('neutral-200'));
+  // Code, with lines that were added or taken away, and boxes for notes and warnings
+  for (const name of ['strong', 'muted', ...INKS]) compare(name, 'code', rgb('code'));
+  if (!ownBackground) for (const name of INKS) for (const ground of ['code', 'background']) compare(name, `tinted ${ground}`, mix(rgb(ground), rgb(name), INK_TINT));
   compare('on-accent', 'accent', rgb('accent'));
   compare('on-accent', 'accent-hover', rgb('accent-hover'));
   return problems;

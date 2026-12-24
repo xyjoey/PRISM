@@ -102,7 +102,11 @@
   --han-sans: "PingFang SC", "Hiragino Sans GB", "Source Han Sans SC", "Noto Sans CJK SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
   --han-serif: "Source Han Serif SC", "Source Han Serif CN", "Noto Serif CJK SC", "Noto Serif SC", "Songti SC", STSong, SimSun, serif;
   --han-kai: "Kaiti SC", STKaiti, KaiTi, "LXGW WenKai", "AR PL UKai CN", var(--han-serif);
+}
 
+/* Also for a Chinese text on a page in another language */
+:root:lang(zh),
+[lang|="zh"] {
   /* Chinese characters fill their whole line, so they need more space between lines, and none taken away between them */
   --leading-tight: 1.4;
   --leading-relaxed: 1.8;
@@ -110,6 +114,7 @@
   --text-sm--line-height: 1.7;
   --text-base--line-height: 1.75;
   --heading-tracking: 0;
+  text-autospace: normal;
 }
 
 :root:lang(zh-TW),
@@ -283,6 +288,7 @@
 
   ::-webkit-scrollbar {
     width: 8px;
+    height: 8px;
   }
 
   ::-webkit-scrollbar-track {
@@ -321,7 +327,7 @@
   nav,
   footer,
   button,
-  :has(> input) {
+  :has(> input):not(.task-list-item) {
     display: none !important;
   }
 
@@ -348,5 +354,107 @@
   .rounded-lg,
   .rounded-xl {
     break-inside: avoid;
+  }
+
+  /* Nothing scrolls on paper, so lines break and tables get smaller */
+  .markdown-article {
+    --beyond: 0rem;
+    font-size: 11pt;
+    line-height: 1.5;
+  }
+
+  .markdown :is(.code, pre, .table-box, .katex-display) {
+    overflow: visible;
+    margin-inline: 0 !important;
+    background: none;
+  }
+
+  .markdown .code-head {
+    break-after: avoid;
+  }
+
+  .markdown pre code {
+    width: auto;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    font-size: 9pt;
+  }
+
+  .markdown table {
+    font-size: 0.75em;
+  }
+
+  .markdown .table-box :is(th, td) {
+    padding-inline: 0.4em;
+  }
+
+  .markdown .table-box :is(th, td):not(.number) {
+    white-space: normal;
+  }
+
+  .markdown .katex-display,
+  .markdown .katex-display > .katex {
+    white-space: normal;
+  }
+
+  .markdown .task-list-item input {
+    print-color-adjust: exact;
+  }
+
+  .markdown .callout {
+    border: 1px solid var(--neutral-200);
+    background: none;
+  }
+
+  .markdown :is(figure, .callout, tr) {
+    break-inside: avoid;
+  }
+
+  .markdown figure img {
+    max-width: min(100%, 14cm * var(--ratio, 10));
+  }
+
+  /* Closed parts are part of the text */
+  .markdown details::details-content {
+    content-visibility: visible;
+    block-size: auto;
+  }
+
+  .markdown summary {
+    padding-left: 0;
+  }
+
+  .markdown .heading-link,
+  .markdown summary::before,
+  .markdown summary::after,
+  .markdown .video-play {
+    display: none;
+  }
+
+  /* A video leaves its address */
+  .markdown video {
+    display: none;
+  }
+
+  .markdown .video-start,
+  .markdown .video[data-address]::before {
+    aspect-ratio: auto;
+    padding: 0.75rem 1rem;
+  }
+
+  .markdown .video[data-address]::before {
+    display: block;
+    border: 1px solid var(--neutral-200);
+    border-radius: var(--radius-lg);
+    content: attr(data-address);
+    font-size: 0.875rem;
+  }
+
+  .markdown .video-start .video-site {
+    position: static;
+  }
+
+  .markdown .video-start::after {
+    content: ": " attr(href);
   }
 }

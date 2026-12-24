@@ -8,6 +8,7 @@ import { hasFeed, loadHomePage, loadLayoutData, loadNotFound, loadSubPage, type 
 import { loadPaperPages } from '@/lib/paperPages';
 import { getBlogPages, getPageSlugs } from '@/lib/pages';
 import { plainText } from '@/lib/markdown';
+import { setPictures, type Picture } from '@/lib/pictures';
 import { loadMessages } from '@/lib/text';
 import { textsOf } from '@/lib/values';
 import { CUSTOM_CSS, themeCss } from '@/lib/theme/css';
@@ -40,6 +41,8 @@ export interface GenerateOptions {
   drafts?: boolean;
   /** What is wrong with components in custom/sections/, by their names. The preview shows it in their place. */
   problems?: Record<string, string>;
+  /** Sizes of the pictures in public/, by their paths there. Without them, the text jumps while pictures load. */
+  pictures?: Record<string, Picture>;
 }
 
 /** Tells which component in custom/sections/ was being drawn when generate() threw an error. */
@@ -108,8 +111,9 @@ function finishAddresses(page: PageData, base: string, places: Set<string>): Pag
   return finished;
 }
 
-export function generate(files: Record<string, string>, assets: Assets, { base = '/', drafts = false, problems, onWarning }: GenerateOptions = {}): Record<string, string> {
+export function generate(files: Record<string, string>, assets: Assets, { base = '/', drafts = false, problems, pictures, onWarning }: GenerateOptions = {}): Record<string, string> {
   setFiles(files);
+  setPictures(pictures);
   setShowDrafts(drafts);
   setSectionNotices(drafts, problems);
   startWarnings(onWarning);

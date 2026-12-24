@@ -1,4 +1,5 @@
 import { checkContent, type Issue } from '../schema/index.ts';
+import { isPicture, readPicture } from '../site/lib/pictures.ts';
 import type { Assets, generate } from '../site/render.tsx';
 import { agentsFile } from './agents-file.ts';
 import { baseOf, siteAddress } from './base.ts';
@@ -68,9 +69,10 @@ const findUnused = (issues: Issue[], { binaries }: Project): string[] => [
   ...Object.keys(binaries).filter(isContentFile),
 ];
 
-async function makePages(engine: Engine, files: Files<string>, base: string): Promise<Files<string>> {
+async function makePages(engine: Engine, files: Files<string>, own: Files<Uint8Array>, base: string): Promise<Files<string>> {
+  const pictures = Object.entries(own).filter(([path]) => isPicture(path)).map(([path, bytes]) => [path, readPicture(bytes)] as const);
   try {
-    return await engine.generate(files, engine.assets, { base });
+    return await engine.generate(files, engine.assets, { base, pictures: Object.fromEntries(pictures.flatMap(([path, picture]) => (picture ? [[path, picture]] : []))) });
   } catch (error) {
     throw new BundleError('broken-content', { reason: error instanceof Error ? error.message : String(error) }, { cause: error });
   }
@@ -79,8 +81,8 @@ async function makePages(engine: Engine, files: Files<string>, base: string): Pr
 export async function packSite(original: Project, engine: Engine, { base = baseOf(siteAddress(original.files)) }: PackOptions = {}): Promise<Site> {
   const encoder = new TextEncoder();
   const project = withPlainNames(original);
-  const pages = await makePages(engine, project.files, base);
   const own = publicFiles(project);
+  const pages = await makePages(engine, project.files, own, base);
   checkPages(Object.keys(pages), own);
 
   const hasMath = Object.values(pages).some((page) => page.includes(MATH_FOLDER));

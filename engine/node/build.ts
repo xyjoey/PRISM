@@ -6,6 +6,7 @@ import { build, type InlineConfig, type Manifest } from 'vite';
 import { composeLetters } from '../site/lib/letters.ts';
 import { isInside, isUserFile, listFiles, readContent } from './content.ts';
 import { explainOwnError, ownSections, ownSectionsPlugin } from './own-sections.ts';
+import { readPictures } from './pictures.ts';
 import { UserError } from './user-error.ts';
 import { ASSET_FOLDER, CACHE_FOLDER, clientBuild, MATH_FOLDER, renderBuild } from './vite-config.ts';
 
@@ -128,7 +129,7 @@ function clearOutput(root: string, out: string) {
 
 /** Writes the finished website to the output folder. */
 export function writeSite(engine: Engine, { root, out, base }: BuildOptions): string[] {
-  const pages = engine.generate(readContent(root), engine.assets, { base });
+  const pages = engine.generate(readContent(root), engine.assets, { base, pictures: readPictures(root) });
   const publicFolder = path.join(root, 'public');
   const target = (file: string) => path.join(out, file);
 

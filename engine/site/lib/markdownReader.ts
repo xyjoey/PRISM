@@ -8,6 +8,7 @@ import { unified, type Processor } from 'unified';
 import { visit } from 'unist-util-visit';
 import { remarkBareLinks } from './markdownLinks.ts';
 import { remarkMath } from './markdownMath.ts';
+import { pairTags } from './markdownTags.ts';
 
 export interface MarkdownTree {
   tree: Root;
@@ -130,14 +131,24 @@ export function readTree(text: string): MarkdownTree {
     return origins ? origins[line - 1] : line;
   };
 
-  return { tree: textParser.runSync(textParser.parse(source)) as Root, source, lineOf, openFormulas };
+  const tree = textParser.runSync(textParser.parse(source)) as Root;
+  pairTags(tree, readWords);
+  return { tree, source, lineOf, openFormulas };
+}
+
+/** Words from the middle of a text, whose places would be wrong there. */
+function readWords(text: string): PhrasingContent[] {
+  const words = readLine(text);
+  for (const word of words) visit(word, (node: Node) => void delete node.position);
+  return words;
 }
 
 /** The words of a text that goes on one line, such as an entry of a list. */
 export function readLine(text: string): PhrasingContent[] {
-  const { children } = lineParser.runSync(lineParser.parse(text.trim())) as Root;
+  const tree = lineParser.runSync(lineParser.parse(text.trim())) as Root;
+  pairTags(tree, readLine);
 
-  return children.flatMap((node, index): PhrasingContent[] => {
+  return tree.children.flatMap((node, index): PhrasingContent[] => {
     if (node.type !== 'paragraph') return [];
     return index ? [{ type: 'text', value: ' ' }, ...node.children] : node.children;
   });

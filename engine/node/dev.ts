@@ -6,6 +6,7 @@ import { describeIssue, type Issue, type Locale } from '../schema/index.ts';
 import { runCheck, type CheckResult } from './check.ts';
 import { isUserFile, readContent } from './content.ts';
 import { previewOwnSections } from './own-sections-preview.ts';
+import { readPictures } from './pictures.ts';
 import { readAddress, redirect, sendStatic } from './serve.ts';
 import { DEV_BASE, devServer, MATH_ENTRY } from './vite-config.ts';
 
@@ -101,7 +102,7 @@ function connect(server: ViteDevServer, root: string, own: ReturnType<typeof pre
       if (last?.errors) return sendPage(500, problemPage(root, /^zh/i.test(request.headers['accept-language'] ?? '') ? 'zh' : 'en'));
 
       const load = () => server.ssrLoadModule('/engine/site/render.tsx') as Promise<typeof import('../site/render.tsx')>;
-      const pages = await own.draw(server, load, readContent(root), assets, { drafts: true });
+      const pages = await own.draw(server, load, readContent(root), assets, { drafts: true, pictures: readPictures(root) });
       failed = false;
 
       const page = pages[address.endsWith('/') ? `${name}index.html` : name];

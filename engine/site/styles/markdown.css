@@ -2,32 +2,11 @@
 @layer components {
   .markdown {
     --gap: 1rem;
-    --code-background: var(--neutral-100);
-    --code-comment: #64748b;
-    --code-keyword: #a21caf;
-    --code-string: #15803d;
-    --code-number: #b45309;
-    --code-name: #1d4ed8;
-    --code-type: #0f766e;
     overflow-wrap: break-word;
   }
 
   .markdown-compact {
     --gap: 0.75rem;
-  }
-
-  .dark .markdown {
-    --code-background: var(--neutral-800);
-    --code-comment: #94a3b8;
-    --code-keyword: #e879f9;
-    --code-string: #86efac;
-    --code-number: #fcd34d;
-    --code-name: #93c5fd;
-    --code-type: #5eead4;
-  }
-
-  .markdown > :last-child {
-    margin-bottom: 0;
   }
 
   .markdown :is(p, ul, ol, dl) {
@@ -36,6 +15,7 @@
 
   .markdown :is(h1, h2, h3, h4, h5, h6) {
     color: var(--primary);
+    letter-spacing: var(--heading-tracking);
     scroll-margin-top: 6rem;
   }
 
@@ -43,18 +23,17 @@
     margin: 2rem 0 1rem;
     font-family: var(--font-serif);
     font-weight: var(--heading-weight);
-    letter-spacing: var(--heading-tracking);
   }
 
   .markdown h1 {
-    font-size: 1.875rem;
+    font-size: calc(1.875rem * var(--heading-size));
     line-height: 1.2;
   }
 
   .markdown h2 {
     padding-bottom: 0.5rem;
     border-bottom: 1px solid var(--neutral-200);
-    font-size: 1.5rem;
+    font-size: calc(1.5rem * var(--heading-size));
     line-height: 1.333;
   }
 
@@ -68,7 +47,7 @@
   }
 
   .markdown h3 {
-    font-size: 1.25rem;
+    font-size: calc(1.25rem * var(--heading-size));
     line-height: 1.4;
   }
 
@@ -126,17 +105,36 @@
   }
 
   .markdown .contains-task-list {
-    padding-left: 1rem;
+    padding-left: 1.5rem;
     list-style: none;
   }
 
+  /* The box stands where other lists have their mark */
   .markdown .task-list-item input {
-    margin-right: 0.5em;
-    accent-color: var(--accent);
+    appearance: none;
+    width: 0.9375em;
+    height: 0.9375em;
+    margin: 0 calc(0.5rem - 0.25em) 0 -1.5rem;
+    border: 1.5px solid var(--neutral-400);
+    border-radius: min(var(--radius), 0.3em);
+    vertical-align: -0.125em;
+  }
+
+  .markdown .task-list-item input:checked {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+
+  .markdown .task-list-item input:checked::before {
+    content: "";
+    display: block;
+    height: 100%;
+    background: var(--on-accent);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / 100% no-repeat;
   }
 
   .markdown a {
-    border-radius: 0.25rem;
+    border-radius: var(--radius);
     color: var(--link);
     font-weight: 500;
     text-decoration: underline solid var(--link-line) 1px;
@@ -159,12 +157,23 @@
     font-style: italic;
   }
 
-  .dark .markdown em {
+  .dark .markdown:not(.markdown-article) em {
     color: var(--neutral-500);
   }
 
   .markdown-compact em {
     color: inherit;
+  }
+
+  /* Chinese and Japanese characters are never slanted, and dates in such a text go along with them */
+  .markdown em:is(.upright, .dotted, .number:lang(zh), .number:lang(ja)) {
+    font-style: normal;
+  }
+
+  /* Emphasis as in Chinese and Japanese books */
+  .markdown .dotted {
+    text-emphasis: filled dot;
+    text-emphasis-position: under right;
   }
 
   .markdown blockquote {
@@ -175,12 +184,13 @@
     font-style: italic;
   }
 
-  .dark .markdown blockquote {
-    color: var(--neutral-500);
+  .markdown blockquote:lang(zh),
+  .markdown blockquote:lang(ja) {
+    font-style: normal;
   }
 
-  .markdown blockquote > :last-child {
-    margin-bottom: 0;
+  .dark .markdown:not(.markdown-article) blockquote {
+    color: var(--neutral-500);
   }
 
   .markdown hr {
@@ -188,13 +198,159 @@
     border-color: var(--neutral-200);
   }
 
+  .markdown kbd {
+    padding: 0.1em 0.4em;
+    border: 1px solid var(--neutral-300);
+    border-bottom-width: 2px;
+    border-radius: var(--radius);
+    background: var(--surface);
+    font-family: var(--font-sans);
+    font-size: 0.85em;
+  }
+
+  .markdown mark {
+    padding: 0.05em 0.15em;
+    border-radius: var(--radius);
+    background: color-mix(in srgb, gold 32%, transparent);
+    color: inherit;
+  }
+
+  .markdown details {
+    margin: 1.25rem 0;
+  }
+
+  .markdown summary {
+    position: relative;
+    padding-left: 1.5rem;
+    color: var(--primary);
+    font-weight: 600;
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .markdown summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .markdown summary:not(.callout-title)::before,
+  .markdown summary.callout-title::after {
+    content: "";
+    position: absolute;
+    top: calc((1lh - 1.125rem) / 2);
+    left: 0;
+    width: 1.125rem;
+    height: 1.125rem;
+    background: var(--muted);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+    transition: rotate 0.2s;
+  }
+
+  .markdown summary.callout-title::after {
+    right: 0;
+    left: auto;
+  }
+
+  .markdown details[open] > summary::before,
+  .markdown details[open] > summary.callout-title::after {
+    rotate: 90deg;
+  }
+
+  .markdown details[open] > summary {
+    margin-bottom: 0.75rem;
+  }
+
+  /* Boxes for notes and warnings: "> [!NOTE]" */
+  .markdown .callout {
+    --ink: var(--primary);
+    --ground: var(--code);
+    margin: 1.5rem 0;
+    padding: 1rem 1.25rem;
+    border-radius: var(--radius-lg);
+    background: var(--ground);
+  }
+
+  .markdown .callout-title {
+    position: relative;
+    margin-bottom: 0.375rem;
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .markdown summary.callout-title {
+    padding: 0 2rem 0 0;
+  }
+
+  .markdown details.callout:not([open]) > .callout-title {
+    margin-bottom: 0;
+  }
+
+  .markdown .callout-title :is(strong, em, code) {
+    color: inherit;
+  }
+
+  .markdown :is(.callout-note, .callout-tip, .callout-important, .callout-warning, .callout-caution) {
+    --ground: color-mix(in srgb, var(--ink) 8%, var(--background));
+  }
+
+  .markdown :is(.callout-note, .callout-tip, .callout-important, .callout-warning, .callout-caution) > .callout-title {
+    padding-left: 1.75rem;
+  }
+
+  .markdown :is(.callout-note, .callout-tip, .callout-important, .callout-warning, .callout-caution) > .callout-title::before {
+    content: "";
+    position: absolute;
+    top: calc((1lh - 1.125rem) / 2);
+    left: 0;
+    width: 1.125rem;
+    height: 1.125rem;
+    background: var(--ink);
+    mask: var(--icon) center / contain no-repeat;
+    print-color-adjust: exact;
+  }
+
+  .markdown .callout-note {
+    --ink: var(--ink-blue);
+    --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4'/%3E%3Cpath d='M12 8h.01'/%3E%3C/svg%3E");
+  }
+
+  .markdown .callout-tip {
+    --ink: var(--ink-green);
+    --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5'/%3E%3Cpath d='M9 18h6'/%3E%3Cpath d='M10 22h4'/%3E%3C/svg%3E");
+  }
+
+  .markdown .callout-important {
+    --ink: var(--ink-violet);
+    --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z'/%3E%3Cpath d='M12 15h.01'/%3E%3Cpath d='M12 7v4'/%3E%3C/svg%3E");
+  }
+
+  .markdown .callout-warning {
+    --ink: var(--ink-amber);
+    --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3E%3Cpath d='M12 9v4'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E");
+  }
+
+  .markdown .callout-caution {
+    --ink: var(--ink-red);
+    --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16h.01'/%3E%3Cpath d='M12 8v4'/%3E%3Cpath d='M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z'/%3E%3C/svg%3E");
+  }
+
   .markdown figure {
     margin: 1.5rem 0;
   }
 
+  /* A tall picture leaves room for the text around it, and keeps its shape */
   .markdown figure img {
+    max-width: min(100%, 80vh * var(--ratio, 10));
     margin: 0 auto;
-    border-radius: 0.5rem;
+    border-radius: var(--radius-lg);
+  }
+
+  .markdown figure img:not([width]) {
+    max-height: 80vh;
+  }
+
+  /* Most plots have black axes and no ground of their own */
+  .dark :is(.markdown figure, .enlarged) .see-through {
+    background: #fff;
   }
 
   .markdown figcaption {
@@ -202,6 +358,89 @@
     color: var(--neutral-500);
     font-size: 0.875rem;
     text-align: center;
+  }
+
+  .markdown .enlarge {
+    display: block;
+    cursor: zoom-in;
+  }
+
+  .markdown .enlarge:hover {
+    background: none;
+  }
+
+  .markdown video,
+  .markdown iframe,
+  .markdown .video-start {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: 0;
+    border-radius: var(--radius-lg);
+    background: var(--code);
+  }
+
+  /* The shape of the video itself, as soon as it is known */
+  .markdown video {
+    aspect-ratio: auto 16 / 9;
+    max-height: 80vh;
+  }
+
+  .markdown .video-start {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--neutral-200);
+    text-decoration: none;
+  }
+
+  .markdown .video-start img {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    border-radius: 0;
+    object-fit: cover;
+  }
+
+  .markdown .video-play {
+    position: absolute;
+    inset: 0;
+    width: 4rem;
+    height: 4rem;
+    margin: auto;
+    border-radius: 50%;
+    background: var(--foreground);
+    transition: scale 0.2s;
+  }
+
+  .markdown .video-start:hover .video-play {
+    scale: 1.06;
+  }
+
+  .markdown .video-play::before {
+    content: "";
+    position: absolute;
+    inset: 1.25rem;
+    background: var(--background);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23000' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+
+  .markdown .video-site {
+    position: absolute;
+    right: 1rem;
+    bottom: 0.75rem;
+    left: 1rem;
+    color: var(--muted);
+    font-size: 0.875rem;
+    font-weight: 400;
+  }
+
+  .markdown img ~ .video-site {
+    right: auto;
+    bottom: 1rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: var(--radius);
+    background: var(--background);
   }
 
   .markdown .table-box {
@@ -213,11 +452,14 @@
     min-width: 50%;
     border-collapse: collapse;
     font-size: 0.9375em;
+    font-variant-numeric: tabular-nums;
   }
 
   .markdown :is(th, td) {
+    min-width: 5ch;
     padding: 0.5rem 0.75rem;
     border-bottom: 1px solid var(--neutral-200);
+    overflow-wrap: normal;
     text-align: left;
   }
 
@@ -229,6 +471,10 @@
     text-align: right;
   }
 
+  .markdown td.number {
+    white-space: nowrap;
+  }
+
   .markdown th {
     border-bottom-width: 2px;
     color: var(--primary);
@@ -237,54 +483,200 @@
 
   .markdown code {
     padding: 0.125rem 0.375rem;
-    border-radius: 0.25rem;
-    background-color: var(--code-background);
+    border-radius: var(--radius);
+    background-color: var(--code);
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
     font-size: 0.9em;
   }
 
-  .markdown pre {
+  .markdown .code {
+    position: relative;
     margin: 1.25rem 0;
-    padding: 1rem;
+    overflow: hidden;
+    border: 1px solid var(--neutral-200);
+    border-radius: var(--radius-lg);
+    background: var(--code);
+  }
+
+  .markdown .code-head {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.375rem 0.5rem 0 1.25rem;
+    color: var(--muted);
+    font-size: 0.75rem;
+    line-height: 1.5rem;
+  }
+
+  .markdown .code-title {
+    flex: 1;
+    min-width: 0;
+    color: var(--strong);
+    font-family: var(--font-mono);
+    overflow-wrap: anywhere;
+  }
+
+  .markdown .code-copy {
+    flex: none;
+    margin-left: auto;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: var(--radius-md);
+    color: var(--muted);
+    cursor: pointer;
+    transition: color 0.2s, background 0.2s;
+  }
+
+  .markdown .code-copy::before {
+    content: "";
+    display: block;
+    width: 0.9375rem;
+    height: 0.9375rem;
+    margin: auto;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='14' height='14' x='8' y='8' rx='2' ry='2'/%3E%3Cpath d='M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+
+  .markdown .code-copy[data-copied]::before {
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+  }
+
+  .markdown .code-copy:hover {
+    background: var(--neutral-100);
+    color: var(--primary);
+  }
+
+  .markdown .code-copy[data-copied] {
+    color: var(--ink-green);
+  }
+
+  @media (scripting: none) {
+    .markdown .code-copy {
+      display: none;
+    }
+  }
+
+  /* Without a name to show, the button lies in the corner and waits for the pointer */
+  .markdown .code-plain .code-head {
+    position: absolute;
+    z-index: 1;
+    top: 0.375rem;
+    right: 0.375rem;
+    padding: 0;
+    border-radius: var(--radius-md);
+    background: var(--code);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .markdown .code-plain:is(:hover, :focus-within) .code-head {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    .markdown .code-plain .code-head {
+      opacity: 1;
+    }
+  }
+
+  .markdown pre {
+    padding: 0.5rem 1.25rem 1rem;
     overflow-x: auto;
-    border-radius: 0.5rem;
-    background-color: var(--code-background);
     font-size: 0.875rem;
-    line-height: 1.6;
+    line-height: 1.65;
+    tab-size: 4;
+    text-autospace: no-autospace;
+  }
+
+  .markdown .code-plain pre {
+    padding-top: 1rem;
   }
 
   .markdown pre code {
+    display: block;
+    width: max-content;
+    min-width: 100%;
     padding: 0;
     background: none;
     font-size: inherit;
   }
 
+  /*
+   * What is wider than its box scrolls. A soft shadow at the edge says that something follows: it stays in its place, and
+   * the ground that covers it at the end moves along with the content. One pixel keeps its edge from shining through.
+   */
+  .markdown pre,
+  .markdown-article :is(.table-box, .katex-display) {
+    --cover: var(--ground, var(--background));
+    --shadow: rgb(0 0 0 / 0.16);
+    background:
+      linear-gradient(to right, var(--cover) 50%, transparent) left / 2.5rem 100% local,
+      linear-gradient(to left, var(--cover) 50%, transparent) right / 2.5rem 100% local,
+      radial-gradient(farthest-side at 0 50%, var(--shadow), transparent) left 1px top / 0.875rem 100% scroll,
+      radial-gradient(farthest-side at 100% 50%, var(--shadow), transparent) right 1px top / 0.875rem 100% scroll;
+    background-repeat: no-repeat;
+    scrollbar-width: thin;
+    scrollbar-color: var(--neutral-300) transparent;
+  }
+
+  .markdown pre {
+    --cover: var(--code);
+  }
+
+  .dark .markdown pre,
+  .dark .markdown-article :is(.table-box, .katex-display) {
+    --shadow: rgb(0 0 0 / 0.6);
+  }
+
+  .markdown :is(pre, .table-box, .katex-display)::-webkit-scrollbar {
+    height: 6px;
+  }
+
+  .markdown :is(pre, .table-box, .katex-display)::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
   .markdown :is(.hljs-comment, .hljs-quote) {
-    color: var(--code-comment);
+    color: var(--muted);
     font-style: italic;
   }
 
-  .markdown :is(.hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-section, .hljs-deletion) {
-    color: var(--code-keyword);
+  .markdown :is(.hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-section) {
+    color: var(--ink-violet);
   }
 
   .markdown :is(.hljs-string, .hljs-regexp, .hljs-addition, .hljs-char) {
-    color: var(--code-string);
+    color: var(--ink-green);
   }
 
   .markdown :is(.hljs-number, .hljs-symbol, .hljs-variable, .hljs-template-variable) {
-    color: var(--code-number);
+    color: var(--ink-amber);
   }
 
   .markdown :is(.hljs-title, .hljs-name, .hljs-attr, .hljs-attribute, .hljs-selector-class, .hljs-selector-id) {
-    color: var(--code-name);
+    color: var(--ink-blue);
   }
 
   .markdown :is(.hljs-type, .hljs-built_in, .hljs-meta, .hljs-tag, .hljs-doctag) {
-    color: var(--code-type);
+    color: var(--ink-teal);
+  }
+
+  .markdown .hljs-deletion {
+    color: var(--ink-red);
+  }
+
+  /* The whole line, from one side of the box to the other */
+  .markdown :is(.hljs-addition, .hljs-deletion) {
+    display: inline-block;
+    width: calc(100% + 2.5rem);
+    margin: 0 -1.25rem;
+    padding: 0 1.25rem;
+    background: color-mix(in srgb, currentColor 8%, transparent);
   }
 
   .markdown .katex-display {
-    padding: 0.25rem 0;
+    padding: 0.5rem 0;
     overflow-x: auto;
     overflow-y: hidden;
   }
@@ -298,5 +690,347 @@
     padding-top: 1rem;
     border-top: 1px solid var(--neutral-200);
     font-size: 0.875em;
+  }
+
+  /* Below the menu, and easy to find for the eye */
+  .markdown :is(a[data-footnote-ref], .footnotes li) {
+    scroll-margin-top: 8rem;
+  }
+
+  .markdown :is(a[data-footnote-ref], .footnotes li):target {
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--accent) 15%, transparent);
+  }
+
+  /*
+   * The text of a post, which is made for reading: larger letters, more room, and lines of 70 to 80 letters.
+   */
+  .markdown-article {
+    --gap: 1.25em;
+    /* How far code and tables may go beyond the lines of text on each side */
+    --beyond: clamp(0rem, (100vw - var(--measure, 40rem) - 4rem) / 2, 4rem);
+    max-width: var(--measure, 40rem);
+    font-size: 1.0625rem;
+    line-height: 1.7;
+  }
+
+  @media (min-width: 40rem) {
+    .markdown-article {
+      font-size: 1.125rem;
+    }
+  }
+
+  .markdown-article:is(:lang(zh), :lang(ja), :lang(ko)) {
+    line-height: 1.85;
+  }
+
+  .markdown-article h2 {
+    margin: 2.75rem 0 0.75rem;
+    padding: 0;
+    border: 0;
+    font-size: calc(1.625rem * var(--heading-size));
+    line-height: 1.3;
+  }
+
+  .markdown-article h3 {
+    margin: 2rem 0 0.5rem;
+    font-size: calc(1.3125rem * var(--heading-size));
+  }
+
+  .markdown-article :is(h4, h5, h6) {
+    margin: 1.5rem 0 0.25rem;
+    font-size: 1.0625em;
+    line-height: 1.5;
+  }
+
+  .markdown-article :is(h2, h3, h4, h5) + :is(h3, h4, h5, h6) {
+    margin-top: 0.75rem;
+  }
+
+  .markdown-article :is(h2, h3, h4, h5, h6) code {
+    padding: 0;
+    background: none;
+    font-size: 0.85em;
+  }
+
+  .markdown-article a:not(.heading-link, .enlarge, .video-start) {
+    font-weight: inherit;
+    text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+    text-underline-offset: 0.2em;
+  }
+
+  .markdown-article a:not(.heading-link, .enlarge, .video-start):hover {
+    background: none;
+    text-decoration-color: currentColor;
+  }
+
+  .markdown-article a:is([data-footnote-ref], [data-footnote-backref]) {
+    text-decoration: none;
+  }
+
+  .markdown-article em {
+    color: inherit;
+  }
+
+  .markdown-article em:is(.upright, .number:lang(zh), .number:lang(ja)) {
+    color: var(--muted);
+  }
+
+  .markdown-article code {
+    padding: 0.1em 0.35em;
+    font-size: 0.875em;
+  }
+
+  .markdown-article :is(ul, ol, li > ul, li > ol) {
+    padding-left: 1.5rem;
+  }
+
+  .markdown-article ul ul {
+    list-style: circle;
+  }
+
+  .markdown-article ul ul ul {
+    list-style: square;
+  }
+
+  .markdown-article ul.contains-task-list {
+    list-style: none;
+  }
+
+  .markdown-article li {
+    margin: 0.375em 0;
+  }
+
+  .markdown-article li::marker {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .markdown-article li > p {
+    margin-bottom: 0.5em;
+  }
+
+  .markdown-article blockquote {
+    margin: 1.75rem 0;
+    padding-left: 1.25rem;
+    border-left: 3px solid var(--neutral-300);
+    color: var(--body);
+    font-style: normal;
+  }
+
+  .markdown-article blockquote > p:not(:last-child) {
+    margin-bottom: 0.75em;
+  }
+
+  .markdown-article .quote-source {
+    color: var(--muted);
+    font-size: 0.9em;
+  }
+
+  .markdown-article hr {
+    margin: 3rem 0;
+  }
+
+  .markdown-article .callout {
+    margin: 1.75rem 0;
+    font-size: 0.9375em;
+  }
+
+  .markdown-article .callout > p:not(.callout-title, :last-child) {
+    margin-bottom: 0.75em;
+  }
+
+  .markdown-article figure {
+    margin: 2rem 0;
+  }
+
+  /* One line stands in the middle, and longer texts start at the left */
+  .markdown-article figcaption {
+    width: fit-content;
+    max-width: 34rem;
+    margin: 0.75rem auto 0;
+    color: var(--muted);
+    line-height: 1.6;
+    text-align: left;
+  }
+
+  .markdown-article :is(.figures, .figure-row) {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .markdown-article .figures {
+    margin: 2rem 0;
+  }
+
+  .markdown-article .figures figure {
+    margin: 0;
+  }
+
+  /* Pictures side by side get the same height */
+  @media (min-width: 40rem) {
+    .markdown-article .figure-row {
+      flex-direction: row;
+      justify-content: center;
+    }
+
+    .markdown-article .figure-row figure {
+      flex: var(--ratio, 1.5) 1 0;
+      min-width: 0;
+    }
+  }
+
+  .markdown-article .code {
+    margin: 1.75rem 0;
+  }
+
+  /* The code starts below the first letter of the text */
+  .markdown-article > .code {
+    margin-inline: calc(-1 * min(var(--beyond), 1.25rem));
+  }
+
+  /* Tables as in printed papers */
+  .markdown-article .table-box {
+    margin: 2rem 0;
+  }
+
+  /* On a phone they start with the text and end at the edge of the screen. KaTeX has margins of its own. */
+  .markdown-article > :is(.table-box, .katex-display),
+  .markdown-article > .table-figure > .table-box {
+    margin-inline: calc(-1 * max(var(--beyond), var(--spacing) * 4)) !important;
+  }
+
+  @media (width < 40rem) {
+    .markdown-article > :is(.table-box, .katex-display),
+    .markdown-article > .table-figure > .table-box {
+      padding-inline: calc(var(--spacing) * 4);
+    }
+  }
+
+  .markdown-article table {
+    --rule: var(--strong);
+    width: auto;
+    min-width: 0;
+    max-width: var(--measure, 40rem);
+    margin-inline: auto;
+    border-block: 1.5px solid var(--rule);
+    font-size: 0.875em;
+    line-height: 1.5;
+  }
+
+  .dark .markdown-article table {
+    --rule: var(--muted);
+  }
+
+  .markdown-article :is(th, td) {
+    border: 0;
+  }
+
+  .markdown-article td.short {
+    white-space: nowrap;
+  }
+
+  .markdown-article td.long {
+    min-width: 10rem;
+  }
+
+  .markdown-article th.long {
+    min-width: 6.5rem;
+  }
+
+  .markdown-article tbody tr:first-child td {
+    padding-top: 0.625rem;
+  }
+
+  .markdown-article th {
+    border-bottom: 1px solid var(--neutral-400);
+    vertical-align: bottom;
+  }
+
+  .markdown-article .table-figure > figcaption {
+    margin: 0 auto 0.75rem;
+  }
+
+  .markdown-article .table-figure > .table-box {
+    margin-block: 0;
+  }
+
+  .markdown > :first-child {
+    margin-top: 0;
+  }
+
+  .markdown > :last-child,
+  .markdown :is(blockquote, .callout, details, li) > :last-child {
+    margin-bottom: 0 !important;
+  }
+
+  /* A picture over the whole page */
+  .enlarged {
+    width: 100vw;
+    max-width: none;
+    height: 100vh;
+    height: 100dvh;
+    max-height: none;
+    padding: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: var(--background);
+    cursor: zoom-out;
+  }
+
+  .enlarged[open] {
+    display: grid;
+  }
+
+  .enlarged img {
+    max-width: 100%;
+    max-height: 100vh;
+    max-height: 100dvh;
+    margin: auto;
+  }
+
+  .enlarged[data-larger] img {
+    cursor: zoom-in;
+  }
+
+  .enlarged[data-full] img {
+    max-width: none;
+    max-height: none;
+    cursor: zoom-out;
+  }
+
+  /* A drawing is sharp in every size */
+  .enlarged img[src$=".svg"] {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .enlarged[data-full] img[src$=".svg"] {
+    width: 200%;
+    height: 200%;
+  }
+
+  .enlarged button {
+    position: fixed;
+    top: 0.75rem;
+    right: 0.75rem;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--background) 85%, transparent);
+    color: var(--primary);
+    cursor: pointer;
+  }
+
+  .enlarged button::before {
+    content: "";
+    display: block;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: auto;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18'/%3E%3Cpath d='m6 6 12 12'/%3E%3C/svg%3E") center / contain no-repeat;
   }
 }

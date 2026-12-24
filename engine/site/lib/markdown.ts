@@ -4,15 +4,22 @@ import { toString } from 'mdast-util-to-string';
 import { visit } from 'unist-util-visit';
 import type { Heading, MarkdownHtml } from '@/types/markdown';
 import { formulaText } from './formulaText';
-import { toHtml } from './markdownHtml';
+import type { LocaleMessages } from './i18n/messages';
+import { arrangeCallouts } from './markdownCallouts';
+import { toHtml, toInlineHtml } from './markdownHtml';
 import { readLine, readTree } from './markdownReader';
+import { arrangeCaptions } from './markdownTables';
+import { picturesVersion } from './pictures';
 import { SITE_ROOT } from './siteRoot';
+import { loadMessages } from './text';
 
 export interface MarkdownOptions {
   /** Language of the text */
   locale?: string;
   /** Gives headings an address of their own. Only for pages that show one text, because an address has to be unique. */
   anchors?: boolean;
+  /** The text of a post, below its title */
+  isPost?: boolean;
 }
 
 /** Words and formulas for places that are links themselves, such as cards. */
@@ -44,9 +51,6 @@ function makeIds() {
     return count ? `${id}-${count}` : id;
   };
 }
-
-const toInlineHtml = (children: PhrasingContent[], source = '') =>
-  toHtml({ type: 'root', children: [{ type: 'paragraph', children }] }, source).replace(/^<p>|<\/p>$/g, '');
 
 /** The nodes without links, pictures and footnotes, up to a number of letters. */
 function pickWords(nodes: PhrasingContent[], limit: { letters: number; isOver: boolean }): PhrasingContent[] {
@@ -86,7 +90,9 @@ function makeExcerpt(nodes: PhrasingContent[], letters = Infinity): Excerpt {
   return { html: toInlineHtml(words), text: toText(words).trim() };
 }
 
-const hasWords = ({ children }: Paragraph) => children.some((node) => node.type !== 'inlineMath' && toString(node, { includeImageAlt: false }).trim());
+/** The address of a video, for example */
+const isBareLink = (node: PhrasingContent) => node.type === 'link' && node.url.endsWith(toString(node));
+const hasWords = ({ children }: Paragraph) => children.some((node) => node.type !== 'inlineMath' && !isBareLink(node) && toString(node, { includeImageAlt: false }).trim());
 
 function summarize(tree: Root): Excerpt {
   const paragraph = tree.children.find((node): node is Paragraph => node.type === 'paragraph' && hasWords(node));
@@ -102,8 +108,20 @@ function minutesFor(text: string): number {
   return Math.max(1, Math.round(words / 220 + characters / 400));
 }
 
-function draw(text: string, { locale, anchors }: MarkdownOptions): MarkdownText {
+/** The title of the page is the only heading of the first level. */
+function lowerHeadings(tree: Root) {
+  let hasTitle = false;
+  visit(tree, 'heading', ({ depth }) => void (hasTitle ||= depth === 1));
+  if (hasTitle) visit(tree, 'heading', (node) => void (node.depth = Math.min(node.depth + 1, 6) as typeof node.depth));
+}
+
+function draw(text: string, { anchors, isPost }: MarkdownOptions, messages: LocaleMessages): MarkdownText {
   const { tree, source } = readTree(text);
+  arrangeCallouts(tree, messages.markdown.callouts);
+  if (isPost) {
+    lowerHeadings(tree);
+    arrangeCaptions(tree);
+  }
   const plainText = toString(tree, { includeImageAlt: false });
   const summary = summarize(tree);
 
@@ -117,7 +135,7 @@ function draw(text: string, { locale, anchors }: MarkdownOptions): MarkdownText 
     });
   }
 
-  return { html: toHtml(tree, source, locale), headings, summary, minutes: minutesFor(plainText) };
+  return { html: toHtml(tree, source, { messages, isPost }), headings, summary, minutes: minutesFor(plainText) };
 }
 
 /** Files of the site are addressed through a character that no text needs. */
@@ -127,13 +145,15 @@ const drawn = new Map<string, MarkdownText>();
 
 /** The text as HTML, and what a page about it wants to know. */
 export function readMarkdown(text: string, options: MarkdownOptions = {}): MarkdownText {
-  const key = JSON.stringify([options.locale, options.anchors, text]);
+  const messages = loadMessages(options.locale);
+  const { common, markdown } = messages;
+  const key = JSON.stringify([options.anchors, options.isPost, common, markdown, picturesVersion(), text]);
   const known = drawn.get(key);
   if (known) return known;
 
   // The preview draws every page again after each change
   if (drawn.size > 2000) drawn.clear();
-  const result = draw(clean(text), options);
+  const result = draw(clean(text), options, messages);
   drawn.set(key, result);
   return result;
 }

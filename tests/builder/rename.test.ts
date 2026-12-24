@@ -40,6 +40,12 @@ describe('a file with another name', () => {
     assert.equal(renamedIn('content/bio.md', text), expected);
   });
 
+  test('is found as the address of a video by itself', () => {
+    const files = withTexts({ 'content/bio.md': 'See /run.mp4\n\n/run.mp4\n\n> /run.mp4\r\n' }, { 'run.mp4': 10 });
+    assert.equal(usesOfFile(files, 'public/run.mp4').length, 2);
+    assert.equal(rename(files, 'run.mp4', 'walk.mp4').files.texts['content/bio.md'], 'See /run.mp4\n\n/walk.mp4\n\n> /walk.mp4\r\n');
+  });
+
   test('stays as it is in code that is only shown', () => {
     const text = '`![](/images/a.png)`\n\n```md\n![](/images/a.png)\n```\n\n![](/images/a.png)\n';
     assert.equal(renamedIn('content/bio.md', text), '`![](/images/a.png)`\n\n```md\n![](/images/a.png)\n```\n\n![](/images/b.png)\n');

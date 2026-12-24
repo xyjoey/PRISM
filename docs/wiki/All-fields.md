@@ -504,6 +504,31 @@ Put your own words below `[text]`, for example `profile.like = "Say hi"`: in `co
 | `publications.otherAuthors` | et al. | 等 |
 | `markdown.footnotes` | Footnotes | 脚注 |
 | `markdown.backToText` | Back to the text | 返回正文 |
+| `markdown.callouts.note` | Note | 说明 |
+| `markdown.callouts.tip` | Tip | 提示 |
+| `markdown.callouts.important` | Important | 重要 |
+| `markdown.callouts.warning` | Warning | 警告 |
+| `markdown.callouts.caution` | Caution | 注意 |
+| `markdown.callouts.info` | Info | 信息 |
+| `markdown.callouts.todo` | To do | 待办 |
+| `markdown.callouts.abstract` | Abstract | 摘要 |
+| `markdown.callouts.summary` | Summary | 小结 |
+| `markdown.callouts.hint` | Hint | 提示 |
+| `markdown.callouts.success` | Success | 成功 |
+| `markdown.callouts.question` | Question | 问题 |
+| `markdown.callouts.danger` | Danger | 危险 |
+| `markdown.callouts.error` | Error | 错误 |
+| `markdown.callouts.example` | Example | 示例 |
+| `markdown.callouts.theorem` | Theorem | 定理 |
+| `markdown.callouts.lemma` | Lemma | 引理 |
+| `markdown.callouts.proposition` | Proposition | 命题 |
+| `markdown.callouts.corollary` | Corollary | 推论 |
+| `markdown.callouts.definition` | Definition | 定义 |
+| `markdown.callouts.proof` | Proof | 证明 |
+| `markdown.callouts.remark` | Remark | 注 |
+| `markdown.playVideo` | Play video | 播放视频 |
+| `markdown.enlarge` | Enlarge picture | 放大图片 |
+| `markdown.close` | Close | 关闭 |
 | `blog.latestPosts` | Latest Posts | 最新文章 |
 | `blog.allPosts` | All posts | 全部文章 |
 | `blog.noPosts` | There are no posts yet. | 暂无文章。 |

@@ -255,6 +255,7 @@ const examples: Record<IssueCode, Example | Example[]> = {
     { wrong: config('href = "/slides.pdf"', 'href = "talk-2024.pdf"'), right: config('href = "/slides.pdf"', 'href = "slides.pdf"'), at: CONFIG, line: 'href = "talk-2024.pdf"' },
     { wrong: config('"/ada.jpg"', '"/photo-of-me.png"'), at: CONFIG, line: 'avatar = "/photo-of-me.png"' },
     { wrong: edit('content/cv.md', 'Taught at home', '[Certificate](/certificate.pdf)'), right: edit('content/cv.md', 'Taught at home', '[Home](/) [Notes](https://example.org/notes.pdf) [top](#education) `[a](/b)`'), at: 'content/cv.md', line: '[Certificate](/certificate.pdf).' },
+    { wrong: edit('content/cv.md', 'Taught at home', '\n\n/run.mp4\n\nTaught'), right: edit('content/cv.md', 'Taught at home', 'See /run.mp4'), at: 'content/cv.md', line: '/run.mp4' },
     { wrong: edit(AWARDS, '(/publications)', '(/books)'), at: AWARDS, line: 'content = "For the [notes](/books)."' },
     {
       wrong: { ...withFile('content/my.css', '/* url(old.png) */\n@import "fonts.css";'), 'content/fonts.css': 'a{}' },

@@ -7,7 +7,7 @@ const draw = (text: string) => drawMarkdown(text).trim();
 describe('bold and italics', () => {
   test('work next to Chinese, Japanese and Korean text and marks', () => {
     assert.equal(draw('**注意：**这是正文。**“引号”**后面。'), '<p><strong>注意：</strong>这是正文。<strong>“引号”</strong>后面。</p>');
-    assert.equal(draw('这是*强调。*后面'), '<p>这是<em>强调。</em>后面</p>');
+    assert.equal(draw('这是*强调。*后面'), '<p>这是<em class="upright">强调。</em>后面</p>');
     assert.equal(draw('**テスト。**です'), '<p><strong>テスト。</strong>です</p>');
     assert.equal(draw('**강조(괄호)**는'), '<p><strong>강조(괄호)</strong>는</p>');
     assert.equal(draw('他~~删除。~~后面'), '<p>他<del>删除。</del>后面</p>');
@@ -89,7 +89,7 @@ test('headings have addresses, also in Chinese and when they repeat', () => {
 test('code is coloured in languages that PRISM knows, and never read as HTML', () => {
   assert.match(draw('```python\ndef f(): pass\n```'), /<span class="hljs-keyword">def<\/span>/);
   assert.match(draw('```julia\nend\n```'), /hljs-keyword/);
-  assert.equal(draw('```nonsense\n<b href="/x">\n```'), '<pre tabindex="0"><code class="language-nonsense">&#x3C;b href="/x">\n</code></pre>');
+  assert.match(draw('```nonsense\n<b href="/x">\n```'), /<pre tabindex="0"><code class="language-nonsense">&#x3C;b href="\/x">\n<\/code><\/pre>/);
 });
 
 test('pictures load late and show their title as a caption', () => {
@@ -99,13 +99,13 @@ test('pictures load late and show their title as a caption', () => {
 
 test('tables, footnotes and task lists work', () => {
   const html = draw('| a | b |\n|---|--:|\n| [x](/cv) | 2 |\n\n- [x] done\n\nText[^1]\n\n[^1]: Note');
-  assert.match(html, /<div class="table-box" tabindex="0"><table>[^]*<td><a href="\.\.\/cv\/">x<\/a><\/td>\n<td align="right">2<\/td>[^]*<\/table><\/div>/);
+  assert.match(html, /<div class="table-box" tabindex="0"><table>[^]*<td class="short"><a href="\.\.\/cv\/">x<\/a><\/td>\n<td align="right" class="number">2<\/td>[^]*<\/table><\/div>/);
   assert.match(html, /<input type="checkbox" checked disabled> done/);
   const [, id] = html.match(/<a href="#([^"]+-fn-1)"/)!;
   assert.ok(html.includes(`<li id="${id}">`));
 });
 
 test('HTML shows up as text and comments do not, and years with a tilde stay as they are', () => {
-  assert.equal(draw('a <b>c</b> <!-- d --> 2020~2023, 2024~2025'), '<p>a &#x3C;b>c&#x3C;/b> 2020~2023, 2024~2025</p>');
+  assert.equal(draw('a <u>c</u> <!-- d --> 2020~2023, 2024~2025'), '<p>a &#x3C;u>c&#x3C;/u> 2020~2023, 2024~2025</p>');
   assert.equal(draw('<!-- a --> **b**\nc\n\n- <!-- d --> e\n\n<!-- f\n\ng --> h `<!-- i -->`'), '<p><strong>b</strong>\nc</p>\n<ul>\n<li>e</li>\n</ul>\n<p>h <code>&#x3C;!-- i --></code></p>');
 });

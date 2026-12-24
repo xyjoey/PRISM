@@ -40,6 +40,16 @@ const PANELS = 5;
 /** A button in the accent colour has to stand out from the page. */
 const BUTTON_CONTRAST = 2;
 
+/** Kinds of words in code, and the boxes for notes and warnings in a text. Each theme makes them as dark or as light as its pages need. */
+const INKS = {
+  light: { violet: '#8a3fb0', green: '#24773f', amber: '#a35a0c', blue: '#2a5bc7', teal: '#1d6f73', red: '#b3261e' },
+  dark: { violet: '#d3a8f0', green: '#8fd6a4', amber: '#ecc07a', blue: '#9dc1fb', teal: '#83d3cd', red: '#f79d94' },
+};
+/** How much of its ink such a box has in it. Used by styles/markdown.css too. */
+export const INK_TINT = 0.08;
+/** A little more than asked for, because the tint darkens with the ink */
+const INK_CONTRAST = 4.7;
+
 const RADIUS: Record<Radius, number> = { none: 0, small: 0.5, medium: 1, large: 1.75 };
 const WIDTH: Record<Width, number> = { narrow: 0.86, normal: 1, wide: 1.14 };
 const DENSITY: Record<Density, number> = { compact: 0.88, normal: 1, spacious: 1.1 };
@@ -96,6 +106,15 @@ export function resolveColors(palette: Palette, own: ThemeColors = {}): Record<s
   };
   const [muted, body, strong, primary] = greys.slice(PANELS);
 
+  const code = mix(background, greys[1], 0.6);
+  const inks = Object.entries(INKS[isDark ? 'dark' : 'light']).map(([name, value]) => {
+    const ink = parseColor(value)!;
+    const grounds = [background, code].flatMap((ground) => [ground, mix(ground, ink, INK_TINT)]);
+    const best = readable(ink, grounds, INK_CONTRAST);
+    // On a middle grey of the owner nothing is readable everywhere, and code matters most
+    return [`ink-${name}`, toHex(leastContrast(best, grounds) < TEXT_CONTRAST ? readable(ink, [code], TEXT_CONTRAST) : best)];
+  });
+
   return {
     background: toHex(background),
     foreground: onPanels(text),
@@ -112,6 +131,8 @@ export function resolveColors(palette: Palette, own: ThemeColors = {}): Record<s
     'accent-hover': toHex(accentHover),
     'accent-text': onTints(accent),
     'on-accent': toHex(onAccent),
+    code: toHex(code),
+    ...Object.fromEntries(inks),
   };
 }
 

@@ -2,6 +2,7 @@ import type { Link, Root } from 'mdast';
 import type { Construct, Extension, State } from 'micromark-util-types';
 import type { Processor } from 'unified';
 import { visit } from 'unist-util-visit';
+import { isVideoFile } from './videos.ts';
 
 const CJK_MARK = /[\u3000-\u303f\uff01-\uff0f\uff1a-\uff20\uff3b-\uff40\uff5b-\uff65“”‘’…]/;
 const isMark = (code: number | null) => code !== null && code > 0 && CJK_MARK.test(String.fromCharCode(code));
@@ -39,16 +40,24 @@ export function remarkBareLinks(this: Processor) {
     text: Object.fromEntries(Object.entries(gfm.text!).map(([code, constructs]) => [code, [constructs as Construct | Construct[]].flat().map(wrap)])),
   };
 
-  // Some addresses are found only after parsing, in plain text
-  return (tree: Root) => visit(tree, 'link', (node: Link, index, parent) => {
-    const [text] = node.children;
-    if (node.position || text?.type !== 'text') return;
+  return (tree: Root) => {
+    // Some addresses are found only after parsing, in plain text
+    visit(tree, 'link', (node: Link, index, parent) => {
+      const [text] = node.children;
+      if (node.position || text?.type !== 'text') return;
 
-    const end = text.value.search(CJK_MARK);
-    if (end <= 0) return;
-    const rest = text.value.slice(end);
-    node.url = node.url.slice(0, -rest.length);
-    text.value = text.value.slice(0, end);
-    parent!.children.splice(index! + 1, 0, { type: 'text', value: rest });
-  });
+      const end = text.value.search(CJK_MARK);
+      if (end <= 0) return;
+      const rest = text.value.slice(end);
+      node.url = node.url.slice(0, -rest.length);
+      text.value = text.value.slice(0, end);
+      parent!.children.splice(index! + 1, 0, { type: 'text', value: rest });
+    });
+    // "/blog/run.mp4" by itself is a video in public/
+    visit(tree, 'paragraph', (node) => {
+      const [text, ...others] = node.children;
+      if (text?.type !== 'text' || others.length > 0 || !/^\/[^\s/]\S*$/.test(text.value) || !isVideoFile(text.value)) return;
+      node.children = [{ type: 'link', url: text.value, children: [text], position: text.position }];
+    });
+  };
 }

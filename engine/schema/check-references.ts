@@ -82,7 +82,7 @@ export class References {
 
   /** Links, images and formulas in a Markdown text that is shown on the page with the given address, such as "cv" or "" for the home page. */
   checkMarkdown(text: string, page: string, place: Place) {
-    if (!/\]\(|\]:|\$/.test(text)) return;
+    if (!/\]\(|\]:|\$|\.(?:mp4|webm)/i.test(text)) return;
 
     const { tree, lineOf, openFormulas } = readTree(text);
     for (const line of openFormulas) this.#report('formula-open', { ...place, ...(!place.path && { line }) });

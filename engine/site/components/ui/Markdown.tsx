@@ -1,8 +1,10 @@
 import { useMemo, type MouseEvent, type SyntheticEvent } from 'react';
 import { opensElsewhere } from '@/Link';
+import { useMessages } from '@/lib/i18n/useMessages';
 import { cn } from '@/lib/utils';
 import { isPageUrl, placeHtml, usePage } from '@/page-context';
 import type { MarkdownHtml } from '@/types/markdown';
+import { act } from './markdownActions';
 
 interface MarkdownProps {
     /** From renderMarkdown() in lib/markdown.ts */
@@ -15,6 +17,7 @@ interface MarkdownProps {
 
 export default function Markdown({ content, inline, className }: MarkdownProps) {
     const page = usePage();
+    const messages = useMessages();
     const { root, navigate, prefetch } = page;
     // The same object each time, because React would load all pictures again for a new one
     const html = useMemo(() => ({ __html: placeHtml(page, content.html) }), [content.html, page]);
@@ -30,6 +33,9 @@ export default function Markdown({ content, inline, className }: MarkdownProps) 
         if (anchor && !anchor.target) prefetch?.(new URL(anchor.href));
     };
     const open = (event: MouseEvent) => {
+        const opensTab = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+        if (!event.defaultPrevented && !opensTab && act(event.target as Element, messages)) return event.preventDefault();
+
         const anchor = pageOf(event);
         if (!anchor || !navigate || opensElsewhere(event, anchor)) return;
 
