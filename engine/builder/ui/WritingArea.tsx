@@ -39,8 +39,9 @@ export default function WritingArea({ area, places, value, rows, className = '',
   const [isPlain, setPlain] = useState(isApart);
 
   useEffect(() => {
+    // Kept here, because sizes are also told once after the area is gone
+    const [textarea, drawn] = [area.current!, copy.current!];
     const check = () => {
-      const [textarea, drawn] = [area.current!, copy.current!];
       textarea.style.height = '0';
       const height = textarea.scrollHeight;
       textarea.style.height = '';
@@ -50,15 +51,15 @@ export default function WritingArea({ area, places, value, rows, className = '',
     };
     // Not at every letter, because it measures the whole text
     let timer = setTimeout(check, 400);
-    let { offsetWidth: width } = copy.current!;
+    let { offsetWidth: width } = drawn;
     const observer = new ResizeObserver(() => {
-      if (copy.current!.offsetWidth === width) return;
-      width = copy.current!.offsetWidth;
+      if (drawn.offsetWidth === width) return;
+      width = drawn.offsetWidth;
       // Later, because browsers complain when something changes its size while they tell about sizes
       clearTimeout(timer);
       timer = setTimeout(check, 50);
     });
-    observer.observe(copy.current!);
+    observer.observe(drawn);
     return () => {
       clearTimeout(timer);
       observer.disconnect();

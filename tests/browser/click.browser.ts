@@ -185,6 +185,8 @@ async function withBuilder(address: string, steps: (page: playwright.Page, frame
   const page = await context.newPage();
   page.setDefaultTimeout(Number(process.env.WAIT ?? 15_000));
   await context.route((url) => url.hostname !== '127.0.0.1', (route) => route.abort());
+  const problems: string[] = [];
+  page.on('pageerror', (error) => problems.push(String(error)));
   try {
     await page.goto(server.url);
     const frame = page.frameLocator('iframe');
@@ -192,6 +194,7 @@ async function withBuilder(address: string, steps: (page: playwright.Page, frame
     for (const name of address.split('/').filter(Boolean)) await frame.getByText(name, { exact: true }).first().click(name === address ? {} : { modifiers: ['ControlOrMeta'] });
     if (address) await frame.locator('main h1', { hasText: address.split('/').at(-1) }).waitFor();
     await steps(page, frame);
+    assert.deepEqual(problems, []);
   } finally {
     await context.close();
   }
