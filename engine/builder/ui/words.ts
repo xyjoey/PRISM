@@ -193,6 +193,7 @@ const pairs = {
   chooseIcon: ['Choose an icon', '选择图标'],
   searchIcons: ['Search, or paste an emoji', '搜索图标，或粘贴表情符号'],
   noIcons: ['No icon with this name. Try an English word.', '未找到图标，请尝试其他英文单词。'],
+  iconsMissing: ['The icons could not be loaded. Check your connection and reload the page. Emoji and pictures of your own work without them.', '图标无法加载，请检查网络后刷新页面。仍可使用表情符号或上传图片。'],
   ownIcon: ['Upload your own', '上传自定义图标'],
 
   // Pages

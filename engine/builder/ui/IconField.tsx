@@ -7,10 +7,11 @@ import { assetAddress, useStudio } from './studio.ts';
 
 type IconsData = typeof import('./icons-data.ts');
 
-function useIcons(): IconsData | null {
+function useIcons(): { data: IconsData | null; hasFailed: boolean } {
   const [data, setData] = useState<IconsData | null>(null);
-  useEffect(() => void import('./icons-data.ts').then(setData), []);
-  return data;
+  const [hasFailed, setFailed] = useState(false);
+  useEffect(() => void import('./icons-data.ts').then(setData, () => setFailed(true)), []);
+  return { data, hasFailed };
 }
 
 const isEmoji = (text: string) => /^(?=.*[^ -~])[\p{Extended_Pictographic}\p{Emoji_Component}]+$/u.test(text.trim());
@@ -38,7 +39,7 @@ export default function IconField({ value, onChange }: IconFieldProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const prepare = useUpload();
-  const data = useIcons();
+  const { data, hasFailed } = useIcons();
 
   const choose = (icon: string, withPicture?: (files: ProjectFiles) => ProjectFiles) => {
     onChange(icon, withPicture);
@@ -62,6 +63,7 @@ export default function IconField({ value, onChange }: IconFieldProps) {
             {found.map((name) => <button type="button" key={name} title={name} aria-label={name} onClick={() => choose(name)}><IconPreview value={name} data={data} /></button>)}
           </div>
           {data && found.length === 0 && !isEmoji(query) && <p className="note">{t('noIcons')}</p>}
+          {hasFailed && <p className="note" role="alert">{t('iconsMissing')}</p>}
           <footer>
             <FileButton
               accept="image/*,.svg"
