@@ -5,8 +5,9 @@ import { checkLinks, checkPage } from './check-pages.ts';
 import { configSchema, translatedConfigSchema } from './config.ts';
 import type { Issue, Report } from './issue.ts';
 import { lineCounter } from './lines.ts';
+import { collaboratorsSchema } from './pages.ts';
 import { rules } from './rules.ts';
-import { CONFIG, HOME, isPageEntry, menuOf, openSite, type Site } from './site.ts';
+import { COLLABORATORS, CONFIG, HOME, isPageEntry, menuOf, openSite, type Site } from './site.ts';
 
 export interface CheckOptions {
   /** Size in bytes of every file in public/, by its path from there. Without it, links to files are not checked. */
@@ -68,6 +69,12 @@ function checkSite(site: Site) {
 
   for (const [address, { target }] of pages) {
     for (const folder of ['content', ...translations]) checkPage(site, folder, target, onePage ? '' : address);
+  }
+
+  for (const folder of ['content', ...translations]) {
+    const file = `${folder}/${COLLABORATORS}`;
+    const people = Object.hasOwn(files, file) && read(file);
+    if (people) checkFields(collaboratorsSchema, file, people, report);
   }
 
   checkLeftovers(site);

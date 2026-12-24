@@ -4,7 +4,7 @@ import { before, describe, test } from 'node:test';
 import ts from 'typescript';
 import { z } from 'zod';
 import { textCommands } from '../../engine/schema/bibtex.ts';
-import { aboutSchema, cardPageSchema, configSchema, entrySchema, entryTypes, newsSchema, publicationPageSchema, textPageSchema, unwrap } from '../../engine/schema/index.ts';
+import { aboutSchema, cardPageSchema, collaboratorsSchema, configSchema, entrySchema, entryTypes, newsSchema, publicationPageSchema, textPageSchema, unwrap } from '../../engine/schema/index.ts';
 
 // Reads the source code with the TypeScript compiler, so that no component can use a content field that the schema,
 // and with it the check and the forms, does not know.
@@ -24,6 +24,7 @@ const contentTypes: Record<string, z.ZodObject> = {
   TextPageConfig: textPageSchema,
   CardPageConfig: cardPageSchema,
   SectionConfig: objectIn(aboutSchema.shape.sections)!,
+  CollaboratorsFile: collaboratorsSchema,
   NewsItem: objectIn(newsSchema.shape.news)!,
 };
 
@@ -49,7 +50,7 @@ let sources: ts.SourceFile[];
 before(() => {
   const { config } = ts.readConfigFile(path.join(root, 'tsconfig.json'), ts.sys.readFile);
   const { fileNames, options } = ts.parseJsonConfigFileContent(config, ts.sys, root);
-  const isSite = (file: string) => /^(src|engine\/site)\//.test(path.relative(root, file).split(path.sep).join('/'));
+  const isSite = (file: string) => /^engine\/site\//.test(path.relative(root, file).split(path.sep).join('/'));
   const program = ts.createProgram(fileNames.filter((file) => isSite(file) || file.endsWith('.d.ts')), options);
   checker = program.getTypeChecker();
   sources = program.getSourceFiles().filter((file) => isSite(file.fileName));
@@ -180,7 +181,11 @@ describe('the schema fits the code', () => {
 
   test('it has every BibTeX field that the parser reads, and no other', () => {
     const parser = sources.find((file) => file.fileName.endsWith('bibtexParser.ts'))!;
-    const read = [...nodesIn(parser)].filter(ts.isPropertyAccessExpression).filter((node) => node.expression.getText() === 'tags').map((node) => node.name.text);
+    const buttons = sources.find((file) => file.fileName.endsWith('paperButtons.ts'))!;
+    const read = [parser, buttons].flatMap((file) => [...nodesIn(file)]).filter(ts.isPropertyAccessExpression)
+      .filter((node) => ['tags', 'fields'].includes(node.expression.getText())).map((node) => node.name.text);
+    // Buttons look up their field by name
+    read.push('code', 'slides', 'video');
 
     assert.deepEqual([...new Set(read)].sort(), Object.keys(entrySchema.shape).sort());
   });

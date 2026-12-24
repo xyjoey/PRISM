@@ -113,7 +113,6 @@ const examples: Record<IssueCode, Example | Example[]> = {
     { wrong: config('https://github.com/ada-lovelace', 'github.com/ada-lovelace'), at: CONFIG, line: 'github = "github.com/ada-lovelace"' },
     { wrong: config('href = "/slides.pdf"', 'href = "www.example.org"'), right: config('href = "/slides.pdf"', 'href = "https://www.example.org"'), at: CONFIG, line: 'href = "www.example.org"' },
     { wrong: edit('content/bio.md', '(/slides.pdf)', '(www.example.org)'), at: 'content/bio.md', line: '(www.example.org)' },
-    { wrong: bib('https://github.com/ada-lovelace/engine', 'github.com/ada-lovelace/engine'), at: BIB, line: 'code = {github.com/ada-lovelace/engine},' },
   ],
   'date': [
     { wrong: edit(AWARDS, '"1980"', '"1980-13"'), right: edit(AWARDS, '"1980"', '"1978 – 至今"'), at: AWARDS, line: 'date = "1980-13"' },
@@ -191,11 +190,12 @@ const examples: Record<IssueCode, Example | Example[]> = {
 
   // Papers
   'bib-duplicate-key': { wrong: bib('ada1844music', 'ada1843notes'), at: BIB, line: '@inproceedings{ada1843notes,' },
+  'bib-link': { wrong: bib('https://github.com/ada-lovelace/engine', 'coming soon'), right: bib('https://github.com/ada-lovelace/engine', 'github.com/ada-lovelace/engine'), at: BIB, line: 'code = {coming soon},' },
   'bib-lost-field': [
     { wrong: bib('title = {Music', 'Title = {Music'), at: BIB, line: 'Title = {Music by Machine},' },
     { wrong: bib('author = {Ada', 'AUTHOR = {Ada'), at: BIB, line: 'AUTHOR = {Ada Lovelace},' },
   ],
-  'bib-field-case': { wrong: bib('doi =', 'DOI ='), right: bib('doi =', 'ISSN ='), at: BIB, line: 'DOI = {10.1000/182},' },
+  'bib-field-case': { wrong: bib('volume =', 'Volume ='), right: bib('doi =', 'DOI ='), at: BIB, line: 'Volume = {3},' },
   'bib-misspelt-field': { wrong: bib('abstract =', 'abstarct ='), right: bib('number =', 'issue ='), at: BIB, line: 'abstarct = {A program for Bernoulli numbers.},' },
   'bib-repeated-field': { wrong: bib('volume = {3},', 'volume = {3},\n  volume = {4},'), at: BIB, line: 'volume = {4},' },
   'bib-missing-field': { wrong: bib('  author = {Ada Lovelace},\n', ''), at: BIB, line: '@inproceedings{ada1844music,' },

@@ -35,7 +35,7 @@ Fetch the entry instead of writing it: `curl -sLH "Accept: application/x-bibtex"
 }
 ```
 
-- Write field names in lower case: doi.org sends `DOI`, which PRISM does not see. `code` and `description` are optional.
+- Write field names in lower case. `code`, `slides`, `video`, `status` and `description` are optional. A PDF in `public/pdf/` is `pdf = {name.pdf}`.
 - `#` marks equal contribution and `*` a corresponding author. `selected` shows the paper on the homepage. `preview` is a picture in `public/papers/`.
 - Papers are sorted by date. The owner's name stands out when it matches `[author] name` in `content/config.toml`.
 - Ask whether the paper also belongs in `content/news.toml` and `content/cv.md`.
@@ -50,7 +50,7 @@ Fetch the entry instead of writing it: `curl -sLH "Accept: application/x-bibtex"
 
 ## Changing PRISM itself
 
-- `content/`, `public/` and `custom/` belong to the owner. `engine/` and `src/` are PRISM, and an upgrade replaces them, so tell the owner before you change anything there.
-- `src/` holds components, styles and content loading, `engine/site/` draws pages, `engine/schema/` defines all content fields, `engine/node/` holds the commands.
-- Code in `engine/site/`, `engine/schema/`, `engine/edit/` and `src/` also runs in browsers: no `node:` imports. Node runs the `.ts` files in `engine/node/`, `engine/schema/` and `engine/edit/` directly: import them with their ending, and use no enums.
-- Before you finish: `npm run typecheck && npm run lint && npm test && npm run build`. If a page can look different, also run `node tests/parity/run.mjs`, which compares it with PRISM 1.3.4.
+- `content/`, `public/` and `custom/` belong to the owner. `engine/` is PRISM, and an upgrade replaces it, so tell the owner before you change anything there.
+- `engine/site/` draws pages and holds components, styles and content loading, `engine/schema/` defines all content fields, `engine/node/` holds the commands.
+- Code in `engine/site/`, `engine/schema/` and `engine/edit/` also runs in browsers: no `node:` imports. Node runs the `.ts` files in `engine/node/`, `engine/schema/` and `engine/edit/` directly: import them with their ending, and use no enums.
+- Before you finish: `npm run typecheck && npm run lint && npm test && npm run build`.

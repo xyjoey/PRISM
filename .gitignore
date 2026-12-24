@@ -13,8 +13,7 @@
 # testing
 /coverage
 
-# next.js
-/.next/
+# website
 /out/
 
 # production
@@ -38,11 +37,9 @@ yarn-error.log*
 
 # typescript
 *.tsbuildinfo
-next-env.d.ts
 
 # wrangler
 .wrangler
 
 # PRISM engine
 /.prism/
-/.parity/

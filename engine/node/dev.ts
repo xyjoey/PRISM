@@ -15,7 +15,7 @@ const reloadScripts =
 // The styles are a link and not only an import of the script, so that no page shows without them
 const assets = {
   scripts: [`${DEV_BASE.slice(1)}engine/site/client.tsx`],
-  styles: [`${DEV_BASE.slice(1)}src/app/globals.css`],
+  styles: [`${DEV_BASE.slice(1)}engine/site/styles/globals.css`],
 };
 
 const problemStyles =

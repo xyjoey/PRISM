@@ -201,7 +201,7 @@ describe('npm run build', () => {
 
   test('works twice at the same time, in a folder with spaces and Chinese characters', async () => {
     const root = makeProject('我的 主页 (new) & co');
-    for (const name of ['engine', 'src', 'package.json', 'tsconfig.json']) {
+    for (const name of ['engine', 'package.json', 'tsconfig.json']) {
       await fs.promises.cp(path.join(repository, name), path.join(root, name), { recursive: true });
     }
     fs.symlinkSync(path.join(repository, 'node_modules'), path.join(root, 'node_modules'), 'junction');

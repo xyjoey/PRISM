@@ -56,6 +56,17 @@ export const publicationPageSchema = z.strictObject({
   source: z.string().meta(label(
     'BibTeX file', 'File with your papers, such as publications.bib.',
     'BibTeX 文件', '存放论文的文件，例如 publications.bib。', 'file')),
+  buttons: z.array(z.strictObject({
+    field: printed().meta(label(
+      'BibTeX field', 'One word, such as poster. A paper with this field shows the button. The name of a built-in button, such as pdf, changes that one.',
+      'BibTeX 字段', '一个单词，例如 poster。写了这个字段的论文会显示按钮。填 pdf 等自带按钮的名字，就是修改那个按钮。', 'text')),
+    label: printed().optional().meta(label(
+      'Text', 'Shown on the button. The name of the field if left empty.',
+      '文字', '显示在按钮上。留空就用字段名。', 'text')),
+    icon: printed().optional().meta(label(
+      'Icon', 'A name from v0.lucide.dev/icons, an emoji, or an image such as /icons/poster.svg.',
+      '图标', 'v0.lucide.dev/icons 上的名称、表情，或图片，例如 /icons/poster.svg。', 'icon')),
+  })).optional().meta(label('Buttons', 'Your own buttons for papers, besides PDF, DOI, Paper, arXiv, Code, Slides and Video.', '按钮', '除了 PDF、DOI、论文、arXiv、代码、幻灯片和视频，你自己加的论文按钮。')),
 }).meta(label('List of papers', 'Shows the entries of a BibTeX file, with search and filters.', '论文列表', '显示一个 BibTeX 文件里的论文，可搜索和筛选。'));
 
 export const textPageSchema = z.strictObject({
@@ -110,6 +121,20 @@ export const newsSchema = z.strictObject({
       '动态', '一句话，只能用纯文字。', 'longtext')),
   })).optional().meta(label('News', 'Shown in this order, so put the newest first.', '动态', '按这个顺序显示，请把最新的放在最前面。')),
 }).meta(label('News list', 'Items for a section of type “list” on the home page.', '动态列表', '首页上“list”区块的内容。'));
+
+export const collaboratorsSchema = z.strictObject({
+  people: z.array(z.strictObject({
+    name: printed().meta(label(
+      'Name', 'As in your papers, first name first or last name first.',
+      '姓名', '和论文里的写法一样，名在前或姓在前都可以。', 'text')),
+    homepage: z.string().optional().meta(label(
+      'Homepage', 'The name links to this address in your papers.',
+      '主页', '论文里的名字会链接到这个网址。', 'link')),
+    aliases: z.array(printed()).optional().meta(label(
+      'Other spellings', 'Such as an abbreviated first name.',
+      '其他写法', '例如缩写的名字。')),
+  })).optional().meta(label('Co-authors', 'One block per person.', '合作者', '每人一项。')),
+}).meta(label('Co-authors', 'Homepages of your co-authors, linked in all papers.', '合作者', '合作者的主页，所有论文里都会自动加上链接。'));
 
 /** Pages that a menu entry can lead to, by their type. The home page is always about.toml. */
 export const pageSchemas = {

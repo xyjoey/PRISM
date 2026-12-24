@@ -5,7 +5,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from 'vite';
 import { renderBuild } from '../../engine/node/vite-config.ts';
-import type { Publication } from '../../src/types/publication.ts';
+import type { Publication } from '../../engine/site/types/publication.ts';
 
 export const temporaryFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'prism-test-'));
 process.on('exit', () => fs.rmSync(temporaryFolder, { recursive: true, force: true }));

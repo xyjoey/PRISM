@@ -20,16 +20,7 @@ export const baseConfig: InlineConfig = {
   // Fast Refresh would run the entry file a second time, and with it the start of the whole page
   plugins: [react({ refreshExclude: [/\/node_modules\//, /\/engine\/site\/client\.tsx$/] })],
   css: { postcss: { plugins: [tailwind({ optimize: true })] } },
-  resolve: {
-    alias: [
-      { find: /^@\//, replacement: `${project}/src/` },
-      { find: 'next/link', replacement: site('Link.tsx') },
-      { find: 'next/image', replacement: site('Image.tsx') },
-      { find: 'next/navigation', replacement: site('navigation.ts') },
-      { find: /^fs$/, replacement: site('files.ts') },
-      { find: /^path$/, replacement: site('path.ts') },
-    ],
-  },
+  resolve: { alias: [{ find: /^@\//, replacement: `${engine}/site/` }] },
   build: {
     rolldownOptions: {
       onLog(level, log, handler) {
@@ -37,10 +28,6 @@ export const baseConfig: InlineConfig = {
         if (log.code !== 'MODULE_LEVEL_DIRECTIVE') handler(level, log);
       },
     },
-  },
-  define: {
-    'process.env.NEXT_PUBLIC_BASE_PATH': '""',
-    'process.cwd': 'String',
   },
 };
 
@@ -73,7 +60,7 @@ export const clientBuild = (outDir: string): InlineConfig => ({
 /** Address of the engine's own files while developing. The rest of the site keeps its real addresses. */
 export const DEV_BASE = '/@prism/';
 
-const ignoredFolders = ['.next', '.parity', '.prism', 'out'].map((name) => path.join(project, name));
+const ignoredFolders = ['.prism', 'out'].map((name) => path.join(project, name));
 
 /** Serves the engine from its sources, and swaps components and styles in the open page. */
 export const devServer = (plugin: Plugin, port: number): InlineConfig => ({

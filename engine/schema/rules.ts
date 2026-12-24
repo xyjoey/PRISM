@@ -289,6 +289,11 @@ const siteRules = {
     en: 'The citation key {entry} is also used in line {other}, so give one of the two papers another key.',
     zh: '引用名 {entry} 在第 {other} 行已经用过，请给其中一篇论文换一个。',
   },
+  'bib-link': {
+    severity: 'warning',
+    en: 'The paper {entry} shows no button for {name}, because “{value}” is neither a web address nor the name of a file, so write one like https://example.com or paper.pdf.',
+    zh: '论文 {entry} 没有显示 {name} 按钮，因为“{value}”既不是网址也不是文件名，请写成 https://example.com 或 paper.pdf 这样。',
+  },
   'bib-lost-field': {
     severity: 'error',
     en: 'The paper {entry} shows no {name}, because “{found}” has capital letters, so write “{name}”.',

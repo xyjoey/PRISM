@@ -1,10 +1,12 @@
-import { getRuntimeI18nConfig } from '../../src/lib/i18n/config.ts';
-import type { I18nRuntimeConfig } from '../../src/types/i18n.ts';
+import { getRuntimeI18nConfig } from '../site/lib/i18n/config.ts';
+import type { I18nRuntimeConfig } from '../site/types/i18n.ts';
 import { References } from './check-references.ts';
 import type { Report } from './issue.ts';
 import { readToml, type TomlData, type TomlFile } from './toml.ts';
 
 export const CONFIG = 'content/config.toml';
+/** Homepages of co-authors, for the papers on all pages. */
+export const COLLABORATORS = 'collaborators.toml';
 /** Name of the home page's file. It is always at the address "/". */
 export const HOME = 'about';
 
@@ -32,6 +34,8 @@ export interface Site {
   menu: MenuEntry[];
   /** Pages that are built, by their address, such as "cv". Without the home page. */
   pages: Map<string, PageEntry>;
+  /** BibTeX fields that become buttons on papers, besides the built-in ones. */
+  buttons: string[];
   /** All pages below each other on the home page. */
   onePage: boolean;
   references: References;
@@ -88,18 +92,24 @@ export function openSite(files: Record<string, string>, publicFiles: Record<stri
   const menu = menuOf(config);
   const pages = new Map(menu.filter(isPageEntry).filter(({ target }) => target !== HOME).map((entry) => [addressOf(entry.target), entry]));
 
+  const translations = i18n.locales.map((locale) => `content_${locale}`);
+  const buttons = [...pages.values()].flatMap(({ target }) =>
+    ['content', ...translations].map((folder) => `${folder}/${target}.toml`).filter((file) => Object.hasOwn(files, file))
+      .flatMap((file) => listOf(read(file)?.data.buttons).map(({ field }) => String(field).trim().toLowerCase())));
+
   return {
     files,
     publicFiles,
     report,
     config,
     i18n,
-    translations: i18n.locales.map((locale) => `content_${locale}`),
+    translations,
     menu,
     pages,
+    buttons,
     onePage: Boolean(tableOf(config.data.features).enable_one_page_mode),
     references: new References(publicFiles, new Set(pages.keys()), report),
-    used: new Set(['config.toml']),
+    used: new Set(['config.toml', COLLABORATORS]),
     read,
     find: (folder, name) => [`${folder}/${name}`, `content/${name}`].find((file) => Object.hasOwn(files, file)),
   };

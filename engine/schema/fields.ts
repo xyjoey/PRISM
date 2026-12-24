@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /** Which control a form shows. Given only where the type of a field does not say it. */
-export type Control = 'text' | 'longtext' | 'markdown' | 'date' | 'email' | 'link' | 'image' | 'file';
+export type Control = 'text' | 'longtext' | 'markdown' | 'date' | 'email' | 'link' | 'image' | 'icon' | 'file';
 
 export interface FieldMeta {
   title: string;

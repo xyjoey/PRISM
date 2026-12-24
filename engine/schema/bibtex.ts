@@ -37,11 +37,32 @@ export const entrySchema = z.looseObject({
     'DOI', 'Such as 10.1000/182. Adds a DOI button.',
     'DOI', '例如 10.1000/182。填了会显示 DOI 按钮。')),
   url: z.string().optional().meta(label(
-    'Web address', 'Only part of the citation that visitors can copy.',
-    '网址', '只出现在访客可以复制的引用里。', 'link')),
+    'Web address', 'Page of the paper. Adds a Paper button, unless another button leads there.',
+    '网址', '论文的网页。填了会显示论文按钮，除非别的按钮已经指向那里。', 'link')),
+  pdf: z.string().optional().meta(label(
+    'PDF', 'Web address, or the name of a file in public/pdf/. Adds a PDF button.',
+    'PDF', '网址，或 public/pdf/ 里的文件名。填了会显示 PDF 按钮。', 'link')),
+  pdfurl: z.string().optional().meta({ ...label('PDF', 'Another name of “pdf”.', 'PDF', '“pdf”的另一种写法。'), movedTo: 'pdf' }),
+  arxiv: z.string().optional().meta(label(
+    'arXiv', 'Such as 2501.01234. Adds an arXiv button.',
+    'arXiv', '例如 2501.01234。填了会显示 arXiv 按钮。')),
+  eprint: z.string().optional().meta(label(
+    'Preprint number', 'Used as the arXiv number if the next field says arxiv.',
+    '预印本编号', '下一项写 arxiv 时，当作 arXiv 编号。')),
+  archiveprefix: z.string().optional().meta(label('Preprint server', 'Such as arxiv.', '预印本平台', '例如 arxiv。')),
+  eprinttype: z.string().optional().meta({ ...label('Preprint server', 'The BibLaTeX name of “archiveprefix”.', '预印本平台', '“archiveprefix”在 BibLaTeX 里的名称。'), movedTo: 'archiveprefix' }),
   code: z.string().optional().meta(label(
     'Code', 'Address of the source code. Adds a Code button.',
     '代码', '源代码的网址。填了会显示代码按钮。', 'link')),
+  slides: z.string().optional().meta(label(
+    'Slides', 'Web address, or the name of a file in public/slides/. Adds a Slides button.',
+    '幻灯片', '网址，或 public/slides/ 里的文件名。填了会显示幻灯片按钮。', 'link')),
+  video: z.string().optional().meta(label(
+    'Video', 'Web address, or the name of a file in public/video/. Adds a Video button.',
+    '视频', '网址，或 public/video/ 里的文件名。填了会显示视频按钮。', 'link')),
+  status: z.string().optional().meta(label(
+    'Status', 'accepted, under-review, submitted, in-preparation, draft or your own words. Left empty, the paper counts as published.',
+    '状态', '填 accepted、under-review、submitted、in-preparation、draft，或你自己的说法。留空就是已发表。')),
   abstract: z.string().optional().meta(label(
     'Abstract', 'Opens with a button.',
     '摘要', '点按钮后展开。', 'longtext')),
@@ -64,5 +85,8 @@ export const entrySchema = z.looseObject({
     'Id', 'Stands in for a missing citation key.',
     '编号', '没有引用名时代替它。')),
 }).meta(label('Paper', 'One entry of a BibTeX file.', '论文', 'BibTeX 文件里的一个条目。'));
+
+/** Fields that become buttons. Their names may have capital letters. */
+export const linkFields = ['pdf', 'pdfurl', 'doi', 'url', 'arxiv', 'code', 'slides', 'video'] as const;
 
 export type EntryField = keyof typeof entrySchema.shape;

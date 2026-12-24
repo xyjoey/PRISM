@@ -6,7 +6,7 @@ import { getPageConfig } from '@/lib/content';
 import { getPageSlugs, loadHomeData, loadLayoutData, loadSubPageData } from '@/lib/pageData';
 import type { BasePageConfig } from '@/types/page';
 import App, { type PageData, type PageView } from './App';
-import { setFiles } from './files';
+import { setFiles } from '@/lib/files';
 import { toRelative } from './page-context';
 
 /** Script and style files of the built engine, as paths from the site root. */

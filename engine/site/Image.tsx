@@ -16,7 +16,6 @@ export default function Image({ src, alt, fill, priority, style, ...rest }: Imag
   const [failed, setFailed] = useState(false);
 
   return (
-    // eslint-disable-next-line @next/next/no-img-element
     <img
       {...rest}
       alt={alt}

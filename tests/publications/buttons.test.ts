@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Publication } from '../../src/types/publication.ts';
+import type { Publication } from '../../engine/site/types/publication.ts';
 import { config, drawPaper, publicationsPage } from './site.ts';
 
 const urls = (paper: Publication) => Object.fromEntries(paper.links.map(({ field, url }) => [field, url]));
