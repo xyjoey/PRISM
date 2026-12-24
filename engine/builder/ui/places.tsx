@@ -2,7 +2,7 @@
 import { plain, readPapers } from '../model/papers.ts';
 import { postsOf } from '../model/posts.ts';
 import type { ProjectFiles } from '../model/project.ts';
-import { blogFolder, HOME, languagesOf, listOf, pagesOf, sourcesOf, textOf } from '../model/site.ts';
+import { blogFolder, HOME, languagesOf, listOf, pageAt, pagesOf, sourcesOf, textOf } from '../model/site.ts';
 import type { Place } from '../model/places.ts';
 import { readTable, valueAt } from '../model/toml.ts';
 import { useStudio } from './studio.ts';
@@ -24,7 +24,7 @@ export function describePlace(files: ProjectFiles, place: Place, t: Translate): 
   if (paper !== undefined) return { title: plain(readPapers(files.texts[file])[paper]?.fields.title) || t('untitled'), detail: t('foundPaper') };
   if (name === 'config.toml') {
     const [part, index] = path;
-    if (part === 'navigation') return { title: pages[Number(index)]?.title ?? '', detail: inLanguage(t('menuName')) };
+    if (part === 'navigation') return { title: pages[pageAt(files, file, Number(index))?.index ?? -1]?.title ?? '', detail: inLanguage(t('menuName')) };
     return { title: t(['author', 'social', 'links'].includes(String(part)) ? 'profile' : part === 'theme' ? 'look' : 'settings'), detail: languages.length > 1 ? language.name : '' };
   }
   if (name === 'collaborators.toml') return { title: t('coauthors'), detail: textOf(valueAt(readTable(files, file), [...path.slice(0, 2), 'name'])) };

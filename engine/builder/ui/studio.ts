@@ -16,7 +16,7 @@ export type View =
   | { kind: 'names'; name?: { kind: NameKind; name: string } }
   /** A page by its file name. With `paper`, the form of the paper at this position in `bib` is open, or in the file of the language on display. */
   | { kind: 'page'; page: string; paper?: number; bib?: string }
-  /** A menu entry that is no page */
+  /** A menu entry that is no page, by its position in the menu */
   | { kind: 'link'; index: number };
 
 export interface Studio {

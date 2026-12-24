@@ -46,7 +46,7 @@ export default function PagePanel({ page }: { page: Page }) {
     tell(t('duplicatedHidden'));
   };
   const changeAddress = (address: string) => {
-    if (editMany(t('changeAddress'), (all) => renamePageAddress(all, page.name, address, readOnly), t('newAddress', { address }))) show({ kind: 'page', page: address });
+    editMany(t('changeAddress'), (all) => renamePageAddress(all, page.name, address, readOnly), t('newAddress', { address }));
   };
   const actions = [
     ...(canDuplicate(page) ? [{ name: t('duplicate'), icon: CopyPlus, run: duplicate }] : []),
@@ -158,7 +158,7 @@ function PageContent({ page, file, head }: { page: Page; file: string; head: Rea
 function SectionsEditor({ page, file, schema }: { page: string; file: string; schema: z.ZodType }) {
   const { files, language, locale, t, edit, goTo, reveal } = useStudio();
   const [adding, setAdding] = useState(false);
-  const [open, setOpen] = useOpenItem(file, ['sections']);
+  const { keys, open, setOpen } = useOpenItem(file, ['sections']);
   const sections = listOf(readTable(files, file)?.sections);
   const element = (unwrap(schema) as z.ZodArray<z.ZodType>).element;
   const nameOf = (index: number) => textOf(sections[index].title) || optionName(textOf(sections[index].type), locale);
@@ -172,11 +172,8 @@ function SectionsEditor({ page, file, schema }: { page: string; file: string; sc
       </div>
       <Sortable
         names={sections.map((_, index) => nameOf(index))}
-        onMove={(from, to) => {
-          if (!edit(t('sections'), (all) => arrangeSections(all, page, language.folder, moved(sections.length, from, to)))) return false;
-          if (open !== null) setOpen(moved(sections.length, from, to).indexOf(open));
-          return true;
-        }}
+        keys={keys}
+        onMove={(from, to) => edit(t('sections'), (all) => arrangeSections(all, page, language.folder, moved(sections.length, from, to)))}
       >
         {(index, handle) => {
           const type = textOf(sections[index].type);
@@ -198,14 +195,14 @@ function SectionsEditor({ page, file, schema }: { page: string; file: string; sc
                   <small>{optionName(type, locale)}</small>
                   <ChevronDown size={16} />
                 </button>
-                <button type="button" className="quiet square" aria-label={`${t('delete')}: ${nameOf(index)}`} onClick={() => edit(t('deleted', { what: nameOf(index) }), (all) => removeSection(all, page, language.folder, index)) && setOpen(null)}>
+                <button type="button" className="quiet square" aria-label={`${t('delete')}: ${nameOf(index)}`} onClick={() => edit(t('deleted', { what: nameOf(index) }), (all) => removeSection(all, page, language.folder, index))}>
                   <Trash2 size={16} />
                 </button>
               </div>
               {isOpen && (
                 <div className="item-body">
                   <SchemaForm schema={element} file={file} path={['sections', index]} skip={['type']} />
-                  <button type="button" className="quiet copy" onClick={() => edit(t('duplicated', { what: nameOf(index) }), (all) => duplicateSection(all, page, language.folder, index, copyName)) && setOpen(index + 1)}><CopyPlus size={16} />{t('duplicate')}</button>
+                  <button type="button" className="quiet copy" onClick={() => edit(t('duplicated', { what: nameOf(index) }), (all) => duplicateSection(all, page, language.folder, index, copyName)) && goTo({ file, path: ['sections', index + 1, 'title'] })}><CopyPlus size={16} />{t('duplicate')}</button>
                 </div>
               )}
             </div>
@@ -248,8 +245,8 @@ function kindsOf(schema: z.ZodType): string[] {
 /** A menu entry that leads to a file or another website */
 export function LinkPanel({ index }: { index: number }) {
   const { files, language, t, edit, show } = useStudio();
-  const page = pagesOf(files, language).find((entry) => entry.index === index);
-  if (!page) return null;
+  const page = pagesOf(files, language)[index];
+  if (page?.link === undefined) return null;
   const navigation = (unwrap(configSchema.shape.navigation) as z.ZodArray<z.ZodType>).element;
 
   return (

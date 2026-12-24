@@ -4,7 +4,7 @@ import { useStore } from 'zustand';
 import { bibFileOf } from '../model/papers.ts';
 import { changedPaths, getFile, nameIn, type ProjectFiles } from '../model/project.ts';
 import type { Session } from '../model/session.ts';
-import { blogFolder, CONFIG, HOME, languagesOf, listOf, pagesOf, textOf } from '../model/site.ts';
+import { blogFolder, CONFIG, HOME, languagesOf, listOf, pageAt, pagesOf, textOf } from '../model/site.ts';
 import { postOn } from '../model/posts.ts';
 import { postAddress } from '../model/rename.ts';
 import { isLarge } from '../model/search.ts';
@@ -39,7 +39,7 @@ const PREVIEW_KEY = 'prism-builder-preview';
 
 interface OpenPlace {
   view: View;
-  /** The files in which a paper has this position */
+  /** The files in which a paper or link has this position */
   files: ProjectFiles;
   /** Another one with everything that is opened, but not when what is open gets another address */
   count: number;
@@ -91,6 +91,11 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
     setShownPage(next.shown);
     if (hasMoved) setWanted({ file: `${language.folder}/${next.post}` });
   }
+  const setLanguage = useCallback((next: string) => {
+    setCode(next);
+    // A place in a list is only right until the list changes. An open post stays open.
+    setWanted((before) => (before?.path && !before.file.endsWith('.md') ? undefined : before));
+  }, []);
   const { pages, issues, onPage, failed } = useRender(files, languages, shownPage, language);
   const menu = pagesOf(files, language);
   const tell = useCallback((text: string) => setMessage({ text, key: Date.now() }), []);
@@ -140,7 +145,7 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
       if (follows && page) setShownPage(page.name);
     } else if (name === 'config.toml') {
       const [part, index] = path ?? [];
-      const entry = part === 'navigation' && typeof index === 'number' ? all[index] : undefined;
+      const entry = part === 'navigation' && typeof index === 'number' ? pageAt(current, file, index) : undefined;
       if (entry) setView(entry.link === undefined ? { kind: 'page', page: entry.name } : { kind: 'link', index: entry.index });
       else setView({ kind: ['author', 'social', 'links'].includes(String(part)) ? 'profile' : part === 'i18n' ? 'languages' : part === 'theme' ? 'look' : 'settings' });
     } else if (name === 'collaborators.toml') {
@@ -277,7 +282,7 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
     localStorage.setItem(PREVIEW_KEY, isPreviewHidden ? 'shown' : 'hidden');
     setPreviewHidden(!isPreviewHidden);
   };
-  const studio: Studio = { files, languages, language, setLanguage: setCode, locale, t, view, show, edit, editMany, endStep: session.endStep, refused, round, readOnly: session.readOnly, issues, isChecked: pages !== undefined || failed, wanted, goTo, reveal, isPreviewHidden, togglePreview, preview: setShownPage, tell };
+  const studio: Studio = { files, languages, language, setLanguage, locale, t, view, show, edit, editMany, endStep: session.endStep, refused, round, readOnly: session.readOnly, issues, isChecked: pages !== undefined || failed, wanted, goTo, reveal, isPreviewHidden, togglePreview, preview: setShownPage, tell };
   const page = view.kind === 'page' ? menu.find((other) => other.name === view.page && other.link === undefined) ?? menu.find(({ isHome }) => isHome) : undefined;
   const isPost = page?.type === 'blog' && wanted?.file.endsWith('.md') && nameIn(wanted.file).startsWith(`${blogFolder(files, page.name)}/`) && languages.some(({ folder }) => [folder, 'content'].some((each) => hasFile(files, `${each}/${nameIn(wanted.file)}`)));
   const post = isPost ? `${language.folder}/${nameIn(wanted!.file)}` : undefined;
@@ -357,7 +362,7 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
           )}
           {readOnlyHere && <div className="notice"><p>{t('readOnly', { file: readOnlyHere })}</p></div>}
           {hasLanguages && <LanguageTabs studio={studio} />}
-          <Panel key={`${view.kind === 'page' ? 'page' : JSON.stringify(view)}-${page?.name ?? ''}-${language.code}`} view={view} count={placed.count} page={page} />
+          <Panel key={`${view.kind === 'page' ? 'page' : view.kind === 'link' ? `link-${placed.count}` : JSON.stringify(view)}-${page?.name ?? ''}-${language.code}`} view={view} count={placed.count} page={page} />
         </main>
         <Preview
           pages={pages}

@@ -4,6 +4,7 @@ import type { Issue } from '../../schema/index.ts';
 import { editBibtex, removeBibtexEntries, scanBibtex, type NewBibEntry } from '../../edit/index.ts';
 import { parseBibTeXInline } from '../../site/lib/bibtexInline.ts';
 import { firstNameFirst, nameKeys, ownerKeys } from '../../site/lib/names.ts';
+import { follow } from './follow.ts';
 import type { Outcome } from './outcome.ts';
 import { isDeviceName, nameIn, withFile, type ProjectFiles } from './project.ts';
 import { HOME, listOf, tableOf, textOf } from './site.ts';
@@ -94,31 +95,12 @@ export function findPaper(papers: Paper[], [key, place]: PaperName): Paper | und
   return same[place] ?? same[0];
 }
 
-const isSame = (a: Paper, b: Paper) => a.key === b.key && a.type === b.type && Object.keys({ ...a.fields, ...b.fields }).every((field) => a.fields[field] === b.fields[field]);
-
 /** Where a paper stands after its file has changed, here or in another program. Nothing if it is gone. */
 export function followPaper(before: string | undefined, after: string | undefined, index: number): number | undefined {
-  const [old, now] = [readPapers(before), readPapers(after)];
-  const paper = old[index];
-  if (!paper || old === now) return index;
-
-  // What is the same above and below stays as it is, so that a copy with the same key is no question
-  const shorter = Math.min(old.length, now.length);
-  let start = 0;
-  while (start < shorter && isSame(old[start], now[start])) start++;
-  let rest = 0;
-  while (rest < shorter - start && isSame(old.at(-1 - rest)!, now.at(-1 - rest)!)) rest++;
-  if (index < start) return index;
-  if (index >= old.length - rest) return index + now.length - old.length;
-
-  const [changed, next] = [old, now].map((papers) => papers.slice(start, papers.length - rest));
-  const place = index - start;
-  for (const isIt of [isSame, (a: Paper, b: Paper) => a.key === b.key]) {
-    const found = next.filter((other) => isIt(paper, other));
-    if (found.length > 0) return (found[changed.slice(0, place).filter((other) => isIt(paper, other)).length] ?? found[0]).index;
-  }
-  // Another key in the same place, unless it is the key of a neighbour that has moved up
-  return changed.length === next.length && !changed.some(({ key }) => key === next[place].key) ? index : undefined;
+  const [old, now] = [before, after].map(readPapers);
+  if (old === now) return index;
+  const toEntry = ({ key, type, fields }: Paper) => ({ ...fields, key, type });
+  return follow(old.map(toEntry), now.map(toEntry), index, (a, b) => a.key === b.key);
 }
 
 const toPlain = remembered((text) => parseBibTeXInline(text).plainText.replace(/\s+/g, ' ').trim(), 50_000);

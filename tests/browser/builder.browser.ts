@@ -817,6 +817,130 @@ describe('in a folder', () => {
     }).finally(() => other.close());
   });
 
+  test('a link stays open while the menu changes, and nothing else gets into its form', async () => {
+    const own = copyTemplate();
+    const other = await serveBuilder({ root: own, app, port: 0 });
+    await visit(other.startUrl, async (page) => {
+      await page.getByRole('button', { name: 'Look at the example first' }).click();
+      const title = page.locator('.panel-head h2');
+      const address = page.locator('.panel').getByLabel('Address');
+      const lab = page.locator('.rail').getByRole('button', { name: 'Lab', exact: true });
+      const addLab = async () => {
+        await page.getByRole('button', { name: 'Add page' }).click();
+        await page.getByRole('button', { name: 'Link to a file or another website' }).click();
+        await page.locator('#page-name-en').fill('Lab');
+        await page.locator('#page-name-zh').fill('实验室');
+        await page.locator('#page-link').fill('https://lab.example/');
+        await page.locator('.dialog footer .main').click();
+        await page.waitForURL(/#link=/);
+      };
+      await addLab();
+      await page.getByRole('button', { name: 'Undo' }).click();
+      await page.waitForURL(/#page=about/);
+      await page.locator('.rail [aria-current]', { hasText: 'About' }).last().waitFor();
+
+      await addLab();
+      const handle = page.getByRole('button', { name: /^Move “Lab/ });
+      const [from, to] = [(await handle.boundingBox())!, (await page.getByRole('button', { name: /^Move “Teaching/ }).boundingBox())!];
+      await page.mouse.move(from.x + 8, from.y + 8);
+      await page.mouse.down();
+      await page.mouse.move(to.x + 8, to.y + 4, { steps: 8 });
+      await page.mouse.up();
+      await saved(page);
+      assert.match(read(own, 'content/config.toml'), /"Lab"[^]*"Teaching"[^]*"CV"/);
+      assert.equal(await title.innerText(), 'Lab');
+      await address.click();
+      await page.keyboard.press('End');
+      await page.keyboard.type('new');
+      await saved(page);
+      for (const file of ['content/config.toml', 'content_zh/config.toml']) assert.match(read(own, file), /type = "link"\nhref = "https:\/\/lab\.example\/new"/);
+
+      // Another program puts an entry above it, and the cursor stays
+      write(own, 'content/config.toml', read(own, 'content/config.toml').replace('[[navigation]]', '[[navigation]]\ntitle = "Slides"\ntype = "link"\nhref = "/slides.pdf"\n\n[[navigation]]'));
+      await page.getByText('Updated by another program').waitFor();
+      await page.keyboard.type('er');
+      await saved(page);
+      assert.match(read(own, 'content/config.toml'), /title = "Lab"\ntype = "link"\nhref = "https:\/\/lab\.example\/newer"/);
+
+      await page.locator('.rail').getByText('CV').click();
+      await page.goBack();
+      assert.equal(await title.innerText(), 'Lab');
+      assert.equal(await lab.getAttribute('aria-current'), 'page');
+      const files = fs.readdirSync(path.join(own, 'content'));
+      await page.locator('.panel-head').getByRole('button', { name: 'Delete' }).click();
+      await lab.waitFor({ state: 'detached' });
+      await saved(page);
+      assert.deepEqual(fs.readdirSync(path.join(own, 'content')), files);
+    }).finally(() => other.close());
+  });
+
+  test('the back button knows the pages before one that got another address', async () => {
+    const other = await serveBuilder({ root: copyTemplate(), app, port: 0 });
+    await visit(other.startUrl, async (page) => {
+      const open = (name: string) => page.locator('.rail').getByText(name, { exact: true }).click();
+      await page.getByRole('button', { name: 'Look at the example first' }).click();
+      await open('CV');
+      await open('Teaching');
+      await page.locator('.panel-head').getByRole('button', { name: 'More actions' }).click();
+      await page.getByRole('menuitem', { name: 'Change address' }).click();
+      await page.locator('#new-address').fill('courses');
+      await page.keyboard.press('Enter');
+      await page.waitForURL(/#page=courses/);
+      await open('Awards');
+      await page.waitForURL(/#page=awards/);
+      for (const [name, title] of [['courses', 'Teaching'], ['cv', 'CV']]) {
+        await page.goBack();
+        await page.waitForURL(new RegExp(`#page=${name}`));
+        await page.getByRole('heading', { level: 2, name: title }).waitFor();
+        await preview(page).getByRole('heading', { level: 1, name: title === 'CV' ? /CV|Curriculum/ : title }).waitFor();
+      }
+    }).finally(() => other.close());
+  });
+
+  test('an entry of a list stays open with its cursor, whatever comes, goes and moves', async () => {
+    const own = copyTemplate();
+    const card = (name: string) => `[[items]]\ntitle = "${name}"\ncontent = "About ${name}."\n\n`;
+    const head = 'type = "card"\ntitle = "Projects"\n\n';
+    write(own, 'content/projects.toml', head + ['One', 'Two', 'Three'].map(card).join(''));
+    const other = await serveBuilder({ root: own, app, port: 0 });
+    await visit(other.startUrl, async (page) => {
+      const openTitle = page.locator('.item-body').getByLabel('Title', { exact: true });
+      const titles = () => [...read(own, 'content/projects.toml').matchAll(/^title = "(.*)"$/gm)].map(([, name]) => name).slice(1);
+      const expect = (names: string[]) => until(() => assert.deepEqual(titles(), names));
+      await page.locator('.rail').getByText('Projects').click();
+      await page.getByRole('button', { name: /^Two/ }).click();
+      await openTitle.click();
+      await page.keyboard.press('End');
+      write(own, 'content/projects.toml', head + ['Zero', 'One', 'Two', 'Three'].map(card).join(''));
+      await page.getByText('Updated by another program').waitFor();
+      await page.keyboard.type(' and more');
+      await expect(['Zero', 'One', 'Two and more', 'Three']);
+
+      await page.getByRole('button', { name: /^Move “Two/ }).focus();
+      await page.keyboard.press('ArrowUp');
+      await expect(['Zero', 'Two and more', 'One', 'Three']);
+      assert.equal(await openTitle.inputValue(), 'Two and more');
+      for (const [button, names] of [['Undo', ['Zero', 'One', 'Two and more', 'Three']], ['Redo', ['Zero', 'Two and more', 'One', 'Three']]] as const) {
+        await page.getByRole('button', { name: button }).click();
+        await expect([...names]);
+        assert.equal(await openTitle.inputValue(), 'Two and more');
+      }
+      await page.getByRole('button', { name: 'Delete: Zero' }).click();
+      await expect(['Two and more', 'One', 'Three']);
+      assert.equal(await openTitle.inputValue(), 'Two and more');
+
+      // The copy is the one that is open
+      await page.locator('.item-body .copy').click();
+      await expect(['Two and more', 'Two and more', 'One', 'Three']);
+      await page.locator('.item-body input:focus').waitFor();
+      await openTitle.fill('Copy');
+      await expect(['Two and more', 'Copy', 'One', 'Three']);
+      await page.getByRole('button', { name: 'Delete: Copy' }).click();
+      await expect(['Two and more', 'One', 'Three']);
+      assert.equal(await page.locator('.item-body').count(), 0);
+    }).finally(() => other.close());
+  });
+
   test('goes on in the same tab after the program was started again', () => visit(server.url, async (page) => {
     await page.locator('.rail').getByText('About you').click();
     const port = Number(new URL(server.url).port);
