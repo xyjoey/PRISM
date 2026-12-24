@@ -105,10 +105,10 @@ export default function PaperFilters({ papers, shown, choice, onChange }: PaperF
                     type="button"
                     title={messages.removeFilter}
                     onClick={() => onChange({ keyword: '' })}
-                    className="inline-flex items-center px-3 py-1 text-left text-xs rounded-pill bg-accent text-on-accent wrap-anywhere"
+                    className="inline-flex max-w-full items-center px-3 py-1 text-left text-xs rounded-pill bg-accent text-on-accent wrap-anywhere"
                 >
-                    #{keyword}
-                    <XMarkIcon className="h-3 w-3 ml-1.5" />
+                    <span className="min-w-0">#{keyword}</span>
+                    <XMarkIcon className="h-3 w-3 ml-1.5 shrink-0" />
                 </button>
             )}
 

@@ -84,7 +84,7 @@ export default function PaperCard({ paper, options, number, embedded, heading: H
                 {onKeyword && paper.keywords && (
                     <div className="flex flex-wrap gap-x-3 gap-y-1 mb-4">
                         {paper.keywords.map((keyword) => (
-                            <button key={keyword} type="button" onClick={() => onKeyword(keyword)} className="text-left text-xs text-neutral-500 hover:text-accent transition-colors wrap-anywhere">
+                            <button key={keyword} type="button" onClick={() => onKeyword(keyword)} className="min-w-0 text-left text-xs text-neutral-500 hover:text-accent transition-colors wrap-anywhere">
                                 #{keyword}
                             </button>
                         ))}
