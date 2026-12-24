@@ -17,6 +17,7 @@ const usage = `Commands:
   npm run migrate -- <old folder or zip>   Make a PRISM 2 website from one of PRISM 1
   node engine/cli.mjs pack          Write the website and its content into one zip file
   node engine/cli.mjs open my.zip   Take the content out of such a zip file or folder
+  node engine/cli.mjs help          Print this list. --help and -h do the same
 
 Options, after two dashes, as in "npm run build -- --base my-repo":
   --port 4000      builder, dev, start: use another port
@@ -38,6 +39,7 @@ const { UserError } = await import('./node/user-error.ts');
 const root = process.cwd();
 
 // GitHub shows the problems next to the files
+const formats = ['text', 'json', 'github'];
 const defaultFormat = process.env.GITHUB_ACTIONS === 'true' ? 'github' : 'text';
 
 const commands = {
@@ -126,26 +128,60 @@ const commands = {
     console.log(`Website: ${url}\nPress Ctrl+C to stop.`);
   },
 };
+commands.start = commands.serve;
+
+/** Commands that know what to do with a word behind their name, and those that write to a place of choice */
+const withWord = ['open', 'upgrade', 'migrate'];
+const withOut = ['build', 'start', 'serve', 'pack', 'migrate'];
+
+function checkWords(name, [first, ...others]) {
+  const extra = withWord.includes(name) ? others[0] : first;
+  if (extra === undefined) return;
+
+  const advice = withOut.includes(name) ? `If it is the place for the result, write: --out ${extra}` : '"node engine/cli.mjs help" lists the options.';
+  throw new UserError(`"${extra}" is one word too many for the command "${name}". ${advice}`);
+}
 
 /** npm takes options without the two dashes for its own, and only leaves a trace of them in the environment. */
 function findLostOptions(options, words) {
   const { env } = process;
   if (!env.npm_lifecycle_event) return [];
 
-  return Object.entries(options).flatMap(([name, { type }]) => {
+  const lost = Object.entries(options).flatMap(([name, { type }]) => {
     // --no-check arrives as an empty "check"
     const isOff = name.startsWith('no-');
     const value = env[`npm_config_${name.replace(/^no-/, '')}`];
     if (value === undefined || isOff !== (value === '')) return [];
-    if (type === 'boolean') return `--${name}`;
-    return `--${name} ${value !== 'true' ? value : words.length === 1 ? words[0] : '...'}`;
+    return { name, value: type === 'boolean' ? '' : value };
   });
+
+  // "--out my-site" arrives as "out" without a value, and "my-site" as one more word
+  const left = [...words];
+  const open = lost.filter(({ value }) => value === 'true');
+  for (const option of open) option.value = (open.length === 1 && left.pop()) || '...';
+
+  const quote = (word) => (/\s/.test(word) ? `"${word}"` : word);
+  return lost.length > 0 ? [...left.map(quote), ...lost.map(({ name, value }) => `--${name} ${quote(value)}`.trim())] : [];
 }
+
+const fileProblems = {
+  EACCES: 'You may not read or change it. Allow it in the properties of the file or of its folder',
+  EPERM: 'You may not change it, or another program has it open. Allow it in the properties of the file or of its folder, or close that program',
+  EBUSY: 'Another program has it open. Close that program',
+  EROFS: 'It is on a disk that can only be read. Use a folder on another disk',
+  ENOSPC: 'The disk is full. Make some room',
+};
 
 function explain(error) {
   if (error instanceof UserError) return error.message;
   if (error.code?.startsWith('ERR_PARSE_ARGS')) return `${error.message}\n\n${usage}`;
   if (error.code === 'ERR_MODULE_NOT_FOUND' && error.message.startsWith('Cannot find package')) return 'Some packages are missing. Run "npm install" and try again.';
+
+  if (error.code === 'EACCES' && error.syscall === 'listen') return `Port ${error.port} belongs to the system. Choose another one, for example: --port 4000`;
+  if (Object.hasOwn(fileProblems, error.code ?? '')) {
+    const place = [error.path, error.dest].filter(Boolean).join(' or ') || root;
+    return `PRISM cannot use ${place}. ${fileProblems[error.code]}, and try again.`;
+  }
 
   return `PRISM stopped because of an unexpected error. "npm run check" can tell whether the content is the reason.\n\n${error.stack}`;
 }
@@ -160,6 +196,7 @@ try {
       from: { type: 'string' },
       check: { type: 'boolean' },
       version: { type: 'boolean' },
+      help: { type: 'boolean', short: 'h' },
       out: { type: 'string' },
       base: { type: 'string' },
       update: { type: 'string' },
@@ -176,10 +213,15 @@ try {
   const port = Number(values.port);
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new UserError(`"${values.port}" is not a port. Use a number, for example: --port 4000`);
 
-  if (values.version) {
+  if (!formats.includes(values.format)) throw new UserError(`"${values.format}" is not a format. Use one of these: ${formats.join(', ')}`);
+
+  if (values.help || name === 'help') {
+    console.log(usage);
+  } else if (values.version) {
     const { version } = await import('./version.ts');
     console.log(version);
   } else if (Object.hasOwn(commands, name ?? '')) {
+    checkWords(name, positionals.slice(1));
     await commands[name]({ ...values, file, port });
   } else {
     console.log(usage);

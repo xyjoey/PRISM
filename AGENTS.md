@@ -4,12 +4,13 @@ An academic homepage, made from text files. Most requests are content edits: cha
 
 ## Commands
 
-- `npm run check` lists problems with file and line. Run it after every edit and correct what your edit caused.
+- `npm run check` lists problems with file and line. Run it after every edit and correct what your edit caused. `node engine/cli.mjs check --format json` prints the same for programs.
 - `npm run dev` shows the website at http://127.0.0.1:3000/ and follows every change.
 - `npm run build` checks the content and writes the website to `out/`. `npm start` shows the result.
 - `npm run builder` opens the visual editor for the owner. It takes over edits that you make at the same time.
 - `npm run upgrade` gets a new version of PRISM. `npm run migrate -- <folder or zip>` takes over a PRISM 1 website, which has a folder `src/`.
-- `node engine/cli.mjs open <zip>` takes the content out of a website that was downloaded from PRISM Builder, and `node engine/cli.mjs pack` makes such a zip.
+- `node engine/cli.mjs open <zip>` takes the content out of a website that was downloaded from PRISM Builder, and `node engine/cli.mjs pack` makes such a zip. What was in `content/`, `public/` and `custom/` before goes to `old-content/`.
+- `node engine/cli.mjs help` lists all commands and options.
 - If packages are missing, run `npm ci` first. Node.js 22.18 or newer is required.
 
 ## Rules for content

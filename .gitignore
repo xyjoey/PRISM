@@ -21,6 +21,7 @@
 /my-website.zip
 /my-update.zip
 /before-upgrade-*.zip
+/old-content*/
 
 # misc
 .DS_Store

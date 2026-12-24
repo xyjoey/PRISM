@@ -117,6 +117,10 @@ describe('an upgrade', () => {
       assert.ok(output.includes(`\n  npm run upgrade -- ${command}\n`), output);
     }
     assert.deepEqual(snapshot(root), before);
+
+    // Which folder is which stays visible
+    const { output } = await run(root, ['migrate', '../old', '../new site'], { npm_lifecycle_event: 'migrate', npm_config_out: 'true' });
+    assert.ok(output.includes('\n  npm run migrate -- ../old --out "../new site"\n'), output);
   });
 
   test('uses git where there is one, and asks for a commit first', async () => {

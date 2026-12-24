@@ -4,7 +4,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['.prism/', '.wrangler/', 'out/', 'my-changes*/'] },
+  { ignores: ['.prism/', '.wrangler/', 'out/', 'my-changes*/', 'old-*/'] },
   js.configs.recommended,
   tseslint.configs.recommended,
   // Control characters are what these expressions look for

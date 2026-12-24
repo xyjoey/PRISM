@@ -72,9 +72,9 @@ Run them in a terminal in the folder of your website.
 | `npm run upgrade` | [Gets a new version](Updating-PRISM) of PRISM |
 | `npm run migrate` | [Takes over](Move-from-PRISM-1) a PRISM 1 website |
 | `node engine/cli.mjs pack` | Writes the finished website into one zip file, as PRISM Builder does |
-| `node engine/cli.mjs open my-website.zip` | Takes the content out of such a zip file |
+| `node engine/cli.mjs open my-website.zip` | Takes the content out of such a zip file. What was in `content/`, `public/` and `custom/` before is kept in the folder `old-content/` |
 
-Options stand behind two dashes: `npm run dev -- --port 4000` uses another port.
+Options stand behind two dashes: `npm run dev -- --port 4000` uses another port. `node engine/cli.mjs help` lists all commands and options.
 
 `npm run check` tells apart three things. An **error** would lose content or break a page, so the website is not built until you correct it. A **warning** is most often a slip. A **hint** is worth a look and can be ignored.
 

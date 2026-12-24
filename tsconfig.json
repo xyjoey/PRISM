@@ -19,5 +19,5 @@
     }
   },
   "include": ["**/*.ts", "**/*.tsx"],
-  "exclude": ["node_modules", ".prism", "out", "my-changes*"]
+  "exclude": ["node_modules", ".prism", "out", "my-changes*", "old-*"]
 }
