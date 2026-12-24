@@ -561,6 +561,9 @@ describe('in a folder', () => {
         await note.waitFor();
         const text = page.locator('[id="content_zh/bio.md"]');
         assert.equal(await text.inputValue(), read(site, 'content/bio.md'));
+        await page.getByRole('button', { name: 'Site settings' }).click();
+        await preview(page).locator(`[data-from='["bio.md"]'] p`).first().click();
+        await page.locator('[id="content_zh/bio.md"]:focus').waitFor();
         await text.fill('');
         await text.pressSequentially('我研究潮汐。');
         await preview(page).getByText('我研究潮汐。').waitFor();

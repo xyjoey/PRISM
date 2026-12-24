@@ -43,7 +43,9 @@ export default function FindPapers({ id, papers, found, onFound, collect }: Prop
   const take = (entries: FoundEntry[]) => onFound((before) => {
     const all = collect ? [...before] : [];
     for (const entry of entries) {
-      const isKnown = [...papers, ...all.map((other) => other.entry)].some(({ fields }) => isSamePaper(fields, entry.fields));
+      const same = all.findIndex((other) => isSamePaper(other.entry.fields, entry.fields));
+      const isKnown = same >= 0 || papers.some(({ fields }) => isSamePaper(fields, entry.fields));
+      if (collect && same >= 0) all[same] = { ...all[same], isKnown };
       if (!isKnown || !collect) all.push({ entry, isKnown, isWanted: (!isKnown || entries.length === 1) && !entry.isVolume });
     }
     return all;
@@ -125,7 +127,7 @@ export default function FindPapers({ id, papers, found, onFound, collect }: Prop
                     <strong>{plain(fields.title) || t('untitled')}</strong>
                     <small>{authorNames(fields.author).join(', ')}</small>
                     <small>{appearedIn({ venue: venueIn(fields) || plain(fields.archiveprefix), ...readDate(fields) })}</small>
-                    {isKnown && <small className="problem">{t('alreadyThere')}</small>}
+                    {isKnown && <small className={collect ? undefined : 'problem'}>{t(collect ? 'foundTwice' : 'alreadyThere')}</small>}
                   </span>
                 </label>
               </li>

@@ -109,6 +109,9 @@ export interface Answers {
 const translationsIn = (files: ProjectFiles) => [...new Set(Object.keys(files.texts).map((path) => path.match(/^content_([^/]+)\//)?.[1]).filter((code) => code !== undefined))];
 
 /** Puts a translation in the place of content/, and the former main language into a folder of its own. */
+/** Lists whose entries have a name. In a translation they only have what is different, such as the text and not the colour. */
+const NAMED = [['badges', 'name'], ['buttons', 'field']];
+
 function makeMain(files: ProjectFiles, code: string, former: string): ProjectFiles {
   let next = files;
   for (const [path, text] of Object.entries(files.texts)) {
@@ -122,9 +125,11 @@ function makeMain(files: ProjectFiles, code: string, former: string): ProjectFil
       next = withFile(next, original, text);
       continue;
     }
-    // A translated badge has its new text only, and the colour is with the first one
-    const badges = listOf(own.badges).map((badge) => ({ ...listOf(base.badges).find(({ name: other }) => other === badge.name), ...badge }));
-    next = writeTable(next, original, withOriginal(base, { ...own, ...(own.badges !== undefined && { badges }) }));
+    const named = NAMED.filter(([list]) => own[list] !== undefined).map(([list, field]) => [
+      list,
+      listOf(own[list]).map((entry) => ({ ...listOf(base[list]).find((other) => other[field] === entry[field]), ...entry })),
+    ]);
+    next = writeTable(next, original, withOriginal(base, { ...own, ...Object.fromEntries(named) }));
   }
   return next;
 }

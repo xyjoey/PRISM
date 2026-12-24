@@ -99,6 +99,14 @@ describe('starting a website', () => {
     });
   }
 
+  test('keeps the icons of the buttons in every language', () => {
+    const iconsOf = (names: Record<string, string>) => listOf(readTable(startClean(template, { names }), 'content/publications.toml')?.buttons).map(({ field, icon }) => [field, icon]);
+    const english = iconsOf({ en: 'Xiaoyu Lin' });
+    assert.ok(english.some(([, icon]) => icon));
+    const answers: Array<Record<string, string>> = [{ zh: '林小雨' }, { zh: '林小雨', en: 'Xiaoyu Lin' }];
+    for (const names of answers) assert.deepEqual(iconsOf(names), english);
+  });
+
   test('keeps the colours of the badges in every language', () => {
     const coloursOf = (names: Record<string, string>) => listOf(readTable(startClean(template, { names }), 'content/config.toml')?.badges).map(({ name, color }) => [name, color]);
     const english = coloursOf({ en: 'Xiaoyu Lin' });

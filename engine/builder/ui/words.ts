@@ -298,6 +298,7 @@ const pairs = {
   byHand: ['Fill it in myself', '手动填写'],
   addThis: ['Add this paper', '添加这篇论文'],
   addThese: ['Add {count} papers', '添加 {count} 篇论文'],
+  foundTwice: ['Found more than once, listed once', '重复条目已合并'],
   alreadyThere: ['Already in your list', '已在列表中'],
   addedPaper: ['Paper added', '已添加论文'],
   importBibtex: ['Import a BibTeX file', '导入 BibTeX 文件'],

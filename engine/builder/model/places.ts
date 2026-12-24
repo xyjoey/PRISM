@@ -5,7 +5,7 @@ import { findPaper, nameOfPaper, readPapers, venueFieldOf, venueOfKind, type Pap
 import { postOn } from './posts.ts';
 import { nameIn, type ProjectFiles } from './project.ts';
 import { fileOfSetting, sourcesOf, type Language } from './site.ts';
-import { hasFile, isEmpty, shownFile, shownTable } from './toml.ts';
+import { hasFile, shownFile, shownTable } from './toml.ts';
 
 /** Something that can be edited: a field of a TOML file or a post, a field of a paper, or a line of a text. */
 export interface Place {
@@ -57,8 +57,8 @@ export function placeOf(files: ProjectFiles, { folder }: Pick<Language, 'folder'
     const field = paperField(paper, String(part), at.word);
     return { file, paper: paper.index, field: field === 'author' && index !== undefined ? `author/${index}` : field, ...at };
   }
-  // The form of a post offers a translation if there is none yet, and a text that nobody has written yet can start in any language
-  if (name.endsWith('.md')) return { file: name.includes('/') || isEmpty(files, file) ? own : file, ...(path.length > 0 && { path }), ...at };
+  // The form of each language shows the original until something else is written there, and that of a post offers a translation
+  if (name.endsWith('.md')) return { file: own, ...(path.length > 0 && { path }), ...at };
   return { file: fileOfSetting(file, path), path, ...at };
 }
 
