@@ -113,7 +113,7 @@ interface PictureFieldProps {
 }
 
 export function PictureField({ value, onChange, folder = '', square, label, onFocus, inherited = '' }: PictureFieldProps) {
-  const { files, t } = useStudio();
+  const { files, latestFiles, t } = useStudio();
   const prepare = useUpload();
   const [cropping, setCropping] = useState<File | null>(null);
   const [choosing, setChoosing] = useState(false);
@@ -124,7 +124,7 @@ export function PictureField({ value, onChange, folder = '', square, label, onFo
   const original = originals.get(files.assets[path]);
 
   const save = (asset: Asset, name: string) => {
-    const target = freePath(files, ['public', folder].filter(Boolean).join('/'), name);
+    const target = freePath(latestFiles(), ['public', folder].filter(Boolean).join('/'), name);
     onChange(toFieldValue(target, folder), (all) => withFile(withoutTrial(all, path), target, asset));
   };
 
@@ -206,7 +206,7 @@ export function FileTile({ path, asset }: { path: string; asset: Asset }) {
 
 /** A web address, or a file that is uploaded into public/<folder>/. */
 export function LinkOrFile({ id, value, folder, label, onChange, onFocus }: { id: string; value: string; folder: string; label: string; onChange: (value: string, withUpload?: (files: ProjectFiles) => ProjectFiles) => void; onFocus?: () => void }) {
-  const { files, t } = useStudio();
+  const { files, latestFiles, t } = useStudio();
   const prepare = useUpload();
   const isLink = /^https?:/i.test(value);
   const address = isLink ? value : assetAddress(files.assets[`public/${folder}/${value}`] ?? files.assets[toAssetPath(value)]);
@@ -214,7 +214,7 @@ export function LinkOrFile({ id, value, folder, label, onChange, onFocus }: { id
   const take = async (file: File) => {
     const ready = await prepare(file);
     if (!ready) return;
-    const target = freePath(files, `public/${folder}`, ready.name);
+    const target = freePath(latestFiles(), `public/${folder}`, ready.name);
     onChange(toFieldValue(target, folder), (all) => withFile(all, target, ready.asset));
   };
 

@@ -7,7 +7,7 @@ import { fieldMeta, type FieldMeta, isNewsField, isShared, itemsSchema, newsSche
 import { nameIn, type ProjectFiles } from '../model/project.ts';
 import { translatePost } from '../model/posts.ts';
 import { CONFIG, fileOfSetting, listOf, setField, tableOf, textOf, translateFiles } from '../model/site.ts';
-import type { Place } from '../model/places.ts';
+import { followPath, type Place } from '../model/places.ts';
 import { duplicateItem } from '../model/duplicate.ts';
 import { placesBefore } from '../model/follow.ts';
 import { withLineEnds } from '../model/text-change.ts';
@@ -115,7 +115,11 @@ export function useField(file: string, path: Path) {
     // An empty text keeps its line in the file, and with it the comments and the order. In a translation it would hide the original.
     const stored = !isEmpty ? next : next === '' && value !== undefined && theirs === undefined ? '' : undefined;
     if (isEmpty && value === undefined) return;
-    edit(label, (all) => setField(withOwnList(withPicture ? withPicture(all) : all, file, path.length > 1 ? path : []), file, path, stored), `${file}/${path.join('/')}`);
+    edit(label, (all) => {
+      // Other entries can come, go or move while a picture is made ready
+      const now = followPath(files, all, file, path);
+      return now ? setField(withOwnList(withPicture ? withPicture(all) : all, file, now.length > 1 ? now : []), file, now, stored) : all;
+    }, `${file}/${path.join('/')}`);
   };
 
   const placeholder = isLeftOut ? t('hiddenHere', { language: languageIn(language, locale) }) : inherited || exampleFor(path, language.code.startsWith('zh') ? 'zh' : 'en');

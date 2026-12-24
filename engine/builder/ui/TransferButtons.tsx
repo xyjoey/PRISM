@@ -22,7 +22,7 @@ export interface Opener {
 
 /** Takes the project in and out as one file, and says what the user should know about it. */
 export default function TransferButtons({ ref, session, inBrowser }: { ref: Ref<Opener>; session: Session; inBrowser: boolean }) {
-  const { files, locale, t } = useStudio();
+  const { files, latestFiles, locale, t } = useStudio();
   const { manifest } = files;
   const isOnline = useMemo(() => onlineOf({ manifest }) !== undefined, [manifest]);
   const [question, setQuestion] = useState<{ title: WordKey; change: (about: string) => void } | null>(null);
@@ -57,7 +57,8 @@ export default function TransferButtons({ ref, session, inBrowser }: { ref: Ref<
   };
   const open = async (file: File) => {
     const opened = await openZip(file);
-    if (isUntouched(files)) show(opened);
+    // Somebody can have started to write in the meantime
+    if (isUntouched(latestFiles())) show(opened);
     else setQuestion({ title: 'openProject', change: (about) => show(opened, about) });
   };
   const replace = async ({ title, change }: NonNullable<typeof question>) => {

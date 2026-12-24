@@ -46,6 +46,9 @@ export default function FilesPanel({ file }: { file?: string }) {
     } else setDeleting({ paths, end });
   };
 
+  // Another program can have taken one away
+  const asked = deleting?.paths.filter((path) => files.assets[path]) ?? [];
+
   return (
     <DropZone onFile={take}>
       <header className="panel-head">
@@ -79,14 +82,14 @@ export default function FilesPanel({ file }: { file?: string }) {
         )}
       </Collection>
       {open && files.assets[open] && <FileDialog key={open} path={open} onOpen={setOpen} onDelete={() => ask([open])} />}
-      {deleting && (
+      {asked.length > 0 && (
         <DeleteDialog
-          what={nameAll(deleting.paths.map(nameOf), t, 'filesCount')}
-          places={deleting.paths.flatMap((path) => usesOfFile(files, path))}
-          warning={deleting.paths.some((path) => !isPicture(path) && !isDocument(path)) ? t('deleteOutside') : undefined}
+          what={nameAll(asked.map(nameOf), t, 'filesCount')}
+          places={asked.flatMap((path) => usesOfFile(files, path))}
+          warning={asked.some((path) => !isPicture(path) && !isDocument(path)) ? t('deleteOutside') : undefined}
           onAnswer={(yes) => {
             setDeleting(null);
-            if (yes && remove(deleting.paths)) deleting.end?.();
+            if (yes && remove(asked)) deleting?.end?.();
           }}
         />
       )}

@@ -6,7 +6,7 @@ import { newestFirst } from '../../schema/bibtex-reader.ts';
 import { pageSchemas } from '../../schema/index.ts';
 import { hasBadge, joinBadges, splitBadges, toggleBadge } from '../model/badges.ts';
 import { namesIn } from '../model/names.ts';
-import { addPapers, appearedIn, authorNames, bibFileOf, changePapers, duplicatePaper, fullSection, isSelected, listedPapers, paperAt, plain, readPapers, removePapers, setPaperField, withHomePapers, type Paper } from '../model/papers.ts';
+import { addPapers, appearedIn, authorNames, bibFileOf, changePapers, duplicatePaper, fullSection, isSelected, listedPapers, paperAt, papersNow, plain, readPapers, removePapers, setPaperField, withHomePapers, type Paper } from '../model/papers.ts';
 import { paperAddressesOf, usesOfPapers } from '../model/rename.ts';
 import { renamePage, type Page } from '../model/site.ts';
 import { readTable } from '../model/toml.ts';
@@ -60,7 +60,7 @@ const hasLink = ({ fields }: Paper) => [...linkFields, 'eprint'].some((field) =>
 
 function PaperList({ page, file }: { page: Page; file: string }) {
   const { files, language, issues, t, edit, editMany, show, tell } = useStudio();
-  const [asking, setAsking] = useState<{ what: 'badges' | 'delete'; papers: Paper[]; end: () => void } | null>(null);
+  const [asking, setAsking] = useState<{ what: 'badges' | 'delete'; text: string; papers: Paper[]; end: () => void } | null>(null);
   const pageFile = `${language.folder}/${page.name}.toml`;
   const all = readPapers(files.texts[file]);
   const papers = listedPapers(files, file);
@@ -96,8 +96,9 @@ function PaperList({ page, file }: { page: Page; file: string }) {
     });
     if (full) tell(t('homeLimit', { count: full.count, limit: full.limit }));
   };
-  // The papers that were selected, as they are now
-  const asked = asking?.papers.flatMap(({ index, key }) => (all[index]?.key === key ? [all[index]] : [])) ?? [];
+  const ask = (what: 'badges' | 'delete', selected: Paper[], end: () => void) => setAsking({ what, text: files.texts[file], papers: selected, end });
+  // The papers that were selected, as they are now, and no other one that has taken a place among them
+  const asked = asking ? papersNow(asking.text, files.texts[file], asking.papers.map(({ index }) => index)).filter(({ key }) => asking.papers.some((paper) => paper.key === key)) : [];
   const setBadge = (name: string, isOn: boolean) =>
     editMany(t('editBadges'), (all) => changePapers(all, file, asked.flatMap((paper) => {
       const badges = splitBadges(paper.fields.badges);
@@ -116,7 +117,7 @@ function PaperList({ page, file }: { page: Page; file: string }) {
         id={`papers/${file}`}
         className="papers"
         items={[...papers].sort(newestFirst)}
-        keyOf={({ index, key }) => `${index}/${key}`}
+        keyOf={({ key }) => key}
         nameOf={titleOf}
         wordsOf={({ key, fields, venue, year }) => [key, venue, String(year ?? ''), ...Object.entries(fields).map(([name, text]) => (name === 'author' ? authorNames(text).join('\n') : plain(text)))]}
         filters={filters}
@@ -125,8 +126,8 @@ function PaperList({ page, file }: { page: Page; file: string }) {
           <>
             {selected.some((paper) => !isSelected(paper)) && <button type="button" onClick={() => setHome(selected, true)}><Star size={16} fill="currentColor" />{t('showOnHome')}</button>}
             {selected.some(isSelected) && <button type="button" onClick={() => setHome(selected, false)}><Star size={16} />{t('hideOnHome')}</button>}
-            <button type="button" onClick={() => setAsking({ what: 'badges', papers: selected, end })}><Tag size={16} />{t('editBadges')}</button>
-            <button type="button" className="danger" onClick={() => setAsking({ what: 'delete', papers: selected, end })}><Trash2 size={16} />{t('delete')}</button>
+            <button type="button" onClick={() => ask('badges', selected, end)}><Tag size={16} />{t('editBadges')}</button>
+            <button type="button" className="danger" onClick={() => ask('delete', selected, end)}><Trash2 size={16} />{t('delete')}</button>
           </>
         )}
       >
@@ -163,8 +164,8 @@ function PaperList({ page, file }: { page: Page; file: string }) {
         </Field>
         <SchemaForm schema={pageSchemas.publication} file={pageFile} skip={elsewhere} />
       </More>
-      {asking?.what === 'badges' && <NamesDialog kind="badge" given={asked.map(({ fields }) => splitBadges(fields.badges))} onChange={setBadge} onClose={() => setAsking(null)} />}
-      {asking?.what === 'delete' && (
+      {asked.length > 0 && asking?.what === 'badges' && <NamesDialog kind="badge" given={asked.map(({ fields }) => splitBadges(fields.badges))} onChange={setBadge} onClose={() => setAsking(null)} />}
+      {asked.length > 0 && asking?.what === 'delete' && (
         <DeleteDialog
           what={nameAll(asked.map(titleOf), t, 'papersMany')}
           places={usesOfPapers(files, page.name, file, asked)}

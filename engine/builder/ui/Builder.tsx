@@ -9,7 +9,7 @@ import { postOn } from '../model/posts.ts';
 import { postAddress } from '../model/rename.ts';
 import { isLarge } from '../model/search.ts';
 import { isTemplate } from '../model/starter.ts';
-import type { Place } from '../model/places.ts';
+import { followId, type Place } from '../model/places.ts';
 import { EditRefused, hasFile, readTable, rewriteFile } from '../model/toml.ts';
 import { followOpened, fromAddress, toAddress } from '../model/view-address.ts';
 import icon from '../icon.svg';
@@ -92,6 +92,12 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
     setPlaced({ ...placed, files, view: next.view, ...(hasMoved && { moved: next.post }) });
     setShownPage(next.shown);
     if (hasMoved) setWanted({ file: `${language.folder}/${next.post}` });
+    // Its new text was made before another program has written there
+    if (refusal && files.texts[refusal.error.file] !== placed.files.texts[refusal.error.file]) setRefusal(null);
+    setRefused(Object.fromEntries(Object.entries(refused).flatMap(([id, reason]) => {
+      const now = followId(placed.files, files, id);
+      return now === undefined ? [] : [[now, reason]];
+    })));
   }
   const setLanguage = useCallback((next: string) => {
     setCode(next);
@@ -309,7 +315,7 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
     localStorage.setItem(PREVIEW_KEY, isPreviewHidden ? 'shown' : 'hidden');
     setPreviewHidden(!isPreviewHidden);
   };
-  const studio: Studio = { files, languages, language, setLanguage, locale, t, view, show, edit, editMany, endStep: session.endStep, refused, round, readOnly: session.readOnly, issues, isChecked: pages !== undefined || failed, wanted, goTo, reveal, isPreviewHidden, togglePreview, preview: setShownPage, tell };
+  const studio: Studio = { files, latestFiles: () => session.store.getState().files, languages, language, setLanguage, locale, t, view, show, edit, editMany, endStep: session.endStep, refused, round, readOnly: session.readOnly, issues, isChecked: pages !== undefined || failed, wanted, goTo, reveal, isPreviewHidden, togglePreview, preview: setShownPage, tell };
   const page = view.kind === 'page' ? menu.find((other) => other.name === view.page && other.link === undefined) ?? menu.find(({ isHome }) => isHome) : undefined;
   const isPost = page?.type === 'blog' && wanted?.file.endsWith('.md') && nameIn(wanted.file).startsWith(`${blogFolder(files, page.name)}/`) && languages.some(({ folder }) => [folder, 'content'].some((each) => hasFile(files, `${each}/${nameIn(wanted.file)}`)));
   const post = isPost ? `${language.folder}/${nameIn(wanted!.file)}` : undefined;

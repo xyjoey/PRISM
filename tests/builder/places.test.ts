@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { originOf, placeOf, textsOn } from '../../engine/builder/model/places.ts';
+import { followId, followPath, originOf, placeOf, textsOn } from '../../engine/builder/model/places.ts';
 import { languagesOf } from '../../engine/builder/model/site.ts';
 import type { Origin } from '../../engine/site/lib/origin.ts';
 import { blogSite, withTexts } from './big-changes.ts';
@@ -73,4 +73,28 @@ test('a click finds the input also where the entry has the fields of BibLaTeX or
   assert.deepEqual([fieldOf('a', 'Physica'), fieldOf('a', '2011')], [[0, 'journaltitle'], [0, 'year']]);
   assert.deepEqual([fieldOf('b', 'Volume'), fieldOf('b', '2018')], [[1, 'booktitle'], [1, 'year']]);
   assert.deepEqual([fieldOf('c', 'University'), fieldOf('c', '2020')], [[3, 'institution'], [3, 'year']]);
+});
+
+test('a field is found again after a wait, whatever has come, gone or moved', () => {
+  const cards = 'content/projects.toml';
+  const items = (...titles: string[]) => `type = "card"\n${titles.map((title) => `[[items]]\ntitle = "${title}"\n[[items.links]]\nlabel = "Code"\nurl = "/${title}"\n`).join('')}`;
+  const papers = 'content/publications.bib';
+  const entries = (...keys: string[]) => keys.map((key) => `@misc{${key}, title = {About ${key}}, year = 2020}\n`).join('');
+  const site = (titles: string[], keys: string[], more = {}) => withTexts({ ...example.texts, [cards]: items(...titles), [papers]: entries(...keys), ...more });
+  const before = site(['one', 'two'], ['a', 'b']);
+  const after = site(['', 'two', 'one'], ['x', 'b']);
+  assert.deepEqual(followPath(before, after, cards, ['items', 0, 'image']), ['items', 2, 'image']);
+  assert.deepEqual(followPath(before, after, cards, ['items', 1, 'links', 0, 'url']), ['items', 1, 'links', 0, 'url']);
+  assert.deepEqual(followPath(before, after, 'content/config.toml', ['author', 'avatar']), ['author', 'avatar']);
+  assert.equal(followPath(after, before, cards, ['items', 0, 'image']), undefined);
+  assert.equal(followId(before, after, `${papers}/1/author/0`), `${papers}/1/author/0`);
+  assert.equal(followId(before, site([], ['x', 'a', 'b']), `${papers}/0/title`), `${papers}/1/title`);
+  assert.equal(followId(before, site([], ['b']), `${papers}/0/title`), undefined);
+  assert.equal(followId(before, after, 'content/blog/my.post.md/title'), 'content/blog/my.post.md/title');
+  assert.equal(followId(before, after, 'menu/3'), 'menu/3');
+
+  // A translation shows the list of the main language until it has its own
+  const chinese = 'content_zh/projects.toml';
+  const own = site(['one', 'two'], [], { [chinese]: items('zero', 'one', 'two') });
+  assert.deepEqual(followPath(before, own, chinese, ['items', 1, 'image']), ['items', 2, 'image']);
 });

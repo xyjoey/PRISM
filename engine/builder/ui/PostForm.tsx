@@ -41,14 +41,7 @@ export default function PostForm({ schema, post, onOpen, onDelete }: PostFormPro
   usePlace(file, wanted);
 
   const text = files.texts[file] ?? '';
-  const parts = useMemo(() => {
-    const read = readPostFile(text);
-    if (!read.ok) return undefined;
-    // The empty lines below the settings stay as they are
-    const [space] = /^(?:[ \t]*\r?\n)*/.exec(read.body)!;
-    const head = text.slice(0, text.length - read.body.length);
-    return { head, space, body: read.body.slice(space.length), linesAbove: (head + space).split('\n').length - 1 };
-  }, [text]);
+  const parts = useMemo(() => partsOf(text), [text]);
   const length = useMemo(() => lengthOf(parts?.body ?? ''), [parts]);
 
   const address = postAddress(files, name);
@@ -125,10 +118,7 @@ export default function PostForm({ schema, post, onOpen, onDelete }: PostFormPro
               linesAbove={parts.linesAbove}
               placeholder={file.startsWith('content/') || !hasFile(files, `content/${name}`) ? t('writeHere') : t('untilTranslated', { main: languageIn(languages[0], locale) })}
               onLine={(line, isTyping) => reveal({ file, line }, isTyping)}
-              onChange={(next, withPicture) => {
-                const space = parts.space || (parts.head && !parts.body ? '\n' : '');
-                edit(t('text'), (all) => withFile(withPicture ? withPicture(all) : all, file, parts.head + withLineEnds(space + next.replace(/^(?:[ \t]*\n)+/, ''), text)), file);
-              }}
+              onChange={(next, withPicture) => edit(t('text'), (all) => withFile(withPicture ? withPicture(all) : all, file, withBody(all.texts[file], next)), file)}
             />
             <p className="post-length">{lengthText(length, t)}</p>
             <details className="more post-more">
@@ -150,6 +140,21 @@ export default function PostForm({ schema, post, onOpen, onDelete }: PostFormPro
       )}
     </div>
   );
+}
+
+/** The settings of a post and its text. The empty lines between them stay as they are. */
+function partsOf(text: string) {
+  const read = readPostFile(text);
+  if (!read.ok) return undefined;
+  const [space] = /^(?:[ \t]*\r?\n)*/.exec(read.body)!;
+  const head = text.slice(0, text.length - read.body.length);
+  return { head, space, body: read.body.slice(space.length), linesAbove: (head + space).split('\n').length - 1 };
+}
+
+/** The settings can have changed while a picture for the text was made ready. */
+function withBody(text: string, next: string): string {
+  const { head, space, body } = partsOf(text)!;
+  return head + withLineEnds((space || (head && !body ? '\n' : '')) + next.replace(/^(?:[ \t]*\n)+/, ''), text);
 }
 
 function lengthText({ words, letters, minutes }: ReturnType<typeof lengthOf>, t: ReturnType<typeof useStudio>['t']): string {

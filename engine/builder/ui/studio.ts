@@ -21,6 +21,8 @@ export type View =
 
 export interface Studio {
   files: ProjectFiles;
+  /** The files at this moment, for those who had to wait */
+  latestFiles: () => ProjectFiles;
   languages: Language[];
   /** The language that is being edited and shown */
   language: Language;

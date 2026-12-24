@@ -35,7 +35,7 @@ interface IconFieldProps {
 }
 
 export default function IconField({ value, onChange }: IconFieldProps) {
-  const { files, t } = useStudio();
+  const { latestFiles, t } = useStudio();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const prepare = useUpload();
@@ -70,7 +70,7 @@ export default function IconField({ value, onChange }: IconFieldProps) {
               onFile={async (file) => {
                 const ready = await prepare(file);
                 if (!ready) return;
-                const path = freePath(files, 'public/icons', ready.name);
+                const path = freePath(latestFiles(), 'public/icons', ready.name);
                 choose(toSiteAddress(path), (all) => withFile(all, path, ready.asset));
               }}
             >

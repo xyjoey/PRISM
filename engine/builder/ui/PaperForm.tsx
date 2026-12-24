@@ -5,7 +5,7 @@ import { MONTHS } from '../../schema/bibtex-reader.ts';
 import { entrySchema, fieldMeta, type EntryField } from '../../schema/index.ts';
 import { isBibKey } from '../../edit/index.ts';
 import {
-  addButton, findPerson, followWithKey, isSelected, isUnnamed, joinAuthors, monthOf, ownerIn, paperAt, plain, readButtons, readNames, readPapers, readPeople, removePapers, renameAuthor, setHomepage, setMonth, setPaperField,
+  addButton, findPerson, followWithKey, isSelected, isUnnamed, joinAuthors, monthOf, ownerIn, paperAt, papersNow, plain, readButtons, readNames, readPapers, readPeople, removePapers, renameAuthor, setHomepage, setMonth, setPaperField,
   setPaperSource, setPaperType, setYear, sourceOf, splitAuthors, venueFieldOf, venueOfKind, yearOf, type Author, type Paper,
 } from '../model/papers.ts';
 import { renamePaper, usesOfPapers } from '../model/rename.ts';
@@ -28,6 +28,9 @@ interface PaperFormProps {
   paper: Paper;
 }
 
+/** Changes a field, and can bring a file that belongs to it */
+type SetField = (label: string, field: string, value: string, withUpload?: (files: ProjectFiles) => ProjectFiles) => boolean;
+
 const kinds = ['article', 'inproceedings', 'misc', 'incollection', 'book', 'phdthesis', 'mastersthesis', 'techreport', 'unpublished'];
 
 /** What the venue is called */
@@ -48,9 +51,13 @@ export default function PaperForm({ page, file, paper }: PaperFormProps) {
   const own = issues.filter((issue) => issue.file === file && paperAt(papers, issue)?.index === paper.index);
   const idOf = (field: string) => placeId({ file, paper: paper.index, field });
   const focus = (field: string) => () => reveal({ file, paper: paper.index, field });
-  const change = (label: string, field: string, next: (files: ProjectFiles) => ProjectFiles) => edit(label, (all) => (isNew ? followWithKey(next(all), file, paper) : next(all)), idOf(field));
-  const set = (label: string, field: string, value: string, withUpload?: (files: ProjectFiles) => ProjectFiles) =>
-    change(label, field, (all) => setPaperField(withUpload ? withUpload(all) : all, file, paper, field, value));
+  const change = (label: string, field: string, next: (files: ProjectFiles, paper: Paper) => ProjectFiles) => edit(label, (all) => {
+    // Other papers can come, go or move while a picture is made ready
+    const [now] = papersNow(files.texts[file], all.texts[file], [paper.index]);
+    if (!now) return all;
+    return isNew ? followWithKey(next(all, now), file, now) : next(all, now);
+  }, idOf(field));
+  const set: SetField = (label, field, value, withUpload) => change(label, field, (all, now) => setPaperField(withUpload ? withUpload(all) : all, file, now, field, value));
 
   useEffect(() => reveal({ file, paper: paper.index, field: 'title' }), [reveal, file, paper.index]);
 
@@ -92,10 +99,10 @@ export default function PaperForm({ page, file, paper }: PaperFormProps) {
           </Field>
         ))}
         <Field label={t('year')} htmlFor={idOf('year')}>
-          <TextInput id={idOf('year')} value={yearOf(paper)} placeholder={paper.year?.toString()} onFocus={focus('year')} onChange={(value) => change(t('year'), 'year', (all) => setYear(all, file, paper, value))} />
+          <TextInput id={idOf('year')} value={yearOf(paper)} placeholder={paper.year?.toString()} onFocus={focus('year')} onChange={(value) => change(t('year'), 'year', (all, now) => setYear(all, file, now, value))} />
         </Field>
         <Field label={t('month')} htmlFor={idOf('month')}>
-          <Select id={idOf('month')} value={monthOf(paper)} choices={[{ value: '', name: '' }, ...MONTHS.map((value, index) => ({ value, name: new Date(2024, index).toLocaleString(locale, { month: 'long' }) }))]} onChange={(value) => change(t('month'), 'month', (all) => setMonth(all, file, paper, value))} />
+          <Select id={idOf('month')} value={monthOf(paper)} choices={[{ value: '', name: '' }, ...MONTHS.map((value, index) => ({ value, name: new Date(2024, index).toLocaleString(locale, { month: 'long' }) }))]} onChange={(value) => change(t('month'), 'month', (all, now) => setMonth(all, file, now, value))} />
         </Field>
       </div>
 
@@ -108,7 +115,7 @@ export default function PaperForm({ page, file, paper }: PaperFormProps) {
       <Switch id={idOf('selected')} label={t('notOnHome')} checked={isSelected(paper)} onChange={(checked) => set(t('notOnHome'), 'selected', checked ? 'true' : '')} />
       {isSelected(paper) && <HomeLimit file={file} />}
 
-      <ButtonsEditor page={page} file={file} paper={paper} />
+      <ButtonsEditor page={page} file={file} paper={paper} onSet={set} />
 
       <div data-place={idOf('preview')}><Field label={t('previewPicture')}>
         <PictureField label={t('previewPicture')} folder="papers" value={fields.preview ?? ''} onFocus={focus('preview')} onChange={(value, withPicture) => set(t('previewPicture'), 'preview', value, withPicture)} />
@@ -279,7 +286,7 @@ function RemoveButton({ name, onClick }: { name: string; onClick: () => void }) 
   return <button type="button" className="quiet square" aria-label={`${t('remove')}: ${name}`} onClick={onClick}><X size={15} /></button>;
 }
 
-function ButtonsEditor({ page, file, paper }: PaperFormProps) {
+function ButtonsEditor({ page, file, paper, onSet }: PaperFormProps & { onSet: SetField }) {
   const { files, locale, t, edit, reveal } = useStudio();
   const [asked, setAsked] = useState<string[]>([]);
   const [adding, setAdding] = useState(false);
@@ -306,8 +313,8 @@ function ButtonsEditor({ page, file, paper }: PaperFormProps) {
           const id = placeId({ file, paper: paper.index, field });
           const save = (value: string, withUpload?: (files: ProjectFiles) => ProjectFiles) => {
             // The input stays when it is emptied
-            if (!asked.includes(field)) setAsked([...asked, field]);
-            edit(label, (every) => setPaperField(withUpload ? withUpload(every) : every, file, paper, field, value.trim()), id);
+            setAsked((before) => (before.includes(field) ? before : [...before, field]));
+            onSet(label, field, value.trim(), withUpload);
           };
           const isNumber = ['doi', 'arxiv', 'eprint'].includes(field);
           return (

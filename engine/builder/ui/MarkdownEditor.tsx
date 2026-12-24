@@ -42,7 +42,7 @@ const isMac = /Mac|iP/.test(navigator.platform);
 
 /** A text with a few buttons for people who do not know Markdown. */
 export default function MarkdownEditor({ id, label, value, onChange, onFocus, onLine, placeholder, rows = 6, wanted, linesAbove = 0, isPage }: MarkdownEditorProps) {
-  const { files, round, t, endStep, tell } = useStudio();
+  const { latestFiles, round, t, endStep, tell } = useStudio();
   const area = useRef<HTMLTextAreaElement>(null);
   const places = useRef<Places>(null);
   const bar = useRef<HTMLDivElement>(null);
@@ -51,7 +51,7 @@ export default function MarkdownEditor({ id, label, value, onChange, onFocus, on
   const [preparing, setPreparing] = useState(0);
   const [asking, setAsking] = useState<'video' | 'box' | 'library' | null>(null);
   const prepare = useUpload();
-  const latest = useRef({ files, onLine, linesAbove });
+  const latest = useRef({ onLine, linesAbove });
   const isPlainPaste = useRef(false);
   const isTyping = useRef(false);
   const isComposing = useRef(false);
@@ -59,7 +59,7 @@ export default function MarkdownEditor({ id, label, value, onChange, onFocus, on
   const isLeaving = useRef(false);
 
   useLayoutEffect(() => {
-    latest.current = { files, onLine, linesAbove };
+    latest.current = { onLine, linesAbove };
   });
 
   /** Scrolls only if the place is out of sight, or to where it is easy to read if somebody asked for it. */
@@ -138,7 +138,7 @@ export default function MarkdownEditor({ id, label, value, onChange, onFocus, on
     setPreparing((count) => count - 1);
     if (!area.current) return ready.some(Boolean) ? tell(t('pictureLeft')) : undefined;
 
-    let all = latest.current.files;
+    let all = latestFiles();
     const blocks = ready.flatMap((file) => {
       if (!file) return [];
       const path = freePath(all, isPicture(file.name) ? 'public/images' : 'public/files', file.name);
