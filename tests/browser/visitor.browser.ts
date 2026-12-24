@@ -233,10 +233,21 @@ for (const { name, root, base } of sites) {
           await search.fill(wanted.toLowerCase());
           await page.waitForFunction((only) => [...document.querySelectorAll('main h3')].map((paper) => paper.textContent).join() === only, wanted);
         }
+        await search.fill('bernoulli numbers');
+        await page.getByRole('status').getByText('1 publication', { exact: true }).waitFor();
         await search.fill('no paper has this title');
         await page.waitForFunction(() => document.querySelectorAll('main h3').length === 0);
         await search.fill('');
         await page.waitForFunction((count) => document.querySelectorAll('main h3').length === count, all);
+      });
+    });
+
+    test('the BibTeX of a paper can be copied, also without https', async () => {
+      await visit('publications/', async (page) => {
+        await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
+        await page.getByRole('button', { name: 'BibTeX' }).first().click();
+        await page.getByRole('button', { name: 'Copy to clipboard' }).click();
+        await page.getByRole('button', { name: 'Copied' }).waitFor();
       });
     });
 
