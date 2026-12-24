@@ -5,7 +5,7 @@ import { hasFile } from '../model/toml.ts';
 import { Field } from './controls.tsx';
 import Dialog from './Dialog.tsx';
 import { useStudio } from './studio.ts';
-import { optionName } from './words.ts';
+import { languageIn, optionName } from './words.ts';
 
 export default function AddPage({ onClose }: { onClose: () => void }) {
   const { files, language, languages, locale, t, edit, show } = useStudio();
@@ -40,7 +40,7 @@ export default function AddPage({ onClose }: { onClose: () => void }) {
         >
           <div className="fields">
             {languages.map(({ code, name }, index) => (
-              <Field key={code} label={languages.length > 1 ? t('pageNameIn', { language: name }) : t('pageName')} htmlFor={`page-name-${code}`}>
+              <Field key={code} label={languages.length > 1 ? t('pageNameIn', { language: languageIn({ code, name }, locale) }) : t('pageName')} htmlFor={`page-name-${code}`}>
                 <input id={`page-name-${code}`} autoFocus={index === 0} value={names[code] ?? ''} onChange={(event) => setNames({ ...names, [code]: event.target.value })} />
               </Field>
             ))}

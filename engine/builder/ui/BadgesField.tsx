@@ -9,9 +9,9 @@ import { useStudio } from './studio.ts';
 
 /** The badges of one paper, card or post. Every badge of the website is one click away, and new ones are made by writing them. */
 export default function BadgesField({ id, value, onChange }: { id: string; value: string[]; onChange: (names: string[]) => void }) {
-  const { files, t, edit } = useStudio();
+  const { files, language, t, edit } = useStudio();
   const [input, setInput] = useState('');
-  const known = knownBadges(files);
+  const known = knownBadges(files, language.folder);
   const all: KnownBadge[] = [...known, ...value.filter((name) => !hasBadge(known.map((badge) => badge.name), name)).map((name) => ({ name }))];
   const theme = tableOf(readTable(files, CONFIG)?.theme);
   const usual = parseColor(theme.accent) ? String(theme.accent) : themeColour(theme, ['accent'])!;

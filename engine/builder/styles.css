@@ -1172,6 +1172,11 @@ select:focus {
   cursor: pointer;
 }
 
+.offers small {
+  display: block;
+  color: var(--faint);
+}
+
 .offers li:hover,
 .offers li[aria-selected="true"] {
   background: var(--f-pale);
@@ -2259,6 +2264,11 @@ li[data-selected] .item {
   min-height: 36px;
 }
 
+/* The rest is about the page, but the switch keeps its place */
+.preview-bar[data-original] > :not(.segments) {
+  visibility: hidden;
+}
+
 .preview-bar .hint {
   display: flex;
   align-items: center;
@@ -2441,7 +2451,7 @@ li[data-selected] .item {
 }
 
 .dialog form > .note {
-  margin-bottom: 18px;
+  margin: 8px 0 18px;
 }
 
 .dialog > p + p {

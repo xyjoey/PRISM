@@ -1,15 +1,16 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { Bold, Code, Film, Heading2, Heading3, Heading4, ImagePlus, Images, Italic, Link, List, ListOrdered, Minus, Plus, Quote, Sigma, SquareCode, StickyNote, Table } from 'lucide-react';
+import { Bold, Code, Film, Heading2, Heading3, Heading4, ImagePlus, Images, Italic, Link, List, ListOrdered, Minus, Plus, Quote, Sigma, SquareCode, StickyNote, Table, TextQuote } from 'lucide-react';
 import { fromHtml } from '../model/from-html.ts';
 import { isInCode } from '../model/highlight.ts';
+import { isVideoFile } from '../../site/lib/videos.ts';
 import { freePath, withFile, type ProjectFiles } from '../model/project.ts';
 import { changeBetween, placeAfter } from '../model/text-change.ts';
-import { addFootnote, addLink, addSource, changeIndent, continueBlock, insertBlock, insertFormatted, insertText, isAddress, linkTo, pictureAt, toggleBlock, toggleMark, writePicture, type PictureLine, type Writing } from '../model/writing.ts';
+import { addBox, addFootnote, addLink, addSource, changeIndent, continueBlock, insertBlock, insertFormatted, insertText, isAddress, linkTo, pictureAt, toggleBlock, toggleMark, writePicture, type PictureLine, type Writing } from '../model/writing.ts';
 import ActionsMenu from './ActionsMenu.tsx';
 import { TextInput, useDraft } from './controls.tsx';
-import Dialog from './Dialog.tsx';
 import { FileButton, LibraryDialog, toAssetPath, toSiteAddress, useUpload } from './files.tsx';
+import { BoxDialog, VideoDialog } from './InsertDialogs.tsx';
 import { isPicture } from './pictures.ts';
 import { assetAddress, useStudio } from './studio.ts';
 import WritingArea, { type Places } from './WritingArea.tsx';
@@ -51,7 +52,7 @@ export default function MarkdownEditor({ id, label, value, onChange, onFocus, on
   const { draft, take, remember, bind } = useDraft(area, value, onChange);
   const [cursor, setCursor] = useState(0);
   const [preparing, setPreparing] = useState(0);
-  const [asking, setAsking] = useState<'video' | 'library' | null>(null);
+  const [asking, setAsking] = useState<'video' | 'box' | 'library' | null>(null);
   const prepare = useUpload();
   const latest = useRef({ files, onLine, linesAbove });
   const isPlainPaste = useRef(false);
@@ -142,7 +143,8 @@ export default function MarkdownEditor({ id, label, value, onChange, onFocus, on
       if (!file) return [];
       const path = freePath(all, isPicture(file.name) ? 'public/images' : 'public/files', file.name);
       all = withFile(all, path, file.asset);
-      return [{ path, asset: file.asset, text: isPicture(path) ? `![](${toSiteAddress(path)})` : `[${file.name.replace(/\.[^.]*$/, '')}](${toSiteAddress(path)})` }];
+      const address = toSiteAddress(path);
+      return [{ path, asset: file.asset, text: isPicture(path) ? `![](${address})` : isVideoFile(address) ? address : `[${file.name.replace(/\.[^.]*$/, '')}](${address})` }];
     });
     if (blocks.length === 0) return;
 
@@ -248,6 +250,7 @@ export default function MarkdownEditor({ id, label, value, onChange, onFocus, on
             actions={[
               { name: t('libraryPicture'), icon: Images, run: () => setAsking('library') },
               { name: t('video'), icon: Film, run: () => setAsking('video') },
+              { name: t('box'), icon: TextQuote, run: () => setAsking('box') },
               { name: t('table'), icon: Table, run: insertTable },
               { name: t('formula'), icon: Sigma, run: () => apply(addSource(writing(), 'formula', 'E = mc^2')) },
               { name: t('codeBlock'), icon: SquareCode, run: () => apply(addSource(writing(), 'code', 'print("hello")')) },
@@ -302,13 +305,21 @@ export default function MarkdownEditor({ id, label, value, onChange, onFocus, on
           }}
         />
       )}
+      {asking === 'box' && (
+        <BoxDialog
+          onClose={() => setAsking(null)}
+          onAdd={(head) => {
+            setAsking(null);
+            apply(addBox(writing(), head, t('boxText')));
+          }}
+        />
+      )}
       {asking === 'video' && (
         <VideoDialog
           onClose={() => setAsking(null)}
           onAdd={(address) => {
             setAsking(null);
-            if (isAddress(address)) apply(insertBlock(writing(), address));
-            else tell(t('noAddress'));
+            apply(insertBlock(writing(), address));
           }}
         />
       )}
@@ -335,24 +346,5 @@ function PictureBar({ picture: { alt, address, caption }, onChange }: { picture:
       <TextInput value={alt} label={t('pictureAlt')} placeholder={t('pictureAlt')} onChange={(next) => onChange({ alt: next })} />
       <TextInput value={caption} label={t('pictureCaption')} placeholder={t('pictureCaption')} onChange={(next) => onChange({ caption: next })} />
     </div>
-  );
-}
-
-function VideoDialog({ onClose, onAdd }: { onClose: () => void; onAdd: (address: string) => void }) {
-  const { t } = useStudio();
-  const [address, setAddress] = useState('');
-  return (
-    <Dialog title={t('video')} onClose={onClose}>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (address.trim()) onAdd(address.trim());
-        }}
-      >
-        <input type="url" aria-label={t('linkAddress')} placeholder="https://" value={address} onChange={(event) => setAddress(event.target.value)} />
-        <p className="note">{t('videoHelp')}</p>
-        <footer><button type="submit" className="main" disabled={!address.trim()}>{t('add')}</button></footer>
-      </form>
-    </Dialog>
   );
 }

@@ -42,7 +42,12 @@ Everything can be undone with the arrows at the top, or with Ctrl+Z (Command+Z o
 
 **Papers.** Paste a DOI, an arXiv number, a link or BibTeX below **Add a paper**, and select **Find**. **Import a BibTeX file** takes all your papers at once, for example from Zotero or Google Scholar. You choose which of them you want, and those that you have already are marked. In the form of a paper you can add buttons for the PDF, the slides or the code, upload files for them, and choose **Add your own** for a button that PRISM does not have. The star puts a paper on the home page.
 
-**Posts.** Add **Your own page: Blog**, then select **New post**. A post starts as a draft. Turn **Draft** off when everybody may read it.
+**Posts.** Add **Your own page: Blog**, then select **New post**.
+
+- Pictures, videos and other files can be pasted or dropped into the text. **Insert** adds formulas, code, tables, boxes and videos.
+- **More about this post** has the summary, picture, co-authors and related papers.
+- A post is a draft until you select **Publish**. This is so for every language: visitors read the original until its translation is published.
+- While you translate, **Original** shows the original next to your text.
 
 ## When there is a lot to manage
 

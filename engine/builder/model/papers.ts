@@ -250,13 +250,14 @@ export interface Coauthor {
   count: number;
 }
 
+/** The papers of all lists. */
+export const papersOf = (files: ProjectFiles): Paper[] => Object.keys(files.texts).filter((path) => /^content\/.*\.bib$/.test(path)).flatMap((path) => readPapers(files.texts[path]));
+
 /** Everybody who appears in the papers, except for the owner of the website. */
 export function readCoauthors(files: ProjectFiles, owner: string[]): Coauthor[] {
   const found = new Map<string, Coauthor>();
   const own = new Set(owner.flatMap(keysOf));
-  const papers = Object.keys(files.texts).filter((path) => /^content\/.*\.bib$/.test(path)).flatMap((path) => readPapers(files.texts[path]));
-
-  for (const { name } of papers.flatMap(({ fields }) => splitAuthors(fields.author))) {
+  for (const { name } of papersOf(files).flatMap(({ fields }) => splitAuthors(fields.author))) {
     const keys = keysOf(name);
     if (keys.some((key) => own.has(key))) continue;
     const coauthor = keys.map((key) => found.get(key)).find(Boolean) ?? { name, count: 0 };

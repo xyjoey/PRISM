@@ -211,10 +211,14 @@ const pairs = {
   headingSmall: ['Small heading', '小标题'],
   numberedList: ['Numbered list', '编号列表'],
   quote: ['Quote', '引用'],
-  moreTools: ['Add something', '插入'],
+  moreTools: ['Insert', '插入'],
   libraryPicture: ['Picture from your files', '已有图片'],
   video: ['Video', '视频'],
-  videoHelp: ['The address of a page on YouTube, Vimeo or Bilibili. Visitors load the video only when they start it.', 'YouTube、Vimeo 或 Bilibili 的视频页面网址。访客点击播放后才会加载视频。'],
+  videoHelp: ['The address of a page on YouTube, Vimeo or Bilibili. Visitors load the video only when they start it. A video file of your own can be dropped into the text.', 'YouTube、Vimeo 或 Bilibili 的视频页面网址。访客点击播放后才会加载视频。自有视频文件可直接拖入正文。'],
+  box: ['Box', '提示框'],
+  boxKind: ['Kind', '类型'],
+  boxClosed: ['Closed at first', '默认折叠'],
+  boxText: ['Text of the box', '提示框内容'],
   noAddress: ['This is not a web address.', '网址无效。'],
   table: ['Table', '表格'],
   tableHead: ['Column', '列'],
@@ -269,6 +273,7 @@ const pairs = {
 
   // Papers
   papers: ['Papers', '论文'],
+  choosePapers: ['Search for a paper', '搜索论文'],
   addPaper: ['Add a paper', '添加论文'],
   pasteReference: ['DOI, arXiv number, link or BibTeX', 'DOI、arXiv 编号、链接或 BibTeX'],
   find: ['Find', '查找'],
@@ -566,6 +571,15 @@ const options: Record<string, [string, string]> = {
 };
 
 export const optionName = (value: string, locale: Locale) => options[value]?.[locale === 'zh' ? 1 : 0] ?? value;
+
+/** A language in a sentence, such as "德文". In lists, each language has the name that it gives itself. */
+export function languageIn({ code, name }: { code: string; name: string }, locale: Locale): string {
+  try {
+    return new Intl.DisplayNames([locale], { type: 'language', fallback: 'none' }).of(code)?.replace(/语$/, '文') ?? name;
+  } catch {
+    return name;
+  }
+}
 
 /** Grey examples in empty fields */
 const examples: Record<string, [string, string]> = {

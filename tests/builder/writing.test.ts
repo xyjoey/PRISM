@@ -3,7 +3,7 @@ import { describe, test } from 'node:test';
 import fc from 'fast-check';
 import { isInCode, readLines, readTokens } from '../../engine/builder/model/highlight.ts';
 import { changeBetween, placeAfter, withLineEnds } from '../../engine/builder/model/text-change.ts';
-import { addFootnote, addLink, addSource, changeIndent, continueBlock, insertBlock, insertFormatted, lengthOf, linkTo, pictureAt, toggleBlock, toggleMark, writePicture, type Writing } from '../../engine/builder/model/writing.ts';
+import { addBox, addFootnote, addLink, addSource, changeIndent, continueBlock, insertBlock, insertFormatted, lengthOf, linkTo, pictureAt, toggleBlock, toggleMark, writePicture, type Writing } from '../../engine/builder/model/writing.ts';
 
 /** Square brackets in the examples show the selection, and one bar shows the cursor. */
 function read(marked: string): Writing {
@@ -78,9 +78,14 @@ describe('Enter and Tab', () => {
     assert.equal(enter('- 雪|落'), '- 雪\n- |落');
   });
 
-  test('end a list at an empty point', () => {
-    assert.equal(enter('- one\n- |'), '- one\n|');
+  test('end a list or quote at an empty point, and what follows is not part of it', () => {
+    assert.equal(enter('- one\n- |'), '- one\n\n|');
+    assert.equal(enter('- one\n- |\nNext.'), '- one\n\n|\nNext.');
     assert.equal(enter('- one\n  - |'), '- one\n- |');
+    assert.equal(enter('> wise\n> |'), '> wise\n\n|');
+    assert.equal(enter('> - wise\n> - |'), '> - wise\n>\n> |');
+    assert.equal(enter('One\n\n- |'), 'One\n\n|');
+    assert.equal(enter('- |'), '|');
   });
 
   test('do nothing special elsewhere', () => {
@@ -129,12 +134,19 @@ describe('links, blocks and notes', () => {
     assert.equal(formula('- ⟦$x^2$⟧'), '$$\nx^2|\n$$\n\n');
   });
 
+  test('selected lines go into a box', () => {
+    const box = (marked: string) => show(addBox(read(marked), '[!TIP]- Hint', 'x'));
+    assert.equal(box('One.|'), 'One.\n\n> [!TIP]- Hint\n> ⟦x⟧\n\n');
+    assert.equal(box('One.\n\nT⟦wo\n\n- thr⟧ee\nfour'), 'One.\n\n> [!TIP]- Hint\n> Two\n>\n> - three|\n\nfour');
+    assert.equal(box('```\na⟦b\n```\nc⟧'), '```\nab\n```\nc\n\n> [!TIP]- Hint\n> ⟦x⟧\n\n');
+  });
+
   test('no word gets lost on the way into a block', () => {
     const text = fc.string({ unit: fc.constantFrom('a', '雪', ' ', '\n', '- ', '> ', '1. ', '`', '```', '$', '$$'), maxLength: 14 });
     const lettersOf = (words: string) => words.replace(/[^a雪]/g, '');
     fc.assert(fc.property(text, fc.nat(), fc.nat(), (words, a, b) => {
       const [start, end] = [a % (words.length + 1), b % (words.length + 1)].sort((x, y) => x - y);
-      for (const next of [insertBlock({ text: words, start, end }, 'X'), addSource({ text: words, start, end }, 'code', 'X'), addSource({ text: words, start, end }, 'formula', 'X')]) {
+      for (const next of [insertBlock({ text: words, start, end }, 'X'), addSource({ text: words, start, end }, 'code', 'X'), addSource({ text: words, start, end }, 'formula', 'X'), addBox({ text: words, start, end }, 'X', 'X')]) {
         assert.equal(lettersOf(next.text), lettersOf(words));
         assert.ok(next.start >= 0 && next.start <= next.end && next.end <= next.text.length);
       }

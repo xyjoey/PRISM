@@ -20,6 +20,7 @@ import SchemaForm, { NotTranslated, shapeOf, useField } from './SchemaForm.tsx';
 import SourceEditor from './SourceEditor.tsx';
 import { copyName, placeId, useStudio } from './studio.ts';
 import TagsField from './TagsField.tsx';
+import { languageIn } from './words.ts';
 
 /** Fields with a place of their own */
 const OWN = ['title', 'date', 'tags', 'draft'];
@@ -55,7 +56,10 @@ export default function PostForm({ schema, post, onOpen, onDelete }: PostFormPro
   const readable = publicIn(files, name);
   const isPublic = !post.isDraft;
   const isPartly = languages.length > 1 && readable.length > 0 && readable.length < versionsOf(files, name).length;
-  const nameLanguages = (folders: string[]) => folders.map((folder) => languages.find((other) => other.folder === folder || (folder === 'content' && other.isDefault))?.name ?? folder).join(t('listSign'));
+  const nameLanguages = (folders: string[]) => folders.map((folder) => {
+    const named = languages.find((other) => other.folder === folder || (folder === 'content' && other.isDefault));
+    return named ? languageIn(named, locale) : folder;
+  }).join(t('listSign'));
 
   const publish = () => {
     let now: string[] = [];

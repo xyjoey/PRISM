@@ -376,6 +376,60 @@ describe('in a folder', () => {
     await isDone.finally(() => other.close());
   });
 
+  test('boxes, video files, authors and papers are added to a post without knowing their signs', async () => {
+    const site = copyTemplate();
+    addBlog(site);
+    write(site, 'content/blog/short.md', '---\ntitle: A short post\ndate: 2025-02-02\n---\n\nOne sentence.\n');
+    write(site, 'content/publications.bib', '@article{noether1918, title = {Invariant, or {Variation} Problems}, author = {Emmy Noether and Felix Klein}, year = {1918}}\n@article{b, title = {Rings}, author = {Emmy Noether}, year = {1921}}\n');
+    const other = await serveBuilder({ root: site, app, port: 0 });
+    const isDone = visit(other.url, async (page) => {
+      await page.locator('.rail').getByRole('button', { name: /^Blog/ }).click();
+      await page.getByRole('button', { name: /A short post/ }).click();
+      const text = page.getByRole('textbox', { name: 'Text', exact: true });
+      await text.press('ControlOrMeta+a');
+
+      await page.getByRole('button', { name: 'Insert', exact: true }).click();
+      await page.getByRole('menuitem', { name: 'Box' }).click();
+      await page.getByLabel('Kind').selectOption({ label: 'Theorem' });
+      await page.getByLabel('Title', { exact: true }).last().fill('Main result');
+      await page.keyboard.press('Enter');
+      assert.equal((await text.inputValue()).trim(), '> [!THEOREM] Main result\n> One sentence.');
+      await preview(page).getByText('Main result').waitFor();
+
+      // Two times Enter ends the box
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('Enter');
+      await page.keyboard.type('After it.');
+      await text.evaluate((area) => {
+        const dataTransfer = new DataTransfer();
+        dataTransfer.items.add(new File(['x'], 'Wave.mp4', { type: 'video/mp4' }));
+        area.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer }));
+      });
+      await page.waitForFunction(() => /mp4/i.test(document.activeElement!.closest('.panel')!.querySelector<HTMLTextAreaElement>('.writing-area textarea')!.value));
+      assert.match(await text.inputValue(), /One sentence\.\n\nAfter it\.\n\n\/[^\n]*wave\.mp4\s*$/i);
+      await preview(page).locator('video').waitFor({ state: 'attached' });
+
+      await page.getByText('More about this post').click();
+      const authors = page.getByRole('combobox', { name: 'Authors' });
+      await authors.click();
+      await authors.fill('klein');
+      await page.getByRole('option', { name: 'Felix Klein' }).click();
+      const papers = page.getByRole('combobox', { name: 'Papers' });
+      await papers.fill('invariant, or');
+      await papers.press('Enter');
+      await page.getByRole('button', { name: 'Remove: Invariant, or Variation Problems' }).waitFor();
+      await papers.fill('unknown');
+      await page.getByText('Nothing found.').waitFor();
+      await saved(page);
+      const written = read(site, 'content/blog/short.md');
+      assert.match(written, /authors:\s*(\[Felix Klein\]|- Felix Klein)\n/);
+      assert.match(written, /papers:\s*(\[noether1918\]|- noether1918)\n/);
+      assert.match(written, /\n---\n\n> \[!THEOREM\]/);
+      if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+    });
+    await isDone.finally(() => other.close());
+  });
+
   test('changes from another program appear, and nothing is overwritten', () => visit(server.url, async (page) => {
     await preview(page).getByText('I teach computers English.').click();
     write(root, 'content/bio.md', 'Written in my editor.\n');

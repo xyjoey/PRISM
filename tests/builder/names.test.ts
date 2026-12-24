@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { labelsOf, namesIn, renameInLabel, renameName } from '../../engine/builder/model/names.ts';
 import { changeEach } from '../../engine/builder/model/outcome.ts';
-import { duplicatePost, newPostName, postsOf, publicIn, removePost, setDraft, setTags } from '../../engine/builder/model/posts.ts';
+import { duplicatePost, newPostName, postsOf, publicIn, removePost, setDraft, setTags, translatePost } from '../../engine/builder/model/posts.ts';
 import type { ProjectFiles } from '../../engine/builder/model/project.ts';
-import { languagesOf, pagesOf, removePage, translateFiles } from '../../engine/builder/model/site.ts';
+import { languagesOf, pagesOf, removePage } from '../../engine/builder/model/site.ts';
 import { readTable } from '../../engine/builder/model/toml.ts';
 import { blogSite, withTexts } from './big-changes.ts';
 import { example, problemsIn } from './files.ts';
@@ -106,13 +106,28 @@ describe('many posts at once', () => {
     assert.doesNotMatch(setTags(blogSite, named('notes'), () => []).texts['content/blog/notes.md'], /tags/);
   });
 
-  test('start in one language, and a translation follows the date and the state of the original', () => {
+  test('start in one language, and a translation follows the date of the original', () => {
     assert.equal(newPostName(blogSite, 'blog', 'Engine'), 'blog/engine-2.md');
     assert.equal(newPostName(blogSite, 'blog', 'Readme'), 'blog/readme-2.md');
-    const { texts } = translateFiles(blogSite, ['blog/notes.md'], 'content_zh');
-    assert.equal(texts['content_zh/blog/notes.md'], '---\ntitle: "Notes: a primer"\ntags: [history]\n---\n\nText.\n');
-    const back = translateFiles(withTexts({ ...blogSite.texts, 'content_zh/blog/new.md': '---\ntitle: 新\ndraft: true\n---\n' }), ['blog/new.md'], 'content', 'content_zh');
-    assert.match(back.texts['content/blog/new.md'], /draft: true/);
+    const { texts } = translatePost(blogSite, 'blog/notes.md', 'content_zh');
+    assert.equal(texts['content_zh/blog/notes.md'], '---\ntitle: "Notes: a primer"\ntags: [history]\ndraft: true\n---\n\nText.\n');
+  });
+
+  test('a new translation is a draft, and visitors go on reading what is there', () => {
+    const open = setDraft(blogSite, named('notes'), false);
+    assert.deepEqual(publicIn(translatePost(open, 'blog/notes.md', 'content_zh'), 'blog/notes.md'), ['content']);
+
+    // The Chinese post was there first, and says nothing about drafts
+    const chinese = withTexts({ ...blogSite.texts, 'content_zh/blog/new.md': '---\ntitle: 新\n---\n' });
+    const begun = translatePost(chinese, 'blog/new.md', 'content', 'content_zh');
+    assert.deepEqual(publicIn(begun, 'blog/new.md'), ['content_zh']);
+    assert.deepEqual(publicIn(setDraft(begun, { name: 'blog/new.md', file: 'content/blog/new.md' }, false), 'blog/new.md').sort(), ['content', 'content_zh']);
+
+    // Not even the original goes out with a draft of both
+    const hidden = setDraft(blogSite, named('notes'), true);
+    const both = translatePost(hidden, 'blog/notes.md', 'content_zh');
+    assert.deepEqual(publicIn(both, 'blog/notes.md'), []);
+    assert.deepEqual(publicIn(setDraft(both, named('notes'), false), 'blog/notes.md'), ['content']);
   });
 
   test('go with their page', () => {

@@ -13,6 +13,7 @@ import { Confirm } from './Dialog.tsx';
 import SchemaForm, { NotTranslated } from './SchemaForm.tsx';
 import SourceEditor from './SourceEditor.tsx';
 import { useStudio } from './studio.ts';
+import { languageIn } from './words.ts';
 
 /** Parts of the settings that have their place elsewhere */
 const profileParts = ['author', 'social', 'links'];
@@ -63,7 +64,7 @@ export function SettingsPanel() {
 }
 
 export function LanguagesPanel() {
-  const { files, languages, t, edit, tell, setLanguage } = useStudio();
+  const { files, languages, locale, t, edit, tell, setLanguage } = useStudio();
   const [removing, setRemoving] = useState<string | null>(null);
   const others = Object.entries(languageNames).filter(([code]) => !languages.some((language) => language.code === code));
   if (readTable(files, CONFIG) === null) return <SourceEditor file={CONFIG} />;
@@ -97,11 +98,11 @@ export function LanguagesPanel() {
       {removing && (
         <Confirm
           title={t('delete')}
-          text={t('removeLanguageText', { what: languageNames[removing] ?? removing })}
+          text={t('removeLanguageText', { what: languageIn({ code: removing, name: languageNames[removing] ?? removing }, locale) })}
           action={t('delete')}
           onAnswer={(yes) => {
             setRemoving(null);
-            if (yes) edit(t('deleted', { what: languageNames[removing] ?? removing }), (all) => removeLanguage(all, removing));
+            if (yes) edit(t('deleted', { what: languageIn({ code: removing, name: languageNames[removing] ?? removing }, locale) }), (all) => removeLanguage(all, removing));
           }}
         />
       )}

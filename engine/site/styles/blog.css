@@ -263,6 +263,10 @@
     .blog-row:not(.blog-row-short) .blog-row-date {
       width: 6.5rem;
     }
+
+    .blog-row:not(.blog-row-short) .blog-row-date:is(:lang(zh), :lang(ja)) {
+      width: 7.75rem;
+    }
   }
 
   /* Without scripts, nobody would answer */

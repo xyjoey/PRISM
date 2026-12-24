@@ -20,6 +20,16 @@ test('every badge of the website can be chosen, wherever it is used', () => {
   ]);
 });
 
+test('a badge of another language is not offered', () => {
+  const site: ProjectFiles = { ...files, texts: { ...files.texts, 'content_zh/talks.toml': 'type = "card"\n\n[[items]]\ntitle = "报告"\nbadges = ["特邀"]\n' } };
+  const offered = (folder: string) => knownBadges(site, folder).map(({ name }) => name).slice(2);
+  assert.deepEqual(offered('content'), ['Demo, live', 'Invited', 'Series']);
+  assert.deepEqual(offered('content_zh'), ['Demo, live', 'Series', '特邀']);
+  // A translation without badges has those of the original
+  const untold = { ...site, texts: { ...site.texts, 'content_zh/talks.toml': 'type = "card"\n' } };
+  assert.deepEqual(knownBadges(untold, 'content_zh').map(({ name }) => name).slice(2), ['Demo, live', 'Invited', 'Series']);
+});
+
 test('a badge gets its colour where it is defined, or a new block in the settings', () => {
   const [oral, demo] = [setBadgeColour(files, 'ORAL', '#aa0000'), setBadgeColour(files, 'Demo, live', '#0000aa')].map(({ texts }) => texts['content/config.toml']);
   assert.match(oral, /# My badges\n\[\[badges\]\]\nname = "Oral"\ncolor = "#aa0000" # calm/);

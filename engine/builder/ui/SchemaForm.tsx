@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { fontList } from '../../schema/theme.ts';
 import { fieldMeta, newsSchema, unwrap, type FieldMeta, type Path } from '../../schema/index.ts';
 import { nameIn, withFile, type ProjectFiles } from '../model/project.ts';
+import { translatePost } from '../model/posts.ts';
 import { CONFIG, listOf, setField, tableOf, textOf, translateFiles } from '../model/site.ts';
 import type { Place } from '../model/targets.ts';
 import { duplicateItem } from '../model/duplicate.ts';
@@ -17,10 +18,11 @@ import { PictureField } from './files.tsx';
 import IconField from './IconField.tsx';
 import { AccentChoice, ThemeChoice, themeColour } from './LookPanel.tsx';
 import MarkdownEditor, { type WantedLine } from './MarkdownEditor.tsx';
+import { AuthorsField, PapersField } from './PostFields.tsx';
 import Sortable from './Sortable.tsx';
 import { placeId, useStudio } from './studio.ts';
 import TagsField from './TagsField.tsx';
-import { exampleFor, optionName } from './words.ts';
+import { exampleFor, languageIn, optionName } from './words.ts';
 
 type Shape = Record<string, z.ZodType>;
 
@@ -194,7 +196,8 @@ function SchemaControl({ name, schema, file, path, hint }: SchemaFieldProps) {
     const linesOf = (list: unknown) => (Array.isArray(list) ? list.map(textOf) : [textOf(list)].filter(Boolean));
     const lines = linesOf(value);
     const theirs = linesOf(original);
-    if (name === 'tags') return <Field label={label} help={help} issues={issues} htmlFor={id}><TagsField {...shared} value={lines} placeholder={theirs.join(t('listSign')) || undefined} onChange={(next) => change(label, next.length === 0 ? undefined : next)} /></Field>;
+    const Chosen = { tags: TagsField, authors: AuthorsField, papers: PapersField }[name];
+    if (Chosen) return <Field label={label} help={name === 'papers' ? undefined : help} issues={issues} htmlFor={id}><Chosen {...shared} value={lines} placeholder={theirs.join(t('listSign')) || undefined} onChange={(next) => change(label, next.length === 0 ? undefined : next)} /></Field>;
     if (name === 'badges') return <Field label={label} issues={issues} htmlFor={id}><BadgesField id={id} value={value === undefined ? theirs : lines} onChange={(next) => change(label, next.length === 0 && theirs.length === 0 ? undefined : next)} /></Field>;
     return (
       <Field label={label} help={`${help ? `${help} ` : ''}${t('onePerLine')}${locale === 'zh' ? '。' : '.'}`} issues={issues} htmlFor={id}>
@@ -290,14 +293,14 @@ function SourceField({ file, source, issues }: { file: string; source: string; i
 
 /** Offers a copy of the files as the start of a translation. */
 export function NotTranslated({ names, isPost }: { names: string[]; isPost?: boolean }) {
-  const { files, t, edit, language, languages } = useStudio();
+  const { files, t, edit, language, languages, locale } = useStudio();
   // A post can have started in any language
   const source = languages.find(({ folder }) => hasFile(files, `${folder}/${names[0]}`));
-  const main = source?.name ?? languages[0].name;
+  const main = languageIn(source ?? languages[0], locale);
   return (
     <div className="empty-state">
-      <p>{t(isPost ? 'postNotTranslated' : 'notTranslated', { language: language.name, main })}</p>
-      <button type="button" className="main" onClick={() => edit(t('translated'), (all) => translateFiles(all, names, language.folder, source?.folder))}>{t('translate', { main })}</button>
+      <p>{t(isPost ? 'postNotTranslated' : 'notTranslated', { language: languageIn(language, locale), main })}</p>
+      <button type="button" className="main" onClick={() => edit(t('translated'), (all) => (isPost ? translatePost(all, names[0], language.folder, source?.folder) : translateFiles(all, names, language.folder, source?.folder)))}>{t('translate', { main })}</button>
     </div>
   );
 }

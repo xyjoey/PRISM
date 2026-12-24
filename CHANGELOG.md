@@ -33,6 +33,7 @@ PRISM 2 is a new version from the ground up. Your content files stay valid. [Mov
 - Posts are set like articles, with a table of contents that follows the reader, captions for tables, and pictures side by side that open larger.
 - A post can name the papers it is about. It shows them at the end, and each paper gets a button that leads to the post.
 - Shared links to a post show its picture, title and summary.
+- PRISM Builder has a quiet page for writing, with the finished post next to it. Pasted text keeps its headings, lists, links and tables, and the original is shown while you translate.
 
 ### Look
 - Eight themes in light and dark: classic, clay, mono, silver, indigo, paper, ivy and rosewood. Set your own colours, font, corners, width, spacing, cards and menu in `[theme]`, and write CSS into `content/custom.css`.

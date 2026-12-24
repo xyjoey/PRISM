@@ -1,5 +1,5 @@
 import { splitOutsideBraces } from '../../schema/bibtex-names.ts';
-import { nameKey, namesIn } from './names.ts';
+import { nameKey, namesFor } from './names.ts';
 import { plain } from './papers.ts';
 import type { ProjectFiles } from './project.ts';
 import { CONFIG, listOf, textOf } from './site.ts';
@@ -23,8 +23,8 @@ export const joinBadges = (names: string[]) => names.map((name) => (/[,;，；]/
 export const toggleBadge = (names: string[], name: string) => (names.some((other) => keyOf(other) === keyOf(name)) ? names.filter((other) => keyOf(other) !== keyOf(name)) : [...names, name]);
 export const hasBadge = (names: string[], name: string) => names.some((other) => keyOf(other) === keyOf(name));
 
-/** All badges of the website: first those with a colour of their own, then those that are only used somewhere. */
-export function knownBadges(files: ProjectFiles): KnownBadge[] {
+/** The badges to choose from in one language: first those with a colour of their own, then those that are only used somewhere. */
+export function knownBadges(files: ProjectFiles, folder = 'content'): KnownBadge[] {
   const known = new Map<string, KnownBadge>();
   const paths = Object.keys(files.texts).filter((path) => /^content\/.*\.toml$/.test(path)).sort((a, b) => Number(b === CONFIG) - Number(a === CONFIG));
 
@@ -34,7 +34,7 @@ export function knownBadges(files: ProjectFiles): KnownBadge[] {
       if (name) known.set(keyOf(name), { name, label: textOf(badge.label) || undefined, colour: textOf(badge.color) || undefined, place: { file, index } });
     });
   }
-  for (const { kind, name } of namesIn(files)) if (kind === 'badge' && !known.has(keyOf(name))) known.set(keyOf(name), { name });
+  for (const name of namesFor(files, 'badge', folder)) if (!known.has(keyOf(name))) known.set(keyOf(name), { name });
   return [...known.values()];
 }
 

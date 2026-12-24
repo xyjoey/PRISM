@@ -89,6 +89,15 @@ export function namesIn(files: ProjectFiles): KnownName[] {
   return answers.get(files.texts)!;
 }
 
+/** The names to choose from in one language. Those that only another language has are left out. */
+export function namesFor(files: ProjectFiles, kind: NameKind, folder: string): string[] {
+  const names = namesIn(files).filter((name) => name.kind === kind);
+  const used = new Set(names.flatMap(({ places }) => places.map(({ file }) => file)));
+  // All languages share the papers, and what a translation does not say itself comes from the original
+  const isFor = (file: string) => file.endsWith('.bib') || file.startsWith(`${folder}/`) || (file.startsWith('content/') && !used.has(file.replace('content', folder)));
+  return names.filter(({ places }) => places.some(({ file }) => isFor(file))).map(({ name }) => name);
+}
+
 function readNames(files: ProjectFiles, kind: NameKind): KnownName[] {
   const found = new Map<string, { spellings: Map<string, number>; things: Set<string>; places: Place[] }>();
   const add = (name: string, place?: Place) => {

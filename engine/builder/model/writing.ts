@@ -169,7 +169,10 @@ export function continueBlock(writing: Writing): Writing | undefined {
   if (!line.slice(signs.length).trim()) {
     const outer = point && point[1].length > 0 ? changeIndent(writing, false) : undefined;
     if (outer && outer.text !== text) return outer;
-    return { text: text.slice(0, from) + (point ? quote : '') + text.slice(from + line.length), start: from + (point ? quote.length : 0), end: from + (point ? quote.length : 0) };
+    // Without an empty line, the next words would still belong to the point or quote above
+    const above = text.slice(lineStart(text, from - 1), Math.max(0, from - 1)).replace(QUOTE, '');
+    const rest = point ? quote : '';
+    return put({ text, start: from, end: from + line.length }, (from > 0 && above.trim() ? `${rest.trimEnd()}\n` : '') + rest);
   }
 
   const [, indent, sign, number, dot, space, box] = point ?? [];
@@ -270,6 +273,16 @@ export function addSource(writing: Writing, kind: 'code' | 'formula', example: s
   if (!selected) return insertBlock(writing, block, [head.length, head.length + words.length]);
   const rest = text[end - 1] === '\n' ? 0 : /^ */.exec(text.slice(end))![0].length;
   return putBlock(text, { start: start === from + signs.length ? from : start, end: end + rest }, block, [head.length + words.length, head.length + words.length]);
+}
+
+/** Puts the selected lines into a box, or writes an example to type over. The head is such as "[!NOTE] Title". */
+export function addBox(writing: Writing, head: string, example: string): Writing {
+  const { text, start, end } = writing;
+  const from = lineStart(text, start);
+  const to = lineEnd(text, end > start && text[end - 1] === '\n' ? end - 1 : end);
+  const words = start === end || isInCode(text, start) || isInCode(text, end) ? '' : text.slice(from, to).trim();
+  const block = [head, ...(words || example).split('\n')].map((line) => `> ${line}`.trimEnd()).join('\n');
+  return words ? putBlock(text, { start: from, end: to }, block, [block.length, block.length]) : insertBlock(writing, block, [block.length - example.length, block.length]);
 }
 
 /** Writes a formatted text at the cursor. A list, a heading or a table does not start or end in the middle of a line. */

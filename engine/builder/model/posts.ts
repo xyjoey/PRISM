@@ -1,7 +1,7 @@
 import { readDate } from '../../site/lib/dates.ts';
 import { firstHeading, isOn, listPosts, readPostFile, tagsOf, toSlug } from '../../site/lib/postFiles.ts';
 import { beside, getFile, nameIn, withFile, withoutFiles, type ProjectFiles } from './project.ts';
-import { blogFolder, textOf, type Language } from './site.ts';
+import { blogFolder, textOf, translateFiles, type Language } from './site.ts';
 import { hasFile, readTable, withValue, writeTable, type Data } from './toml.ts';
 import { remembered } from './words.ts';
 
@@ -29,8 +29,8 @@ const read = remembered(readPostFile, 3000);
 export const openingOf = remembered((text): string => {
   const post = read(text);
   const body = (post.ok ? post.body : '').replace(/^ {0,3}(`{3,}|~{3,})[^]*?^ {0,3}\1\s*$/gm, '').replace(/<!--[^]*?-->/g, '');
-  const paragraph = body.split(/\n\s*\n/).map((part) => part.trim()).find((part) => part && !/^(#{1,6}\s|!\[|\||<|\$\$|-{3,}|https?:\S+$)/.test(part)) ?? '';
-  const words = paragraph.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\[\^[^\]]+\]/g, '').replace(/^(?:[-*+>]|\d+[.)])\s+/gm, '').replace(/\*+|`+|~~|\\(?=[^\w\s])/g, '').replace(/\s+/g, ' ');
+  const paragraph = body.split(/\n\s*\n/).map((part) => part.trim()).find((part) => part && !/^(#{1,6}\s|!\[|\||<|\$\$|-{3,}|https?:\S+$|>|[-*+]\s|\d+[.)]\s)/.test(part)) ?? '';
+  const words = paragraph.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\[\^[^\]]+\]/g, '').replace(/\*+|`+|~~|\\(?=[^\w\s])/g, '').replace(/\s+/g, ' ');
   return words.length > 160 ? `${words.slice(0, 160).trimEnd()}…` : words;
 }, 3000);
 
@@ -67,6 +67,16 @@ export function postOn(files: ProjectFiles, address: string): string | undefined
 /** Changes the settings at the top of a post, or of any other text. */
 export const setSettings = (files: ProjectFiles, file: string, change: (data: Data) => Data) => writeTable(files, file, change(readTable(files, file) ?? {}));
 
+const putDraft = (files: ProjectFiles, file: string, value?: unknown) => setSettings(files, file, (data) => withValue(data, ['draft'], value));
+
+/** Starts a translation with a copy. It is a draft until somebody publishes it, and visitors go on reading what is there. */
+export function translatePost(files: ProjectFiles, name: string, folder: string, from = 'content'): ProjectFiles {
+  const next = putDraft(translateFiles(files, [name], folder, from), `${folder}/${name}`, true);
+  // The others would follow a new original
+  const hidden = publicIn(files, name).filter((each) => !publicIn(next, name).includes(each));
+  return hidden.reduce((all, each) => putDraft(all, `${each}/${name}`, false), next);
+}
+
 /**
  * Hides a post in all languages, or publishes it: the whole post, or only this language if visitors have the post in
  * another one. A translation that says nothing about it does as the original in content/, and one that is a draft of its
@@ -74,16 +84,15 @@ export const setSettings = (files: ProjectFiles, file: string, change: (data: Da
  */
 export function setDraft(files: ProjectFiles, { name, file }: Pick<Post, 'name' | 'file'>, isDraft: boolean): ProjectFiles {
   const original = `content/${name}`;
-  const put = (all: ProjectFiles, each: string, value?: unknown) => setSettings(all, each, (data) => withValue(data, ['draft'], value));
   if (isDraft) {
     return versionsOf(files, name).reduce((all, each) => {
       const own = readTable(files, each)?.draft;
-      return put(all, each, isOn(own) ? own : each === original || !hasFile(files, original) ? true : undefined);
+      return putDraft(all, each, isOn(own) ? own : each === original || !hasFile(files, original) ? true : undefined);
     }, files);
   }
   const isElsewhere = publicIn(files, name).length > 0;
-  const next = [...new Set(isElsewhere ? [file] : [original, file])].filter((each) => hasFile(files, each)).reduce((all, each) => put(all, each), files);
-  return publicIn(next, name).includes(file.slice(0, file.indexOf('/'))) ? next : put(next, file, false);
+  const next = [...new Set(isElsewhere ? [file] : [original, file])].filter((each) => hasFile(files, each)).reduce((all, each) => putDraft(all, each), files);
+  return publicIn(next, name).includes(file.slice(0, file.indexOf('/'))) ? next : putDraft(next, file, false);
 }
 
 export function setTags(files: ProjectFiles, { file, tags }: Post, change: (tags: string[]) => string[]): ProjectFiles {
