@@ -1,3 +1,5 @@
+import type { PublicationStatus } from '@/types/publication';
+
 export interface LocaleMessages {
   common: {
     all: string;
@@ -40,7 +42,9 @@ export interface LocaleMessages {
     noResults: string;
     abstract: string;
     bibtex: string;
-    code: string;
+    /** Buttons that come with PRISM, by BibTeX field */
+    buttons: Record<'pdf' | 'doi' | 'url' | 'arxiv' | 'code' | 'slides' | 'video', string>;
+    status: Record<Exclude<PublicationStatus, 'published'>, string>;
   };
   footer: {
     lastUpdated: string;
@@ -90,7 +94,22 @@ const en: LocaleMessages = {
     noResults: 'No publications found matching your criteria.',
     abstract: 'Abstract',
     bibtex: 'BibTeX',
-    code: 'Code',
+    buttons: {
+      pdf: 'PDF',
+      doi: 'DOI',
+      url: 'Paper',
+      arxiv: 'arXiv',
+      code: 'Code',
+      slides: 'Slides',
+      video: 'Video',
+    },
+    status: {
+      accepted: 'Accepted',
+      'under-review': 'Under review',
+      submitted: 'Submitted',
+      'in-preparation': 'In preparation',
+      draft: 'Draft',
+    },
   },
   footer: {
     lastUpdated: 'Last updated',
@@ -140,7 +159,22 @@ const zh: LocaleMessages = {
     noResults: '没有找到符合条件的论文。',
     abstract: '摘要',
     bibtex: 'BibTeX',
-    code: '代码',
+    buttons: {
+      pdf: 'PDF',
+      doi: 'DOI',
+      url: '论文',
+      arxiv: 'arXiv',
+      code: '代码',
+      slides: '幻灯片',
+      video: '视频',
+    },
+    status: {
+      accepted: '已录用',
+      'under-review': '审稿中',
+      submitted: '已投稿',
+      'in-preparation': '准备中',
+      draft: '草稿',
+    },
   },
   footer: {
     lastUpdated: '最近更新',

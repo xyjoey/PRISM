@@ -4,9 +4,17 @@ export interface BasePageConfig {
     description?: string;
 }
 
+/** A button for papers. It shows on each paper that has a BibTeX field of this name. */
+export interface PaperButtonConfig {
+    field: string;
+    label?: string;
+    icon?: string;
+}
+
 export interface PublicationPageConfig extends BasePageConfig {
     type: 'publication';
     source: string;
+    buttons?: PaperButtonConfig[];
 }
 
 export interface TextPageConfig extends BasePageConfig {

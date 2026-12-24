@@ -1,3 +1,5 @@
+import type { IconData } from './icon';
+
 export interface Author {
   name: string;
   isMainAuthor?: boolean;
@@ -7,6 +9,7 @@ export interface Author {
   isHighlighted?: boolean;
   isCorresponding?: boolean;
   isCoAuthor?: boolean;
+  homepage?: string;
 }
 
 export type BibTeXInlineNode =
@@ -15,6 +18,16 @@ export type BibTeXInlineNode =
     type: 'em' | 'strong' | 'smallCaps' | 'sup' | 'sub';
     children: BibTeXInlineNode[];
   };
+
+/** A button of a paper, ready to be drawn. */
+export interface PublicationLink {
+  /** The BibTeX field that it comes from */
+  field: string;
+  label: string;
+  /** A web address, or a path from the site root */
+  url: string;
+  icon?: IconData;
+}
 
 export interface Publication {
   id: string;
@@ -28,18 +41,20 @@ export interface Publication {
   issue?: string;
   pages?: string;
   year: number;
+  /** An unpublished paper without a year. Its year is only good for sorting. */
+  undated?: boolean;
   month?: string;
   publishedDate?: string;
   doi?: string;
   arxivId?: string;
   pmid?: string;
   url?: string;
-  code?: string;
-  pdfUrl?: string;
+  links: PublicationLink[];
   tags: string[];
   keywords?: string[];
   type: PublicationType;
-  status: PublicationStatus;
+  /** A known status, or the author's own words */
+  status: PublicationStatus | (string & {});
   citations?: number;
   impactFactor?: number;
   quartile?: 'Q1' | 'Q2' | 'Q3' | 'Q4';

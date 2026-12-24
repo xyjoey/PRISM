@@ -2,3 +2,8 @@ type = "publication"
 title = "论文"
 description = "我的研究成果列表。"
 source = "publications.bib"
+
+# 按钮的中文名称。这里没写的内容（如图标）沿用 content/publications.toml。
+[[buttons]]
+field = "poster"
+label = "海报"

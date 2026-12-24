@@ -1,8 +1,11 @@
 import bibtexParse from 'bibtex-parse-js';
-import { Publication, PublicationType, ResearchArea } from '@/types/publication';
+import { Author, Publication, PublicationStatus, PublicationType, ResearchArea } from '@/types/publication';
+import { loadHomepages } from './collaborators';
 import { getConfig } from './config';
 import { getRuntimeI18nConfig } from './i18n/config';
 import { parseBibTeXInline } from './bibtexInline';
+import { buildNameVariants, firstNameFirst, normalizePersonNameForMatch } from './names';
+import { getPaperLinks, ownFields, type PaperButton } from './paperButtons';
 
 // Map BibTeX entry types to our publication types
 const typeMapping: Record<string, PublicationType> = {
@@ -34,15 +37,20 @@ const monthMapping: Record<string, number> = {
   dec: 12, december: 12,
 };
 
-export function parseBibTeX(bibtexContent: string, locale?: string): Publication[] {
+const statuses: PublicationStatus[] = ['published', 'accepted', 'under-review', 'submitted', 'in-preparation', 'draft'];
+
+export function parseBibTeX(bibtexContent: string, buttons: PaperButton[], locale?: string): Publication[] {
   const highlightNames = getHighlightNames(locale);
+  const findHomepage = loadHomepages(highlightNames, locale);
+  const customFields = ['selected', 'preview', 'description', 'keywords', 'status', 'pdfurl', ...ownFields(buttons)];
   const entries = bibtexParse.toJSON(bibtexContent);
 
   return entries.map((entry: { entryType: string; citationKey: string; entryTags: Record<string, string> }, index: number) => {
     const tags = entry.entryTags;
+    const fields = Object.fromEntries(Object.entries(tags).map(([name, value]) => [name.toLowerCase(), value]));
 
     // Parse authors
-    const authors = parseAuthors(tags.author || '', highlightNames);
+    const authors = parseAuthors(tags.author || '', highlightNames, findHomepage);
 
     // Parse year and month
     const year = parseInt(tags.year) || new Date().getFullYear();
@@ -62,6 +70,8 @@ export function parseBibTeX(bibtexContent: string, locale?: string): Publication
     const preview = tags.preview?.replace(/[{}]/g, '');
     const title = parseBibTeXInline(tags.title || 'Untitled');
 
+    const status = parseStatus(fields.status);
+
     // Create publication object
     const publication: Publication = {
       id: entry.citationKey || tags.id || `pub-${Date.now()}-${index}`,
@@ -69,9 +79,10 @@ export function parseBibTeX(bibtexContent: string, locale?: string): Publication
       titleNodes: title.nodes,
       authors,
       year,
+      undated: status !== 'published' && !parseInt(tags.year) ? true : undefined,
       month: monthMapping[tags.month?.toLowerCase()] ? String(month) : tags.month,
       type,
-      status: 'published',
+      status,
       tags: keywords,
       keywords,
       researchArea: detectResearchArea(tags.title, keywords),
@@ -84,14 +95,14 @@ export function parseBibTeX(bibtexContent: string, locale?: string): Publication
       pages: tags.pages,
       doi: tags.doi,
       url: tags.url,
-      code: tags.code,
+      links: getPaperLinks(entry.citationKey, fields, buttons),
       abstract: cleanBibTeXString(tags.abstract),
       description: cleanBibTeXString(tags.description || tags.note),
       selected,
       preview,
 
       // Store original BibTeX (excluding custom fields)
-      bibtex: reconstructBibTeX(entry, ['selected', 'preview', 'description', 'keywords', 'code']),
+      bibtex: reconstructBibTeX(entry, customFields),
     };
 
     // Clean up undefined fields
@@ -148,29 +159,16 @@ function getHighlightNames(locale?: string): string[] {
   return Array.from(names);
 }
 
-function normalizePersonNameForMatch(name: string): string {
-  return name.toLowerCase().replace(/[\s.,'’`"()\-_/]/g, '');
+/** Understands "Under Review", "under_review" and the like. Keeps the author's own words if it is something else. */
+function parseStatus(value?: string): Publication['status'] {
+  const text = cleanBibTeXString(value);
+  const name = text.toLowerCase().replace(/[\s_-]+/g, '-');
+  if (name === 'in-press') return 'accepted';
+
+  return statuses.find((status) => status === name) ?? (text || 'published');
 }
 
-function buildNameVariants(name: string): Set<string> {
-  const variants = new Set<string>();
-  const cleaned = cleanBibTeXString(name).toLowerCase().trim();
-
-  if (!cleaned) {
-    return variants;
-  }
-
-  variants.add(cleaned);
-
-  const parts = cleaned.split(/\s+/).filter(Boolean);
-  if (parts.length === 2) {
-    variants.add(`${parts[1]} ${parts[0]}`);
-  }
-
-  return variants;
-}
-
-function parseAuthors(authorsStr: string, highlightNames: string[]): Array<{ name: string; isHighlighted?: boolean; isCorresponding?: boolean; isCoAuthor?: boolean }> {
+function parseAuthors(authorsStr: string, highlightNames: string[], findHomepage: (name: string) => string | undefined): Author[] {
   if (!authorsStr) return [];
 
   const highlightTextCandidates = new Set<string>();
@@ -203,12 +201,8 @@ function parseAuthors(authorsStr: string, highlightNames: string[]): Array<{ nam
       // Remove special markers from name
       name = name.replace(/[*#]/g, '');
 
-      // Handle "Last, First" format
-      if (name.includes(',')) {
-        const parts = name.split(',').map(p => p.trim());
-        name = `${parts[1]} ${parts[0]}`;
-      }
-
+      name = firstNameFirst(name);
+      const homepage = findHomepage(name);
       name = cleanBibTeXString(name);
 
       // Check if this is the site owner (to highlight)
@@ -223,6 +217,7 @@ function parseAuthors(authorsStr: string, highlightNames: string[]): Array<{ nam
         isHighlighted,
         isCorresponding,
         isCoAuthor,
+        ...(homepage && { homepage }),
       };
     })
     .filter(author => author.name);

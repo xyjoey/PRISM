@@ -2,6 +2,7 @@
 import { getConfig, type SiteConfig } from '@/lib/config';
 import { getMarkdownContent, getBibtexContent, getTomlContent, getPageConfig } from '@/lib/content';
 import { parseBibTeX } from '@/lib/bibtexParser';
+import { loadPaperButtons } from '@/lib/paperButtons';
 import { getRuntimeI18nConfig } from '@/lib/i18n/config';
 import type { HomePageLocaleData } from '@/components/home/HomePageClient';
 import type { DynamicPageLocaleData } from '@/components/pages/DynamicPageClient';
@@ -102,6 +103,18 @@ type PageData =
   | { type: 'text'; id: string; config: TextPageConfig; content: string }
   | { type: 'card'; id: string; config: CardPageConfig };
 
+function isPaperPage(slug: string): boolean {
+  return getTomlContent<BasePageConfig>(`${slug}.toml`, undefined, { optional: true })?.type === 'publication';
+}
+
+/** Buttons that one page defines work for all papers of the site, but each page can have its own text and icon for them. */
+function loadPapers(source: string, locale?: string, page?: string): Publication[] {
+  const otherPages = getPageSlugs().filter((slug) => slug !== page && isPaperPage(slug));
+  const buttons = loadPaperButtons(page ? [...otherPages, page] : otherPages, locale);
+
+  return parseBibTeX(getBibtexContent(source, locale), buttons, locale);
+}
+
 function processSections(sections: SectionConfig[], locale?: string): SectionConfig[] {
   return sections.map((section: SectionConfig) => {
     switch (section.type) {
@@ -111,8 +124,7 @@ function processSections(sections: SectionConfig[], locale?: string): SectionCon
           content: section.source ? getMarkdownContent(section.source, locale) : '',
         };
       case 'publications': {
-        const bibtex = getBibtexContent('publications.bib', locale);
-        const allPubs = parseBibTeX(bibtex, locale);
+        const allPubs = loadPapers('publications.bib', locale);
         const filteredPubs = section.filter === 'selected'
           ? allPubs.filter((p) => p.selected)
           : allPubs;
@@ -162,12 +174,11 @@ function loadPageDataForLocale(locale: string | undefined): HomePageLocaleData {
 
         if (pageConfig.type === 'publication') {
           const pubConfig = pageConfig as PublicationPageConfig;
-          const bibtex = getBibtexContent(pubConfig.source, locale);
           return {
             type: 'publication',
             id: item.target,
             config: pubConfig,
-            publications: parseBibTeX(bibtex, locale),
+            publications: loadPapers(pubConfig.source, locale, item.target),
           } as PageData;
         }
 
@@ -234,11 +245,10 @@ function loadDynamicPageData(slug: string, locale?: string): DynamicPageLocaleDa
 
   if (pageConfig.type === 'publication') {
     const pubConfig = pageConfig as PublicationPageConfig;
-    const bibtex = getBibtexContent(pubConfig.source, locale);
     return {
       type: 'publication',
       config: pubConfig,
-      publications: parseBibTeX(bibtex, locale),
+      publications: loadPapers(pubConfig.source, locale, slug),
     };
   }
 

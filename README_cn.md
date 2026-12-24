@@ -87,8 +87,43 @@ enable_likes = true # 是否开启点赞功能
 ### 3. 论文列表 (`content/publications.bib`)
 
 直接从 Google Scholar、Zotero 或 Mendeley 导出你的论文列表到 `content/publications.bib`。PRISM 会自动解析并生成精美的论文页面。
-*   **小贴士**：你可以在 bib 文件中通过添加 `selected`, `preview` 和 `description` 字段来自定义论文的展示效果（例如是否在首页置顶、添加封面图等）。
-*   论文标题支持部分 BibTeX 行内格式命令，包括 `\textit{}`、`\emph{}`、`\textbf{}`、`\textsc{}`、`\textsuperscript{}` 和 `\textsubscript{}`。
+
+你可以在 bib 文件中添加下面这些字段，自定义论文的展示效果：
+
+| 字段 | 作用 |
+| --- | --- |
+| `selected = {true}` | 在首页的精选论文中显示 |
+| `preview = {image.png}` | 显示 `public/papers/` 里的封面图 |
+| `description = {...}` | 在期刊或会议名称下面显示一段简介 |
+| `pdf`、`slides`、`video`、`code` | 添加按钮。可以填网址，也可以只填文件名：`pdf = {my-paper.pdf}` 会打开 `public/pdf/my-paper.pdf`，`slides = {talk.pdf}` 会打开 `public/slides/talk.pdf`。文件放在 `public/` 的其他文件夹时，以斜杠开头：`pdf = {/files/my-paper.pdf}` |
+| `doi`、`url`、`arxiv` | 添加按钮。`eprint` 加上 `archivePrefix = {arXiv}` 也可以 |
+| `status` | 用于尚未发表的论文：`accepted`（已录用）、`under-review`（审稿中）、`submitted`（已投稿）、`in-preparation`（准备中）、`draft`（草稿），也可以用你自己的文字 |
+
+**自定义按钮**：在 `content/publications.toml` 的末尾定义一次，写上名称，需要的话再选一个图标。之后只要论文里有同名字段，就会显示这个按钮。以下面的海报为例，在论文里写 `poster = {my-poster.pdf}`，就会打开 `public/poster/my-poster.pdf`：
+
+```toml
+[[buttons]]
+field = "poster"
+label = "Poster"
+icon = "image"   # https://v0.lucide.dev/icons 上的图标名、一个表情，或图片
+```
+
+想用自己的图片，就把它放进 `public/`，例如 `public/icons/poster.svg`，然后写 `icon = "/icons/poster.svg"`。支持 `.svg`、`.png`、`.jpg` 和 `.webp`。
+
+把 `field` 写成 `"pdf"`、`"code"` 等，可以修改 PRISM 自带按钮的文字或图标。在 `content_<locale>/publications.toml` 里翻译时，只需写 `field` 和要改的部分。
+
+**合作者主页**：在 `content/collaborators.toml` 里填写合作者的主页，论文中的名字就会变成链接：
+
+```toml
+[[people]]
+name = "Ada Lovelace"
+aliases = ["A. Lovelace"]   # 名字的其他写法，可以不填
+homepage = "https://example.com"
+```
+
+大小写、重音符号以及姓和名的先后顺序都不影响匹配。如果有人重名，以文件中的第一位为准。
+
+论文标题支持部分 BibTeX 行内格式命令，包括 `\textit{}`、`\emph{}`、`\textbf{}`、`\textsc{}`、`\textsuperscript{}` 和 `\textsubscript{}`。
 
 ### 4. 添加新页面
 
@@ -158,6 +193,8 @@ PRISM/
 ## 🤝 参与贡献
 
 如果你有好的想法或发现了 Bug，欢迎提交 Pull Request 或 Issue。让我们一起把 PRISM 变得更好！
+
+感谢 [@virgiling](https://github.com/virgiling) 贡献的 PDF 和幻灯片按钮、合作者链接和论文状态（[#16](https://github.com/xyjoey/PRISM/pull/16)）。
 
 ## 📄 开源协议
 

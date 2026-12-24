@@ -3,7 +3,9 @@
 import Link from 'next/link';
 import { Publication } from '@/types/publication';
 import { useMessages } from '@/lib/i18n/useMessages';
+import AuthorNames from '@/components/publications/AuthorNames';
 import FormattedBibTeXText from '@/components/publications/FormattedBibTeXText';
+import PaperStatus from '@/components/publications/PaperStatus';
 
 interface SelectedPublicationsProps {
     publications: Publication[];
@@ -41,20 +43,11 @@ export default function SelectedPublications({ publications, title, enableOnePag
                             <FormattedBibTeXText nodes={pub.titleNodes} fallback={pub.title} />
                         </h3>
                         <p className="text-sm text-neutral-600 dark:text-neutral-500 mb-1">
-                            {pub.authors.map((author, idx) => (
-                                <span key={idx}>
-                                    <span className={`${author.isHighlighted ? 'font-semibold text-accent' : ''} ${author.isCoAuthor ? `underline underline-offset-4 ${author.isHighlighted ? 'decoration-accent' : 'decoration-neutral-400'}` : ''}`}>
-                                        {author.name}
-                                    </span>
-                                    {author.isCorresponding && (
-                                        <sup className={`ml-0 ${author.isHighlighted ? 'text-accent' : 'text-neutral-600 dark:text-neutral-500'}`}>†</sup>
-                                    )}
-                                    {idx < pub.authors.length - 1 && ', '}
-                                </span>
-                            ))}
+                            <AuthorNames authors={pub.authors} textColor="text-neutral-600 dark:text-neutral-500" />
                         </p>
                         <p className="text-sm text-neutral-600 dark:text-neutral-500 mb-2">
                             {pub.journal || pub.conference}
+                            <PaperStatus status={pub.status} after={pub.journal || pub.conference} />
                         </p>
                         {pub.description && (
                             <p className="text-sm text-neutral-500 dark:text-neutral-500 line-clamp-2">

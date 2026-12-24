@@ -1,0 +1,94 @@
+// Draws the pages of a small site with the real engine.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { build } from 'vite';
+import { renderBuild } from '../../engine/node/vite-config.ts';
+import type { Publication } from '../../src/types/publication.ts';
+
+export const temporaryFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'prism-test-'));
+process.on('exit', () => fs.rmSync(temporaryFolder, { recursive: true, force: true }));
+
+Object.assign(process.env, { NODE_ENV: 'production' });
+await build({ ...renderBuild(path.join(temporaryFolder, 'render')), logLevel: 'error' });
+const { generate } = (await import(pathToFileURL(path.join(temporaryFolder, 'render/render.js')).href)) as typeof import('../../engine/site/render.tsx');
+
+export const publicationsPage = `
+type = "publication"
+title = "Publications"
+source = "publications.bib"
+`;
+
+const aboutPage = `
+type = "about"
+title = "About"
+[[sections]]
+id = "papers"
+type = "publications"
+filter = "selected"
+`;
+
+export const config = `
+[site]
+title = "Example"
+description = "Example"
+favicon = "/favicon.svg"
+last_updated = "2025"
+[author]
+name = "Jiale Liu"
+title = "Student"
+institution = "Example"
+avatar = "/bio.jpg"
+[social]
+[features]
+enable_one_page_mode = false
+[i18n]
+enabled = true
+locales = ["en", "zh"]
+default_locale = "en"
+[[navigation]]
+title = "About"
+type = "page"
+target = "about"
+href = "/"
+[[navigation]]
+title = "Publications"
+type = "page"
+target = "publications"
+href = "/publications"
+`;
+
+const site = { 'content/config.toml': config, 'content/about.toml': aboutPage, 'content/publications.toml': publicationsPage };
+
+/** Draws the small site with the given files added or replaced. */
+export function drawSite(files: Record<string, string>) {
+  const warnings: string[] = [];
+  const { warn } = console;
+  console.warn = (message: string) => warnings.push(message);
+  let pages: Record<string, string>;
+  try {
+    pages = generate({ ...site, ...files }, { scripts: [], styles: [] });
+  } finally {
+    console.warn = warn;
+  }
+
+  const list = pages['publications/index.html'].split('<script id="prism-data"')[0];
+  const home = pages['index.html'].split('<script id="prism-data"')[0];
+  const data = (page: string) => JSON.parse(pages[`${page}/index.html`].match(/<script id="prism-data" type="application\/json">([^<]*)<\/script>/)![1]);
+
+  return {
+    pages,
+    /** Markup of the list of papers, and of the selected papers on the homepage */
+    list: list.slice(list.indexOf('<div class="space-y-6">'), list.indexOf('</main>')),
+    home: home.slice(home.indexOf('<div class="space-y-4">'), home.indexOf('</section>')),
+    papers: (locale = 'en', page = 'publications') => data(page).props.dataByLocale[locale].publications as Publication[],
+    warnings,
+  };
+}
+
+/** Draws a site with one paper that has the given fields. */
+export function drawPaper(fields: string, files: Record<string, string> = {}, type = 'article') {
+  const result = drawSite({ 'content/publications.bib': `@${type}{key, title = {Title}, author = {Jiale Liu}, year = {2025}, ${fields}}`, ...files });
+  return { ...result, paper: result.papers()[0], paperZh: result.papers('zh')[0] };
+}

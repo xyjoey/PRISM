@@ -1,0 +1,36 @@
+// Tells "poster.pdf", a file, from "uni.example.de", a website
+const FILE_ENDINGS = new Set(
+  `pdf ps eps djvu doc docx odt rtf txt md tex bib epub html htm ppt pptx pps ppsx odp key pages xls xlsx ods csv tsv
+  json xml yaml yml sql mat npy npz parquet zip rar tar gz tgz xz png jpg jpeg gif webp avif svg tif tiff mov avi webm
+  mkv wav ogg flac py ipynb rmd qmd js sh`.split(/\s+/),
+);
+
+// "github.com/me/repo", "www.example.de" and "example.com:8080", but not "paper.v2" or "me@example.com"
+const WEBSITE = /^(?:[\p{L}\d-]+\.)+(\p{L}{2,})(?::\d+)?(?:[/?#]|$)/iu;
+
+const HAS_EXTENSION = /\.(?=\w*[a-z])\w{1,8}$/i;
+
+/**
+ * Turns what people write into the address of a link: a web address, a path from the site root,
+ * or the name of a file in public/<folder>/. Anything else, such as "javascript:", has no address.
+ */
+export function toAddress(value: string, folder?: string): string | undefined {
+  if (/^https?:\/\/./i.test(value)) return value;
+  if (value.startsWith('//')) return `https:${value}`;
+
+  // A folder with a dot in its name looks like a website too, so it needs the whole path: "/pdf/2025.acl/paper.pdf"
+  const ending = value.match(WEBSITE)?.[1].toLowerCase();
+  const isFile = folder && ending && FILE_ENDINGS.has(ending) && !/^www\.|\//i.test(value);
+  if (ending && !isFile) return `https://${value}`;
+
+  // Files of the site cannot be outside of public/
+  if (/\\|(^|\/)\.\.(\/|$)/.test(value)) return undefined;
+
+  const path = value.replace(/^\/?public\//, '/');
+  // Keeps what is encoded already
+  if (path.startsWith('/')) return encodeURI(path).replace(/%25(?=[\da-f]{2})/gi, '%');
+  if (!folder || /[:@]/.test(path) || !HAS_EXTENSION.test(path)) return undefined;
+
+  const name = path.startsWith(`${folder}/`) ? path : `${folder}/${path}`;
+  return `/${name.split('/').map(encodeURIComponent).join('/')}`;
+}

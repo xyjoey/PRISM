@@ -2,3 +2,18 @@ type = "publication"
 title = "Publications"
 description = "A collection of my research work."
 source = "publications.bib"
+
+# Your own buttons for papers. PDF, DOI, Paper, arXiv, Code, Slides and Video are there already.
+#
+# To add a button, copy the block below to the end of this file and change the text between the quotation marks.
+# - field: one word of your choice. Each paper with a line of this name in publications.bib gets the button.
+#   The line holds a web address, or the name of a file: poster = {my-poster.pdf} opens public/poster/my-poster.pdf.
+# - label: the text on the button.
+# - icon: a name from https://v0.lucide.dev/icons, an emoji, or an image: "/icons/poster.svg" for the file public/icons/poster.svg.
+#   Leave it out for a button without an icon.
+#
+# With field = "pdf", "code" and so on, you change the text or icon of a button that is there already.
+[[buttons]]
+field = "poster"
+label = "Poster"
+icon = "image"

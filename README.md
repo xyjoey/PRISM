@@ -81,7 +81,40 @@ enable_likes = true
 Customize the "About" section, "News", and "Selected Publications" on the homepage.
 
 ### 3. Publications (`content/publications.bib`)
-Export your publications from Google Scholar, Zotero, or Mendeley to `content/publications.bib`. PRISM automatically parses this file to generate your Publications page. Customize the display of publications by changing `selected`, `preview` and `description` keys in the bib file. 
+Export your publications from Google Scholar, Zotero, or Mendeley to `content/publications.bib`. PRISM automatically parses this file to generate your Publications page. These extra fields in the bib file change how a paper is shown:
+
+| Field | What it does |
+| --- | --- |
+| `selected = {true}` | Shows the paper on the homepage. |
+| `preview = {image.png}` | Shows an image from `public/papers/`. |
+| `description = {...}` | Shows a short text below the venue. |
+| `pdf`, `slides`, `video`, `code` | Adds a button. Write a web address, or the name of a file: `pdf = {my-paper.pdf}` opens `public/pdf/my-paper.pdf`, `slides = {talk.pdf}` opens `public/slides/talk.pdf`. For files in other folders of `public/`, start with a slash: `pdf = {/files/my-paper.pdf}`. |
+| `doi`, `url`, `arxiv` | Adds a button. `eprint` with `archivePrefix = {arXiv}` works too. |
+| `status` | For papers that are not published yet: `accepted`, `under-review`, `submitted`, `in-preparation`, `draft`, or your own words. |
+
+**Your own buttons**: define a button once at the end of `content/publications.toml`, with a name and, if you like, an icon. Each paper with a field of that name gets it, here with `poster = {my-poster.pdf}` for the file `public/poster/my-poster.pdf`:
+
+```toml
+[[buttons]]
+field = "poster"
+label = "Poster"
+icon = "image"   # a name from https://v0.lucide.dev/icons, an emoji, or an image
+```
+
+To use an image of your own, put it into `public/`, for example as `public/icons/poster.svg`, and write `icon = "/icons/poster.svg"`. It can be an `.svg`, `.png`, `.jpg` or `.webp` file.
+
+With `field = "pdf"`, `"code"` and so on, you change the text or icon of a button that PRISM has already. A translation in `content_<locale>/publications.toml` only needs the `field` and what is different.
+
+**Co-authors**: list their homepages in `content/collaborators.toml`, and their names become links:
+
+```toml
+[[people]]
+name = "Ada Lovelace"
+aliases = ["A. Lovelace"]   # other spellings, optional
+homepage = "https://example.com"
+```
+
+Upper and lower case, accents and the order of first and last name make no difference. If two people have the same name, the first one in the file gets the link.
 
 Publication titles support a subset of BibTeX inline formatting commands, including `\textit{}`, `\emph{}`, `\textbf{}`, `\textsc{}`, `\textsuperscript{}` and `\textsubscript{}`.
 
@@ -150,6 +183,8 @@ PRISM/
 ## 🤝 Contributing
 
 Contributions are welcome! Please feel free to submit a Pull Request.
+
+Thanks to [@virgiling](https://github.com/virgiling) for the PDF and slides buttons, co-author links and paper status ([#16](https://github.com/xyjoey/PRISM/pull/16)).
 
 ## 📄 License
 

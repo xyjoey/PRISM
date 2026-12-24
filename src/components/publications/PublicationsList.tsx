@@ -15,7 +15,10 @@ import { Publication } from '@/types/publication';
 import { PublicationPageConfig } from '@/types/page';
 import { cn, withBasePath } from '@/lib/utils';
 import { useMessages } from '@/lib/i18n/useMessages';
+import AuthorNames from './AuthorNames';
 import FormattedBibTeXText from './FormattedBibTeXText';
+import { PaperLink, PaperToggle } from './PaperButtons';
+import PaperStatus from './PaperStatus';
 
 interface PublicationsListProps {
     config: PublicationPageConfig;
@@ -214,20 +217,11 @@ export default function PublicationsList({ config, publications, embedded = fals
                                         <FormattedBibTeXText nodes={pub.titleNodes} fallback={pub.title} />
                                     </h3>
                                     <p className={`${embedded ? "text-sm" : "text-base"} text-neutral-600 dark:text-neutral-400 mb-2`}>
-                                        {pub.authors.map((author, idx) => (
-                                            <span key={idx}>
-                                                <span className={`${author.isHighlighted ? 'font-semibold text-accent' : ''} ${author.isCoAuthor ? `underline underline-offset-4 ${author.isHighlighted ? 'decoration-accent' : 'decoration-neutral-400'}` : ''}`}>
-                                                    {author.name}
-                                                </span>
-                                                {author.isCorresponding && (
-                                                    <sup className={`ml-0 ${author.isHighlighted ? 'text-accent' : 'text-neutral-600 dark:text-neutral-400'}`}>†</sup>
-                                                )}
-                                                {idx < pub.authors.length - 1 && ', '}
-                                            </span>
-                                        ))}
+                                        <AuthorNames authors={pub.authors} textColor="text-neutral-600 dark:text-neutral-400" />
                                     </p>
                                     <p className="text-sm font-medium text-neutral-800 dark:text-neutral-600 mb-3">
-                                        {pub.journal || pub.conference} {pub.year}
+                                        {pub.journal || pub.conference} {!pub.undated && pub.year}
+                                        <PaperStatus status={pub.status} after={pub.journal || pub.conference || (pub.undated ? '' : String(pub.year))} />
                                     </p>
 
                                     {pub.description && (
@@ -237,53 +231,24 @@ export default function PublicationsList({ config, publications, embedded = fals
                                     )}
 
                                     <div className="flex flex-wrap gap-2 mt-auto">
-                                        {pub.doi && (
-                                            <a
-                                                href={`https://doi.org/${pub.doi}`}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="inline-flex items-center px-3 py-1 rounded-md text-xs font-medium bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-accent hover:text-white transition-colors"
-                                            >
-                                                DOI
-                                            </a>
-                                        )}
-                                        {pub.code && (
-                                            <a
-                                                href={pub.code}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="inline-flex items-center px-3 py-1 rounded-md text-xs font-medium bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-accent hover:text-white transition-colors"
-                                            >
-                                                {messages.publications.code}
-                                            </a>
-                                        )}
+                                        {pub.links.map((link) => <PaperLink key={link.field} link={link} />)}
                                         {pub.abstract && (
-                                            <button
+                                            <PaperToggle
+                                                icon={DocumentTextIcon}
+                                                active={expandedAbstractId === pub.id}
                                                 onClick={() => setExpandedAbstractId(expandedAbstractId === pub.id ? null : pub.id)}
-                                                className={cn(
-                                                    "inline-flex items-center px-3 py-1 rounded-md text-xs font-medium transition-colors",
-                                                    expandedAbstractId === pub.id
-                                                        ? "bg-accent text-white"
-                                                        : "bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-accent hover:text-white"
-                                                )}
                                             >
-                                                <DocumentTextIcon className="h-3 w-3 mr-1.5" />
                                                 {messages.publications.abstract}
-                                            </button>
+                                            </PaperToggle>
                                         )}
                                         {pub.bibtex && (
-                                            <button
+                                            <PaperToggle
+                                                icon={BookOpenIcon}
+                                                active={expandedBibtexId === pub.id}
                                                 onClick={() => setExpandedBibtexId(expandedBibtexId === pub.id ? null : pub.id)}
-                                                className={cn(
-                                                    "inline-flex items-center px-3 py-1 rounded-md text-xs font-medium transition-colors",
-                                                    expandedBibtexId === pub.id
-                                                        ? "bg-accent text-white"
-                                                        : "bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-accent hover:text-white"
-                                                )}
                                             >
-                                                <BookOpenIcon className="h-3 w-3 mr-1.5" />
                                                 {messages.publications.bibtex}
-                                            </button>
+                                            </PaperToggle>
                                         )}
                                     </div>
 

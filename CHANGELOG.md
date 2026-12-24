@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## v2.0.0 (unreleased)
+- Papers can have buttons for their PDF, slides, video, arXiv page and URL, next to DOI and Code. Write `pdf = {my-paper.pdf}` in `publications.bib` and put the file into `public/pdf/`, or write a web address.
+- You can add buttons of your own to papers, with your own name and an icon: any Lucide icon, an emoji or an image. Define them with `[[buttons]]` in `content/publications.toml`. The same block changes the text or icon of the buttons that PRISM has already.
+- Names of co-authors can be links to their homepages. List them in `content/collaborators.toml`.
+- Papers that are not published yet can show a status, such as `status = {under-review}`.
+- The BibTeX that visitors copy leaves out the fields that only PRISM uses.
+- Based on #16 by [@virgiling](https://github.com/virgiling), thank you!
+
 ## v1.3.4 on Dec 23, 2026
 - Fixed avatar, publication previews, and favicon returning 404 when deployed under a `basePath` (e.g., `username.github.io/repo`).
 - Fixed pages staying blank until JavaScript loads. Entrance animations now use CSS and respect `prefers-reduced-motion`.

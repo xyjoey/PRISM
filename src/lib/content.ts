@@ -4,6 +4,11 @@ import { parse } from 'smol-toml';
 
 const DEFAULT_CONTENT_DIR = 'content';
 
+interface ReadOptions {
+  /** The site may do without this file, so its absence is no reason for a warning. */
+  optional?: boolean;
+}
+
 function normalizeLocale(locale: string): string {
   return locale.trim().replace('_', '-').toLowerCase();
 }
@@ -20,7 +25,7 @@ function getCandidateFilePaths(filename: string, locale?: string): string[] {
   return candidates;
 }
 
-function readFirstAvailableFile(filename: string, locale?: string): string {
+function readFirstAvailableFile(filename: string, locale?: string, { optional }: ReadOptions = {}): string {
   const candidates = getCandidateFilePaths(filename, locale);
 
   for (const filePath of candidates) {
@@ -31,6 +36,10 @@ function readFirstAvailableFile(filename: string, locale?: string): string {
         console.error(`Error loading file ${filePath}:`, error);
       }
     }
+  }
+
+  if (optional) {
+    return '';
   }
 
   if (locale) {
@@ -50,8 +59,8 @@ export function getBibtexContent(filename: string, locale?: string): string {
   return readFirstAvailableFile(filename, locale);
 }
 
-export function getTomlContent<T>(filename: string, locale?: string): T | null {
-  const content = readFirstAvailableFile(filename, locale);
+export function getTomlContent<T>(filename: string, locale?: string, options?: ReadOptions): T | null {
+  const content = readFirstAvailableFile(filename, locale, options);
   if (!content) {
     return null;
   }
