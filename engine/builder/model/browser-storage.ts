@@ -1,4 +1,4 @@
-import type { Asset } from './project.ts';
+import { toFiles, type Asset } from './project.ts';
 import { OutdatedError, type Snapshot, type Storage, type Stored, type Versions } from './storage.ts';
 
 interface StoredRecord {
@@ -32,56 +32,64 @@ export function browserStorage(template: () => Promise<Record<string, string | B
   let database: Promise<IDBDatabase> | undefined;
   const connect = () => {
     database ??= (() => {
-      const request = indexedDB.open(name, 1);
-      request.onupgradeneeded = () => request.result.createObjectStore('files', { keyPath: 'path' });
-      return finished(request);
+      const request = indexedDB.open(name, 2);
+      request.onupgradeneeded = ({ oldVersion }) => {
+        const files = oldVersion === 0 ? request.result.createObjectStore('files', { keyPath: 'path' }) : request.transaction!.objectStore('files');
+        files.createIndex('versions', ['path', 'version']);
+      };
+      // A later version of the Builder in another tab may have to change the database
+      return finished(request).then((opened) => Object.assign(opened, { onversionchange: () => opened.close() }));
     })();
     return database;
   };
-  const store = async (mode: IDBTransactionMode) => (await connect()).transaction('files', mode).objectStore('files');
+  const store = async () => (await connect()).transaction('files').objectStore('files');
+
+  /** Does all steps or none. Browsers only say at the very end when there is no room left for them. */
+  const change = async <Result>(steps: (files: IDBObjectStore) => Promise<Result>): Promise<Result> => {
+    const transaction = (await connect()).transaction('files', 'readwrite');
+    const done = new Promise<void>((resolve, reject) => {
+      transaction.oncomplete = () => resolve();
+      transaction.onabort = () => reject(transaction.error);
+    });
+    const [result] = await Promise.all([steps(transaction.objectStore('files')), done]);
+    return result;
+  };
 
   const replace = async (path: string, content: string | Blob | undefined, expected: string | undefined): Promise<Stored> => {
     const record = await toRecord(path, content ?? '');
-    const files = await store('readwrite');
-    const found = (await finished(files.get(path))) as StoredRecord | undefined;
-    if (found?.version !== expected) throw new OutdatedError(path);
-    await (content === undefined ? finished(files.delete(path)) : finished(files.put(record)));
-    return { version: record.version };
+    return change(async (files) => {
+      const found = (await finished(files.get(path))) as StoredRecord | undefined;
+      if (found?.version !== expected) throw new OutdatedError(path);
+      await (content === undefined ? finished(files.delete(path)) : finished(files.put(record)));
+      return { version: record.version };
+    });
   };
-
-  const readAll = async () => (await finished((await store('readonly')).getAll())) as StoredRecord[];
 
   return {
     inBrowser: true,
 
     async open(): Promise<Snapshot> {
-      let records = await readAll();
+      let records = (await finished((await store()).getAll())) as StoredRecord[];
       if (records.length === 0) {
         records = await Promise.all(Object.entries(await template()).map(([path, content]) => toRecord(path, content)));
-        const files = await store('readwrite');
-        await Promise.all(records.map((record) => finished(files.put(record))));
+        await change((files) => Promise.all(records.map((record) => finished(files.put(record)))));
       }
       // Without this, browsers may delete the work when the disk is full
       void navigator.storage?.persist?.();
 
-      const snapshot: Snapshot = { files: { texts: {}, assets: {} }, versions: {} };
-      for (const record of records) {
-        snapshot.versions[record.path] = record.version;
-        const content = fromRecord(record);
-        if (typeof content === 'string') snapshot.files.texts[record.path] = content;
-        else snapshot.files.assets[record.path] = content;
-      }
-      return snapshot;
+      return {
+        files: toFiles(Object.fromEntries(records.map((record) => [record.path, fromRecord(record)]))),
+        versions: Object.fromEntries(records.map(({ path, version }) => [path, version])),
+      };
     },
 
     async read(path) {
-      const record = (await finished((await store('readonly')).get(path))) as StoredRecord;
+      const record = (await finished((await store()).get(path))) as StoredRecord;
       return fromRecord(record);
     },
 
     write: (path, content, expected) => replace(path, typeof content === 'string' ? content : content.blob!, expected),
-    async move(from, to, _asset, expected) {
-      const files = await store('readwrite');
+    move: (from, to, _asset, expected) => change(async (files) => {
       const record = (await finished(files.get(from))) as StoredRecord | undefined;
       const found = (await finished(files.get(to))) as StoredRecord | undefined;
       if (!record) throw new Error(`${from} is gone`);
@@ -89,8 +97,21 @@ export function browserStorage(template: () => Promise<Record<string, string | B
       await finished(files.put({ ...record, path: to }));
       await finished(files.delete(from));
       return { version: record.version };
-    },
+    }),
     remove: async (path, expected) => void (await replace(path, undefined, expected)),
-    versions: async (): Promise<Versions> => Object.fromEntries((await readAll()).map(({ path, version }) => [path, version])),
+    /** Asked for every few seconds, so it leaves the files themselves alone. */
+    async versions() {
+      const request = (await store()).index('versions').openKeyCursor();
+      return new Promise<Versions>((resolve, reject) => {
+        const versions: Versions = {};
+        request.onsuccess = () => {
+          if (!request.result) return resolve(versions);
+          const [path, version] = request.result.key as [string, string];
+          versions[path] = version;
+          request.result.continue();
+        };
+        request.onerror = () => reject(request.error);
+      });
+    },
   };
 }

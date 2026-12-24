@@ -1,3 +1,4 @@
+import { MANIFEST } from '../../bundle/manifest.ts';
 import { isContentText } from '../../bundle/project.ts';
 
 /** A picture, PDF or other file in public/. It has an address if it is stored already, or its data if it was just added. */
@@ -13,20 +14,29 @@ export interface ProjectFiles {
   texts: Record<string, string>;
   /** Files in public/ */
   assets: Record<string, Asset>;
+  /** The text of prism.json. It describes the website that this one was opened from, and so tells what has changed since then. */
+  manifest?: string;
 }
 
 export type FileContent = string | Asset;
 
 /** Files that were rewritten leave their old text in a copy that ends with .bak. */
-export const isText = (path: string) => isContentText(path.replace(/\.bak$/, ''));
+export const isText = (path: string) => path === MANIFEST || isContentText(path.replace(/\.bak$/, ''));
+
+export function toFiles({ [MANIFEST]: manifest, ...others }: Record<string, FileContent>): ProjectFiles {
+  const [texts, assets] = [true, false].map((wanted) => Object.fromEntries(Object.entries(others).filter(([, content]) => (typeof content === 'string') === wanted)));
+  return { texts, assets, ...(typeof manifest === 'string' && { manifest }) } as ProjectFiles;
+}
 
 export function getFile(files: ProjectFiles, path: string): FileContent | undefined {
+  if (path === MANIFEST) return files.manifest;
   const folder: Record<string, FileContent> = isText(path) ? files.texts : files.assets;
   return Object.hasOwn(folder, path) ? folder[path] : undefined;
 }
 
 /** The project with one file added, replaced, or removed if there is no content. */
 export function withFile(files: ProjectFiles, path: string, content: FileContent | undefined): ProjectFiles {
+  if (path === MANIFEST) return { ...files, manifest: content as string | undefined };
   const change = <Content>(folder: Record<string, Content>, next: Content | undefined) => {
     const copy = { ...folder };
     if (next === undefined) delete copy[path];
@@ -50,7 +60,7 @@ export const withoutFiles = (files: ProjectFiles, paths: string[]) => paths.redu
 /** Paths that differ. New files come first and removed ones last, so that a half-saved project has no missing pages. */
 export function changedPaths(before: ProjectFiles, after: ProjectFiles): string[] {
   if (before === after) return [];
-  const paths = [before.texts, after.texts, before.assets, after.assets].flatMap(Object.keys);
+  const paths = [...[before.texts, after.texts, before.assets, after.assets].flatMap(Object.keys), MANIFEST];
   const changed = [...new Set(paths)].filter((path) => getFile(before, path) !== getFile(after, path));
   const rank = (path: string) => (getFile(before, path) === undefined ? 0 : getFile(after, path) === undefined ? 2 : 1);
 
