@@ -71,8 +71,8 @@ function openGraphLocale(locale: string): string | undefined {
 
 function metaTags(config: SiteConfig, meta: PageMeta, locale: string, more: MetaTag[]): string {
   const { site, author } = config;
-  const shareTitle = meta.headline ?? (site.title || meta.title);
-  const shareDescription = meta.headline ? meta.description : site.description || meta.description;
+  const shareTitle = meta.headline || site.title;
+  const shareDescription = meta.description || site.description;
   const tags: MetaTag[] = [
     ['name', 'description', meta.description],
     ['name', 'author', author.name],
@@ -81,7 +81,7 @@ function metaTags(config: SiteConfig, meta: PageMeta, locale: string, more: Meta
     ['name', 'publisher', author.name],
     ['property', 'og:title', shareTitle],
     ['property', 'og:description', shareDescription],
-    ['property', 'og:site_name', locale.startsWith('en') ? `${author.name}'s Academic Website` : site.title],
+    ['property', 'og:site_name', site.title || author.name],
     ['property', 'og:locale', openGraphLocale(locale)],
     ['name', 'twitter:title', shareTitle],
     ['name', 'twitter:description', shareDescription],

@@ -106,6 +106,14 @@ describe('the menu', () => {
   });
 });
 
+it('link previews name the page and the website', () => {
+  const { pages } = drawPage('title = "Extra"\ndescription = "More of it"\ntype = "text"\ncontent = "Text"\n', { menu: config.replace('title = "Example"', 'title = "Lovelace Lab"') });
+  const previewOf = (file: string) => ['og:title', 'og:description', 'og:site_name'].map((name) => pages[file].match(`property="${name}" content="([^"]*)"`)?.[1]);
+  assert.deepEqual(previewOf('extra/index.html'), ['Extra', 'More of it', 'Lovelace Lab']);
+  assert.deepEqual(previewOf('index.html'), ['Lovelace Lab', 'Example', 'Lovelace Lab']);
+  assert.deepEqual(previewOf('publications/index.html'), ['Publications', 'Example', 'Lovelace Lab'], 'without a description of its own');
+});
+
 describe('own words and own code', () => {
   it('replaces the words of the interface for one language', () => {
     const more = 'title = "About"\n[[sections]]\ntype = "publications"\n';

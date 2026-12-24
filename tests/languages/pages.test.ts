@@ -26,7 +26,7 @@ describe('a site in two languages', () => {
 
   test('says everything about a page in its language', () => {
     const head = headOf(pages['zh/cv/index.html']);
-    for (const piece of ['<html lang="zh"', '<title>简历 | 阿达</title>', '<meta name="description" content="经历"/>', '<meta property="og:locale" content="zh_CN"/>', '<meta property="og:title" content="阿达"/>', '<meta property="og:site_name" content="阿达"/>']) {
+    for (const piece of ['<html lang="zh"', '<title>简历 | 阿达</title>', '<meta name="description" content="经历"/>', '<meta property="og:locale" content="zh_CN"/>', '<meta property="og:title" content="简历"/>', '<meta property="og:site_name" content="阿达"/>']) {
       assert.ok(head.includes(piece), piece);
     }
     assert.match(headOf(pages['cv/index.html']), /<html lang="en"[^]*<title>CV \| Ada<\/title>[^]*content="en_US"/);
