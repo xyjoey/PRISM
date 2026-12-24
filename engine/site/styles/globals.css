@@ -271,7 +271,7 @@
     flex-shrink: 0;
     padding-block: 0.25rem;
     border-bottom: 2px solid transparent;
-    color: var(--neutral-600);
+    color: var(--body);
     font-weight: 500;
     line-height: 1.25rem;
     white-space: nowrap;
@@ -279,7 +279,7 @@
   }
 
   .choice:hover {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .choice[aria-current],
