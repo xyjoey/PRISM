@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom';
 import { hydrateRoot } from 'react-dom/client';
 import App, { type PageData } from './App';
 import { useAnnouncer } from './announcer';
-import { addressOf, arrive, keepPlace, placeForLanguage, shown, watchPlace } from './place';
+import { places } from './place';
 
 interface LoadedPage {
   data: PageData;
@@ -15,6 +15,8 @@ interface LoadedPage {
 }
 
 const scriptUrl = import.meta.url;
+const here = places();
+const { addressOf } = here;
 
 function readData(doc: Document): PageData {
   return JSON.parse(doc.querySelector('script#prism-data')!.textContent!);
@@ -136,17 +138,17 @@ function Site({ first }: { first: PageData }) {
 
   const show = useCallback(async (url: URL, push: boolean) => {
     const request = ++latest.current;
-    const samePage = addressOf(url) === shown;
+    const samePage = addressOf(url) === here.shown;
 
     const apply = (next: LoadedPage) => {
       const needsBrowser = next.hasScripts && !samePage;
       // Visitors who change the language stay where they are on the page
-      const translated = !samePage && (pages.get(shown) as LoadedPage).data.path === next.data.path;
+      const translated = !samePage && (pages.get(here.shown) as LoadedPage).data.path === next.data.path;
 
       if (push) {
-        keepPlace();
+        here.keep();
         if (needsBrowser && !translated) return window.location.assign(url);
-        const place = translated ? placeForLanguage() : null;
+        const place = translated ? here.placeForLanguage() : null;
         if (url.href === window.location.href) window.history.replaceState(place, '');
         else window.history.pushState(place, '', url);
       }
@@ -159,7 +161,7 @@ function Site({ first }: { first: PageData }) {
       });
       // A page can keep things in its address, such as a search
       if (samePage || translated) flushSync(() => window.dispatchEvent(new Event('prism:address')));
-      arrive();
+      here.arrive();
     };
 
     try {
@@ -184,22 +186,20 @@ function Site({ first }: { first: PageData }) {
 
   useEffect(() => {
     const start = { data: first, head: headTags(document).map((tag) => tag.cloneNode(true) as Element), hasScripts: hasScripts(document) };
-    const listeners = new AbortController();
-    const { signal } = listeners;
-    watchPlace(signal);
-    window.addEventListener('popstate', () => void show(new URL(window.location.href), false), { signal });
+    const goBack = () => void show(new URL(window.location.href), false);
+    window.addEventListener('popstate', goBack);
 
-    pages.set(shown, start);
+    pages.set(here.shown, start);
     if (isUnknownAddress(first)) {
       findPlace(start).then((found) => {
         // The visitor may have left already
         if (latest.current > 0) return;
-        pages.set(shown, found);
+        pages.set(here.shown, found);
         replaceHead(found);
         setPage(found.data);
       }, () => {});
     }
-    return () => listeners.abort();
+    return () => window.removeEventListener('popstate', goBack);
   }, [first, show]);
 
   useLayoutEffect(() => {

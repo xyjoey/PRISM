@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
-import { chromium, type Browser, type BrowserContextOptions, type Page } from 'playwright';
+import { chromium, firefox, webkit, type Browser, type BrowserContextOptions, type Page } from 'playwright';
 import { buildEngine, writeSite, type Engine } from '../../engine/node/build.ts';
 import { serve } from '../../engine/node/serve.ts';
 import { files, publicFiles } from '../schema/example-site.ts';
@@ -28,12 +28,14 @@ function writeExample() {
     .replace('\n[[navigation]]\ntitle = "CV"', (cv) => menuEntry('blog') + cv);
   const site: Record<string, string | Uint8Array> = {
     ...files,
-    'content/config.toml': config + menuEntry('demo', 'hidden = true'),
+    'content/config.toml': config + menuEntry('demo', 'hidden = true') + menuEntry('pictures', 'hidden = true'),
     // People copy an entry and forget to change its key
     'content/publications.bib': files['content/publications.bib'].replace('{engines, programs}', `{engines, ${longWord}}`) + paper('Alpha Paper') + paper('Beta Paper'),
     'content/publications.toml': `${files['content/publications.toml']}filters = ["search", "year", "type", "keywords"]\n`,
     'content/awards.toml': files['content/awards.toml'].replace('"Programs"', `"${longWord}"`),
     'content/demo.toml': 'type = "card"\ntitle = "Demo"\n[[sections]]\ntype = "embed"\nhtml = "<p style=\'height: 1500px\' id=\'run\'></p><script>run.textContent = \'It runs\'</script>"\n',
+    'content/pictures.toml': `type = "card"\ntitle = "Pictures"\n[[sections]]\ntype = "embed"\nhtml = '''${Array.from({ length: 9 }, (_, index) => `<h3>Part ${index}</h3><img src="/tall.svg?${index}">`).join('')}'''\n`,
+    'public/tall.svg': '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="400"/>',
     'content/blog.toml': 'type = "blog"\ntitle = "Blog"\n',
     // So many that the blog has a search
     ...Object.fromEntries(Array.from({ length: 15 }, (_, index) => [`content/blog/post-${index}.md`, `---\ntitle: Post ${index}\ndate: 2025-01-02\n${index < 5 ? 'tags: [Tea]\n' : ''}---\n\nAbout looms.\n`])),
@@ -76,8 +78,8 @@ for (const { name, root, base } of sites) {
     after(() => server?.close());
 
     /** Runs the steps in a window of its own. Errors in the console and requests that fail count as mistakes. */
-    async function visit(address: string, steps: (page: Page) => Promise<void>, options: BrowserContextOptions = {}) {
-      const context = await browser.newContext({ locale: 'en-US', colorScheme: 'light', ...options });
+    async function visit(address: string, steps: (page: Page) => Promise<void>, options: BrowserContextOptions = {}, visitor = browser) {
+      const context = await visitor.newContext({ locale: 'en-US', colorScheme: 'light', ...options });
       const page = await context.newPage();
       page.setDefaultTimeout(10_000);
       const problems: string[] = [];
@@ -117,6 +119,17 @@ for (const { name, root, base } of sites) {
       // The history learns about it once the page stands still
       await page.waitForFunction((top) => history.state?.scrolled === top, top);
     };
+    /** Files that arrive when the test says so, once it has held them back */
+    const lateFiles = async (page: Page, files: string) => {
+      let waiting = Promise.resolve();
+      let letGo = () => {};
+      await page.route(files, (route) => waiting.then(() => route.continue()));
+      return { letGo: () => letGo(), holdBack: () => { waiting = new Promise((resolve) => { letGo = resolve; }); } };
+    };
+    const returns: Array<[way: string, (page: Page) => Promise<unknown>]> = [
+      ['reload', (page) => page.reload({ waitUntil: 'commit' })],
+      ['back from elsewhere', (page) => page.goto('about:blank').then(() => page.goBack({ waitUntil: 'commit' }))],
+    ];
     const themeButton = (page: Page) => page.locator('nav button:is([title*="theme" i], [title*="主题"]):visible');
 
     test('every page opens', async () => {
@@ -278,21 +291,93 @@ for (const { name, root, base } of sites) {
     test('nobody is moved who has scrolled before the scripts were there', async () => {
       await visit('blog/', async (page) => {
         await scrollPage(page, 300);
-        await page.route('**/*.js', async (route) => {
-          await new Promise((resolve) => setTimeout(resolve, 1000));
-          await route.continue();
-        });
+        const scripts = await lateFiles(page, '**/*.js');
         for (const top of [500, 0]) {
+          scripts.holdBack();
           await page.reload({ waitUntil: 'commit' });
           await page.waitForFunction(() => Math.abs(scrollY - 300) < 2);
           assert.equal(await themeButton(page).count(), 0, 'the scripts were there too early');
           await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), top);
+          scripts.letGo();
           await themeButton(page).waitFor();
           await page.waitForTimeout(300);
           assert.equal(await page.evaluate(() => scrollY), top);
           await scrollPage(page, 300);
         }
       }, { viewport: { width: 1280, height: 500 } });
+    });
+
+    // Firefox and Safari go to the # in the address by themselves. They take part where they are installed.
+    const others = [chromium, firefox, webkit].filter((type) => base === '/' && fs.existsSync(type.executablePath()));
+    for (const type of others) {
+      test(`in ${type.name()}, nobody loses their place to a # in the address, late pictures or late scripts`, async () => {
+        const other = await type.launch();
+        const top = (page: Page) => page.evaluate(() => Math.round(scrollY));
+        const options = { viewport: { width: 1280, height: 500 } };
+        try {
+          for (const [address, place] of [['demo/#run', 700], ['demo/#run', 0], ['demo/#top', 300], ['pictures/', 2500]] as const) {
+            await visit(address, async (page) => {
+              // Chromium scrolls along while the page moves in
+              await page.waitForTimeout(800);
+              await scrollPage(page, place);
+              const pictures = await lateFiles(page, '**/tall.svg*');
+              const scripts = await lateFiles(page, '**/*.js');
+              for (const [way, comeBack] of returns) {
+                pictures.holdBack();
+                scripts.holdBack();
+                await comeBack(page);
+                await page.waitForTimeout(100);
+                pictures.letGo();
+                await page.waitForTimeout(100);
+                scripts.letGo();
+                await themeButton(page).waitFor();
+                await page.waitForTimeout(300);
+                assert.equal(await top(page), place, `${address}, ${way}`);
+              }
+            }, options, other);
+          }
+
+          await visit('blog/#top', async (page) => {
+            await page.waitForTimeout(800);
+            await scrollPage(page, 300);
+            const scripts = await lateFiles(page, '**/*.js');
+            scripts.holdBack();
+            await page.reload({ waitUntil: 'commit' });
+            await page.waitForFunction(() => scrollY === 300);
+            await page.mouse.move(600, 300);
+            await page.mouse.wheel(0, 200);
+            await page.waitForTimeout(400);
+            const chosen = await top(page);
+            assert.ok(chosen > 300);
+            scripts.letGo();
+            await themeButton(page).waitFor();
+            await page.waitForTimeout(400);
+            assert.equal(await top(page), chosen);
+          }, options, other);
+        } finally {
+          await other.close();
+        }
+      });
+    }
+
+    test('the same paper is in view before the scripts are there', async () => {
+      await visit('publications/', async (page) => {
+        await page.getByRole('button', { name: 'Abstract' }).first().click();
+        const last = page.locator('main .card').last();
+        const place = () => last.evaluate((card) => Math.round(card.getBoundingClientRect().top));
+        await last.evaluate((card) => window.scrollBy({ top: card.getBoundingClientRect().top - 90, behavior: 'instant' }));
+        await page.waitForTimeout(200);
+        const before = await place();
+
+        const scripts = await lateFiles(page, '**/*.js');
+        scripts.holdBack();
+        await page.reload({ waitUntil: 'commit' });
+        await page.waitForFunction(() => scrollY > 0);
+        assert.ok(Math.abs(await place() - before) < 5, `${await place()} instead of ${before}`);
+        scripts.letGo();
+        await themeButton(page).waitFor();
+        assert.ok(Math.abs(await place() - before) < 5, `then ${await place()} instead of ${before}`);
+      }, { viewport: { width: 1280, height: 300 }, reducedMotion: 'reduce' });
     });
 
     test('a click while the way back is loading leaves the place of that page alone', async () => {

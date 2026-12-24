@@ -24,7 +24,7 @@ import { setSectionNotices } from '@/lib/sectionNotice';
 import { siteAddress } from '@/lib/siteAddress';
 import { PAGE_ADDRESS, SITE_ROOT } from '@/lib/siteRoot';
 import { isBelowPage, placeHtml, toRelative } from './page-context';
-import { RESTORE_PLACE } from './place';
+import { PLACES_SCRIPT } from './place';
 
 /** Script and style files of the built engine, as paths from the site root. */
 export interface Assets {
@@ -194,7 +194,8 @@ export function generate(files: Record<string, string>, assets: Assets, { base =
         preloads,
         ...assets.scripts.map((file) => `<script type="module" src="${url(file)}"></script>`),
         ownHead,
-        `</head><body class="font-sans antialiased"><div id="root">${body}</div><script>${RESTORE_PLACE}</script>`,
+        // Below the styles, because it measures the page
+        `</head><body class="font-sans antialiased"><script>${PLACES_SCRIPT}</script><div id="root">${body}</div>`,
         `<script id="prism-data" type="application/json">${data}</script></body></html>`,
       ].join('');
     };
