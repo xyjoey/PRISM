@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { build, defaultClientConditions, type InlineConfig, type Plugin } from 'vite';
@@ -59,23 +60,32 @@ function sourceState(): string {
     .join('\n');
 }
 
+const DAY = 24 * 60 * 60 * 1000;
+
 /** Compiles the Builder, unless nothing has changed since the last time. Returns the folder with the files. */
 export async function buildBuilder(): Promise<string> {
-  const folder = path.join(CACHE_FOLDER, 'builder');
-  const stamp = path.join(folder, '.sources');
-  const state = sourceState();
-  if (fs.existsSync(stamp) && fs.readFileSync(stamp, 'utf8') === state) return folder;
+  // Each version has a folder of its own, because an earlier one can still be open in another window
+  const folder = path.join(CACHE_FOLDER, `builder-${createHash('sha256').update(sourceState()).digest('hex').slice(0, 12)}`);
+  if (!fs.existsSync(folder)) {
+    fs.mkdirSync(CACHE_FOLDER, { recursive: true });
+    const fresh = fs.mkdtempSync(path.join(CACHE_FOLDER, 'build-'));
+    Object.assign(process.env, { NODE_ENV: 'production' });
+    try {
+      await build(builderBuild(fresh, [engineFiles(await buildEngine())]));
+      fs.renameSync(fresh, folder);
+    } catch (error) {
+      // Somebody else can have made the same one in the meantime
+      if (!fs.existsSync(folder)) throw error;
+    } finally {
+      fs.rmSync(fresh, { recursive: true, force: true });
+    }
+  }
 
-  fs.mkdirSync(CACHE_FOLDER, { recursive: true });
-  const fresh = fs.mkdtempSync(path.join(CACHE_FOLDER, 'builder-'));
-  Object.assign(process.env, { NODE_ENV: 'production' });
-  try {
-    await build(builderBuild(fresh, [engineFiles(await buildEngine())]));
-    fs.writeFileSync(path.join(fresh, '.sources'), state);
-    fs.rmSync(folder, { recursive: true, force: true });
-    fs.renameSync(fresh, folder);
-  } finally {
-    fs.rmSync(fresh, { recursive: true, force: true });
+  const now = new Date();
+  fs.utimesSync(folder, now, now);
+  for (const name of fs.readdirSync(CACHE_FOLDER).filter((name) => name.startsWith('builder'))) {
+    const other = path.join(CACHE_FOLDER, name);
+    if (now.getTime() - fs.statSync(other).mtimeMs > DAY) fs.rmSync(other, { recursive: true, force: true });
   }
   return folder;
 }
