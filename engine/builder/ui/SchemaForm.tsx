@@ -154,6 +154,7 @@ function SchemaField({ name, schema, file, path }: { name: string; schema: z.Zod
     );
   }
   if (inner instanceof z.ZodRecord) {
+    if (unwrap(inner.valueType as z.ZodType) instanceof z.ZodUnknown) return null;
     return (
       <Field label={label} help={help}>
         {Object.entries(tableOf(value)).map(([key, item]) => (

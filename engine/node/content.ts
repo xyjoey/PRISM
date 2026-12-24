@@ -27,7 +27,7 @@ export function isInside(folder: string, file: string): boolean {
 export function isUserFile(root: string, file: string): boolean {
   const [folder] = path.relative(root, file).split(path.sep);
 
-  return folder === 'public' || CONTENT_FOLDER.test(folder);
+  return folder === 'public' || folder === 'custom' || CONTENT_FOLDER.test(folder);
 }
 
 export function contentFolders(root: string): string[] {

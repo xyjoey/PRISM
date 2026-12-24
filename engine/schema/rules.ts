@@ -275,6 +275,21 @@ const siteRules = {
     en: '{field} names a file that does not exist, so write “{suggestion}” instead of “{value}”.',
     zh: '{field}指向的文件不存在，请把“{value}”改成“{suggestion}”。',
   },
+  'source-kind': {
+    severity: 'error',
+    en: '{field} names a file that a “{type}” section cannot read, so name one with another ending ({allowed}) instead of “{value}”.',
+    zh: '“{type}”区块读不了{field}写的“{value}”，请换成其他后缀（{allowed}）的文件。',
+  },
+  'component-missing': {
+    severity: 'error',
+    en: '{field} names a component that does not exist, so create custom/sections/{name}.tsx or correct the name.',
+    zh: '{field}指向的组件不存在，请新建 custom/sections/{name}.tsx，或者改正名称。',
+  },
+  'component-similar': {
+    severity: 'error',
+    en: '{field} names a component that does not exist, so write “{suggestion}” instead of “{value}”.',
+    zh: '{field}指向的组件不存在，请把“{value}”改成“{suggestion}”。',
+  },
   'css-place': {
     severity: 'warning',
     en: 'This file has no effect, because PRISM reads your own CSS only from content/, so move its styles into content/{name}.',

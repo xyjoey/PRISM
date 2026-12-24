@@ -10,6 +10,7 @@ import { DEFAULT_PAPERS, papersAddress } from './pages';
 import { orderPapers } from './paperList';
 import { choosePapers, listOptionsOf, loadPapers } from './papers';
 import { loadLatestPosts } from './posts';
+import { explainMissing } from './sectionNotice';
 import { tablesOf, textOf, textsOf } from './values';
 import { warnOnce } from './warnOnce';
 
@@ -111,6 +112,22 @@ function loadBlock(section: SectionConfig, place: Place, isMain = false): BlockD
     case 'embed': {
       const html = textOf(section.html) ?? (source && textOf(getMarkdownContent(source, place.locale)));
       return html ? { type, html: markAddresses(html) } : undefined;
+    }
+    case 'custom': {
+      const component = textOf(section.component) ?? '';
+      const missing = explainMissing(component, place.locale);
+      if (missing) return missing.isShown ? { type: 'notice', text: missing.text } : undefined;
+
+      const content = textOf(section.content) ?? (source?.endsWith('.md') ? textOf(getMarkdownContent(source, place.locale)) : undefined);
+      return {
+        type,
+        component,
+        // Pages carry it as JSON, so the component gets the same on the server and in browsers
+        props: JSON.parse(JSON.stringify(section.props ?? {})),
+        content: content ? renderMarkdown(content, { locale: place.locale }) : undefined,
+        items: loadItems({ ...section, source: source?.endsWith('.md') ? undefined : source }, place),
+        links: resolveLinks(section.links),
+      };
     }
     default:
       warnOnce(`${place.page}.toml: there is no kind of section called "${type}", so it is left out.`);

@@ -113,9 +113,9 @@ function reportWrong(schema: z.ZodType, path: Path, value: unknown, data: unknow
     if (holdsBlocks && Object.values(valueAt(data, path.slice(0, -1)) as object).some(isListOfBlocks)) return;
     if (schema instanceof z.ZodObject || holdsBlocks) add('missing-block', path, { block: holdsBlocks ? `[[${name}]]` : `[${name}]` });
     else add('missing-field', path);
-  } else if (schema instanceof z.ZodObject) {
+  } else if (schema instanceof z.ZodObject || schema instanceof z.ZodRecord) {
     if (typeof path.at(-1) === 'number') add('expects-blocks', path.slice(0, -1), { name });
-    else add('expects-table', path, { name });
+    else add('expects-table', path, { name: path.filter((part) => typeof part === 'string').join('.') });
   } else if (isList) {
     add(holdsBlocks ? 'expects-blocks' : 'expects-list', path, { name });
   } else if ((schema instanceof z.ZodBoolean || schema instanceof z.ZodNumber) && typeof value === 'object') {

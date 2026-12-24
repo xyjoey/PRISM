@@ -41,6 +41,8 @@ export interface Site {
   pages: Map<string, PageEntry>;
   /** BibTeX fields that become buttons on papers, besides the built-in ones. */
   buttons: string[];
+  /** Components of the owner that sections can name. Unknown if left out. */
+  components?: string[];
   /** All pages below each other on the home page. */
   onePage: boolean;
   references: References;
@@ -69,7 +71,7 @@ export function menuOf({ data }: TomlFile): MenuEntry[] {
   }));
 }
 
-export function openSite(files: Record<string, string>, publicFiles: Record<string, number> | undefined, report: Report): Site | undefined {
+export function openSite(files: Record<string, string>, publicFiles: Record<string, number> | undefined, report: Report, components?: string[]): Site | undefined {
   const tomlFiles = new Map<string, TomlFile | undefined>();
   const read = (file: string) => {
     if (!tomlFiles.has(file)) {
@@ -114,6 +116,7 @@ export function openSite(files: Record<string, string>, publicFiles: Record<stri
     menu,
     pages,
     buttons,
+    components,
     onePage: Boolean(tableOf(config.data.features).enable_one_page_mode),
     references: new References(publicFiles, new Set(inAllLanguages(i18n, [...pages.keys(), ...posts.published])), new Set(inAllLanguages(i18n, posts.drafts)), report),
     used: new Set(['config.toml', 'head.html', COLLABORATORS]),

@@ -15,6 +15,7 @@ import App, { type PageData } from './App';
 import { drawFeed, drawRobots, drawSitemap, pageUrl, type SitemapEntry } from '@/lib/feeds';
 import { readFile, setFiles } from '@/lib/files';
 import { loadPosts, setShowDrafts } from '@/lib/posts';
+import { setSectionNotices } from '@/lib/sectionNotice';
 import { siteAddress } from '@/lib/siteAddress';
 import { PAGE_ADDRESS, SITE_ROOT } from '@/lib/siteRoot';
 import { isBelowPage, toRelative } from './page-context';
@@ -34,7 +35,12 @@ export interface GenerateOptions {
   onWarning?: (message: string) => void;
   /** Show posts that are not finished yet, for the preview */
   drafts?: boolean;
+  /** What is wrong with components in custom/sections/, by their names. The preview shows it in their place. */
+  problems?: Record<string, string>;
 }
+
+/** Tells which component in custom/sections/ was being drawn when generate() threw an error. */
+export { takeUnfinished } from '@/lib/sectionNotice';
 
 const escapeHtml = (value: string) =>
   value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -97,9 +103,10 @@ function finishAddresses(page: PageData, base: string, places: Set<string>): Pag
   return finished;
 }
 
-export function generate(files: Record<string, string>, assets: Assets, { base = '/', drafts = false, onWarning }: GenerateOptions = {}): Record<string, string> {
+export function generate(files: Record<string, string>, assets: Assets, { base = '/', drafts = false, problems, onWarning }: GenerateOptions = {}): Record<string, string> {
   setFiles(files);
   setShowDrafts(drafts);
+  setSectionNotices(drafts, problems);
   startWarnings(onWarning);
 
   const config = getConfig();

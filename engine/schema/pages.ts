@@ -3,7 +3,7 @@ import { badgeNames, badges, label, linkFields, links, printed } from './fields.
 import { paperListFields, paperTypes } from './paper-list.ts';
 import { blogPageSchema } from './posts.ts';
 
-export const sectionTypes = ['markdown', 'publications', 'list', 'cards', 'timeline', 'gallery', 'posts', 'links', 'embed'] as const;
+export const sectionTypes = ['markdown', 'publications', 'list', 'cards', 'timeline', 'gallery', 'posts', 'links', 'embed', 'custom'] as const;
 export type SectionType = (typeof sectionTypes)[number];
 
 /** A field that only some kinds of sections use. */
@@ -37,18 +37,18 @@ const items = z.array(z.strictObject({
   content: printed().optional().meta(label(
     'Text', 'Markdown works here, for example [text](https://example.com) for a link.',
     '内容', '可以用 Markdown，例如用 [文字](https://example.com) 写链接。', 'markdown')),
-  image: only(['cards', 'timeline', 'gallery'], z.string().optional().meta(label(
+  image: only(['cards', 'timeline', 'gallery', 'custom'], z.string().optional().meta(label(
     'Picture', 'Put it in public/ and write its path, such as /projects/robot.jpg.',
     '图片', '放在 public/ 里，填它的路径，例如 /projects/robot.jpg。', 'image'))),
-  icon: only(['cards', 'timeline'], linkFields.icon),
+  icon: only(['cards', 'timeline', 'custom'], linkFields.icon),
   link: z.string().optional().meta(label(
     'Link', 'Where the title and the picture lead to: a web address, a page such as /cv, or a file such as /slides.pdf.',
     '链接', '点标题和图片时打开的地址：一个网址，本站的页面，例如 /cv，或者文件，例如 /slides.pdf。', 'link')),
-  links: only(['list', 'cards', 'timeline'], links('Buttons', 'Links at the bottom, such as Code or Website.', '按钮', '底部的链接，例如代码或网站。')),
-  tags: only(['list', 'cards', 'timeline'], z.array(printed()).optional().meta(label(
+  links: only(['list', 'cards', 'timeline', 'custom'], links('Buttons', 'Links at the bottom, such as Code or Website.', '按钮', '底部的链接，例如代码或网站。')),
+  tags: only(['list', 'cards', 'timeline', 'custom'], z.array(printed()).optional().meta(label(
     'Tags', 'Short words at the bottom.',
     '标签', '显示在底部的短词。'))),
-  badges: only(['list', 'cards', 'timeline'], badgeNames),
+  badges: only(['list', 'cards', 'timeline', 'custom'], badgeNames),
 })).optional().meta(label('Items', 'Shown in this order.', '条目', '按这个顺序显示。'));
 
 const columns = z.number().optional().meta(label(
@@ -78,15 +78,15 @@ const sectionListFields = Object.fromEntries(
   Object.entries(paperListFields).map(([name, field]) => [name, only(['publications'], field)]),
 ) as typeof paperListFields;
 
-const withItems: SectionType[] = ['list', 'cards', 'timeline', 'gallery'];
+const withItems: SectionType[] = ['list', 'cards', 'timeline', 'gallery', 'custom'];
 
 const sections = z.array(z.strictObject({
   id: printed().optional().meta(label(
     'Name', 'A short name that no other section has. Links reach the section with it: /#news on the home page, /cv#news on another one.',
     '名称', '不和其他区块重复的短名称。可以用它链接到这个区块：首页上是 /#news，其他页面是 /cv#news。', 'text')),
   type: z.enum(sectionTypes).meta(label(
-    'Kind of section', '“markdown” for text, “publications” for papers, “list” for news, “cards” for projects, “timeline” for education and positions, “gallery” for pictures, “posts” for the newest posts of your blog, “links” for buttons, “embed” for a map, a video or other HTML.',
-    '区块类型', '“markdown”是文字，“publications”是论文，“list”是动态，“cards”是项目等卡片，“timeline”是教育和工作经历，“gallery”是图片，“posts”是博客的最新文章，“links”是一排按钮，“embed”是地图、视频等 HTML。')),
+    'Kind of section', '“markdown” for text, “publications” for papers, “list” for news, “cards” for projects, “timeline” for education and positions, “gallery” for pictures, “posts” for the newest posts of your blog, “links” for buttons, “embed” for a map, a video or other HTML, “custom” for a component that you have written yourself.',
+    '区块类型', '“markdown”是文字，“publications”是论文，“list”是动态，“cards”是项目等卡片，“timeline”是教育和工作经历，“gallery”是图片，“posts”是博客的最新文章，“links”是一排按钮，“embed”是地图、视频等 HTML，“custom”是你自己写的组件。')),
   title: printed().optional().meta(label(
     'Heading', 'Shown above the section. Without it, the section has no heading.',
     '标题', '显示在区块上方。不写就没有标题。', 'text')),
@@ -94,14 +94,14 @@ const sections = z.array(z.strictObject({
   source: only(['markdown', 'publications', 'posts', 'embed', ...withItems], z.string().optional().meta(label(
     'File', 'A file with the content of the section, such as bio.md, publications.bib or news.toml. It can also be the file of another page, such as awards.toml.',
     '文件', '存放区块内容的文件，例如 bio.md、publications.bib 或 news.toml，也可以是另一个页面的文件，例如 awards.toml。', 'file'))),
-  content: only(['markdown'], z.string().optional().meta(label(
+  content: only(['markdown', 'custom'], z.string().optional().meta(label(
     'Text', 'The text itself, if you do not want a file for it. Markdown works here.',
     '文字', '不想单独放一个文件时，直接写在这里。可以用 Markdown。', 'markdown'))),
   html: only(['embed'], z.string().optional().meta(label(
     'HTML', 'Code that another website gives you, for example for a map or a video.',
     'HTML', '其他网站提供的代码，例如地图或视频的嵌入代码。', 'html'))),
   items: only(withItems, items),
-  links: only(['links'], links('Links', 'A row of buttons.', '链接', '一排按钮。')),
+  links: only(['links', 'custom'], links('Links', 'A row of buttons.', '链接', '一排按钮。')),
   limit: only(['publications', 'posts', ...withItems], z.number().optional().meta(label(
     'How many', 'Shows only the first ones. Without it, a short list of papers shows 5, posts show 3 and everything else shows all.',
     '显示几项', '只显示前几项。不写时，简短的论文列表显示 5 篇，博客文章显示 3 篇，其他的全部显示。'))),
@@ -118,6 +118,12 @@ const sections = z.array(z.strictObject({
     '只要这个标签', '只显示有这个标签的文章。', 'text'))),
   columns: only(['cards', 'gallery'], columns),
   image_fit: only(['cards', 'gallery'], image_fit),
+  component: only(['custom'], z.string().optional().meta(label(
+    'Component', 'Name of the file in custom/sections/ without its ending, such as Map for custom/sections/Map.tsx.',
+    '组件', 'custom/sections/ 里的文件名，不带后缀，例如 custom/sections/Map.tsx 就写 Map。', 'text'))),
+  props: only(['custom'], z.record(z.string(), z.unknown()).optional().meta(label(
+    'Values', 'Settings for the component, with any names, such as zoom = 4 below a line [sections.props].',
+    '参数', '传给组件的设置，名称随意，例如在 [sections.props] 一行下面写 zoom = 4。'))),
 })).optional().meta(label('Sections', 'Parts of the page, in this order.', '区块', '页面的各个部分，按这个顺序显示。'));
 
 /** They work for all papers of the site, whichever page they stand on. */

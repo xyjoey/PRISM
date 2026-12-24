@@ -5,6 +5,7 @@ import { createServer, type ViteDevServer } from 'vite';
 import { describeIssue, type Issue, type Locale } from '../schema/index.ts';
 import { runCheck, type CheckResult } from './check.ts';
 import { isUserFile, readContent } from './content.ts';
+import { previewOwnSections } from './own-sections-preview.ts';
 import { readAddress, redirect, sendStatic } from './serve.ts';
 import { DEV_BASE, devServer, MATH_ENTRY } from './vite-config.ts';
 
@@ -46,7 +47,7 @@ function problemPage(root: string, locale: Locale): string {
   );
 }
 
-function connect(server: ViteDevServer, root: string) {
+function connect(server: ViteDevServer, root: string, own: ReturnType<typeof previewOwnSections>) {
   let last: CheckResult | undefined;
   const check = () => {
     try {
@@ -70,6 +71,7 @@ function connect(server: ViteDevServer, root: string) {
   server.watcher.on('all', (_event, file) => {
     if (!isUserFile(root, file) && !failed) return;
 
+    own.forget();
     // Editors and git touch several files at once
     clearTimeout(timer);
     timer = setTimeout(() => {
@@ -98,8 +100,8 @@ function connect(server: ViteDevServer, root: string) {
     try {
       if (last?.errors) return sendPage(500, problemPage(root, /^zh/i.test(request.headers['accept-language'] ?? '') ? 'zh' : 'en'));
 
-      const { generate } = (await server.ssrLoadModule('/engine/site/render.tsx')) as typeof import('../site/render.tsx');
-      const pages = generate(readContent(root), assets, { drafts: true });
+      const load = () => server.ssrLoadModule('/engine/site/render.tsx') as Promise<typeof import('../site/render.tsx')>;
+      const pages = await own.draw(server, load, readContent(root), assets, { drafts: true });
       failed = false;
 
       const page = pages[address.endsWith('/') ? `${name}index.html` : name];
@@ -115,8 +117,9 @@ function connect(server: ViteDevServer, root: string) {
 }
 
 export async function startDevServer({ root, port }: { root: string; port: number }): Promise<{ url: string; close: () => Promise<void> }> {
-  const plugin = { name: 'prism', configureServer: (server: ViteDevServer) => connect(server, root) };
-  const server = await createServer(devServer(plugin, port));
+  const own = previewOwnSections(root);
+  const plugin = { name: 'prism', configureServer: (server: ViteDevServer) => connect(server, root, own) };
+  const server = await createServer(devServer([plugin, own.plugin], port));
   await server.listen();
 
   // Gets the first page ready while the browser is still opening. Mistakes show up on the page itself

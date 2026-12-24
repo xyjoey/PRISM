@@ -35,7 +35,7 @@ export interface PaperListOptions {
     short_venues?: boolean;
 }
 
-export type SectionType = 'markdown' | 'publications' | 'list' | 'cards' | 'timeline' | 'gallery' | 'posts' | 'links' | 'embed';
+export type SectionType = 'markdown' | 'publications' | 'list' | 'cards' | 'timeline' | 'gallery' | 'posts' | 'links' | 'embed' | 'custom';
 
 /** What a section can say, whether it stands in [[sections]] or is the page itself. */
 export interface SectionConfig extends PaperListOptions {
@@ -59,6 +59,10 @@ export interface SectionConfig extends PaperListOptions {
     view?: 'short' | 'full';
     /** Only posts with this tag */
     tag?: string;
+    /** Name of a file in custom/sections/ without its ending */
+    component?: string;
+    /** Values for the component */
+    props?: Record<string, unknown>;
 }
 
 /** A button for papers. It shows on each paper that has a BibTeX field of this name. */

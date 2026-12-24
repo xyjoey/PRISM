@@ -312,6 +312,7 @@ const options: Record<string, [string, string]> = {
   posts: ['Latest posts', '最新文章'],
   links: ['Links', '链接'],
   embed: ['Embedded code', '嵌入代码'],
+  custom: ['Own component', '自己写的组件'],
   selected: ['Selected papers', '精选论文'],
   all: ['All papers', '全部论文'],
   auto: ['The visitor’s language', '访客的语言'],

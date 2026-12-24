@@ -5,6 +5,7 @@ import { BundleError, describeNote, openBundle, openFolder, packSite, packUpdate
 import { SOURCE } from '../bundle/manifest.ts';
 import { decodeText } from '../bundle/encoding.ts';
 import { isContentText } from '../bundle/project.ts';
+import { notesAbout } from '../bundle/notes.ts';
 import { listZip } from '../bundle/unzip.ts';
 import type { Engine } from './build.ts';
 import { contentFolders, isInside, listFiles } from './content.ts';
@@ -56,7 +57,9 @@ export async function openInto(root: string, place: string): Promise<string | un
     fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
     fs.writeFileSync(path.join(root, file), content);
   }
-  printNotes([found, ...notes]);
+  // Only the PRISM on a computer runs it, and the Builder does not
+  const code = Object.keys(project.binaries).filter((file) => /^custom\/.*\.[cm]?[jt]sx?$/.test(file));
+  printNotes([found, ...notes, ...notesAbout({ 'own-code': code })]);
 
   return backup;
 }

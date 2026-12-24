@@ -1,7 +1,7 @@
 import path from 'node:path';
 import tailwind from '@tailwindcss/postcss';
 import react from '@vitejs/plugin-react';
-import { normalizePath, type InlineConfig, type Plugin } from 'vite';
+import { normalizePath, type InlineConfig, type Plugin, type PluginOption } from 'vite';
 import { UserError } from './user-error.ts';
 
 const engine = path.resolve(import.meta.dirname, '..');
@@ -84,9 +84,9 @@ export const DEV_BASE = '/@prism/';
 const ignoredFolders = ['.prism', 'out'].map((name) => path.join(project, name));
 
 /** Serves the engine from its sources, and swaps components and styles in the open page. */
-export const devServer = (plugin: Plugin, port: number): InlineConfig => ({
+export const devServer = (plugins: PluginOption, port: number): InlineConfig => ({
   ...baseConfig,
-  plugins: [baseConfig.plugins, plugin],
+  plugins: [baseConfig.plugins, plugins],
   mode: 'development',
   logLevel: 'warn',
   clearScreen: false,

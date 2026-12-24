@@ -2,9 +2,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parse } from 'smol-toml';
-import { build, type Manifest } from 'vite';
+import { build, type InlineConfig, type Manifest } from 'vite';
 import { composeLetters } from '../site/lib/letters.ts';
 import { isInside, isUserFile, listFiles, readContent } from './content.ts';
+import { explainOwnError, ownSections, ownSectionsPlugin } from './own-sections.ts';
 import { UserError } from './user-error.ts';
 import { ASSET_FOLDER, CACHE_FOLDER, clientBuild, MATH_FOLDER, renderBuild } from './vite-config.ts';
 
@@ -43,30 +44,56 @@ export function siteBase(root: string, option = process.env.PRISM_BASE): string 
   return normalizeBase(option ?? siteUrl(root));
 }
 
-/** Compiles the engine. Each run uses a folder of its own, so that several can run at the same time. */
-export async function buildEngine() {
+/**
+ * Compiles the engine, with the components in custom/sections/ if the project folder is given. Without them, the engine
+ * is the same for all websites. Each run uses a folder of its own, so that several can run at the same time.
+ */
+export async function buildEngine(root?: string) {
   fs.mkdirSync(CACHE_FOLDER, { recursive: true });
   const folder = fs.mkdtempSync(path.join(CACHE_FOLDER, 'build-'));
   const client = path.join(folder, 'client');
   const render = path.join(folder, 'render');
   Object.assign(process.env, { NODE_ENV: 'production' });
 
+  const own = root !== undefined && ownSections(root).size > 0 ? root : undefined;
+  const explain = (error: unknown, drawn?: string) => {
+    const problem = own && explainOwnError(own, error, drawn);
+    return problem ? new UserError(problem.text, { cause: error }) : error;
+  };
+  // The error itself says what is wrong, so Vite does not have to print it too
+  const withOwn = (config: InlineConfig): InlineConfig => (own ? { ...config, logLevel: 'silent', plugins: [config.plugins, ownSectionsPlugin(own)] } : config);
+  const renderer = renderBuild(render);
+  // Lets errors name the line in the owner's file
+  if (own) {
+    renderer.build!.sourcemap = 'inline';
+    process.setSourceMapsEnabled(true);
+  }
+
   try {
-    await Promise.all([build(clientBuild(client)), build(renderBuild(render))]);
+    await Promise.all([build(withOwn(clientBuild(client))), build(withOwn(renderer))]);
 
     const manifest: Manifest = JSON.parse(fs.readFileSync(path.join(client, 'manifest.json'), 'utf8'));
     const entries = Object.values(manifest).filter((chunk) => chunk.isEntry);
     const entry = entries.find(({ file }) => file.endsWith('.js'))!;
     const math = entries.find(({ file }) => file.endsWith('.css'))!;
-    const { generate } = (await import(pathToFileURL(path.join(render, 'render.js')).href)) as typeof import('../site/render.tsx');
+    const { generate, takeUnfinished } = (await import(pathToFileURL(path.join(render, 'render.js')).href)) as typeof import('../site/render.tsx');
     const files = listFiles(client).filter((file) => file !== 'manifest.json');
 
     return {
-      generate,
+      generate: ((...args) => {
+        try {
+          return generate(...args);
+        } catch (error) {
+          throw explain(error, takeUnfinished());
+        }
+      }) as typeof generate,
       /** Contents of the script, style and font files, by path from the site root */
       files: Object.fromEntries(files.map((file) => [file, fs.readFileSync(path.join(client, file))])),
+      components: own ? [...ownSections(own).keys()] : [],
       assets: { scripts: [entry.file], styles: entry.css ?? [], math: [math.file] },
     };
+  } catch (error) {
+    throw explain(error);
   } finally {
     fs.rmSync(folder, { recursive: true, force: true });
   }

@@ -13,6 +13,7 @@ interface Example {
   at: string;
   line?: string;
   publicFiles?: Record<string, number>;
+  components?: string[];
 }
 
 const CONFIG = 'content/config.toml';
@@ -209,6 +210,17 @@ const examples: Record<IssueCode, Example | Example[]> = {
     { wrong: without('content/my.css'), right: config('css = "my.css"', 'css = ""'), at: CONFIG, line: 'css = "my.css"' },
   ],
   'source-similar': { wrong: edit(CV, 'cv.md', 'CV.md'), at: CV, line: 'source = "CV.md"' },
+  'source-kind': [
+    { wrong: withFile(ABOUT, `${files[ABOUT]}\n[[sections]]\ntype = "custom"\ncomponent = "PaperMap"\nsource = "publications.bib"\n`), components: ['PaperMap'], at: ABOUT, line: 'source = "publications.bib"' },
+    { wrong: withFile(ABOUT, `${files[ABOUT]}\n[[sections]]\ntype = "list"\nsource = "cv.md"\n`), at: ABOUT, line: 'source = "cv.md"' },
+  ],
+  'component-missing': {
+    wrong: withFile(ABOUT, `${files[ABOUT]}\n[[sections]]\ntype = "custom"\ncomponent = "Engine"\n`),
+    right: withFile(ABOUT, `${files[ABOUT]}\n[[sections]]\ntype = "custom"\ncomponent = "PaperMap"\n[sections.props]\nzoom = 4\n`),
+    components: ['PaperMap'], at: ABOUT, line: 'component = "Engine"',
+  },
+  'component-similar': ['paper-map', 'PaperMap.tsx', 'custom/sections/PaperMap.tsx'].map((name) => (
+    { wrong: withFile(ABOUT, `${files[ABOUT]}\n[[sections]]\ntype = "custom"\ncomponent = "${name}"\n`), components: ['PaperMap'], at: ABOUT, line: `component = "${name}"` })),
   'css-place': [
     { wrong: withFile('content_zh/my.css', 'a{}'), at: 'content_zh/my.css' },
     { wrong: files, publicFiles: { ...publicFiles, 'custom.css': 10 }, at: 'public/custom.css' },
@@ -346,7 +358,7 @@ const examples: Record<IssueCode, Example | Example[]> = {
   'bib-closed-early': { wrong: bib('journal = {Scientific Memoirs},', 'journal = {Scientific Memoirs}},'), right: bibText(`${files[BIB]}\n}\n`), at: BIB, line: 'journal = {Scientific Memoirs}},' },
 };
 
-const check = (site: Files, publicOnes = publicFiles) => checkContent(site, { publicFiles: publicOnes });
+const check = (site: Files, publicOnes = publicFiles, components?: string[]) => checkContent(site, { publicFiles: publicOnes, components });
 const lineOf = (site: Files, { file, line }: Issue) => (line ? site[file].split('\n')[line - 1] : undefined);
 
 test('posts are checked like pages', () => {
@@ -367,14 +379,14 @@ test('the example site has nothing to report', () => {
 
 for (const code of Object.keys(rules) as IssueCode[]) {
   test(`${rules[code].severity} ${code}`, () => {
-    for (const { wrong, right = files, at, line, publicFiles: publicOnes } of [examples[code]].flat()) {
-      const found = check(wrong, publicOnes);
+    for (const { wrong, right = files, at, line, publicFiles: publicOnes, components } of [examples[code]].flat()) {
+      const found = check(wrong, publicOnes, components);
       const issue = found.find((candidate) => candidate.code === code);
       assert.ok(issue, `expected ${code} in ${at}, found ${found.map((other) => other.code).join(', ') || 'nothing'}`);
       assert.equal(issue.file, at);
       if (line) assert.ok(lineOf(wrong, issue)?.includes(line), `expected “${line}”, found “${lineOf(wrong, issue)}”`);
       else assert.equal(issue.line, undefined);
-      assert.ok(!check(right).some((candidate) => candidate.code === code), 'the correct version is reported too');
+      assert.ok(!check(right, publicFiles, components).some((candidate) => candidate.code === code), 'the correct version is reported too');
 
       for (const locale of ['en', 'zh'] as const) {
         const sentence = formatIssue(issue, locale);

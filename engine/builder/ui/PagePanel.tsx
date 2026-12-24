@@ -166,7 +166,7 @@ function SectionsEditor({ page, file, schema }: { page: string; file: string; sc
       {adding && (
         <Dialog title={t('addSection')} onClose={() => setAdding(false)}>
           <div className="choices">
-            {kindsOf(element).map((type) => (
+            {kindsOf(element).filter((type) => type !== 'custom').map((type) => (
               <button
                 type="button"
                 key={type}

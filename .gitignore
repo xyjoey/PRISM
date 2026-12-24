@@ -20,6 +20,7 @@
 /build
 /my-website.zip
 /my-update.zip
+/before-upgrade-*.zip
 
 # misc
 .DS_Store

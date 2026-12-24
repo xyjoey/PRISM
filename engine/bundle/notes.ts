@@ -95,6 +95,10 @@ const texts = {
     en: 'These files were not saved as UTF-8 and were converted. Please check the text: {files}.',
     zh: '这些文件不是 UTF-8 编码，已经转换。请检查文字是否正确：{files}。',
   },
+  'own-code': {
+    en: 'There is program code in here: {files}. PRISM runs it on your computer when you preview or build the website, so only do that if you trust the person who wrote it.',
+    zh: '里面有程序代码：{files}。你在自己电脑上预览或生成网站时，PRISM 会运行它，所以请先确认你信任写它的人。',
+  },
   'drafts-missing': {
     en: 'When this website was made, it had drafts ({count}). They are not in it, only in the project file that was saved at that time.',
     zh: '生成这个网站时还有草稿（{count} 篇）。草稿不在网站里，只在当时保存的工程文件里。',
@@ -142,6 +146,10 @@ const texts = {
   'public-source': {
     en: 'Anyone can download the content of this website together with it, including comments in your files and pages that are switched off. PRISM needs the content there to open the website again.',
     zh: '网站里带有原始内容，以后才能重新打开修改。任何人都能下载它，包括文件里的注释和没有显示的页面。',
+  },
+  'sections-left-out': {
+    en: 'Sections with these components of your own are not on the website: {files}. Only PRISM on your computer can draw them, with “npm run build”. They stay in your content.',
+    zh: '用到这些自己写的组件的区块不会出现在网站上：{files}。只有你电脑上的 PRISM 能显示它们，请在那里运行“npm run build”。它们会保留在你的内容里。',
   },
   'unused-files': {
     en: 'No page shows these files, but anyone can download them with the content: {files}. If they are private, take them out before you publish the website.',

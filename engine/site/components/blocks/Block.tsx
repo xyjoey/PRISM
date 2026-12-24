@@ -8,9 +8,11 @@ import { useMessages } from '@/lib/i18n/useMessages';
 import { cn } from '@/lib/utils';
 import type { BlockData } from '@/types/blocks';
 import Cards from './Cards';
+import Custom from './Custom';
 import Embed from './Embed';
 import Gallery from './Gallery';
 import NewsList from './NewsList';
+import Notice from './Notice';
 import Timeline from './Timeline';
 
 interface BlockProps {
@@ -51,6 +53,10 @@ function BlockBody({ block, compact, keepsChoice }: Pick<BlockProps, 'block' | '
             );
         case 'embed':
             return <Embed html={block.html} />;
+        case 'custom':
+            return <Custom key={block.component} {...block} />;
+        case 'notice':
+            return <Notice text={block.text} />;
     }
 }
 

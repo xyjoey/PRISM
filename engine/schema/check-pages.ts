@@ -3,7 +3,7 @@ import { checkBibtex } from './check-bibtex.ts';
 import { checkFields } from './check-fields.ts';
 import { closest } from './closest.ts';
 import { fieldMeta, unwrap, walkFields, type Path } from './fields.ts';
-import type { Report } from './issue.ts';
+import type { Place, Report } from './issue.ts';
 import { aboutSchema, itemsSchema, newsSchema, pageSchemas, pageTypes, sectionTypes, type PageType, type SectionType } from './pages.ts';
 import { HOME, listOf, textOf, type Site } from './site.ts';
 import type { TomlFile } from './toml.ts';
@@ -76,6 +76,11 @@ const itemFields = blockOf(sectionFields.shape.items);
 /** Fields that give a section something to show. */
 const contentFields = ['source', 'content', 'html', 'items', 'links'];
 
+/** What the file in "source" has to be. Sections of other kinds show whatever is in it. */
+const sourceEndings: Partial<Record<SectionType, string[]>> = {
+  publications: ['.bib'], list: ['.toml'], cards: ['.toml'], timeline: ['.toml'], gallery: ['.toml'], custom: ['.md', '.toml'],
+};
+
 const isUsedBy = (type: string, field: z.core.$ZodType) => fieldMeta(field as z.ZodType)?.onlyFor?.includes(type) ?? true;
 
 function checkSection(site: Site, page: Page, section: Record<string, unknown>, index: number) {
@@ -107,10 +112,30 @@ function checkSection(site: Site, page: Page, section: Record<string, unknown>, 
   if (type === 'posts') {
     const hasBlog = [...site.pages.values()].some(({ target }) => Object.hasOwn(site.files, `content/${target}.toml`) && site.read(`content/${target}.toml`)?.data.type === 'blog');
     if (!hasBlog) site.report('section-no-blog', place('type'));
+  } else if (type === 'custom') {
+    checkComponent(site, section.component, place('component'), place('type'));
   } else if (!source && !ownFields.some((field) => section[field])) {
     site.report('section-empty', { ...place('type'), params: { fields: ownFields.map((field) => `“${field}”`).join(', ') } });
   }
-  if (ownFields.includes('source')) checkSource(site, page, ['sections', index, 'source'], source);
+  if (!ownFields.includes('source')) return;
+
+  const endings = sourceEndings[type];
+  if (endings && typeof source === 'string' && site.find(page.folder, source) && !endings.some((ending) => source.endsWith(ending))) {
+    site.used.add(source);
+    site.report('source-kind', { ...place('source'), params: { type, value: source, allowed: endings.join(', ') } });
+  } else {
+    checkSource(site, page, ['sections', index, 'source'], source);
+  }
+}
+
+function checkComponent({ components, report }: Site, value: unknown, at: Place, section: Place) {
+  if (value === undefined || value === '') return report('missing-field', { ...at, line: at.line ?? section.line });
+  if (typeof value !== 'string' || !components || components.includes(value)) return;
+
+  // "Map.tsx" and "custom/sections/Map.tsx" are likely mistakes, because other fields want the name of a file
+  const name = value.replace(/^.*\//, '').replace(/\.[jt]sx$/, '');
+  const suggestion = closest(name, components);
+  report(suggestion ? 'component-similar' : 'component-missing', { ...at, params: { value, name, ...(suggestion && { suggestion }) } });
 }
 
 /** Checks a file that a page or a section shows. */

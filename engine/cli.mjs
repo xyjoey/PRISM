@@ -13,6 +13,7 @@ const usage = `Commands:
   npm run check    Look for problems in the content
   npm run build    Write the finished website to out/
   npm start        Show the finished website
+  npm run upgrade  Get the newest version of PRISM. Your content stays as it is
   node engine/cli.mjs pack          Write the website and its content into one zip file
   node engine/cli.mjs open my.zip   Take the content out of such a zip file or folder
 
@@ -21,6 +22,10 @@ Options, after two dashes, as in "npm run build -- --base my-repo":
   --out my-site    build, start: use another folder. pack: another file, such as my-site.zip
   --base my-repo   build, start: the website is in a subfolder, as on https://me.github.io/my-repo/
   --update my.zip  pack: only what is different from that website, with the steps to upload it
+  --check          upgrade: only say what would change
+  --to 2.1.0       upgrade: get this version
+  --from my.zip    upgrade: take PRISM from a zip file or folder on this computer
+  --version        Print the version of PRISM
   --no-check       build, pack: do not look for problems first
   --no-open        builder: only show the address
   --format json    check: print the problems for other programs`;
@@ -62,7 +67,7 @@ const commands = {
     const { buildEngine, siteBase, writeSite } = await import('./node/build.ts');
     const folder = path.resolve(root, out);
     const options = { root, out: folder, base: siteBase(root, base) };
-    const pages = writeSite(await buildEngine(), options).filter((file) => file.endsWith('index.html') && !file.startsWith('404'));
+    const pages = writeSite(await buildEngine(root), options).filter((file) => file.endsWith('index.html') && !file.startsWith('404'));
     const seconds = ((performance.now() - start) / 1000).toFixed(1);
     console.log(`Built ${pages.length} ${pages.length === 1 ? 'page' : 'pages'} into ${folder} in ${seconds} s`);
   },
@@ -73,7 +78,7 @@ const commands = {
     const { buildEngine, siteBase } = await import('./node/build.ts');
     const { writeBundle } = await import('./node/bundle.ts');
     const file = path.resolve(root, out);
-    await writeBundle(await buildEngine(), { root, out: file, update, base: siteBase(root, base) });
+    await writeBundle(await buildEngine(root), { root, out: file, update, base: siteBase(root, base) });
     console.log(`Written: ${file}`);
   },
 
@@ -83,6 +88,11 @@ const commands = {
     const { openInto } = await import('./node/bundle.ts');
     const backup = await openInto(root, path.resolve(root, file));
     if (backup) console.log(`Your earlier content is in ${backup}/. Delete that folder when you do not need it.`);
+  },
+
+  async upgrade({ file, to = file, from, check }) {
+    const { upgrade } = await import('./node/upgrade.ts');
+    await upgrade({ root, to, from: from && path.resolve(root, from), dryRun: check });
   },
 
   async online({ out = '.prism/online' }) {
@@ -102,6 +112,21 @@ const commands = {
   },
 };
 
+/** npm takes options without the two dashes for its own, and only leaves a trace of them in the environment. */
+function findLostOptions(options, words) {
+  const { env } = process;
+  if (!env.npm_lifecycle_event) return [];
+
+  return Object.entries(options).flatMap(([name, { type }]) => {
+    // --no-check arrives as an empty "check"
+    const isOff = name.startsWith('no-');
+    const value = env[`npm_config_${name.replace(/^no-/, '')}`];
+    if (value === undefined || isOff !== (value === '')) return [];
+    if (type === 'boolean') return `--${name}`;
+    return `--${name} ${value !== 'true' ? value : words.length === 1 ? words[0] : '...'}`;
+  });
+}
+
 function explain(error) {
   if (error instanceof UserError) return error.message;
   if (error.code?.startsWith('ERR_PARSE_ARGS')) return `${error.message}\n\n${usage}`;
@@ -112,10 +137,14 @@ function explain(error) {
 
 try {
   const { parseArgs } = await import('node:util');
-  const { values, positionals } = parseArgs({
+  const config = {
     allowPositionals: true,
     options: {
       port: { type: 'string', default: '3000' },
+      to: { type: 'string' },
+      from: { type: 'string' },
+      check: { type: 'boolean' },
+      version: { type: 'boolean' },
       out: { type: 'string' },
       base: { type: 'string' },
       update: { type: 'string' },
@@ -123,12 +152,19 @@ try {
       'no-check': { type: 'boolean' },
       'no-open': { type: 'boolean' },
     },
-  });
+  };
+  const { values, positionals } = parseArgs(config);
   const [name, file] = positionals;
+  const lost = findLostOptions(config.options, positionals.slice(1));
+  if (lost.length > 0) throw new UserError(`Nothing was done, because npm needs two dashes in front of such options:\n  npm run ${process.env.npm_lifecycle_event} -- ${lost.join(' ')}`);
+
   const port = Number(values.port);
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new UserError(`"${values.port}" is not a port. Use a number, for example: --port 4000`);
 
-  if (Object.hasOwn(commands, name ?? '')) {
+  if (values.version) {
+    const { version } = await import('./version.ts');
+    console.log(version);
+  } else if (Object.hasOwn(commands, name ?? '')) {
     await commands[name]({ ...values, file, port });
   } else {
     console.log(usage);

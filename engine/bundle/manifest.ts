@@ -1,4 +1,4 @@
-import packageInfo from '../../package.json' with { type: 'json' };
+import { version } from '../version.ts';
 import { BundleError } from './notes.ts';
 
 /** Stored next to the content, in prism/source.zip and in project files. */
@@ -20,7 +20,7 @@ export interface Manifest {
   drafts?: number;
 }
 
-export const newManifest = (details: Omit<Manifest, 'format' | 'prism'> = {}): Manifest => ({ format: FORMAT, prism: packageInfo.version, ...details });
+export const newManifest = (details: Omit<Manifest, 'format' | 'prism'> = {}): Manifest => ({ format: FORMAT, prism: version, ...details });
 
 export const manifestBytes = (manifest: Manifest) => new TextEncoder().encode(`${JSON.stringify(manifest, null, 2)}\n`);
 

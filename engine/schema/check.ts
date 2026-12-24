@@ -15,6 +15,8 @@ import { COLLABORATORS, CONFIG, HOME, isPageEntry, menuOf, openSite, type Site }
 export interface CheckOptions {
   /** Size in bytes of every file in public/, by its path from there. Without it, links to files are not checked. */
   publicFiles?: Record<string, number>;
+  /** Names of the components in custom/sections/, from listComponents(). Without it, they are not checked. */
+  components?: string[];
 }
 
 const MAX_FILE_SIZE = 25 * 1024 * 1024;
@@ -39,7 +41,7 @@ export function checkContent(written: Record<string, string>, options: CheckOpti
     issues.set(JSON.stringify(issue), issue);
   };
 
-  const site = openSite(files, publicFiles, report);
+  const site = openSite(files, publicFiles, report, options.components);
   if (site) checkSite(site);
   for (const [file, size] of Object.entries(publicFiles ?? {})) {
     if (size > MAX_FILE_SIZE) report('large-file', { file: `public/${file}`, params: { size: (size / 1024 / 1024).toFixed(1) } });

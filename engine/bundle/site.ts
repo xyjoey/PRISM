@@ -1,4 +1,4 @@
-import { checkContent } from '../schema/index.ts';
+import { checkContent, type Issue } from '../schema/index.ts';
 import type { Assets, generate } from '../site/render.tsx';
 import { agentsFile } from './agents-file.ts';
 import { baseOf, siteAddress } from './base.ts';
@@ -16,6 +16,8 @@ export interface Engine {
   assets: Assets;
   /** Script, style and font files for visitors, by path from the site root */
   files: Files<Uint8Array>;
+  /** Names of the components in custom/ that it can draw. The Builder has none. */
+  components?: string[];
 }
 
 export interface Site {
@@ -61,8 +63,8 @@ function checkUpload(files: Files<Uint8Array>, own: string[]): Note[] {
 }
 
 /** Files in the content folders that no page shows. */
-const findUnused = ({ files, binaries }: Project): string[] => [
-  ...checkContent(files).filter(({ code }) => code === 'unused-file').map(({ file }) => file),
+const findUnused = (issues: Issue[], { binaries }: Project): string[] => [
+  ...issues.filter(({ code }) => code === 'unused-file').map(({ file }) => file),
   ...Object.keys(binaries).filter(isContentFile),
 ];
 
@@ -93,7 +95,9 @@ export async function packSite(original: Project, engine: Engine, { base = baseO
 
   // Anyone can download the source from the website, so drafts stay out of it
   const drafts = findDrafts(project.files);
-  const unused = findUnused({ files: without(project.files, drafts), binaries: project.binaries });
+  const issues = checkContent(without(project.files, drafts), { components: engine.components ?? [] });
+  const unused = findUnused(issues, project);
+  const leftOut = issues.filter(({ code }) => code === 'component-missing' || code === 'component-similar').map(({ params }) => String(params.value));
   const shared = Object.keys(own).filter((path) => site[path] === own[path]).sort();
   const manifest = newManifest({ site: await hashAll(site), public: shared, ...(drafts.length > 0 && { drafts: drafts.length }) });
   const source = without(projectBytes(project), [...drafts, ...shared.map((path) => `public/${path}`)]);
@@ -105,7 +109,7 @@ export async function packSite(original: Project, engine: Engine, { base = baseO
     manifest,
     notes: [
       { code: 'public-source' },
-      ...notesAbout({ 'unused-files': unused }),
+      ...notesAbout({ 'sections-left-out': [...new Set(leftOut)], 'unused-files': unused }),
       ...(drafts.length > 0 ? [{ code: 'drafts', params: { count: drafts.length } } satisfies Note] : []),
       ...notesAbout({ 'file-is-page': Object.keys(own).filter((path) => site[path] !== own[path]) }),
       ...checkUpload(files, Object.keys(own)),

@@ -36,6 +36,16 @@ interface BlockHead {
 
 export type ImageFit = 'cover' | 'contain';
 
+/** What a component in custom/sections/ gets to draw. */
+export interface OwnSectionData {
+  /** The table "props" of the section, as it is written */
+  props: Record<string, unknown>;
+  /** From "content", or from the Markdown file in "source" */
+  content?: MarkdownHtml;
+  items: ItemData[];
+  links: LinkData[];
+}
+
 export type BlockData = BlockHead &
   (
     | { type: 'markdown'; content: MarkdownHtml }
@@ -46,6 +56,9 @@ export type BlockData = BlockHead &
     | { type: 'posts'; posts: PostSummary[]; more: string }
     | { type: 'links'; links: LinkData[] }
     | { type: 'embed'; html: string }
+    | ({ type: 'custom'; component: string } & OwnSectionData)
+    /** For the owner, in place of a section that a preview cannot draw */
+    | { type: 'notice'; text: string }
   );
 
 export interface PageContent {
