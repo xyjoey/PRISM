@@ -16,6 +16,9 @@ export function remember<Result>(key: string, work: () => Result): Result {
   return results.get(key) as Result;
 }
 
+/** Paths of all files. */
+export const listFiles = () => Object.keys(files);
+
 /** Text of a file such as "content/config.toml", or undefined if the site has no such file. */
 export function readFile(path: string): string | undefined {
   return Object.hasOwn(files, path) ? files[path] : undefined;

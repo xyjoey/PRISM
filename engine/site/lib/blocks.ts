@@ -4,9 +4,11 @@ import type { BasePageConfig, ItemConfig, SectionConfig, SectionType } from '@/t
 import { resolveBadges } from './badges';
 import { getMarkdownContent, getTomlContent } from './content';
 import { readable, resolveLinks, toIcon, toImageAddress, toLinkAddress } from './links';
+import { renderInline, renderMarkdown } from './markdown';
 import { DEFAULT_PAPERS, papersAddress } from './pages';
 import { orderPapers } from './paperList';
 import { choosePapers, listOptionsOf, loadPapers } from './papers';
+import { loadLatestPosts } from './posts';
 import { tablesOf, textOf, textsOf } from './values';
 import { warnOnce } from './warnOnce';
 
@@ -14,6 +16,8 @@ interface Place {
   /** Name of the page's file without .toml */
   page: string;
   locale?: string;
+  /** Headings of the page's text get an address of their own. Not where several texts could have the same. */
+  anchors?: boolean;
 }
 
 /** A file such as news.toml, or the file of a page with cards */
@@ -27,7 +31,9 @@ const DEFAULT_LIMIT = 5;
 const countOf = (value: unknown) => (Number(value) >= 1 ? Math.floor(Number(value)) : undefined);
 const isEmpty = (value: unknown) => value === undefined || (Array.isArray(value) && value.length === 0);
 
-function toItem({ title, subtitle, date, place, content, image, icon, link, links, tags, badges }: ItemConfig, locale?: string): ItemData {
+function toItem({ title, subtitle, date, place, content, image, icon, link, links, tags, badges }: ItemConfig, type: SectionType, locale?: string): ItemData {
+  // News and captions are lines, and the others can have paragraphs and lists
+  const render = type === 'list' || type === 'gallery' ? renderInline : (text: string) => renderMarkdown(text, { locale });
   const picture = toImageAddress(image);
   const address = toLinkAddress(link);
 
@@ -37,7 +43,7 @@ function toItem({ title, subtitle, date, place, content, image, icon, link, link
     subtitle: textOf(subtitle),
     date: textOf(date),
     place: textOf(place),
-    content: textOf(content),
+    content: textsOf(content).map(render)[0],
     image: picture,
     icon: toIcon(icon),
     link: address,
@@ -50,23 +56,23 @@ function toItem({ title, subtitle, date, place, content, image, icon, link, link
 const showsSomething = (item: ItemData) => Object.values(item).some((value) => (Array.isArray(value) ? value.length > 0 : value));
 
 /** Items stand in the section itself or in another file, such as news.toml or the file of a page with cards. */
-function loadItems({ items, source, limit }: SectionConfig, { locale }: Place): ItemData[] {
+function loadItems({ type, items, source, limit }: SectionConfig, { locale }: Place): ItemData[] {
   const file = isEmpty(items) && textOf(source) ? getTomlContent<ItemsFile>(source!, locale) : null;
 
   return tablesOf<ItemConfig>(isEmpty(items) ? file?.items ?? file?.news : items)
-    .map((item) => toItem(item, locale))
+    .map((item) => toItem(item, type, locale))
     .filter(showsSomething)
     .slice(0, countOf(limit));
 }
 
-function loadBlock(section: SectionConfig, place: Place): BlockData | undefined {
+function loadBlock(section: SectionConfig, place: Place, isMain = false): BlockData | undefined {
   const { type, limit } = section;
   const source = textOf(section.source);
 
   switch (type) {
     case 'markdown': {
       const content = textOf(section.content) ?? (source && textOf(getMarkdownContent(source, place.locale)));
-      return content ? { type, content } : undefined;
+      return content ? { type, content: renderMarkdown(content, { locale: place.locale, anchors: isMain && place.anchors }) } : undefined;
     }
     case 'publications': {
       const view = section.view === 'full' ? 'full' : 'short';
@@ -87,6 +93,10 @@ function loadBlock(section: SectionConfig, place: Place): BlockData | undefined 
       const items = loadItems(section, place).filter(({ image }) => type === 'cards' || image);
       const columns = Math.min(countOf(section.columns) ?? (type === 'cards' ? 1 : 3), 3);
       return items.length > 0 ? { type, items, columns, imageFit: section.image_fit === 'contain' ? 'contain' : 'cover' } : undefined;
+    }
+    case 'posts': {
+      const latest = loadLatestPosts({ page: source?.replace(/\.toml$/, ''), limit: countOf(limit), tag: textOf(section.tag), locale: place.locale });
+      return latest?.posts.length ? { type, posts: latest.posts, more: latest.href } : undefined;
     }
     case 'links': {
       const links = resolveLinks(section.links);
@@ -117,10 +127,10 @@ export function loadBlocks(config: BasePageConfig, place: Place, taken: Set<stri
   };
 
   const type = mainSections[config.type];
-  const main = type && loadBlock({ view: 'full', ...config, type }, place);
+  const main = type && loadBlock({ view: 'full', ...config, type }, place, true);
   const sections = tablesOf<SectionConfig>(config.sections).flatMap((section) => {
     const block = loadBlock(section, place);
-    return block ? [{ id: uniqueId(section.id), title: textOf(section.title), description: textOf(section.description), ...block }] : [];
+    return block ? [{ id: uniqueId(section.id), title: textOf(section.title), description: textsOf(section.description).map((text) => renderMarkdown(text, { locale: place.locale }))[0], ...block }] : [];
   });
 
   return main ? [main, ...sections] : sections;

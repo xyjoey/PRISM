@@ -4,7 +4,7 @@ import { before, describe, test } from 'node:test';
 import ts from 'typescript';
 import { z } from 'zod';
 import { textCommands } from '../../engine/schema/bibtex.ts';
-import { aboutSchema, cardPageSchema, collaboratorsSchema, configSchema, entrySchema, entryTypes, itemsSchema, newsSchema, pageSchemas, publicationPageSchema, unwrap } from '../../engine/schema/index.ts';
+import { aboutSchema, blogPageSchema, cardPageSchema, collaboratorsSchema, configSchema, entrySchema, entryTypes, itemsSchema, newsSchema, pageSchemas, postSchema, publicationPageSchema, unwrap } from '../../engine/schema/index.ts';
 import { socialPresets } from '../../engine/site/lib/socialLinks.ts';
 
 // Reads the source code with the TypeScript compiler, so that no component can use a content field that the schema,
@@ -29,9 +29,11 @@ const contentTypes: Record<string, z.ZodObject[]> = {
   // A page of type text, card or publication is a section of its own
   SectionConfig: [objectIn(aboutSchema.shape.sections)!, ...pages],
   PaperListOptions: [objectIn(aboutSchema.shape.sections)!, publicationPageSchema],
+  BlogPageConfig: [blogPageSchema],
+  PostSettings: [postSchema],
   ItemsFile: [itemsSchema, newsSchema],
   ItemConfig: [item, news],
-  LinkConfig: [item, news].map((schema) => objectIn(schema.shape.links)!),
+  LinkConfig: [item, news, postSchema].map((schema) => objectIn(schema.shape.links)!),
   CollaboratorsFile: [collaboratorsSchema],
   BadgesFile: [configSchema],
   BadgeConfig: [objectIn(configSchema.shape.badges)!],
@@ -185,6 +187,8 @@ describe('the schema fits the code', () => {
     collect(aboutSchema, 'about.toml: ');
     collect(newsSchema, 'news.toml: ');
     collect(cardPageSchema, 'awards.toml: ');
+    collect(blogPageSchema, 'blog.toml: ');
+    collect(postSchema, 'blog/post.md: ');
     assert.deepEqual(unread.filter((field) => !byName(field)), notShown);
   });
 

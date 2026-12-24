@@ -10,10 +10,11 @@ import { getPageConfig } from './content';
 import { getRuntimeI18nConfig } from './i18n/config';
 import type { LocaleMessages } from './i18n/messages';
 import { resolveLinks, toIcon, toLinkAddress } from './links';
+import { renderLines, renderMarkdown } from './markdown';
 import { getHomeSlugs, HOME, pageAddress } from './pages';
 import { loadProfile } from './profile';
 import { hasOwnMessages, loadMessages } from './text';
-import { textOf } from './values';
+import { textOf, textsOf } from './values';
 
 export interface LocaleLayout {
   siteTitle: string;
@@ -54,7 +55,7 @@ function loadFooter(locale: string): FooterData {
   const today = () => new Date().toLocaleDateString(locale, { year: 'numeric', month: 'long', day: 'numeric' });
 
   return {
-    text: textOf(footer.text),
+    text: textsOf(footer.text).flatMap(renderLines),
     links: resolveLinks(footer.links),
     lastUpdated: footer.show_date === false ? undefined : textOf(site.last_updated) ?? today(),
     showPrism: footer.show_prism !== false,
@@ -80,15 +81,16 @@ export function loadLayoutData(): LayoutData {
 }
 
 /** A page with its blocks, or null if its file is missing or says nothing about what to show. */
-function loadPage(slug: string, locale: string, takenIds = new Set<string>()): PageContent | null {
+/** On the home page, the names of sections that other pages have already taken are given. */
+function loadPage(slug: string, locale: string, takenIds?: Set<string>): PageContent | null {
   const config = getPageConfig<BasePageConfig>(slug, locale);
   if (!config || !isPageConfig(config)) return null;
 
   return {
     id: slug,
     // The home page has the name of its owner instead
-    ...(slug !== HOME && { title: textOf(config.title), description: textOf(config.description) }),
-    blocks: loadBlocks(config, { page: slug, locale }, takenIds),
+    ...(slug !== HOME && { title: textOf(config.title), description: textsOf(config.description).map((text) => renderMarkdown(text, { locale }))[0] }),
+    blocks: loadBlocks(config, { page: slug, locale, anchors: !takenIds }, takenIds ?? new Set()),
   };
 }
 

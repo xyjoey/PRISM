@@ -191,10 +191,10 @@ describe('sections on a page', () => {
   it('come from the translated file of a page, where there is one', () => {
     const { page } = drawPage(section('type = "markdown"\ncontent = "Hello"'), { 'content_zh/extra.toml': 'title = "更多"\n[[sections]]\ntype = "markdown"\ncontent = "你好"\n' });
     assert.deepEqual([page('en').title, page('zh').title], ['Extra', '更多']);
-    assert.deepEqual(page('zh').blocks, [{ type: 'markdown', content: '你好' }]);
+    assert.deepEqual(page('zh').blocks, [{ type: 'markdown', content: { html: '<p>你好</p>' } }]);
 
     // What the translation leaves out is still there
     const partly = drawPage(section('type = "markdown"\ncontent = "Hello"'), { 'content_zh/extra.toml': 'title = "更多"\n' }).page('zh');
-    assert.deepEqual([partly.title, partly.blocks], ['更多', [{ type: 'markdown', content: 'Hello' }]]);
+    assert.deepEqual([partly.title, partly.blocks], ['更多', [{ type: 'markdown', content: { html: '<p>Hello</p>' } }]]);
   });
 });

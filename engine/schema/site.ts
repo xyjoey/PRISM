@@ -1,5 +1,6 @@
 import { getRuntimeI18nConfig } from '../site/lib/i18n/config.ts';
 import type { I18nRuntimeConfig } from '../site/types/i18n.ts';
+import { postAddresses } from './post-addresses.ts';
 import { References } from './check-references.ts';
 import type { Report } from './issue.ts';
 import { readToml, type TomlData, type TomlFile } from './toml.ts';
@@ -97,6 +98,8 @@ export function openSite(files: Record<string, string>, publicFiles: Record<stri
     ['content', ...translations].map((folder) => `${folder}/${target}.toml`).filter((file) => Object.hasOwn(files, file))
       .flatMap((file) => listOf(read(file)?.data.buttons).flatMap(({ field }) => textOf(field)?.trim().toLowerCase() ?? [])));
 
+  const posts = postAddresses({ files, translations, pages, read });
+
   return {
     files,
     publicFiles,
@@ -108,7 +111,7 @@ export function openSite(files: Record<string, string>, publicFiles: Record<stri
     pages,
     buttons,
     onePage: Boolean(tableOf(config.data.features).enable_one_page_mode),
-    references: new References(publicFiles, new Set(pages.keys()), report),
+    references: new References(publicFiles, new Set([...pages.keys(), ...posts.published]), new Set(posts.drafts), report),
     used: new Set(['config.toml', 'head.html', COLLABORATORS]),
     read,
     find: (folder, name) => [`${folder}/${name}`, `content/${name}`].find((file) => Object.hasOwn(files, file)),

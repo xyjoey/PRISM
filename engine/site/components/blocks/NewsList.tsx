@@ -1,7 +1,7 @@
 import Badges from '@/components/ui/Badges';
 import type { ItemData } from '@/types/blocks';
 import { ItemLinks, ItemSubtitle, ItemTitle } from './ItemParts';
-import { InlineMarkdown } from './MarkdownText';
+import Markdown from '@/components/ui/Markdown';
 
 export default function NewsList({ items }: { items: ItemData[] }) {
     return (
@@ -13,7 +13,7 @@ export default function NewsList({ items }: { items: ItemData[] }) {
                         {title && <p className="font-medium text-primary"><ItemTitle title={title} link={link} /></p>}
                         {badges.length > 0 && <p><Badges badges={badges} /></p>}
                         <ItemSubtitle subtitle={subtitle} place={place} />
-                        {content && <p><InlineMarkdown>{content}</InlineMarkdown></p>}
+                        {content && <p><Markdown inline content={content} /></p>}
                         {tags.length > 0 && <p className="text-xs text-neutral-500 mt-1">{tags.join(' · ')}</p>}
                         <ItemLinks links={links} className="mt-2" />
                     </div>

@@ -57,6 +57,30 @@ export interface LocaleMessages {
     /** After the authors, if the .bib file does not name all of them */
     otherAuthors: string;
   };
+  markdown: {
+    footnotes: string;
+    backToText: string;
+  };
+  blog: {
+    latestPosts: string;
+    allPosts: string;
+    noPosts: string;
+    pinned: string;
+    draft: string;
+    updated: string;
+    /** {n} is a number */
+    minutes: string;
+    contents: string;
+    tag: string;
+    newer: string;
+    older: string;
+    pages: string;
+    /** {page} and {pages} are numbers */
+    pageOf: string;
+    /** {language} is the name of a language */
+    onlyIn: string;
+    feed: string;
+  };
   footer: {
     lastUpdated: string;
     builtWithPrism: string;
@@ -145,6 +169,27 @@ const en: LocaleMessages = {
     editedBy: 'Edited by',
     otherAuthors: 'et al.',
   },
+  markdown: {
+    footnotes: 'Footnotes',
+    backToText: 'Back to the text',
+  },
+  blog: {
+    latestPosts: 'Latest Posts',
+    allPosts: 'All posts',
+    noPosts: 'There are no posts yet.',
+    pinned: 'Pinned',
+    draft: 'Draft',
+    updated: 'Updated',
+    minutes: '{n} min read',
+    contents: 'On this page',
+    tag: 'Tag',
+    newer: 'Newer',
+    older: 'Older',
+    pages: 'Pages',
+    pageOf: 'Page {page} of {pages}',
+    onlyIn: 'This post is only available in {language}.',
+    feed: 'RSS feed',
+  },
   footer: {
     lastUpdated: 'Last updated',
     builtWithPrism: 'Built with PRISM',
@@ -232,6 +277,27 @@ const zh: LocaleMessages = {
     fewerAuthors: '收起',
     editedBy: '编者',
     otherAuthors: '等',
+  },
+  markdown: {
+    footnotes: '脚注',
+    backToText: '回到正文',
+  },
+  blog: {
+    latestPosts: '最新文章',
+    allPosts: '全部文章',
+    noPosts: '还没有文章。',
+    pinned: '置顶',
+    draft: '草稿',
+    updated: '更新于',
+    minutes: '约 {n} 分钟',
+    contents: '本页内容',
+    tag: '标签',
+    newer: '较新',
+    older: '较早',
+    pages: '分页',
+    pageOf: '第 {page} 页，共 {pages} 页',
+    onlyIn: '这篇文章还没有中文版，下面是 {language} 原文。',
+    feed: 'RSS 订阅',
   },
   footer: {
     lastUpdated: '最近更新',

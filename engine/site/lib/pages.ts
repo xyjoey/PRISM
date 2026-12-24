@@ -1,4 +1,4 @@
-import type { PublicationPageConfig, SectionConfig } from '@/types/page';
+import type { BasePageConfig, PublicationPageConfig, SectionConfig } from '@/types/page';
 import { getConfig } from './config';
 import { getTomlContent } from './content';
 import { tablesOf, textOf } from './values';
@@ -16,14 +16,21 @@ const unique = (names: string[]) => [...new Set(names)];
 /** Names of all pages with an address of their own. Pages that the menu hides are among them. */
 export const getPageSlugs = () => unique(pageEntries().map(({ target }) => target)).filter((target) => target !== HOME);
 
+const typeOf = (slug: string) => getTomlContent<BasePageConfig>(`${slug}.toml`, undefined, { optional: true })?.type;
+
+/** Names of the pages that are blogs. They have an address of their own on every site. */
+export const getBlogPages = () => getPageSlugs().filter((slug) => typeOf(slug) === 'blog');
+
 /** Names of the pages on the home page. If the menu hides the home page itself, its content is still there. */
 export const getHomeSlugs = (locale: string) =>
-  isOnePage() ? unique(pageEntries(locale).filter(({ target, hidden }) => !hidden || target === HOME).map(({ target }) => target)) : [HOME];
+  isOnePage()
+    ? unique(pageEntries(locale).filter(({ target, hidden }) => target === HOME || (!hidden && typeOf(target) !== 'blog')).map(({ target }) => target))
+    : [HOME];
 
 /** Address of a page. Sites in one-page mode show the pages of the menu on the home page. */
 export function pageAddress(slug: string): string {
   if (slug === HOME) return '/';
-  const onHomePage = isOnePage() && pageEntries().some(({ target, hidden }) => target === slug && !hidden);
+  const onHomePage = isOnePage() && typeOf(slug) !== 'blog' && pageEntries().some(({ target, hidden }) => target === slug && !hidden);
   return onHomePage ? `/#${slug}` : `/${slug}`;
 }
 

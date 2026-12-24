@@ -8,12 +8,13 @@ interface LinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
   ref?: Ref<HTMLAnchorElement>;
 }
 
-function opensElsewhere(event: MouseEvent<HTMLAnchorElement>): boolean {
-  const { target } = event.currentTarget;
+/** Whether the browser should follow the link by itself, for example into a new tab. */
+export function opensElsewhere(event: MouseEvent, anchor: HTMLAnchorElement): boolean {
+  const { target } = anchor;
 
   return (
     (target !== '' && target !== '_self') ||
-    event.currentTarget.hasAttribute('download') ||
+    anchor.hasAttribute('download') ||
     event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
     event.button !== 0
   );
@@ -59,7 +60,7 @@ export default function Link({ href, prefetch = true, onClick, onMouseEnter, onT
       }}
       onClick={(event) => {
         onClick?.(event);
-        if (event.defaultPrevented || !navigate || !page.current || opensElsewhere(event)) return;
+        if (event.defaultPrevented || !navigate || !page.current || opensElsewhere(event, event.currentTarget)) return;
 
         event.preventDefault();
         navigate(page.current);

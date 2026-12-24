@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { runCheck, type CheckFormat } from '../../engine/node/check.ts';
 import { isClearDate } from '../../engine/schema/check-fields.ts';
 import { closest } from '../../engine/schema/closest.ts';
-import { aboutSchema, checkContent, configSchema, entrySchema, fieldMeta, newsSchema, pageSchemas, translatedConfigSchema, unwrap } from '../../engine/schema/index.ts';
+import { aboutSchema, checkContent, configSchema, entrySchema, fieldMeta, newsSchema, pageSchemas, postSchema, translatedConfigSchema, unwrap } from '../../engine/schema/index.ts';
 import { rules } from '../../engine/schema/rules.ts';
 import { edit, files, publicFiles, withFile, without } from './example-site.ts';
 
@@ -182,5 +182,5 @@ test('every field has a title and a description in English and Chinese for forms
     // The type says nothing about how these are shown
     if (inner instanceof z.ZodUnion) assert.ok(meta!.control, `${where} needs a control`);
   };
-  for (const [name, schema] of Object.entries({ configSchema, translatedConfigSchema, aboutSchema, newsSchema, entrySchema, ...pageSchemas })) visit(schema, name);
+  for (const [name, schema] of Object.entries({ configSchema, translatedConfigSchema, aboutSchema, newsSchema, entrySchema, postSchema, ...pageSchemas })) visit(schema, name);
 });

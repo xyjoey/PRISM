@@ -3,6 +3,7 @@ import { getConfig, type ProfileLinkConfig } from './config';
 import { getPageConfig } from './content';
 import { resolveIcon } from './icons';
 import { resolveLinks, toIcon, toLinkAddress } from './links';
+import { renderInline, renderLines } from './markdown';
 import { HOME } from './pages';
 import { socialPresets } from './socialLinks';
 import { loadMessages } from './text';
@@ -67,14 +68,14 @@ export function loadProfile(locale?: string): ProfileData {
   return {
     name: textOf(author.name) ?? '',
     // Some people write several lines as a list
-    title: textsOf(author.title).join('\n'),
-    institution: textsOf(author.institution).join('\n'),
+    title: textsOf(author.title).flatMap(renderLines),
+    institution: textsOf(author.institution).flatMap(renderLines),
     avatar: textOf(author.avatar),
     avatarShape: author.avatar_shape ?? 'rounded',
     avatarPosition: textOf(author.avatar_position),
     avatarLink: toLinkAddress(author.avatar_link),
     links: loadProfileLinks(locale),
-    researchInterests: textsOf(about?.profile?.research_interests),
+    researchInterests: textsOf(about?.profile?.research_interests).map(renderInline),
     showLikes: Boolean(features.enable_likes),
   };
 }

@@ -3,6 +3,9 @@
 ## v2.0.0 (unreleased)
 - Papers can have buttons for their PDF, slides, video, arXiv page and URL, next to DOI and Code. Write `pdf = {my-paper.pdf}` in `publications.bib` and put the file into `public/pdf/`, or write a web address.
 - You can add buttons of your own to papers, with your own name and an icon: any Lucide icon, an emoji or an image. Define them with `[[buttons]]` in `content/publications.toml`. The same block changes the text or icon of the buttons that PRISM has already.
+- PRISM has an optional blog, with tags, drafts, a table of contents, translations and RSS. Take away the `#` in front of its menu entry in `content/config.toml` and write your posts into `content/blog/`.
+- Markdown can hold tables, footnotes, task lists, formulas, coloured code and pictures with captions, on all pages. Bold and italic text works next to Chinese, Japanese and Korean marks. Links to pages of your own site open in the same tab.
+- With `url` below `[site]`, the site gets a `sitemap.xml` and `robots.txt` for search engines.
 - Names of co-authors can be links to their homepages. List them in `content/collaborators.toml`.
 - Papers that are not published yet can show a status, such as `status = {under-review}`.
 - The BibTeX that visitors copy is your own text, without the fields that only PRISM uses.

@@ -26,6 +26,17 @@ const bib = (from: string, to: string) => edit(BIB, from, to);
 const bibText = (text: string) => withFile(BIB, text);
 const onePage = (site: Files): Files => ({ ...site, [CONFIG]: site[CONFIG].replace('enable_one_page_mode = false', 'enable_one_page_mode = true') });
 
+const menuEntry = '\n[[navigation]]\ntitle = "Notes"\ntype = "page"\ntarget = "notes"\nhref = "/notes"\n';
+/** The example site with a blog, whose posts are given by their file names. */
+const blog = (posts: Record<string, string>, page = 'type = "blog"\ntitle = "Notes"\nsource = "notes"\n'): Files => ({
+  ...files,
+  [CONFIG]: files[CONFIG] + menuEntry,
+  'content/notes.toml': page,
+  ...Object.fromEntries(Object.entries(posts).map(([name, text]) => [`content/notes/${name}`, text])),
+});
+const goodPost = '---\ntitle: Hello\ndate: 2025-11-18\ntags: [Music]\n---\nSee [the tag](/notes/tags/music) and [the other](/notes/other).[^1]\n\n[^1]: Note\n';
+const POST = 'content/notes/hello.md';
+
 const examples: Record<IssueCode, Example | Example[]> = {
   // The files
   'config-missing': { wrong: without(CONFIG), at: CONFIG },
@@ -221,7 +232,6 @@ const examples: Record<IssueCode, Example | Example[]> = {
     { wrong: config('"/ada.jpg"', '"/photo-of-me.png"'), at: CONFIG, line: 'avatar = "/photo-of-me.png"' },
     { wrong: edit('content/cv.md', 'Taught at home', '[Certificate](/certificate.pdf)'), right: edit('content/cv.md', 'Taught at home', '[Home](/) [Notes](https://example.org/notes.pdf) [top](#education) `[a](/b)`'), at: 'content/cv.md', line: '[Certificate](/certificate.pdf).' },
     { wrong: edit(AWARDS, '(/publications)', '(/books)'), at: AWARDS, line: 'content = "For the [notes](/books)."' },
-    { wrong: edit('content/cv.md', 'Taught at home', '[Slides](slides.pdf)'), right: edit('content/cv.md', 'Taught at home', '[Slides](../slides.pdf)'), at: 'content/cv.md', line: '[Slides](slides.pdf).' },
     {
       wrong: { ...withFile('content/my.css', '/* url(old.png) */\n@import "fonts.css";'), 'content/fonts.css': 'a{}' },
       right: withFile('content/my.css', '@import url("https://example.org/a.css");\na { background: url(ada.jpg), url("/ada.jpg"), url(#dots), url("data:image/svg+xml,%3Csvg/%3E") }'),
@@ -229,10 +239,47 @@ const examples: Record<IssueCode, Example | Example[]> = {
     },
   ],
   'public-similar': [
+    { wrong: edit('content/cv.md', 'Taught at home', '[Slides](slides.pdf)'), right: edit('content/cv.md', 'Taught at home', '[Slides](../slides.pdf)'), at: 'content/cv.md', line: '[Slides](slides.pdf).' },
     { wrong: config('"/ada.jpg"', '"/Ada.JPG"'), at: CONFIG, line: 'avatar = "/Ada.JPG"' },
     { wrong: config('"/ada.jpg"', '"/public/ada.jpg"'), at: CONFIG, line: 'avatar = "/public/ada.jpg"' },
     { wrong: bib('engine.png', 'engine.jpg'), right: bib('{engine.png}', '{{engine.png}}'), at: BIB, line: 'preview = {engine.jpg}' },
   ],
+
+  'public-path': { wrong: blog({ 'hello.md': `${goodPost}![x](images/a.png)` }), right: blog({ 'hello.md': `${goodPost}![x](/ada.jpg) [y](../other)`, 'other.md': goodPost }), at: POST, line: '![x](images/a.png)' },
+
+  // Formulas
+  'formula-open': { wrong: blog({ 'hello.md': `${goodPost}\n$$ x = 1\n\nText` }), right: blog({ 'hello.md': `${goodPost}\n$$ x = 1\n+ 2 $$\n\n\`\`\`\n$$ x\n\`\`\`` }), at: POST, line: '$$ x = 1' },
+  'formula-mistake': [
+    { wrong: blog({ 'hello.md': `${goodPost}\n$$x\n= 1$$\n\nThe $\\frac{1$ here` }), right: blog({ 'hello.md': `${goodPost}\n$\\frac{1}{2}$ for $5 and $6 { ` }), at: POST, line: 'The $\\frac{1$ here' },
+  ],
+
+  // Blog
+  'site-address': { wrong: config('url = "https://ada.example.org"\n', ''), at: CONFIG, line: '[site]' },
+  'blog-off': { wrong: { ...blog({ 'hello.md': goodPost, 'other.md': goodPost }), [CONFIG]: files[CONFIG] }, right: blog({ 'hello.md': goodPost, 'other.md': goodPost }), at: 'content/notes.toml' },
+  'blog-empty': { wrong: blog({}), right: blog({ 'hello.md': goodPost }), at: 'content/notes.toml', line: 'source = "notes"' },
+  'post-settings': [
+    { wrong: blog({ 'hello.md': goodPost.replace('date: ', 'date:') }), right: blog({ 'hello.md': goodPost.replace('title: Hello', 'title: Hello: again\ncover:\nlinks:') }), at: POST, line: 'date:2025-11-18' },
+    { wrong: blog({ 'hello.md': goodPost.replace('title: ', 'title：') }), right: blog({ 'hello.md': `\n${goodPost}` }), at: POST, line: 'title：Hello' },
+    { wrong: blog({ 'hello.md': goodPost.replace('[Music]', '[Music') }), at: POST, line: 'tags: [Music' },
+  ],
+  'post-fence': [
+    { wrong: blog({ 'hello.md': goodPost.replace('---\nSee', '\nSee') }), right: blog({ 'hello.md': goodPost }), at: POST, line: 'title: Hello' },
+    { wrong: blog({ 'hello.md': goodPost.slice(4).replace('---\n', '\n') }), at: POST, line: 'title: Hello' },
+    { wrong: blog({ 'hello.md': '+++\ntitle = "Hello"\n+++\nText' }), at: POST, line: '+++' },
+  ],
+  'post-links': { wrong: blog({ 'hello.md': goodPost.replace('---\nSee', 'links:\n  code: https://example.org\n---\nSee') }), right: blog({ 'hello.md': goodPost.replace('---\nSee', 'links:\n  - url: https://example.org\n---\nSee') }), at: POST, line: 'links:' },
+  'blog-folder': {
+    wrong: { ...blog({ 'hello.md': goodPost }), 'content_zh/notes.toml': 'type = "blog"\nsource = "notes-zh"\n' },
+    right: { ...blog({ 'hello.md': goodPost }), 'content_zh/notes.toml': 'type = "blog"\ntitle = "笔记"\n' },
+    at: 'content_zh/notes.toml', line: 'source = "notes-zh"',
+  },
+  'link-draft': { wrong: blog({ 'hello.md': goodPost, 'other.md': goodPost.replace('title', 'draft: true\ntitle') }), right: blog({ 'hello.md': goodPost, 'other.md': goodPost }), at: POST, line: 'See [the tag](/notes/tags/music) and [the other](/notes/other).[^1]' },
+  'post-title': { wrong: blog({ 'hello.md': '---\ndate: 2025-11-18\n---\nText' }), right: blog({ 'hello.md': '---\ndate: 2025-11-18\n---\n# Hello\nText' }), at: POST, line: '---' },
+  'post-date': [
+    { wrong: blog({ 'hello.md': '# Hello' }), right: blog({ '2025-11-18-hello.md': '# Hello' }), at: POST, line: '# Hello' },
+    { wrong: blog({ 'hello.md': goodPost.replace('2025-11-18', 'Fall 2025') }), right: blog({ 'hello.md': goodPost.replace('2025-11-18', '2025年11月18日') }), at: POST, line: 'date: Fall 2025' },
+  ],
+  'post-same-address': { wrong: blog({ 'hello.md': goodPost, 'Hello!.md': goodPost }), right: blog({ 'hello.md': goodPost, 'other.md': goodPost }), at: POST },
 
   // Languages
   'locale-default': { wrong: config('default_locale = "en"', 'default_locale = "fr"'), at: CONFIG, line: 'default_locale = "fr"' },
@@ -284,6 +331,18 @@ const examples: Record<IssueCode, Example | Example[]> = {
 
 const check = (site: Files, publicOnes = publicFiles) => checkContent(site, { publicFiles: publicOnes });
 const lineOf = (site: Files, { file, line }: Issue) => (line ? site[file].split('\n')[line - 1] : undefined);
+
+test('posts are checked like pages', () => {
+  const site = blog({
+    'hello.md': goodPost.replace('---\nSee', 'covr: x\ncover: /gone.jpg\ndraft: "yes"\n---\nSee'),
+    'other.md': goodPost,
+  });
+  site['content_zh/notes/hello.md'] = '---\ntitle: 你好\n---\n[图](/gone.pdf)\n';
+  assert.deepEqual(
+    check(site).map(({ file, line, code }) => [file, line, code]),
+    [[POST, 5, 'unknown-field'], [POST, 6, 'public-missing'], [POST, 7, 'expects-switch'], ['content_zh/notes/hello.md', 4, 'public-missing']],
+  );
+});
 
 test('the example site has nothing to report', () => {
   assert.deepEqual(check(files), []);

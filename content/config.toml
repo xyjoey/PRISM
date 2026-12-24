@@ -105,13 +105,19 @@ type = "page"
 target = "cv"
 href = "/cv"
 
-# A menu entry can also open a file or another website, and have an icon
+# To open a blog, take the # away here and in content_zh/config.toml. Posts are in content/blog/.
 # [[navigation]]
 # title = "Blog"
-# type = "link"
+# type = "page"
 # target = "blog"
+# href = "/blog"
+
+# A menu entry can also open a file or another website, and have an icon
+# [[navigation]]
+# title = "Lab"
+# type = "link"
 # href = "https://example.com"
-# icon = "rss"
+# icon = "flask-conical"
 
 # [footer]
 # text = "© Jiale Liu"

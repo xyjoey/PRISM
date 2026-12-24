@@ -61,3 +61,24 @@ export function* walkFields(schema: z.ZodType, value: unknown, path: Path = []):
     yield { path, value, meta: fieldMeta(schema) };
   }
 }
+
+/** Label, address and icon of a link. The same everywhere: under the photo, in cards, in the footer. */
+export const linkFields = {
+  label: printed().optional().meta(label(
+    'Text', 'Name of the link, such as Code. The address if left empty.',
+    '文字', '链接的名称，例如“代码”。留空就显示网址。', 'text')),
+  url: z.string().meta(label(
+    'Address', 'A web address, a page of this site such as /cv, or a file in public/ such as /slides.pdf.',
+    '地址', '一个网址，本站的页面，例如 /cv，或者 public/ 里的文件，例如 /slides.pdf。', 'link')),
+  icon: printed().optional().meta(label(
+    'Icon', 'A name from v0.lucide.dev/icons, a logo such as bluesky or zhihu, an emoji, or an image such as /icons/lab.svg.',
+    '图标', 'v0.lucide.dev/icons 上的名称、bluesky 或 zhihu 这类标志、表情，或图片，例如 /icons/lab.svg。', 'icon')),
+};
+
+export const links = (title: string, text: string, zhTitle: string, zhText: string) =>
+  z.array(z.strictObject(linkFields)).optional().meta(label(title, text, zhTitle, zhText));
+
+/** The badges of one thing. Their colours are in [[badges]]. */
+export const badgeNames = z.array(printed()).optional().meta(label(
+  'Badges', 'Coloured words next to the title, such as Best Demo. [[badges]] in config.toml gives them a colour.',
+  '徽章', '标题旁边的彩色短词，例如“最佳演示”。颜色在 config.toml 的 [[badges]] 里设置。'));

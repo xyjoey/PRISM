@@ -6,7 +6,7 @@ import { describeIssue, type Issue, type Locale } from '../schema/index.ts';
 import { runCheck, type CheckResult } from './check.ts';
 import { isUserFile, readContent } from './content.ts';
 import { readAddress, redirect, sendStatic } from './serve.ts';
-import { DEV_BASE, devServer } from './vite-config.ts';
+import { DEV_BASE, devServer, MATH_ENTRY } from './vite-config.ts';
 
 const reloadScripts =
   `<script type="module">${react.preambleCode.replace('__BASE__', DEV_BASE)}</script>` +
@@ -16,6 +16,7 @@ const reloadScripts =
 const assets = {
   scripts: [`${DEV_BASE.slice(1)}engine/site/client.tsx`],
   styles: [`${DEV_BASE.slice(1)}engine/site/styles/globals.css`],
+  math: [`${DEV_BASE.slice(1)}${MATH_ENTRY}`],
 };
 
 const problemStyles =
@@ -85,7 +86,7 @@ function connect(server: ViteDevServer, root: string) {
     const name = address.slice(1);
     const sendPublicFile = () => sendStatic(request, response, path.join(root, 'public'), name, withSlash);
     const sendPage = (status: number, html: string) => {
-      const type = name.endsWith('.css') ? 'text/css' : 'text/html';
+      const type = name.endsWith('.css') ? 'text/css' : name.endsWith('.xml') ? 'application/xml' : 'text/html';
       response.writeHead(status, { 'content-type': `${type}; charset=utf-8`, 'cache-control': 'no-store' });
       response.end(html.replace('<head>', (tag) => tag + reloadScripts));
     };
@@ -98,7 +99,7 @@ function connect(server: ViteDevServer, root: string) {
       if (last?.errors) return sendPage(500, problemPage(root, /^zh/i.test(request.headers['accept-language'] ?? '') ? 'zh' : 'en'));
 
       const { generate } = (await server.ssrLoadModule('/engine/site/render.tsx')) as typeof import('../site/render.tsx');
-      const pages = generate(readContent(root), assets);
+      const pages = generate(readContent(root), assets, { drafts: true });
       failed = false;
 
       const page = pages[address.endsWith('/') ? `${name}index.html` : name];

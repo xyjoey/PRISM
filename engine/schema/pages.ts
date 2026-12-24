@@ -1,8 +1,9 @@
 import { z } from 'zod';
-import { badges, label, printed } from './fields.ts';
+import { badgeNames, badges, label, linkFields, links, printed } from './fields.ts';
 import { paperListFields, paperTypes } from './paper-list.ts';
+import { blogPageSchema } from './posts.ts';
 
-export const sectionTypes = ['markdown', 'publications', 'list', 'cards', 'timeline', 'gallery', 'links', 'embed'] as const;
+export const sectionTypes = ['markdown', 'publications', 'list', 'cards', 'timeline', 'gallery', 'posts', 'links', 'embed'] as const;
 export type SectionType = (typeof sectionTypes)[number];
 
 /** A field that only some kinds of sections use. */
@@ -19,22 +20,6 @@ const pageType = <Type extends string>(type: Type) => z.literal(type).meta(label
 const description = z.string().optional().meta(label(
   'Description', 'Shown below the title. Markdown works here.',
   '简介', '显示在标题下面，可以用 Markdown。', 'markdown'));
-
-/** Label, address and icon of a link. The same everywhere: under the photo, in cards, in the footer. */
-export const linkFields = {
-  label: printed().optional().meta(label(
-    'Text', 'Name of the link, such as Code. The address if left empty.',
-    '文字', '链接的名称，例如“代码”。留空就显示网址。', 'text')),
-  url: z.string().meta(label(
-    'Address', 'A web address, a page of this site such as /cv, or a file in public/ such as /slides.pdf.',
-    '地址', '一个网址，本站的页面，例如 /cv，或者 public/ 里的文件，例如 /slides.pdf。', 'link')),
-  icon: printed().optional().meta(label(
-    'Icon', 'A name from v0.lucide.dev/icons, a logo such as bluesky or zhihu, an emoji, or an image such as /icons/lab.svg.',
-    '图标', 'v0.lucide.dev/icons 上的名称、bluesky 或 zhihu 这类标志、表情，或图片，例如 /icons/lab.svg。', 'icon')),
-};
-
-const links = (title: string, text: string, zhTitle: string, zhText: string) =>
-  z.array(z.strictObject(linkFields)).optional().meta(label(title, text, zhTitle, zhText));
 
 const items = z.array(z.strictObject({
   title: printed().optional().meta(label(
@@ -63,9 +48,7 @@ const items = z.array(z.strictObject({
   tags: only(['list', 'cards', 'timeline'], z.array(printed()).optional().meta(label(
     'Tags', 'Short words at the bottom.',
     '标签', '显示在底部的短词。'))),
-  badges: only(['list', 'cards', 'timeline'], z.array(printed()).optional().meta(label(
-    'Badges', 'Coloured words next to the title, such as Best Demo. [[badges]] in config.toml gives them a colour.',
-    '徽章', '标题旁边的彩色短词，例如“最佳演示”。颜色在 config.toml 的 [[badges]] 里设置。'))),
+  badges: only(['list', 'cards', 'timeline'], badgeNames),
 })).optional().meta(label('Items', 'Shown in this order.', '条目', '按这个顺序显示。'));
 
 const columns = z.number().optional().meta(label(
@@ -102,13 +85,13 @@ const sections = z.array(z.strictObject({
     'Name', 'A short name that no other section has. Links reach the section with it: /#news on the home page, /cv#news on another one.',
     '名称', '不和其他区块重复的短名称。可以用它链接到这个区块：首页上是 /#news，其他页面是 /cv#news。', 'text')),
   type: z.enum(sectionTypes).meta(label(
-    'Kind of section', '“markdown” for text, “publications” for papers, “list” for news, “cards” for projects, “timeline” for education and positions, “gallery” for pictures, “links” for buttons, “embed” for a map, a video or other HTML.',
-    '区块类型', '“markdown”是文字，“publications”是论文，“list”是动态，“cards”是项目等卡片，“timeline”是教育和工作经历，“gallery”是图片，“links”是一排按钮，“embed”是地图、视频等 HTML。')),
+    'Kind of section', '“markdown” for text, “publications” for papers, “list” for news, “cards” for projects, “timeline” for education and positions, “gallery” for pictures, “posts” for the newest posts of your blog, “links” for buttons, “embed” for a map, a video or other HTML.',
+    '区块类型', '“markdown”是文字，“publications”是论文，“list”是动态，“cards”是项目等卡片，“timeline”是教育和工作经历，“gallery”是图片，“posts”是博客的最新文章，“links”是一排按钮，“embed”是地图、视频等 HTML。')),
   title: printed().optional().meta(label(
     'Heading', 'Shown above the section. Without it, the section has no heading.',
     '标题', '显示在区块上方。不写就没有标题。', 'text')),
   description,
-  source: only(['markdown', 'publications', 'embed', ...withItems], z.string().optional().meta(label(
+  source: only(['markdown', 'publications', 'posts', 'embed', ...withItems], z.string().optional().meta(label(
     'File', 'A file with the content of the section, such as bio.md, publications.bib or news.toml. It can also be the file of another page, such as awards.toml.',
     '文件', '存放区块内容的文件，例如 bio.md、publications.bib 或 news.toml，也可以是另一个页面的文件，例如 awards.toml。', 'file'))),
   content: only(['markdown'], z.string().optional().meta(label(
@@ -119,9 +102,9 @@ const sections = z.array(z.strictObject({
     'HTML', '其他网站提供的代码，例如地图或视频的嵌入代码。', 'html'))),
   items: only(withItems, items),
   links: only(['links'], links('Links', 'A row of buttons.', '链接', '一排按钮。')),
-  limit: only(['publications', ...withItems], z.number().optional().meta(label(
-    'How many', 'Shows only the first ones. Without it, a short list of papers shows 5 and everything else shows all.',
-    '显示几项', '只显示前几项。不写时，简短的论文列表显示 5 篇，其他的全部显示。'))),
+  limit: only(['publications', 'posts', ...withItems], z.number().optional().meta(label(
+    'How many', 'Shows only the first ones. Without it, a short list of papers shows 5, posts show 3 and everything else shows all.',
+    '显示几项', '只显示前几项。不写时，简短的论文列表显示 5 篇，博客文章显示 3 篇，其他的全部显示。'))),
   view: only(['publications'], z.enum(['short', 'full']).optional().meta(label(
     'Size of the list', '“short” shows titles and authors, “full” adds pictures, buttons, search and filters.',
     '列表样式', '“short”只显示标题和作者，“full”还有图片、按钮、搜索和筛选。'))),
@@ -130,6 +113,9 @@ const sections = z.array(z.strictObject({
   types: only(['publications'], paperFilters.types),
   years: only(['publications'], paperFilters.years),
   ...sectionListFields,
+  tag: only(['posts'], printed().optional().meta(label(
+    'Only with this tag', 'Shows only posts that have this tag.',
+    '只要这个标签', '只显示有这个标签的文章。', 'text'))),
   columns: only(['cards', 'gallery'], columns),
   image_fit: only(['cards', 'gallery'], image_fit),
 })).optional().meta(label('Sections', 'Parts of the page, in this order.', '区块', '页面的各个部分，按这个顺序显示。'));
@@ -244,6 +230,7 @@ export const pageSchemas = {
   publication: publicationPageSchema,
   text: textPageSchema,
   card: cardPageSchema,
+  blog: blogPageSchema,
 };
 
 export type PageType = keyof typeof pageSchemas;

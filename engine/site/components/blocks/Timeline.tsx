@@ -4,7 +4,7 @@ import Icon from '@/components/ui/Icon';
 import { cn } from '@/lib/utils';
 import type { ItemData } from '@/types/blocks';
 import { ItemLinks, ItemSubtitle, ItemTitle } from './ItemParts';
-import MarkdownText from './MarkdownText';
+import Markdown from '@/components/ui/Markdown';
 
 function Marker({ image, icon }: Pick<ItemData, 'image' | 'icon'>) {
     if (!image && !icon) return <span className="absolute left-0 top-2 h-2.5 w-2.5 -translate-x-1/2 rounded-full bg-accent ring-4 ring-background" />;
@@ -38,7 +38,7 @@ export default function Timeline({ items }: { items: ItemData[] }) {
                         {date && <span className="text-sm text-neutral-500 font-medium sm:shrink-0">{date}</span>}
                     </div>
                     <ItemSubtitle subtitle={subtitle} place={place} className="text-sm" />
-                    {content && <MarkdownText small className="text-sm text-neutral-600 dark:text-neutral-500 mt-2">{content}</MarkdownText>}
+                    {content && <Markdown content={content} className="markdown-compact leading-relaxed text-sm text-neutral-600 dark:text-neutral-500 mt-2" />}
                     {tags.length > 0 && <p className="text-xs text-neutral-500 mt-2">{tags.join(' · ')}</p>}
                     <ItemLinks links={links} className="mt-3" />
                 </li>

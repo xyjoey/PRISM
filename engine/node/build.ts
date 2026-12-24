@@ -6,7 +6,7 @@ import { build, type Manifest } from 'vite';
 import { composeLetters } from '../site/lib/letters.ts';
 import { isInside, isUserFile, listFiles, readContent } from './content.ts';
 import { UserError } from './user-error.ts';
-import { ASSET_FOLDER, CACHE_FOLDER, clientBuild, renderBuild } from './vite-config.ts';
+import { ASSET_FOLDER, CACHE_FOLDER, clientBuild, MATH_FOLDER, renderBuild } from './vite-config.ts';
 
 export interface BuildOptions {
   /** Project folder with content/ and public/ */
@@ -55,7 +55,9 @@ export async function buildEngine() {
     await Promise.all([build(clientBuild(client)), build(renderBuild(render))]);
 
     const manifest: Manifest = JSON.parse(fs.readFileSync(path.join(client, 'manifest.json'), 'utf8'));
-    const entry = Object.values(manifest).find((chunk) => chunk.isEntry)!;
+    const entries = Object.values(manifest).filter((chunk) => chunk.isEntry);
+    const entry = entries.find(({ file }) => file.endsWith('.js'))!;
+    const math = entries.find(({ file }) => file.endsWith('.css'))!;
     const { generate } = (await import(pathToFileURL(path.join(render, 'render.js')).href)) as typeof import('../site/render.tsx');
     const files = listFiles(client).filter((file) => file !== 'manifest.json');
 
@@ -63,7 +65,7 @@ export async function buildEngine() {
       generate,
       /** Contents of the script, style and font files, by path from the site root */
       files: Object.fromEntries(files.map((file) => [file, fs.readFileSync(path.join(client, file))])),
-      assets: { scripts: [entry.file], styles: entry.css ?? [] },
+      assets: { scripts: [entry.file], styles: entry.css ?? [], math: [math.file] },
     };
   } finally {
     fs.rmSync(folder, { recursive: true, force: true });
@@ -118,7 +120,11 @@ export function writeSite(engine: Engine, { root, out, base }: BuildOptions): st
     fs.mkdirSync(path.dirname(target(file)), { recursive: true });
     fs.writeFileSync(target(file), content);
   };
-  for (const [file, content] of Object.entries(engine.files)) write(file, content);
+  const [mathStyle] = engine.assets.math;
+  const hasMath = Object.values(pages).some((page) => page.includes(mathStyle));
+  for (const [file, content] of Object.entries(engine.files)) {
+    if (hasMath || !file.startsWith(MATH_FOLDER)) write(file, content);
+  }
 
   for (const file of listFiles(publicFolder)) {
     const copy = target(composeLetters(file));
@@ -128,11 +134,13 @@ export function writeSite(engine: Engine, { root, out, base }: BuildOptions): st
   }
 
   for (const [file, html] of Object.entries(pages)) {
+    // The owner's own robots.txt or sitemap.xml counts
+    if (!file.endsWith('.html') && fs.existsSync(target(file))) continue;
     if (fs.existsSync(target(file))) console.warn(`public/${file} is left out, because PRISM makes a page with the same name.`);
     write(file, html);
   }
   // Tells GitHub Pages to publish the files as they are
   write('.nojekyll', '');
 
-  return Object.keys(pages);
+  return Object.keys(pages).filter((file) => file.endsWith('.html'));
 }

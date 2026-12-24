@@ -1,5 +1,6 @@
 @import "tailwindcss" source("../");
 @import "./fonts.css";
+@import "./markdown.css";
 
 /* The colours, fonts and sizes of the chosen theme are in the <head> of every page: see lib/theme/css.ts. */
 

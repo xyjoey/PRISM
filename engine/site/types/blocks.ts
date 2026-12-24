@@ -1,11 +1,10 @@
 // What pages carry: everything from the content files, ready to be drawn
 import type { Badge } from './badge';
 import type { IconData } from './icon';
+import type { MarkdownHtml } from './markdown';
 import type { PaperListOptions } from './page';
+import type { PostSummary } from './post';
 import type { Publication } from './publication';
-
-/** Markdown as people write it, for <MarkdownText> and <InlineMarkdown> */
-export type MarkdownSource = string;
 
 export interface LinkData {
   label: string;
@@ -19,7 +18,7 @@ export interface ItemData {
   subtitle?: string;
   date?: string;
   place?: string;
-  content?: MarkdownSource;
+  content?: MarkdownHtml;
   image?: string;
   icon?: IconData;
   link?: string;
@@ -32,18 +31,19 @@ interface BlockHead {
   /** Name for links such as "/#news" */
   id?: string;
   title?: string;
-  description?: MarkdownSource;
+  description?: MarkdownHtml;
 }
 
 export type ImageFit = 'cover' | 'contain';
 
 export type BlockData = BlockHead &
   (
-    | { type: 'markdown'; content: MarkdownSource }
+    | { type: 'markdown'; content: MarkdownHtml }
     /** "more" leads to the page with all papers. */
     | { type: 'publications'; view: 'short' | 'full'; publications: Publication[]; options: PaperListOptions; more?: string }
     | { type: 'list' | 'timeline'; items: ItemData[] }
     | { type: 'cards' | 'gallery'; items: ItemData[]; columns: number; imageFit: ImageFit }
+    | { type: 'posts'; posts: PostSummary[]; more: string }
     | { type: 'links'; links: LinkData[] }
     | { type: 'embed'; html: string }
   );
@@ -52,7 +52,7 @@ export interface PageContent {
   /** Name of the page's file without .toml */
   id: string;
   title?: string;
-  description?: MarkdownSource;
+  description?: MarkdownHtml;
   blocks: BlockData[];
 }
 
@@ -70,15 +70,15 @@ export interface ProfileLink extends Omit<LinkData, 'url'> {
 export interface ProfileData {
   name: string;
   /** One or more lines, like the institution */
-  title: MarkdownSource;
-  institution: MarkdownSource;
+  title: MarkdownHtml[];
+  institution: MarkdownHtml[];
   avatar?: string;
   avatarShape: 'rounded' | 'circle' | 'square';
   /** Which part of the photo stays in view, as in the CSS property object-position */
   avatarPosition?: string;
   avatarLink?: string;
   links: ProfileLink[];
-  researchInterests: MarkdownSource[];
+  researchInterests: MarkdownHtml[];
   showLikes: boolean;
 }
 
@@ -91,7 +91,7 @@ export interface MenuItem {
 }
 
 export interface FooterData {
-  text?: MarkdownSource;
+  text: MarkdownHtml[];
   links: LinkData[];
   lastUpdated?: string;
   showPrism: boolean;

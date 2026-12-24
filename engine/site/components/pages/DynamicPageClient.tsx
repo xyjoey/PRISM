@@ -1,5 +1,5 @@
 import Block from '@/components/blocks/Block';
-import MarkdownText from '@/components/blocks/MarkdownText';
+import Markdown from '@/components/ui/Markdown';
 import { useLocale } from '@/lib/i18n/useLocale';
 import { cn } from '@/lib/utils';
 import type { PageContent } from '@/types/blocks';
@@ -23,7 +23,7 @@ export default function DynamicPageClient({ dataByLocale, defaultLocale }: Dynam
         {(title || description) && (
           <header className="animate-fade-up mb-8">
             {title && <h1 className="text-4xl font-serif font-bold text-primary mb-4">{title}</h1>}
-            {description && <MarkdownText small className="text-lg text-neutral-600 dark:text-neutral-500 max-w-2xl">{description}</MarkdownText>}
+            {description && <Markdown content={description} className="markdown-compact leading-relaxed text-lg text-neutral-600 dark:text-neutral-500 max-w-2xl" />}
           </header>
         )}
         <div className="space-y-12">

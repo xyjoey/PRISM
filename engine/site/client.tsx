@@ -15,11 +15,10 @@ interface LoadedPage {
   hasScripts: boolean;
 }
 
-const DATA_ID = 'prism-data';
 const scriptUrl = import.meta.url;
 
 function readData(doc: Document): PageData {
-  return JSON.parse(doc.getElementById(DATA_ID)!.textContent!);
+  return JSON.parse(doc.querySelector('script#prism-data')!.textContent!);
 }
 
 /** The host shows 404.html at whatever address was asked for. */
@@ -27,6 +26,24 @@ const isUnknownAddress = (page: PageData) => page.view === 'not-found' && page.r
 
 function headTags(doc: Document): Element[] {
   return [...doc.head.querySelectorAll('title, meta[name]:not([name="viewport"]), meta[property], link[rel="icon"]:not([type])')];
+}
+
+const stylesheets = new Map<string, Promise<unknown>>();
+
+function loadStylesheet(href: string): Promise<unknown> {
+  if ([...document.styleSheets].some((sheet) => sheet.href === href)) return Promise.resolve();
+
+  return new Promise((resolve) => {
+    document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href, onload: resolve, onerror: resolve }));
+  });
+}
+
+/** Formulas need styles that other pages do without. The page waits for them, so that it does not jump. */
+function loadStyles(doc: Document, address: string) {
+  const files = [...doc.head.querySelectorAll('link[rel="stylesheet"]')].map((link) => new URL(link.getAttribute('href')!, address).href);
+  for (const href of files) if (!stylesheets.has(href)) stylesheets.set(href, loadStylesheet(href));
+
+  return Promise.all(files.map((href) => stylesheets.get(href)));
 }
 
 /** Links that start with "../" would point elsewhere once the address changes. */
@@ -54,6 +71,7 @@ function loadPage(url: URL): LoadedPage | Promise<LoadedPage> {
     if (!import.meta.env.DEV && (!script || new URL(script, response.url).href !== scriptUrl)) throw new Error(`New version: ${key}`);
 
     resolveIcons(doc, key);
+    await loadStyles(doc, key);
     const page = { data: readData(doc), head: headTags(doc), hasScripts: hasScripts(doc) };
     pages.set(key, page);
     return page;

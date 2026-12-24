@@ -1,0 +1,156 @@
+// Turns Markdown into HTML while pages are generated, so that visitors download no parser.
+import type { Paragraph, PhrasingContent, Root } from 'mdast';
+import { toString } from 'mdast-util-to-string';
+import { visit } from 'unist-util-visit';
+import type { Heading, MarkdownHtml } from '@/types/markdown';
+import { toHtml } from './markdownHtml';
+import { readLine, readTree } from './markdownReader';
+import { SITE_ROOT } from './siteRoot';
+
+export interface MarkdownOptions {
+  /** Language of the text */
+  locale?: string;
+  /** Gives headings an address of their own. Only for pages that show one text, because an address has to be unique. */
+  anchors?: boolean;
+}
+
+/** Words and formulas for places that are links themselves, such as cards. */
+export interface Excerpt extends MarkdownHtml {
+  /** For places that show no HTML, such as search results */
+  text: string;
+}
+
+export interface MarkdownText extends MarkdownHtml {
+  headings: Heading[];
+  /** First paragraph, shortened */
+  summary: Excerpt;
+  /** Minutes that it takes to read the text */
+  minutes: number;
+}
+
+const CJK = '\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}';
+const CJK_LETTER = new RegExp(`[${CJK}]`, 'gu');
+
+/** "Über uns" is at #über-uns, and a second heading with the same text at #über-uns-1. */
+function makeIds() {
+  // Names that the page itself uses
+  const used = new Map([['root', 1], ['prism-data', 1]]);
+
+  return (text: string) => {
+    const id = text.toLowerCase().trim().replace(/[^\p{L}\p{M}\p{N}\s_-]/gu, '').replace(/\s/g, '-') || 'section';
+    const count = used.get(id) ?? 0;
+    used.set(id, count + 1);
+    return count ? `${id}-${count}` : id;
+  };
+}
+
+const toInlineHtml = (children: PhrasingContent[], source = '') =>
+  toHtml({ type: 'root', children: [{ type: 'paragraph', children }] }, source).replace(/^<p>|<\/p>$/g, '');
+
+/** The nodes without links, pictures and footnotes, up to a number of letters. */
+function pickWords(nodes: PhrasingContent[], limit: { letters: number; isOver: boolean }): PhrasingContent[] {
+  return nodes.flatMap((node): PhrasingContent[] => {
+    if (node.type === 'break') return [{ type: 'text', value: ' ' }];
+    if (limit.letters <= 0) limit.isOver = true;
+    if (limit.isOver) return [];
+
+    if (node.type === 'text') {
+      const value = node.value.replace(/\s+/g, ' ');
+      limit.isOver = value.length > limit.letters;
+      const words = limit.isOver ? value.slice(0, limit.letters).replace(/[\s,，、;；:：]+\S{0,12}$/, '') : value;
+      limit.letters -= value.length;
+      return [{ type: 'text', value: words }];
+    }
+    if ('children' in node) {
+      const children = pickWords(node.children, limit);
+      return node.type === 'link' || node.type === 'linkReference' ? children : [{ ...node, children } as PhrasingContent];
+    }
+    if (node.type !== 'inlineCode' && node.type !== 'inlineMath') return [];
+    limit.letters -= node.value.length;
+    return [{ ...node, position: undefined }];
+  });
+}
+
+/** The words as text. A formula that nobody can read in LaTeX becomes "…". */
+const toText = (nodes: PhrasingContent[]): string =>
+  nodes.map((node) => ('children' in node ? toText(node.children) : node.type === 'inlineMath' && node.value.includes('\\') ? '…' : 'value' in node ? node.value : '')).join('');
+
+function makeExcerpt(nodes: PhrasingContent[], letters = Infinity): Excerpt {
+  const limit = { letters, isOver: false };
+  const words = pickWords(nodes, limit);
+  if (limit.isOver) words.push({ type: 'text', value: '…' });
+
+  return { html: toInlineHtml(words), text: toText(words).trim() };
+}
+
+const hasWords = ({ children }: Paragraph) => children.some((node) => node.type !== 'inlineMath' && toString(node, { includeImageAlt: false }).trim());
+
+function summarize(tree: Root): Excerpt {
+  const paragraph = tree.children.find((node): node is Paragraph => node.type === 'paragraph' && hasWords(node));
+  const text = toString(paragraph);
+  // A Chinese character says about as much as two or three letters
+  return makeExcerpt(paragraph?.children ?? [], (text.match(CJK_LETTER)?.length ?? 0) > text.length / 3 ? 90 : 200);
+}
+
+function minutesFor(text: string): number {
+  const characters = text.match(CJK_LETTER)?.length ?? 0;
+  const words = text.replace(CJK_LETTER, ' ').match(/[\p{L}\p{N}]+/gu)?.length ?? 0;
+
+  return Math.max(1, Math.round(words / 220 + characters / 400));
+}
+
+function draw(text: string, { locale, anchors }: MarkdownOptions): MarkdownText {
+  const { tree, source } = readTree(text);
+  const plainText = toString(tree, { includeImageAlt: false });
+  const summary = summarize(tree);
+
+  const headings: Heading[] = [];
+  const makeId = makeIds();
+  if (anchors) {
+    visit(tree, 'heading', (node) => {
+      const id = makeId(toString(node, { includeImageAlt: false }));
+      headings.push({ id, html: makeExcerpt(node.children).html, level: node.depth });
+      node.data = { ...node.data, hProperties: { id } };
+    });
+  }
+
+  return { html: toHtml(tree, source, locale), headings, summary, minutes: minutesFor(plainText) };
+}
+
+/** Files of the site are addressed through a character that no text needs. */
+const clean = (text: string) => text.replaceAll(SITE_ROOT, '');
+
+const drawn = new Map<string, MarkdownText>();
+
+/** The text as HTML, and what a page about it wants to know. */
+export function readMarkdown(text: string, options: MarkdownOptions = {}): MarkdownText {
+  const key = JSON.stringify([options.locale, options.anchors, text]);
+  const known = drawn.get(key);
+  if (known) return known;
+
+  // The preview draws every page again after each change
+  if (drawn.size > 2000) drawn.clear();
+  const result = draw(clean(text), options);
+  drawn.set(key, result);
+  return result;
+}
+
+/** The text as HTML, for <Markdown>. */
+export function renderMarkdown(text: string, options?: MarkdownOptions): MarkdownHtml {
+  return { html: readMarkdown(text, options).html };
+}
+
+/** A text without paragraphs, lists and headings, for <Markdown inline>. */
+export function renderInline(text: string): MarkdownHtml {
+  const source = clean(text);
+  return { html: toInlineHtml(readLine(source), source) };
+}
+
+/** The same without links, for cards that are links themselves. */
+export const readExcerpt = (text: string): Excerpt => makeExcerpt(readLine(clean(text)));
+
+/** Each line by itself, for places such as the lines below a name. */
+export const renderLines = (text: string): MarkdownHtml[] => text.trim().split('\n').map(renderInline);
+
+/** Markdown without its signs, on one line. For places that can only show text, such as search results. */
+export const plainText = (text: string): string => readExcerpt(text).text;

@@ -154,6 +154,7 @@ PRISM 支持以下几种页面类型：
 
 *   `text`: 纯文本渲染（Markdown），非常适合用来放 **个人简历 (CV)** 或 **详细介绍 (Bio)**。
 *   `card`: 卡片列表布局，适合展示 **项目 (Projects)** 或 **获奖经历 (Awards)**。卡片条目的 `content` 字段支持 Markdown。
+*   `blog`: 博客，按时间列出一个文件夹里的文章，带标签和 RSS。每篇文章是 `content/blog/` 里的一个 `.md` 文件，文件名（例如 `hello-world.md`）就是网址。去掉 `content/config.toml` 里博客菜单项前面的 `#`，就能看到示例文章。RSS 和 `sitemap.xml` 需要网站地址：在 `[site]` 下面写 `url = "https://…"`。
 *   `publication`: 完整的论文列表页，自带搜索和筛选器。
 
 每个页面（包括首页）都可以加 `[[sections]]`。只由几个部分组成的页面不用写 `type`：
@@ -180,10 +181,13 @@ link = "https://example.com"
 | `publications` | 论文。用 `filter = "selected"`、`keywords`、`types`、`years` 和 `limit` 挑选，`view = "full"` 会加上搜索和筛选 |
 | `list` | 带日期的简短条目，例如 `source = "news.toml"` |
 | `cards`、`timeline`、`gallery` | `[[sections.items]]`，可以写 `title`、`subtitle`、`date`、`place`、`content`、`image`、`icon`、`link`、`links` 和 `tags`，都不是必填，但图库只显示有 `image` 的条目 |
+| `posts` | 博客的最新文章。用 `tag` 和 `limit` 挑选 |
 | `links` | `[[sections.links]]` 里的按钮，写 `label`、`url` 和 `icon` |
 | `embed` | 你自己的 HTML，例如地图或视频，写在 `html` 里，或用 `source = "map.html"` 指定文件 |
 
 写了 `id` 就可以直接链接到这个部分，例如 `/projects#robots`。没有内容的部分不会显示。
+
+Markdown 里可以写表格、脚注、任务列表、带颜色的代码，以及 `$x^2$` 或 `$$…$$` 这样的公式。`![说明](/photo.jpg "图注")` 会显示带图注的图片。
 
 ### 5. 多语言支持（`content_<locale>/`）
 

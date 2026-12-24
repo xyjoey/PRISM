@@ -1,0 +1,4 @@
+type = "blog"
+title = "博客"
+description = "关于研究和其他事情的笔记。"
+source = "blog"

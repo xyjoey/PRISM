@@ -3,6 +3,7 @@ import { checkFields } from './check-fields.ts';
 import { checkLanguages } from './check-languages.ts';
 import { checkAddresses, checkMenu } from './check-menu.ts';
 import { checkLinks, checkPage } from './check-pages.ts';
+import { checkPosts, checkSiteAddress, findUnusedBlogs } from './check-posts.ts';
 import { checkCustomCss } from './check-theme.ts';
 import { configSchema, translatedConfigSchema } from './config.ts';
 import type { Issue, Report } from './issue.ts';
@@ -22,7 +23,7 @@ const MAX_FILE_SIZE = 25 * 1024 * 1024;
 const templateTexts = [
   'john.doe@example.com', 'University of Example', '某某大学', 'City, Country', '城市，国家',
   'Example Award', '示例奖项', 'Example Course', '示例课程', 'Reviewed papers for...', '参与审阅论文。',
-  'liu2024stability', 'smith2024constructive', 'brown2023monte', 'doe2025existence', 'liu2025algorithmic',
+  'A sample post that shows what you can write.', '一篇示例文章，展示可以写哪些内容。', 'liu2024stability', 'smith2024constructive', 'brown2023monte', 'doe2025existence', 'liu2025algorithmic',
   '"https://scholar.google.com"', '"https://orcid.org"', '"https://github.com"', '"https://linkedin.com"', '"https://maps.google.com"',
 ];
 
@@ -74,7 +75,10 @@ function checkSite(site: Site) {
   }
 
   for (const [address, { target }] of pages) {
-    for (const folder of ['content', ...translations]) checkPage(site, folder, target, onePage ? '' : address);
+    for (const folder of ['content', ...translations]) {
+      checkPage(site, folder, target, onePage ? '' : address);
+      checkPosts(site, folder, target, address);
+    }
   }
 
   for (const folder of ['content', ...translations]) {
@@ -85,14 +89,16 @@ function checkSite(site: Site) {
     checkLinks(site, file, people, collaboratorsSchema, '');
   }
 
-  checkLeftovers(site);
+  checkSiteAddress(site);
+  checkLeftovers(site, findUnusedBlogs(site));
 }
 
 /** Files that nothing uses, garbled text and example content. */
-function checkLeftovers({ files, report, translations, used }: Site) {
+function checkLeftovers({ files, report, translations, used }: Site, switchedOff: Set<string>) {
   for (const [file, text] of Object.entries(files)) {
     const [, folder, name] = file.match(/^([^/]+)\/(.+)$/) ?? [];
     if (folder !== 'content' && !translations.includes(folder)) continue;
+    if (switchedOff.has(name)) continue;
 
     if (!used.has(name)) {
       if (!/^readme\b/i.test(name)) report('unused-file', { file });

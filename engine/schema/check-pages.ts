@@ -61,7 +61,8 @@ function checkPageFile(site: Site, page: Page, target: string) {
     const schema = pageSchemas[type as PageType];
     checkFields(schema, file, toml, report);
     checkLinks(site, file, toml, schema, address);
-    if ('source' in schema.shape) checkSource(site, page, ['source'], toml.data.source);
+    // The source of a blog is a folder. check-posts.ts looks into it.
+    if ('source' in schema.shape && type !== 'blog') checkSource(site, page, ['source'], toml.data.source);
   } else if (type === undefined) {
     report('page-type-missing', { file, line: 1, params: { allowed } });
   } else {

@@ -35,7 +35,7 @@ export interface PaperListOptions {
     short_venues?: boolean;
 }
 
-export type SectionType = 'markdown' | 'publications' | 'list' | 'cards' | 'timeline' | 'gallery' | 'links' | 'embed';
+export type SectionType = 'markdown' | 'publications' | 'list' | 'cards' | 'timeline' | 'gallery' | 'posts' | 'links' | 'embed';
 
 /** What a section can say, whether it stands in [[sections]] or is the page itself. */
 export interface SectionConfig extends PaperListOptions {
@@ -57,6 +57,8 @@ export interface SectionConfig extends PaperListOptions {
     types?: string[];
     years?: number[];
     view?: 'short' | 'full';
+    /** Only posts with this tag */
+    tag?: string;
 }
 
 /** A button for papers. It shows on each paper that has a BibTeX field of this name. */
@@ -67,7 +69,7 @@ export interface PaperButtonConfig {
 }
 
 export interface BasePageConfig {
-    type: 'about' | 'page' | 'publication' | 'card' | 'text';
+    type: 'about' | 'page' | 'publication' | 'card' | 'text' | 'blog';
     title: string;
     description?: string;
     sections?: SectionConfig[];

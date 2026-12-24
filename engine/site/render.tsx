@@ -5,20 +5,26 @@ import { getConfig, type SiteConfig } from '@/lib/config';
 import { getPageConfig } from '@/lib/content';
 import { loadHomeData, loadLayoutData, loadSubPageData } from '@/lib/pageData';
 import { loadPaperPages } from '@/lib/paperPages';
-import { getPageSlugs } from '@/lib/pages';
-import { plainText, textsOf } from '@/lib/values';
+import { getBlogPages, getPageSlugs } from '@/lib/pages';
+import { plainText } from '@/lib/markdown';
+import { textsOf } from '@/lib/values';
 import { CUSTOM_CSS, themeCss } from '@/lib/theme/css';
 import { loadCustomCss, versionOf } from '@/lib/theme/customCss';
 import { startWarnings } from '@/lib/warnOnce';
 import type { BasePageConfig } from '@/types/page';
 import App, { type PageData, type PageView } from './App';
+import { drawFeed, drawRobots, drawSitemap } from '@/lib/feeds';
 import { readFile, setFiles } from '@/lib/files';
+import { loadPosts, setShowDrafts } from '@/lib/posts';
+import { siteAddress } from '@/lib/siteAddress';
 import { toRelative } from './page-context';
 
 /** Script and style files of the built engine, as paths from the site root. */
 export interface Assets {
   scripts: string[];
   styles: string[];
+  /** Styles that only pages with formulas need */
+  math?: string[];
 }
 
 export interface GenerateOptions {
@@ -26,6 +32,8 @@ export interface GenerateOptions {
   base?: string;
   /** Called once for each mistake in the content that a page has to work around. The warnings are printed if left out. */
   onWarning?: (message: string) => void;
+  /** Show posts that are not finished yet, for the preview */
+  drafts?: boolean;
 }
 
 interface PageMeta {
@@ -56,7 +64,7 @@ function metaTags(config: SiteConfig, meta: PageMeta, openGraphLocale: string): 
   const tags: Array<['name' | 'property', string, string | undefined]> = [
     ['name', 'description', meta.description],
     ['name', 'author', author.name],
-    ['name', 'keywords', [author.name, 'PhD', 'Research', plainText(textsOf(author.institution).join('\n'), ', ')].join(',')],
+    ['name', 'keywords', [author.name, 'PhD', 'Research', textsOf(author.institution).flatMap((text) => text.trim().split('\n')).map(plainText).join(', ')].join(',')],
     ['name', 'creator', author.name],
     ['name', 'publisher', author.name],
     ['property', 'og:title', shareTitle],
@@ -83,8 +91,9 @@ function withoutBase(page: PageData, base: string): PageData {
   );
 }
 
-export function generate(files: Record<string, string>, assets: Assets, { base = '/', onWarning }: GenerateOptions = {}): Record<string, string> {
+export function generate(files: Record<string, string>, assets: Assets, { base = '/', drafts = false, onWarning }: GenerateOptions = {}): Record<string, string> {
   setFiles(files);
+  setShowDrafts(drafts);
   startWarnings(onWarning);
 
   const config = getConfig();
@@ -92,12 +101,18 @@ export function generate(files: Record<string, string>, assets: Assets, { base =
   const { defaultLocale } = layout.i18n;
   const pages: Record<string, string> = {};
   const customCss = loadCustomCss(config.theme);
-  const styles = customCss === undefined ? assets.styles : [...assets.styles, `${CUSTOM_CSS}?v=${versionOf(customCss)}`];
+  const ownStyles = customCss === undefined ? [] : [`${CUSTOM_CSS}?v=${versionOf(customCss)}`];
   const htmlClass = layout.theme.mode === 'dark' ? 'scroll-smooth dark' : 'scroll-smooth';
   const ownHead = [config.head?.html, readFile('content/head.html')].filter((html) => typeof html === 'string').join('\n');
+  const address = siteAddress(config.site.url);
+  const blogs = getBlogPages();
+  const hasFeed = address !== undefined && blogs.length > 0;
 
   const renderPage = (view: PageView, path: string, root: string, meta: PageMeta): string => {
     const page = withoutBase({ ...view, path, root, layout }, base);
+    const data = inlineJson(page);
+    // Formulas can be in any language of the page
+    const styles = [...assets.styles, ...(/class=\\"katex/.test(data) ? assets.math ?? [] : []), ...ownStyles];
     const url = (file: string) => escapeHtml(toRelative(root, `/${file}`));
     // React puts <link rel="preload"> for images in front of the markup
     const [, preloads, body] = renderToString(<App page={page} />).match(/^((?:<link [^>]*>)*)([\s\S]*)$/)!;
@@ -117,19 +132,20 @@ export function generate(files: Record<string, string>, assets: Assets, { base =
       meta.titleOnly ? '' : metaTags(config, meta, defaultLocale === 'zh' ? 'zh_CN' : 'en_US'),
       icon && !meta.titleOnly ? `<link rel="icon"${icon}/>` : '',
       `<style id="prism-theme">${themeCss(config.theme)}</style>`,
+      hasFeed ? `<link rel="alternate" type="application/rss+xml" title="${escapeHtml(config.site.title)}" href="${url('rss.xml')}"/>` : '',
       ...styles.map((file) => `<link rel="stylesheet" href="${url(file)}"/>`),
       preloads,
       ...assets.scripts.map((file) => `<script type="module" src="${url(file)}"></script>`),
       ownHead,
       `</head><body class="font-sans antialiased"><div id="root">${body}</div>`,
-      `<script id="prism-data" type="application/json">${inlineJson(page)}</script></body></html>`,
+      `<script id="prism-data" type="application/json">${data}</script></body></html>`,
     ].join('');
   };
 
   const { title, description } = config.site;
   pages['index.html'] = renderPage({ view: 'home', props: loadHomeData() }, '/', './', { title, description });
 
-  for (const slug of getPageSlugs()) {
+  for (const slug of getPageSlugs().filter((slug) => !blogs.includes(slug))) {
     const props = loadSubPageData(slug);
     const path = `/${slug}/`;
     const root = '../'.repeat(slug.split('/').length);
@@ -137,14 +153,23 @@ export function generate(files: Record<string, string>, assets: Assets, { base =
     if (props) {
       const page = getPageConfig<BasePageConfig>(slug)!;
       const pageTitle = page.title === undefined ? '' : `${page.title} | ${title}`;
-      pages[`${slug}/index.html`] = renderPage({ view: 'page', props }, path, root, { title: pageTitle, description: plainText(page.description) });
+      pages[`${slug}/index.html`] = renderPage({ view: 'page', props }, path, root, { title: pageTitle, description: textsOf(page.description).map(plainText).join(' ') });
     } else {
       pages[`${slug}/index.html`] = renderPage({ view: 'not-found', props }, path, root, { title: NOT_FOUND_TITLE, titleOnly: true });
     }
   }
 
-  for (const { path, meta, ...page } of loadPaperPages()) {
-    pages[`${path.slice(1)}index.html`] = renderPage(page, path, '../'.repeat(path.split('/').length - 2), meta);
+  const { pages: postPages, feed } = loadPosts();
+  for (const { path, meta, ...view } of [...loadPaperPages(), ...postPages]) {
+    pages[`${path.slice(1)}index.html`] = renderPage(view, path, '../'.repeat(path.split('/').length - 2), meta);
+  }
+
+  if (address) {
+    const paths = Object.keys(pages).filter((file) => !pages[file].includes('<meta name="robots" content="noindex"/>')).map((file) => `/${file.slice(0, -'index.html'.length)}`);
+    pages['sitemap.xml'] = drawSitemap(address, paths, new Map(postPages.map(({ path, meta }) => [path, meta.modified])));
+    // Search engines look for it at the top of a domain only
+    if (new URL(address).pathname === '/') pages['robots.txt'] = drawRobots(address);
+    if (hasFeed) pages['rss.xml'] = drawFeed(address, { title, description, language: defaultLocale }, feed);
   }
 
   const notFound = renderPage({ view: 'not-found', props: null }, '/404/', base, { title: NOT_FOUND_TITLE, description });

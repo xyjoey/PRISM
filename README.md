@@ -143,6 +143,7 @@ To add a new page (e.g., "Projects"), create a TOML file in `content/` (e.g., `c
 Supported page types:
 *   `text`: Renders Markdown content (Great for CVs, Bio).
 *   `card`: Renders a list of cards (Great for Projects, Awards). Content of each card item supports Markdown.
+*   `blog`: Lists the posts of a folder, newest first, with tags and an RSS feed. Each post is one `.md` file in `content/blog/`, such as `hello-world.md`, which is also its address. To see the sample post, take away the `#` in front of the blog's menu entry in `content/config.toml`. RSS and `sitemap.xml` need the address of your site: `url = "https://…"` below `[site]`.
 *   `publication`: Renders the full publications list with filters.
 
 Every page, and the homepage too, can have `[[sections]]`. A page that only consists of sections needs no `type`:
@@ -169,10 +170,13 @@ link = "https://example.com"
 | `publications` | Papers. Choose them with `filter = "selected"`, `keywords`, `types`, `years` and `limit`. `view = "full"` adds search and filters. |
 | `list` | Short entries with a date, such as `source = "news.toml"`. |
 | `cards`, `timeline`, `gallery` | `[[sections.items]]` with `title`, `subtitle`, `date`, `place`, `content`, `image`, `icon`, `link`, `links` and `tags`. All of them are optional, but a gallery only shows entries with an `image`. |
+| `posts` | The newest posts of your blog. Choose them with `tag` and `limit`. |
 | `links` | Buttons from `[[sections.links]]` with `label`, `url` and `icon`. |
 | `embed` | HTML of your own, such as a map or a video, from `html` or from a file with `source = "map.html"`. Scripts in it work too. |
 
 An `id` makes a place that you can link to: `/projects#robots`. A section with nothing to show is left out.
+
+Markdown can hold tables, footnotes, task lists, code with colours, and formulas such as `$x^2$` or `$$…$$`. `![Text](/photo.jpg "Caption")` shows a picture with a caption.
 
 ### 5. I18N Support (`content_<locale>/`)
 PRISM now supports i18n, i.e., multi-language.

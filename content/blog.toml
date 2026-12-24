@@ -1,0 +1,4 @@
+type = "blog"
+title = "Blog"
+description = "Notes on research and other things."
+source = "blog"

@@ -1,0 +1,110 @@
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import { drawMarkdown, drawSite } from './site.ts';
+
+const draw = (text: string) => drawMarkdown(text).trim();
+
+describe('bold and italics', () => {
+  test('work next to Chinese, Japanese and Korean text and marks', () => {
+    assert.equal(draw('**注意：**这是正文。**“引号”**后面。'), '<p><strong>注意：</strong>这是正文。<strong>“引号”</strong>后面。</p>');
+    assert.equal(draw('这是*强调。*后面'), '<p>这是<em>强调。</em>后面</p>');
+    assert.equal(draw('**テスト。**です'), '<p><strong>テスト。</strong>です</p>');
+    assert.equal(draw('**강조(괄호)**는'), '<p><strong>강조(괄호)</strong>는</p>');
+    assert.equal(draw('他~~删除。~~后面'), '<p>他<del>删除。</del>后面</p>');
+  });
+});
+
+describe('links', () => {
+  test('lead to pages in the same tab, to files and other sites in a new one', () => {
+    assert.equal(draw('[a](/publications?x=1#y)'), '<p><a href="../publications/?x=1#y">a</a></p>');
+    assert.equal(draw('[a](/cv.pdf)'), '<p><a href="../cv.pdf" target="_blank" rel="noopener noreferrer">a</a></p>');
+    assert.equal(draw('[a](https://example.org/a)'), '<p><a href="https://example.org/a" target="_blank" rel="noopener noreferrer">a</a></p>');
+    assert.equal(draw('[a](#b)'), '<p><a href="#b">a</a></p>');
+    assert.equal(draw('[a](mailto:a@b.org)'), '<p><a href="mailto:a@b.org">a</a></p>');
+  });
+
+  test('cannot run scripts', () => {
+    assert.equal(draw('[a](javascript:alert(1)) ![b](data:text/html,x)'), '<p><a href="">a</a> <img src="" alt="b" loading="lazy" decoding="async"></p>');
+  });
+
+  test('without brackets end before a Chinese mark, and the text goes on', () => {
+    assert.match(draw('见https://example.com。然后**重要**，[论文](/cv)'), /^<p>见<a href="https:\/\/example\.com"[^>]*>https:\/\/example\.com<\/a>。然后<strong>重要<\/strong>，<a href="\.\.\/cv\/">论文<\/a><\/p>$/);
+    assert.match(draw('访问 www.example.com，谢谢'), /href="http:\/\/www\.example\.com"[^>]*>www\.example\.com<\/a>，谢谢/);
+    assert.match(draw('（https://example.com/a_(b)）'), />https:\/\/example\.com\/a_\(b\)<\/a>）/);
+  });
+});
+
+describe('formulas', () => {
+  const formulas = (text: string) => draw(text).match(/class="katex"/g)?.length ?? 0;
+
+  test('stand between dollar signs, and prices are not formulas', () => {
+    assert.equal(formulas('$x$, $a + b$ and $$c$$'), 3);
+    assert.match(draw('$$x$$'), /katex-display/);
+    assert.match(draw('$$\nx\n$$'), /katex-display/);
+    for (const text of ['It costs $5 and $10.', 'US$5-US$10', '$5,000 in 2024 and $6,000', '\\$x$ and `$y$`']) {
+      assert.equal(formulas(text), 0, text);
+      assert.ok(draw(text).includes('$'), text);
+    }
+    assert.equal(formulas('It costs $5 for $x$ of them.'), 1);
+  });
+
+  test('with a mistake leave the rest of the page alone', () => {
+    assert.match(draw('Before $\\frac{1$ after'), /Before <span class="katex-error"[^>]*>\\frac\{1<\/span> after/);
+  });
+
+  test('of several lines can start and end anywhere on a line', () => {
+    const forms = [
+      '$$\\begin{aligned}\na &= b \\\\\nc &= d\n\\end{aligned}$$', '$$ x = 1\n+ 2 $$', '$$\nx = 1 $$', '$$x = 1\n$$', '$$\nx = 1\n\n+ 2\n$$',
+      'so: $$\nx = 1\n$$, where', '$$x\n= 1$$ and $$y\n= 2$$',
+    ];
+    for (const form of forms) {
+      const html = draw(`Before\n${form}\n\n## Next\n\n- one`);
+      assert.match(html, /katex-display/, form);
+      assert.doesNotMatch(html, /katex-error|\$/, form);
+      assert.match(html, /<h2 id="next">Next[^]*<li>one<\/li>/, form);
+    }
+    assert.match(draw('- $$x\n  = 1$$\n- two\n\n> $$x\n> = 1$$'), /<li>\n<span class="katex-display">[^]*?<\/li>\n<li>two<\/li>\n<\/ul>\n<blockquote>\n<span class="katex-display">/);
+    assert.match(draw('$$\nx\n$$, where'), /<mi>x<\/mi><mo[^>]*>,<\/mo>[^]*<p>where<\/p>/);
+    assert.equal(formulas('```\n$$x\n= 1$$\n```'), 0);
+  });
+
+  test('without an end do not eat the rest of the page', () => {
+    const html = draw('$$ x = 1\n\nText\n\n$$\ny\n$$\n\n## Next');
+    assert.match(html, /^<p>\$\$ x = 1<\/p>\n<p>Text<\/p>\n<span class="katex-display">[^]*<h2/);
+  });
+
+  test('bring their styles only to pages that have some, in any language', () => {
+    const { pages } = drawSite({ 'content/cv.md': 'Text', 'content_zh/cv.md': '$x$', 'content/bio.md': 'x' });
+    assert.match(pages['cv/index.html'], /<link rel="stylesheet" href="\.\.\/math\.css"\/>/);
+    assert.doesNotMatch(pages['index.html'], /math\.css/);
+  });
+});
+
+test('headings have addresses, also in Chinese and when they repeat', () => {
+  const html = draw('## Über uns!\n\n## 研究 兴趣\n\n## Über uns!\n\n## ???\n\n## PRISM data');
+  assert.deepEqual([...html.matchAll(/<h2 id="([^"]*)">/g)].map(([, id]) => id), ['über-uns', '研究-兴趣', 'über-uns-1', 'section', 'prism-data-1']);
+});
+
+test('code is coloured in languages that PRISM knows, and never read as HTML', () => {
+  assert.match(draw('```python\ndef f(): pass\n```'), /<span class="hljs-keyword">def<\/span>/);
+  assert.match(draw('```julia\nend\n```'), /hljs-keyword/);
+  assert.equal(draw('```nonsense\n<b href="/x">\n```'), '<pre tabindex="0"><code class="language-nonsense">&#x3C;b href="/x">\n</code></pre>');
+});
+
+test('pictures load late and show their title as a caption', () => {
+  assert.equal(draw('![A](/a.png "The caption")'), '<figure><img src="../a.png" alt="A" loading="lazy" decoding="async"><figcaption>The caption</figcaption></figure>');
+  assert.equal(draw('![A](/a.png)'), '<p><img src="../a.png" alt="A" loading="lazy" decoding="async"></p>');
+});
+
+test('tables, footnotes and task lists work', () => {
+  const html = draw('| a | b |\n|---|--:|\n| [x](/cv) | 2 |\n\n- [x] done\n\nText[^1]\n\n[^1]: Note');
+  assert.match(html, /<div class="table-box" tabindex="0"><table>[^]*<td><a href="\.\.\/cv\/">x<\/a><\/td>\n<td align="right">2<\/td>[^]*<\/table><\/div>/);
+  assert.match(html, /<input type="checkbox" checked disabled> done/);
+  const [, id] = html.match(/<a href="#([^"]+-fn-1)"/)!;
+  assert.ok(html.includes(`<li id="${id}">`));
+});
+
+test('HTML shows up as text and comments do not, and years with a tilde stay as they are', () => {
+  assert.equal(draw('a <b>c</b> <!-- d --> 2020~2023, 2024~2025'), '<p>a &#x3C;b>c&#x3C;/b> 2020~2023, 2024~2025</p>');
+  assert.equal(draw('<!-- a --> **b**\nc\n\n- <!-- d --> e\n\n<!-- f\n\ng --> h `<!-- i -->`'), '<p><strong>b</strong>\nc</p>\n<ul>\n<li>e</li>\n</ul>\n<p>h <code>&#x3C;!-- i --></code></p>');
+});

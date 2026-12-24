@@ -18,13 +18,28 @@ export const CACHE_FOLDER = path.join(project, '.prism');
 /** Engine assets go here. It has no leading underscore, because GitHub Pages can drop such folders. */
 export const ASSET_FOLDER = 'prism';
 
+/** Styles for formulas */
+export const MATH_ENTRY = 'node_modules/katex/dist/katex-swap.min.css';
+
+/** Styles and fonts of KaTeX. A website without formulas does without this folder. */
+export const MATH_FOLDER = `${ASSET_FOLDER}/math/`;
+
+const isMathFile = (name: string) => /^(?:math\.|katex)/i.test(name);
+
+/** All browsers that PRISM supports take the smallest format, WOFF2. */
+const onlyWoff2: Plugin = {
+  name: 'prism-woff2',
+  enforce: 'pre',
+  transform: (code, id) => (id.includes(MATH_ENTRY) ? code.replace(/,url\([^)]+\.(?:woff|ttf)\) format\("[^"]+"\)/g, '') : undefined),
+};
+
 export const baseConfig: InlineConfig = {
   configFile: false,
   root: project,
   base: './',
   publicDir: false,
   // Fast Refresh would run the entry file a second time, and with it the start of the whole page
-  plugins: [react({ refreshExclude: [/\/node_modules\//, /\/engine\/site\/client\.tsx$/] })],
+  plugins: [react({ refreshExclude: [/\/node_modules\//, /\/engine\/site\/client\.tsx$/] }), onlyWoff2],
   css: { postcss: { plugins: [tailwind({ optimize: true })] } },
   resolve: { alias: [{ find: /^@\//, replacement: siteAlias }] },
   build: {
@@ -53,11 +68,11 @@ export const clientBuild = (outDir: string): InlineConfig => ({
     assetsInlineLimit: 0,
     rolldownOptions: {
       ...baseConfig.build?.rolldownOptions,
-      input: site('client.tsx'),
+      input: { client: site('client.tsx'), math: path.join(project, MATH_ENTRY) },
       output: {
         entryFileNames: `${ASSET_FOLDER}/site-[hash].js`,
         chunkFileNames: `${ASSET_FOLDER}/[name]-[hash].js`,
-        assetFileNames: `${ASSET_FOLDER}/[name]-[hash][extname]`,
+        assetFileNames: ({ names: [name] }) => `${isMathFile(name) ? MATH_FOLDER : `${ASSET_FOLDER}/`}[name]-[hash][extname]`,
       },
     },
   },

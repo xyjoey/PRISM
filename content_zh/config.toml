@@ -51,6 +51,12 @@ type = "page"
 target = "cv"
 href = "/cv"
 
+# [[navigation]]
+# title = "博客"
+# type = "page"
+# target = "blog"
+# href = "/blog"
+
 # 替换界面上的文字
 # [text]
 # profile.like = "打个招呼"

@@ -3,7 +3,7 @@ import ContentLink from '@/components/ui/ContentLink';
 import { cn } from '@/lib/utils';
 import type { ImageFit, ItemData } from '@/types/blocks';
 import { ItemSubtitle } from './ItemParts';
-import { InlineMarkdown } from './MarkdownText';
+import Markdown from '@/components/ui/Markdown';
 
 interface GalleryProps {
     items: ItemData[];
@@ -36,7 +36,7 @@ export default function Gallery({ items, columns, imageFit }: GalleryProps) {
                                 {title && <span className="font-medium text-primary">{title}</span>}
                                 {date && <span className="text-neutral-500"> {date}</span>}
                                 <ItemSubtitle subtitle={subtitle} place={place} />
-                                {content && <span className="block"><InlineMarkdown>{content}</InlineMarkdown></span>}
+                                {content && <span className="block"><Markdown inline content={content} /></span>}
                             </figcaption>
                         )}
                     </figure>

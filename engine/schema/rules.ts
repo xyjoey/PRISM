@@ -296,6 +296,81 @@ const siteRules = {
     zh: '“{value}”不存在，如果你指的是“{suggestion}”，请改过来。',
   },
 
+  'public-path': {
+    severity: 'warning',
+    en: '“{value}” does not lead to a file, so put the file into public/ and write its path from there with a slash in front, such as “{suggestion}”.',
+    zh: '“{value}”没有对应的文件，请把文件放到 public/ 里，并写从那里开始的路径，前面加斜杠，例如“{suggestion}”。',
+  },
+
+  // Formulas
+  'formula-open': {
+    severity: 'warning',
+    en: 'The formula that starts with $$ here never ends and shows up as plain text, so add $$ after its last line, and leave no empty line inside.',
+    zh: '这里用 $$ 开始的公式没有结尾，会显示成普通文字，请在它最后一行后面加上 $$，中间不要有空行。',
+  },
+  'formula-mistake': {
+    severity: 'warning',
+    en: 'PRISM cannot draw the formula “{text}” and shows it in red as you wrote it, so check its brackets and commands, or write \\$ if you mean the dollar sign.',
+    zh: '画不出公式“{text}”，网页上会用红色显示原文，请检查它的括号和命令；如果只是美元符号，请写成 \\$。',
+  },
+
+  // Blog
+  'site-address': {
+    severity: 'hint',
+    en: 'PRISM does not know the address of your site and leaves out sitemap.xml for search engines and the RSS feed of a blog, so add url = "https://…" below [site] once you know it.',
+    zh: 'PRISM 不知道网站的地址，所以不生成给搜索引擎的 sitemap.xml 和博客的 RSS，知道地址后请在 [site] 下面加上 url = "https://…"。',
+  },
+  'blog-off': {
+    severity: 'hint',
+    en: 'This blog is switched off, because no menu entry leads to it, so add one with target = "{target}" when you want to show it.',
+    zh: '这个博客没有打开，因为菜单里没有它，想显示时请加一个 target = "{target}" 的菜单项。',
+  },
+  'blog-empty': {
+    severity: 'warning',
+    en: 'The blog has no posts yet, so write one into a file such as {folder}/hello.md.',
+    zh: '博客里还没有文章，请新建一篇，例如 {folder}/hello.md。',
+  },
+  'blog-folder': {
+    severity: 'warning',
+    en: '{field} has no effect in a translation, so put the translated posts into {folder}/, under the same names as the originals.',
+    zh: '{field}写在翻译里不起作用，请把翻译好的文章放到 {folder}/ 里，文件名和原文相同。',
+  },
+  'post-settings': {
+    severity: 'error',
+    en: 'PRISM cannot read “{text}”, so start each setting on a line of its own with its name, a colon and a space, such as title: "My post", and close all quotes and brackets, here and in the lines above.',
+    zh: '读不懂“{text}”，请让每项设置单独成行、从行首写起，名称后面用英文冒号加一个空格，例如 title: "我的文章"；这一行和上面几行的引号、括号都要成对。',
+  },
+  'post-fence': {
+    severity: 'error',
+    en: 'The settings of this post need a line of --- above them and another one below them, so add what is missing.',
+    zh: '文章的设置上面和下面都要有一行 ---，请补上缺少的那一行。',
+  },
+  'post-links': {
+    severity: 'error',
+    en: '{field} has to be a list, so write “- label: Code” for each link and “  url: https://…” on the line below it.',
+    zh: '{field}要写成列表：每个链接先写一行“- label: 代码”，下一行写“  url: https://…”。',
+  },
+  'link-draft': {
+    severity: 'warning',
+    en: '“{value}” is a draft and not on the finished site, so take the link out or publish that post too.',
+    zh: '“{value}”还是草稿，发布的网站里没有它，请去掉这个链接，或者也发布那篇文章。',
+  },
+  'post-title': {
+    severity: 'warning',
+    en: 'The post has no title and shows its file name instead, so add a line such as title: "My post" between the --- lines at the top.',
+    zh: '这篇文章没有标题，会显示文件名，请在开头的两行 --- 之间加上 title: "我的文章" 这样的一行。',
+  },
+  'post-date': {
+    severity: 'warning',
+    en: 'The post has no date that PRISM can sort by and comes last, so write one such as date: 2025-11-18 between the --- lines at the top.',
+    zh: '这篇文章没有能用来排序的日期，会排在最后，请在开头的两行 --- 之间写上 date: 2025-11-18 这样的日期。',
+  },
+  'post-same-address': {
+    severity: 'warning',
+    en: 'This post and {other} would have the same address, so this one is at {address} until you rename one of the files.',
+    zh: '这篇文章和 {other} 的网址会相同，所以它暂时在 {address}，请给其中一个文件改名。',
+  },
+
   // Languages
   'locale-default': {
     severity: 'warning',

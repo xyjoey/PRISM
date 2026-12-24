@@ -1,6 +1,6 @@
 import Block from '@/components/blocks/Block';
-import MarkdownText from '@/components/blocks/MarkdownText';
 import Profile from '@/components/home/Profile';
+import Markdown from '@/components/ui/Markdown';
 import { useLocale } from '@/lib/i18n/useLocale';
 import type { PageContent, ProfileData } from '@/types/blocks';
 
@@ -33,7 +33,7 @@ export default function HomePageClient({ dataByLocale, defaultLocale }: HomePage
               {(title || description) && (
                 <header className="animate-fade-up mb-4">
                   {title && <h2 className="text-2xl font-serif font-bold text-primary mb-4">{title}</h2>}
-                  {description && <MarkdownText small className="text-neutral-600 dark:text-neutral-500 max-w-2xl">{description}</MarkdownText>}
+                  {description && <Markdown content={description} className="markdown-compact leading-relaxed text-neutral-600 dark:text-neutral-500 max-w-2xl" />}
                 </header>
               )}
               {blocks.map((block, index) => <Block key={index} block={block} index={index} compact nested={Boolean(title)} />)}

@@ -13,7 +13,3 @@ export function tablesOf<T extends object>(value: unknown): T[] {
 }
 
 export const textsOf = (value: unknown): string[] => [value ?? []].flat().flatMap((item) => textOf(item) ?? []);
-
-/** Markdown without its signs, on one line. For places that can only show text, such as search results. */
-export const plainText = (markdown: unknown, lineBreak = ' ') =>
-  textOf(markdown)?.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/(\*\*|__|`)(.+?)\1/g, '$2').trim().replace(/\s*\n\s*/g, lineBreak);

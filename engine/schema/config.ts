@@ -1,8 +1,7 @@
 import { z } from 'zod';
 import { messages, type LocaleMessages } from '../site/lib/i18n/messages.ts';
 import { socialPresets } from '../site/lib/socialLinks.ts';
-import { badges, label, printed } from './fields.ts';
-import { linkFields } from './pages.ts';
+import { badges, label, linkFields, printed } from './fields.ts';
 import { themeSchema } from './theme.ts';
 
 const site = z.strictObject({

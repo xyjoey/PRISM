@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import type { ImageFit, ItemData } from '@/types/blocks';
 import Badges from '@/components/ui/Badges';
 import { ItemLinks, ItemTitle } from './ItemParts';
-import MarkdownText from './MarkdownText';
+import Markdown from '@/components/ui/Markdown';
 
 interface CardsProps {
     items: ItemData[];
@@ -43,7 +43,7 @@ function CardText({ item, small }: { item: ItemData; small?: boolean }) {
             {badges.length > 0 && <p className="mb-3"><Badges badges={badges} /></p>}
             {subtitle && <p className={cn(small ? 'text-sm' : 'text-base', 'text-accent font-medium mb-3')}>{subtitle}</p>}
             {place && <p className="text-sm text-neutral-500 mb-3">{place}</p>}
-            {content && <MarkdownText small className={cn(small ? 'text-sm' : 'text-base', 'text-neutral-600 dark:text-neutral-500')}>{content}</MarkdownText>}
+            {content && <Markdown content={content} className={cn('markdown-compact leading-relaxed text-neutral-600 dark:text-neutral-500', small ? 'text-sm' : 'text-base')} />}
             {tags.length > 0 && (
                 <div className="flex flex-wrap gap-2 mt-4">
                     {tags.map((tag) => (

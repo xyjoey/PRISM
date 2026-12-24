@@ -116,7 +116,8 @@ export default function Navigation({ items, siteTitle, onePage, i18n }: Navigati
     const el = container.querySelector<HTMLElement>(
       `[data-nav-href="${CSS.escape(indicatorHref)}"]`
     );
-    if (!el) {
+    // Without a width, the menu is hidden, as on phones
+    if (!el?.offsetWidth) {
       setIndicatorStyle(null);
       return;
     }
@@ -128,12 +129,8 @@ export default function Navigation({ items, siteTitle, onePage, i18n }: Navigati
     });
   }, [indicatorHref]);
 
+  // The language, the font and the window change how wide the entries are
   useEffect(() => {
-    measureIndicator();
-  }, [measureIndicator]);
-
-  useEffect(() => {
-    // The menu also changes its size with the language and once its font has loaded
     const observer = new ResizeObserver(measureIndicator);
     observer.observe(navContainerRef.current!);
     return () => observer.disconnect();

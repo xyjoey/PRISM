@@ -1,4 +1,6 @@
 import { memo, useMemo, type ComponentProps, type ReactNode } from 'react';
+import PostList from '@/components/blog/PostList';
+import PostPage from '@/components/blog/PostPage';
 import HomePageClient from '@/components/home/HomePageClient';
 import Footer from '@/components/layout/Footer';
 import Navigation from '@/components/layout/Navigation';
@@ -15,6 +17,8 @@ export type PageView =
   | { view: 'home'; props: ComponentProps<typeof HomePageClient> }
   | { view: 'page'; props: ComponentProps<typeof DynamicPageClient> }
   | { view: 'paper'; props: ComponentProps<typeof PaperPage> }
+  | { view: 'post-list'; props: ComponentProps<typeof PostList> }
+  | { view: 'post'; props: ComponentProps<typeof PostPage> }
   | { view: 'not-found'; props: null };
 
 /** Everything the browser needs to draw one page. Each page carries its own copy. */
@@ -33,6 +37,10 @@ const View = memo(function View(page: PageView) {
       return <DynamicPageClient {...page.props} />;
     case 'paper':
       return <PaperPage {...page.props} />;
+    case 'post-list':
+      return <PostList {...page.props} />;
+    case 'post':
+      return <PostPage {...page.props} />;
     case 'not-found':
       return <NotFound />;
   }
