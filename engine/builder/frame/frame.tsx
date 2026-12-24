@@ -9,7 +9,7 @@ import { useThemeStore } from '@/lib/stores/themeStore';
 import { HINT_MARK } from '../model/hints.ts';
 import type { Origin } from '../../site/lib/origin.ts';
 import { setFiles, setPosts, SITE, withFiles } from './files';
-import { blockAt, follow, lineOf, markTexts, originIn, wordAt } from './lines';
+import { blockAt, follow, markTexts, originIn, spanOf, wordAt } from './lines';
 import type { ShownText } from '../model/blocks.ts';
 import type { FromFrame, ToFrame } from './messages';
 
@@ -117,7 +117,7 @@ document.documentElement.addEventListener('pointerleave', () => mark(null));
 function pick(element: Element, own: Element, x: number, y: number) {
   const field = own.closest('[data-from]');
   const origin = field && (own === field || own.hasAttribute('data-line')) ? originIn(field) : originIn(own, 'data-part');
-  send({ type: 'pick', origin, at: { ...(own.hasAttribute('data-line') && { line: lineOf(own) }), ...(field && wordAt(own, x, y)) } });
+  send({ type: 'pick', origin, at: { ...(own.hasAttribute('data-line') && spanOf(own)), ...(field && wordAt(own, x, y)) } });
 }
 
 document.addEventListener('click', (event) => {

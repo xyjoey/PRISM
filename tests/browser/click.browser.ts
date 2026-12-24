@@ -145,6 +145,29 @@ Table 1: Threads
 |------|---------|
 | Fine | 400 |
 
+\`\`\`python
+def warp(threads):
+    return threads
+
+def weft(rows):
+    return rows
+\`\`\`
+
+- First point
+
+  Its second paragraph
+
+<details>
+<summary>More</summary>
+
+Folded away.
+
+The very last remark.
+
+</details>
+
+此前，我在同一所大学获得学士学位（一等荣誉），毕业论文研究分裂方法。
+
 [^1]: By hand or by steam.
 `,
 };
@@ -271,6 +294,30 @@ describe('a click in the preview', { concurrency: true }, () => {
     await endsWith(page, '| Kind');
     await frame.getByText('By hand or by steam.').click({ position: { x: 4, y: 8 } });
     await endsWith(page, '[^1]: By');
+  }));
+
+  test('finds the word after an empty line in code and lists, and in what is folded away', () => withBuilder('Blog/On looms', async (page, frame) => {
+    await frame.getByText('weft').click();
+    await endsWith(page, 'def weft');
+    await frame.getByText('Its second paragraph').click({ position: { x: 4, y: 8 } });
+    await endsWith(page, '- First point\n\n  Its');
+    await frame.getByText('More', { exact: true }).click();
+    await frame.getByText('The very last remark.').click({ position: { x: 4, y: 8 } });
+    await endsWith(page, 'Folded away.\n\nThe');
+  }));
+
+  test('at the start of a Chinese phrase puts the cursor there', () => withBuilder('Blog/On looms', async (page, frame) => {
+    const at = (before: string) => frame.getByText('此前，我在').evaluate((element, start) => {
+      const range = document.createRange();
+      const text = element.firstChild!;
+      range.setStart(text, text.nodeValue!.indexOf(start) + start.length);
+      const [spot, around] = [range.getBoundingClientRect(), element.getBoundingClientRect()];
+      return { x: spot.x - around.x + 1, y: spot.y - around.y + spot.height / 2 };
+    }, before);
+    for (const before of ['此前，', '一等荣誉），', '毕业论文研究分裂']) {
+      await frame.getByText('此前，我在').click({ position: await at(before) });
+      await endsWith(page, before);
+    }
   }));
 
   test('on the menu opens the page, and edits nothing', () => withBuilder('Projects', async (page, frame) => {

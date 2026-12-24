@@ -15,8 +15,9 @@ export interface MarkdownTree {
   tree: Root;
   /** The text that the positions in the tree belong to */
   source: string;
-  /** Line of a node in the text as it was written */
+  /** Lines of a node in the text as it was written */
   lineOf: (node: Node) => number;
+  lastLineOf: (node: Node) => number;
   /** Lines that start with "$$" but have no second one */
   openFormulas: number[];
 }
@@ -148,15 +149,12 @@ function joinLines(tree: Root) {
 
 export function readTree(text: string): MarkdownTree {
   const { source, origins, openFormulas } = arrangeFormulas(cutComments(text));
-  const lineOf = ({ position }: Node) => {
-    const line = position?.start.line ?? 1;
-    return origins ? origins[line - 1] : line;
-  };
+  const lineAt = ({ line } = { line: 1 }) => (origins ? origins[line - 1] : line);
 
   const tree = textParser.runSync(textParser.parse(source)) as Root;
   pairTags(tree, readWords);
   joinLines(tree);
-  return { tree, source, lineOf, openFormulas };
+  return { tree, source, lineOf: ({ position }) => lineAt(position?.start), lastLineOf: ({ position }) => lineAt(position?.end), openFormulas };
 }
 
 /** "Über uns" is at #über-uns, and a second heading with the same text at #über-uns-1. */
@@ -175,10 +173,17 @@ export function idsOfHeadings(tree: Root): Map<Heading, string> {
   return ids;
 }
 
-/** Words from the middle of a text, whose places would be wrong there. */
-function readWords(text: string): PhrasingContent[] {
+/** Words from the middle of a text. Only their line is known there. */
+function readWords(text: string, line: number): PhrasingContent[] {
   const words = readLine(text);
-  for (const word of words) visit(word, (node: Node) => void delete node.position);
+  const above = line - 1 + text.slice(0, text.search(/\S/)).split('\n').length - 1;
+  for (const word of words) {
+    visit(word, (node: Node) => {
+      if (!node.position) return;
+      const [start, end] = [node.position.start, node.position.end].map((point) => ({ line: above + point.line, column: 1 }));
+      node.position = { start, end };
+    });
+  }
   return words;
 }
 

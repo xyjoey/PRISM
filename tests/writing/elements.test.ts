@@ -47,6 +47,11 @@ describe('HTML in a text', () => {
     assert.match(draw('<details><summary><b>More</b></summary>\n\nText\n\n</details>'), /<summary><strong>More<\/strong><\/summary>/);
   });
 
+  test('knows the lines of the words in it', () => {
+    const tree = readTree('One\n\n<details>\n<summary>More</summary>\nTwo[^9]</details>');
+    assert.deepEqual(findMistakes(tree).map(({ code, node }) => [code, tree.lineOf(node)]), [['note-missing', 5]]);
+  });
+
   test('can break a line, and the text behind it stays Markdown', () => {
     assert.match(draw('<br>\nText **after** it'), /^<p><br>\s*Text <strong>after<\/strong> it<\/p>$/);
     assert.match(draw('One\n\n<br><br>\n\nTwo'), /<p>One<\/p>\s*<p><br>\s*<br>\s*<\/p>\s*<p>Two<\/p>/);

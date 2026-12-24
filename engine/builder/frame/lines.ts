@@ -1,7 +1,8 @@
 // Knows which line of a file each paragraph on the page comes from, for clicks and for following the cursor.
-import type { Block, Lines, ShownText } from '../model/blocks.ts';
+import type { Block, Lines, ShownText, Span } from '../model/blocks.ts';
 import type { Origin } from '../../site/lib/origin.ts';
 import { compact } from '../model/compact.ts';
+import type { Place } from '../model/places.ts';
 import { nameIn } from '../model/project.ts';
 
 const BLOCK = '[data-line]';
@@ -35,19 +36,20 @@ const childrenOf = (container: Element) => [...container.children]
   .filter((element) => !element.matches('.footnotes, [data-footnotes]'))
   .flatMap((element) => (element.matches('figure') && element.querySelector('table') ? [...element.children] : [element]));
 
+const mark = (element: Element | undefined, { line, end }: Span) => element?.setAttribute('data-line', `${line} ${end}`);
+
 function markLines(container: Element, { blocks, notes }: Lines) {
   const elements = childrenOf(container);
   align(elements, blocks).forEach((block, index) => {
     const element = elements[index];
     element.querySelectorAll(BLOCK).forEach((inner) => inner.removeAttribute('data-line'));
     if (!block) return element.removeAttribute('data-line');
-    element.setAttribute('data-line', String(block.line));
+    mark(element, block);
     const parts = [...element.querySelectorAll('li, tr')];
-    if (parts.length === block.parts?.length) parts.forEach((part, at) => part.setAttribute('data-line', String(block.parts![at])));
+    if (parts.length === block.parts?.length) parts.forEach((part, at) => mark(part, block.parts![at]));
   });
-  for (const [name, line] of Object.entries(notes)) {
-    const note = [...container.querySelectorAll('[data-footnotes] li')].find(({ id }) => id.endsWith(`-fn-${name}`) || id.endsWith(`-fn-${encodeURI(name)}`));
-    note?.setAttribute('data-line', String(line));
+  for (const [name, span] of Object.entries(notes)) {
+    mark([...container.querySelectorAll('[data-footnotes] li')].find(({ id }) => id.endsWith(`-fn-${name}`) || id.endsWith(`-fn-${encodeURI(name)}`)), span);
   }
 }
 
@@ -59,10 +61,16 @@ export function markTexts(texts: ShownText[]) {
 }
 
 export const blockAt = (element: Element) => element.closest(BLOCK);
-export const lineOf = (block: Element) => Number(block.getAttribute('data-line'));
+export function spanOf(block: Element): Span {
+  const [line, end] = block.getAttribute('data-line')!.split(' ').map(Number);
+  return { line, end };
+}
+const lineOf = (block: Element) => spanOf(block).line;
+
+const EAST_ASIAN = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
 
 /** The word at a point, and how often it stands before it in the element around it. */
-export function wordAt(around: Element, x: number, y: number): { word?: string; before?: number } {
+export function wordAt(around: Element, x: number, y: number): Pick<Place, 'word' | 'before' | 'inFront'> {
   const caret = document.caretPositionFromPoint?.(x, y);
   const range = caret ? undefined : document.caretRangeFromPoint?.(x, y);
   const [node, offset] = [caret?.offsetNode ?? range?.startContainer, caret?.offset ?? range?.startOffset ?? 0];
@@ -71,13 +79,14 @@ export function wordAt(around: Element, x: number, y: number): { word?: string; 
   const text = node.nodeValue!;
   const [inFront] = /[\p{L}\p{N}]*$/u.exec(text.slice(0, offset))!;
   const [behind] = /^[\p{L}\p{N}]*/u.exec(text.slice(offset))!;
-  // Chinese has no spaces, so the last letters before the cursor have to do
-  const word = /\p{Script=Han}/u.test(inFront) ? inFront.slice(-4) : inFront + behind;
+  // Chinese has no spaces, so a few letters before the cursor have to do, or those behind it
+  const isPhrase = EAST_ASIAN.test(inFront + behind);
+  const word = !isPhrase ? inFront + behind : inFront ? inFront.slice(-4) : behind.slice(0, 4);
   if (!word) return {};
   const above = document.createRange();
   above.setStart(around, 0);
-  above.setEnd(node, offset - (word === inFront.slice(-4) ? word.length : inFront.length));
-  return { word, before: above.toString().split(word).length - 1 };
+  above.setEnd(node, offset - (isPhrase && inFront ? word : inFront).length);
+  return { word, before: above.toString().split(word).length - 1, ...(isPhrase && !inFront && { inFront: true }) };
 }
 
 /** Scrolls to the block with a line if it is out of sight. */

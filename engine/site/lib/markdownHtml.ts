@@ -150,7 +150,7 @@ const shortHash = (text: string) => [...text].reduce((hash, letter) => (Math.imu
 export function toHtml(tree: Root, source: string, options: HtmlOptions = {}): string {
   const messages = (options.messages ?? getMessages('en')).markdown;
   const drawFormula = (_: unknown, node: Math | InlineMath) => {
-    const isBlock = node.type === 'math' || (node.position !== undefined && source.startsWith('$$', node.position.start.offset));
+    const isBlock = node.type === 'math' || (node.position?.start.offset !== undefined && source.startsWith('$$', node.position.start.offset));
     return { type: 'raw' as const, value: drawMath(node.value, isBlock) ?? drawWrongMath(node.value, isBlock) };
   };
   const renderer = unified()
