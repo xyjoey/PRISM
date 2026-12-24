@@ -69,9 +69,13 @@ export function pagesOf(files: ProjectFiles, language: Language): Page[] {
     const own = translated.find((other) => sameEntry(entry, other)) ?? entry;
     const type = isPage ? typeOf(files, name, language.folder) : '';
 
-    return { index, name, title: textOf(own.title) || name, type, isHome: isPage && name === HOME, hidden: entry.hidden === true, ...(!isPage && { link: textOf(entry.href) }) };
+    return { index, name, title: textOf(own.title).trim() || titleOf(files, language, entry), type, isHome: isPage && name === HOME, hidden: entry.hidden === true, ...(!isPage && { link: textOf(entry.href) }) };
   });
 }
+
+/** What the menu shows for an entry without a name */
+const titleOf = (files: ProjectFiles, { folder }: Language, { type, target, href }: Data) =>
+  (type === 'page' ? textOf(shownTable(files, folder, `${textOf(target)}.toml`).title) || textOf(target) : textOf(href) || textOf(target));
 
 const sameEntry = (a: Data, b: Data) => (a.type === 'page' ? b.type === 'page' && a.target === b.target : b.type !== 'page' && a.href === b.href);
 
@@ -107,6 +111,8 @@ export function movePage(files: ProjectFiles, from: number, to: number): Project
 
 /** Names a page in one language: in the menu, and above the page if both names were the same. */
 export function renamePage(files: ProjectFiles, index: number, language: Language, title: string): ProjectFiles {
+  // Somebody deletes the old name to type the new one
+  if (!title.trim()) return files;
   const entry = menuEntry(files, index);
   const own = `${language.folder}/config.toml`;
   const file = listOf(readTable(files, own)?.navigation).length > 0 ? own : CONFIG;

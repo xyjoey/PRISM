@@ -171,6 +171,10 @@ const examples: Record<IssueCode, Example | Example[]> = {
   ],
 
   // Menu and pages
+  'menu-name': [
+    { wrong: config('title = "Awards"', 'title = ""'), at: CONFIG, line: 'title = ""' },
+    { wrong: edit('content_zh/config.toml', 'title = "论文"', 'title = " "'), right: edit('content_zh/config.toml', 'title = "论文"', 'hidden = true\ntitle = " "'), at: 'content_zh/config.toml', line: 'title = " "' },
+  ],
   'page-missing': [
     { wrong: without(AWARDS), at: CONFIG, line: 'target = "awards"' },
     { wrong: edit('content_zh/config.toml', 'target = "publications"', 'target = "blog"'), at: 'content_zh/config.toml', line: 'target = "blog"' },

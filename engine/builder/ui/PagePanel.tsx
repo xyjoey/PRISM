@@ -114,15 +114,19 @@ function MissingPage({ page }: { page: Page }) {
   );
 }
 
-/** `head` is left to a blog, because an open post has a head of its own. */
-function PageContent({ page, file, head }: { page: Page; file: string; head: ReactNode }) {
-  const { files, language, t, edit } = useStudio();
-  const schema = page.isHome ? aboutSchema : pageSchemas[page.type as PageType];
-  const name = (
+function MenuName({ page: { index, title } }: { page: Page }) {
+  const { language, t, edit } = useStudio();
+  return (
     <Field label={t('menuName')} htmlFor="menu-name">
-      <TextInput id="menu-name" value={page.title} onChange={(title) => edit(t('menuName'), (all) => renamePage(all, page.index, language, title), `menu/${page.index}`)} />
+      <TextInput id="menu-name" value={title} placeholder={title} onChange={(next) => edit(t('menuName'), (all) => renamePage(all, index, language, next), `menu/${index}`)} />
     </Field>
   );
+}
+
+/** `head` is left to a blog, because an open post has a head of its own. */
+function PageContent({ page, file, head }: { page: Page; file: string; head: ReactNode }) {
+  const { files, language, t } = useStudio();
+  const schema = page.isHome ? aboutSchema : pageSchemas[page.type as PageType];
 
   if (!schema) return <SourceEditor file={file} />;
   const list = shapeOf(schema, {}).sections;
@@ -133,7 +137,7 @@ function PageContent({ page, file, head }: { page: Page; file: string; head: Rea
   const hasPapersPage = pagesOf(files, language).some(({ type }) => type === 'publication');
   const fields = (
     <>
-      {page.isHome ? <NextSteps /> : <div className="fields">{name}</div>}
+      {page.isHome ? <NextSteps /> : <div className="fields"><MenuName page={page} /></div>}
       {hasSectionsFirst && sections}
       {/* The title of the home page is only a note in the file, and its profile has a place of its own */}
       <SchemaForm schema={schema} file={file} skip={['sections', ...(page.isHome ? ['title', 'profile'] : []), ...(hasPapersPage && page.type !== 'publication' ? ['buttons'] : [])]} />
@@ -144,7 +148,7 @@ function PageContent({ page, file, head }: { page: Page; file: string; head: Rea
     return (
       <PostsEditor schema={postSchema} page={page.name} folder={blogFolder(files, page.name)} head={head}>
         <More label={t('pageSettings')}>
-          {name}
+          <MenuName page={page} />
           <SchemaForm schema={schema} file={file} skip={['sections', 'source', 'buttons']} />
           <More><SchemaForm schema={schema} file={file} only={['source']} /></More>
         </More>
@@ -269,7 +273,7 @@ function kindsOf(schema: z.ZodType): string[] {
 
 /** A menu entry that leads to a file or another website */
 export function LinkPanel({ index }: { index: number }) {
-  const { files, language, t, edit } = useStudio();
+  const { files, language, t } = useStudio();
   const [isAsking, setAsking] = useState(false);
   const page = pagesOf(files, language).find((entry) => entry.index === index);
   if (!page) return null;
@@ -281,11 +285,7 @@ export function LinkPanel({ index }: { index: number }) {
         <h2>{page.title}</h2>
         <button type="button" className="quiet" onClick={() => setAsking(true)}><Trash2 size={16} />{t('delete')}</button>
       </header>
-      <div className="fields">
-        <Field label={t('menuName')} htmlFor="menu-name">
-          <TextInput id="menu-name" value={page.title} onChange={(title) => edit(t('menuName'), (all) => renamePage(all, index, language, title), `menu/${index}`)} />
-        </Field>
-      </div>
+      <div className="fields"><MenuName page={page} /></div>
       <SchemaForm schema={navigation} file={CONFIG} path={['navigation', index]} skip={['title', 'type', 'target', 'hidden']} />
       {isAsking && <DeletePage page={page} onClose={() => setAsking(false)} />}
     </>

@@ -210,6 +210,11 @@ const siteRules = {
   },
 
   // Menu and pages
+  'menu-name': {
+    severity: 'warning',
+    en: 'This menu entry has no name, so the menu shows the title of its page or its address. Write a name between the quotation marks.',
+    zh: '此菜单项没有名称，菜单中显示页面标题或网址，请在引号中填写名称。',
+  },
   'page-missing': {
     severity: 'error',
     en: 'The menu entry “{title}” leads to a page that does not exist, so create {page} or delete the entry.',

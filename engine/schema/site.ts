@@ -20,6 +20,8 @@ export const inAllLanguages = ({ locales }: I18nRuntimeConfig, addresses: string
 export interface MenuEntry {
   index: number;
   title: string;
+  /** Has an empty title, and visitors see the entry */
+  isNameless: boolean;
   isPage: boolean;
   target?: string;
   href?: string;
@@ -64,9 +66,10 @@ export const listOf = (value: unknown): TomlData[] => (Array.isArray(value) ? va
 export const addressOf = (target: string) => target.replace(/^\/+|\/+$/g, '');
 
 export function menuOf({ data }: TomlFile): MenuEntry[] {
-  return listOf(data.navigation).map(({ title, type, target, href }, index) => ({
+  return listOf(data.navigation).map(({ title, type, target, href, hidden }, index) => ({
     index,
-    title: textOf(title) ?? textOf(target) ?? String(index + 1),
+    title: textOf(title)?.trim() || textOf(target) || String(index + 1),
+    isNameless: textOf(title)?.trim() === '' && hidden !== true,
     isPage: type === 'page',
     target: textOf(target),
     href: textOf(href),

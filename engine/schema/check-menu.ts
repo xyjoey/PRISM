@@ -15,8 +15,9 @@ const isWebAddress = (href: string) => /^([a-z][a-z\d+.-]*:|\/\/)/i.test(href);
 export function checkMenu(site: Site, file: string, toml: TomlFile, menu: MenuEntry[]) {
   const { files, i18n, onePage, pages, references, report, translations } = site;
 
-  for (const { index, title, isPage, target, href } of menu) {
+  for (const { index, title, isNameless, isPage, target, href } of menu) {
     const at = (key: string): Place => ({ file, path: ['navigation', index, key], line: toml.lineOf(['navigation', index, key]) });
+    if (isNameless) report('menu-name', at('title'));
 
     if (!isPage) {
       if (!href) continue;

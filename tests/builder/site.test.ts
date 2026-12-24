@@ -27,6 +27,13 @@ describe('pages', () => {
     assert.ok(menu(next, chinese).includes('我的论文'));
   });
 
+  test('keep their name while somebody types a new one, and are never without one', () => {
+    const next = renamePage(example, 2, english, '');
+    assert.equal(next, example);
+    const nameless = withFile(example, 'content/config.toml', example.texts['content/config.toml'].replace('title = "Awards"', 'title = ""').replace('title = "Slides"', 'title = ""'));
+    assert.deepEqual(menu(nameless).slice(2), [readTable(example, 'content/awards.toml')!.title, 'CV', '/slides.pdf']);
+  });
+
   test('can be made for a menu entry that leads nowhere', () => {
     const broken = { ...example, texts: { ...example.texts } };
     delete broken.texts['content/awards.toml'];

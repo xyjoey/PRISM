@@ -172,6 +172,13 @@ describe('what is empty in a translation is not translated yet', () => {
   });
 });
 
+test('an entry of the menu without a name shows the title of its page', () => {
+  const menu = '[[navigation]]\ntitle = ""\ntype = "page"\ntarget = "cv"\nhref = "/cv"\n[[navigation]]\ntitle = ""\ntype = "link"\nhref = "/slides.pdf"\n';
+  const { pages } = drawSite({ 'content/config.toml': config.replaceAll('title = "CV"', 'title = ""'), 'content_zh/config.toml': menu, 'content_zh/cv.toml': 'title = "简历"\n' });
+  const titles = (page: string) => dataOf(pages[page]).layout.menu.map(({ title }: { title: string }) => title);
+  assert.deepEqual([titles('index.html'), titles('zh/index.html')], [['CV', 'Notes'], ['简历', '/slides.pdf']]);
+});
+
 test('the address and the icon of a website are the same in all languages', () => {
   const { pages } = drawSite({ ...chinese, 'content_zh/config.toml': '[site]\nurl = "https://other.example"\nfavicon = "/other.svg"\n' });
   assert.doesNotMatch(Object.values(pages).join(), /other\./);

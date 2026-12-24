@@ -76,7 +76,8 @@ function loadMenu(locale: string): MenuItem[] {
   return getConfig(locale).navigation.filter(({ hidden }) => !hidden).map(({ title, type, target, href, icon }) => {
     const isPage = type === 'page';
     return {
-      title: textOf(title) ?? '',
+      // Without a name, nobody would see the link
+      title: textOf(title) ?? (isPage ? textOf(getPageConfig<BasePageConfig>(target, locale)?.title) ?? target : textOf(href)) ?? '',
       href: isPage ? pageAddress(target) : toLinkAddress(href) ?? '/',
       icon: toIcon(icon),
       page: isPage && isOnePage() ? target : undefined,
