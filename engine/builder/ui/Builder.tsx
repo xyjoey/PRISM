@@ -300,7 +300,7 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
           </div>
           {isLarge(files) && <button type="button" className="find-all" onClick={() => setSearching(true)}><Search size={16} /><span>{t('searchAll')}</span><kbd>{/Mac|iP/.test(navigator.platform) ? '⌘K' : 'Ctrl K'}</kbd></button>}
           <div className="row end">
-            <TransferButtons ref={opener} onOpen={(opened) => session.change(t('openProject'), opened)} />
+            <TransferButtons ref={opener} session={session} inBrowser={inBrowser} />
             <ActionsMenu
               label={t('builderLanguage')}
               icon={Globe}
@@ -318,7 +318,7 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
             </div>
           )}
           {status === 'disconnected' && <div className="notice" data-severity="error"><p><strong>{t('disconnected')}</strong> {t('disconnectedText')}</p></div>}
-          {unsaved.length > 0 && <div className="notice" data-severity="error"><p>{t('failedFiles', { files: unsaved.join(', ') })}</p></div>}
+          {unsaved.length > 0 && <div className="notice" data-severity="error"><p>{t(inBrowser ? 'failedBrowser' : 'failedFiles', { files: unsaved.join(', ') })}</p></div>}
           {legacy.length > 0 && (
             <div className="notice">
               <p>{t('legacyFiles', { files: legacy.join(', ') })}</p>

@@ -9,7 +9,7 @@ import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import { sendStatic } from '../../node/serve.ts';
 import { buildBuilder } from './build.ts';
-import { ForbiddenPath, moveOne, readContent, readOne, readProject, readVersions, removeOne, writeOne } from './project-folder.ts';
+import { ForbiddenPath, keepAll, moveOne, readContent, readOne, readProject, readVersions, removeOne, writeOne } from './project-folder.ts';
 
 const HOST = '127.0.0.1';
 /** New files are much smaller. A large one that was there already comes back this way when its deletion is undone. */
@@ -75,6 +75,7 @@ export async function serveBuilder({ root, app, port }: { root: string; app: str
 
     if (method === 'GET' && address === 'project') return sendJson(response, 200, { ...readProject(root), filesAddress: `/files/${filesKey}/`, name: path.basename(root) });
     if (method === 'GET' && address === 'versions') return sendJson(response, 200, readVersions(root));
+    if (method === 'POST' && address === 'keep') return sendJson(response, 200, { folder: keepAll(root) });
     if (!address.startsWith('files/')) return refuse(response, 404, 'address');
 
     const name = address.slice('files/'.length);

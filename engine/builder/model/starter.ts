@@ -38,6 +38,12 @@ export function isTemplate(files: ProjectFiles): boolean {
   return written.length > 0 && written.every((path) => texts[path] === printOf(files.texts[path]));
 }
 
+/** Whether every file is still the one of the example, so that nobody misses them. */
+export function isUntouched(files: ProjectFiles): boolean {
+  const isSame = <Content>(now: Record<string, Content>, before: object, isKept: (path: string) => boolean) => Object.keys(now).length === Object.keys(before).length && Object.keys(now).every(isKept);
+  return isSame(files.texts, texts, (path) => texts[path] === printOf(files.texts[path])) && isSame(files.assets, assets, (path) => isExampleFile(files, path));
+}
+
 /** Whether a value is still the example of the template. */
 const isExample = (value: unknown): boolean =>
   typeof value === 'string'

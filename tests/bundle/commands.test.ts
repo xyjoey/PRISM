@@ -28,6 +28,7 @@ test('pack and open take a website there and back', async () => {
   assert.equal(opened.code, 0, opened.output);
   assert.match(read(other, 'content/bio.md'), /^I write/);
   assert.match(read(other, 'old-content/content/bio.md'), /^Someone else/, 'what was there is kept');
+  assert.ok(JSON.parse(read(other, 'prism.json')).site['index.html'], 'the Builder can make an update, too');
 
   write(other, 'content/cv.md', 'New CV.\n');
   const update = await prism(other, ['pack', '--update', zip]);

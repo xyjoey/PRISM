@@ -22,7 +22,7 @@ function drawReport(report: string): ReactNode[] {
 }
 
 /** What became of a website that was made with PRISM 1. */
-export default function MovedDialog({ moved, notes, onClose }: { moved: Moved; notes: Note[]; onClose: () => void }) {
+export default function MovedDialog({ moved, notes, about, onClose }: { moved: Moved; notes: Note[]; about: string[]; onClose: () => void }) {
   const { locale, t } = useStudio();
 
   return (
@@ -30,6 +30,7 @@ export default function MovedDialog({ moved, notes, onClose }: { moved: Moved; n
       <p>{t('siteMovedText')}</p>
       <p><button type="button" onClick={moved.saveReport}>{t('saveReport')}</button></p>
       {notes.map((note) => <p key={note.code}>{describeNote(note, locale)}</p>)}
+      {about.map((text) => <p key={text}>{text}</p>)}
       <div className="report">{drawReport(moved.report[locale])}</div>
     </Dialog>
   );

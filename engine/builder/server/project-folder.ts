@@ -1,8 +1,10 @@
-// Reads and writes the user's files. Nothing outside of content/, its translations and public/ can be reached.
+// Reads and writes the user's files. Apart from content/, its translations and public/, only prism.json can be reached.
 import { createHash, randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { decodeText } from '../../bundle/encoding.ts';
+import { MANIFEST } from '../../bundle/manifest.ts';
+import { freeName } from '../../node/backup.ts';
 import { contentFolders, isInside, listFiles } from '../../node/content.ts';
 import { isText } from '../model/project.ts';
 
@@ -50,8 +52,7 @@ function versionOf(name: string, file: string): string | undefined {
 
 /** Paths of all files that the Builder works with. */
 const listProject = (root: string) =>
-  [...contentFolders(root), 'public']
-    .flatMap((folder) => listFiles(path.join(root, folder)).map((file) => `${folder}/${file}`))
+  [MANIFEST, ...[...contentFolders(root), 'public'].flatMap((folder) => listFiles(path.join(root, folder)).map((file) => `${folder}/${file}`))]
     .filter((name) => isText(name) || (PUBLIC_FILE.test(name) && !name.split('/').some((part) => part.startsWith('.') || BAD_NAME.test(part))));
 
 export function readVersions(root: string): Record<string, string> {
@@ -153,4 +154,19 @@ export function removeOne(root: string, name: string, expected: string): boolean
   // A translation without files is no translation
   if (name.startsWith('content_') && fs.existsSync(top) && !fs.lstatSync(top).isSymbolicLink() && listFiles(top).length === 0) fs.rmSync(top, { recursive: true });
   return true;
+}
+
+/** Copies all files into a folder of their own, before another website takes their place. Returns its name. */
+export function keepAll(root: string): string {
+  const folder = freeName(root, 'old-content');
+  try {
+    for (const name of [...contentFolders(root), 'public', MANIFEST]) {
+      // What is behind a link can change, too. Nothing is there at the end of a broken one.
+      if (fs.existsSync(path.join(root, name))) fs.cpSync(path.join(root, name), path.join(root, folder, name), { recursive: true, dereference: true, filter: fs.existsSync });
+    }
+  } catch (error) {
+    fs.rmSync(path.join(root, folder), { recursive: true, force: true });
+    throw error;
+  }
+  return folder;
 }

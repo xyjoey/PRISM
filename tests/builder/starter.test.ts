@@ -6,7 +6,7 @@ import { withHints, HINT_MARK } from '../../engine/builder/model/hints.ts';
 import { plain, readPapers } from '../../engine/builder/model/papers.ts';
 import { withFile, type ProjectFiles } from '../../engine/builder/model/project.ts';
 import { addMenuLink, addPage, CONFIG, languagesOf, pagesOf, tableOf } from '../../engine/builder/model/site.ts';
-import { examplesIn, isTemplate, ownSettings, printOf, removeExamples, startClean, type Example } from '../../engine/builder/model/starter.ts';
+import { examplesIn, isTemplate, isUntouched, ownSettings, printOf, removeExamples, startClean, type Example } from '../../engine/builder/model/starter.ts';
 import { readTable, setValue } from '../../engine/builder/model/toml.ts';
 import { templateTexts } from '../../engine/schema/index.ts';
 import { example, problemsIn, readTemplate } from './files.ts';
@@ -47,6 +47,13 @@ describe('the example website', () => {
     ['a translation', withFile(template, 'content_zh/news.toml', 'news = []\n')],
   ];
   for (const [name, files] of own) test(`is no example any more with ${name} of the user`, () => assert.equal(isTemplate(files), false));
+
+  test('is worth keeping as soon as one file is different', () => {
+    assert.equal(isUntouched(template), true);
+    for (const file of [CONFIG, 'content/custom.css']) assert.equal(isUntouched(withFile(template, file, 'x')), false, file);
+    assert.equal(isUntouched(withFile(template, 'public/me.jpg', { size: 1 })), false);
+    assert.equal(isUntouched(withFile(template, 'public/bio.jpg', undefined)), false);
+  });
 
   test('counts papers as examples only as long as they have their title', () => {
     const all = examplesIn(template, BIB);

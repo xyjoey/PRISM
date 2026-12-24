@@ -176,6 +176,37 @@ describe('saving', () => {
   });
 });
 
+test('everything is saved before another website takes its place, or nothing is copied', async () => {
+  const { disk, session, write } = await open();
+  assert.equal(await session.keep(), undefined, 'a browser has no other place');
+  const kept: unknown[] = [];
+  disk.storage.keep = async () => `old-${kept.push(disk.textOf(A))}`;
+  write(A, 'mine');
+  assert.equal(await session.keep(), 'old-1');
+  assert.deepEqual(kept, ['mine']);
+  disk.state.isDown = true;
+  write(A, 'more');
+  await assert.rejects(session.keep());
+  assert.equal(kept.length, 1);
+  disk.state.isDown = false;
+  await session.save();
+});
+
+test('the website that was opened stays known, and undo brings the one of before back', async () => {
+  const { disk, session, state } = await open();
+  const { files } = state();
+  session.change('Open', { texts: { [A]: 'new' }, assets: {}, manifest: 'second' });
+  await session.save();
+  assert.deepEqual(disk.names(), [A, 'prism.json']);
+  session.change('Open', { texts: { [A]: 'newer' }, assets: {}, manifest: 'third' });
+  session.undo();
+  assert.equal(state().files.manifest, 'second');
+  session.undo();
+  assert.equal(state().files, files);
+  await session.save();
+  assert.deepEqual(disk.names(), [A, B]);
+});
+
 describe('changes by another program', () => {
   test('appear here, and undo does not take them back', async () => {
     const { disk, session, write, textOf, state } = await open();

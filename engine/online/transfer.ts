@@ -1,5 +1,6 @@
 // Takes the website of the Builder out as a zip file, and back in. Failures are a BundleError with a note for the user.
 import { BundleError, openBundle, packProject, type Manifest, type Note, type Opened, type Project } from '../bundle/index.ts';
+import { manifestBytes, readManifest } from '../bundle/manifest.ts';
 import { limit } from '../bundle/open.ts';
 import { isContentText, withPlainNames } from '../bundle/project.ts';
 import { writeZip } from '../bundle/zip.ts';
@@ -10,12 +11,12 @@ import type { PackRequest, PackResult, Packed } from './pack.worker.ts';
 export interface StoredFiles {
   texts: Record<string, string>;
   assets: Record<string, { size: number; url?: string; blob?: Blob }>;
+  /** The text of prism.json, if they were opened from a website */
+  manifest?: string;
 }
 
 export interface OpenedFiles {
   files: StoredFiles;
-  /** The website in the zip file. Keep it for downloadUpdate(). */
-  online?: Manifest;
   /** What was found, and what the user should know */
   notes: Note[];
   /** What became of a website from PRISM 1 */
@@ -53,9 +54,20 @@ function save(name: string, zip: Uint8Array) {
   setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
 }
 
-function toStored({ files, binaries }: Project): StoredFiles {
+function toStored({ files, binaries }: Project, manifest?: Manifest): StoredFiles {
   const assets = Object.fromEntries(Object.entries(binaries).map(([path, bytes]) => [path, { size: bytes.length, blob: new Blob([bytes as BlobPart], { type: typeOf(path) }) }]));
-  return { texts: files, assets };
+  return { texts: files, assets, ...(manifest?.site && { manifest: new TextDecoder().decode(manifestBytes(manifest)) }) };
+}
+
+/** The website that these files were opened from. It is surely online, which nobody knows about the last download. */
+export function onlineOf({ manifest = '' }: Pick<StoredFiles, 'manifest'>): Manifest | undefined {
+  try {
+    const online = readManifest(manifest);
+    return online?.site && online;
+  } catch {
+    // In a folder, it can come from a newer PRISM
+    return undefined;
+  }
 }
 
 async function moveRepository(repository: NonNullable<Opened['repository']>): Promise<{ project: Project; moved: Moved }> {
@@ -76,7 +88,7 @@ async function moveRepository(repository: NonNullable<Opened['repository']>): Pr
 
 export async function openZip(zip: Blob): Promise<OpenedFiles> {
   const { found, project, manifest, notes, repository } = await openBundle(new Uint8Array(await zip.arrayBuffer()));
-  if (!repository) return { files: toStored(project), online: manifest, notes: [found, ...notes] };
+  if (!repository) return { files: toStored(project, manifest), notes: [found, ...notes] };
 
   const { project: next, moved } = await moveRepository(repository);
   return { files: toStored(next), notes, moved };
@@ -99,9 +111,9 @@ export async function packWebsite(files: StoredFiles, options: Pick<PackRequest,
   }
 }
 
-/** Everything that is needed to go on working, with drafts. `online` lets the user make an update after opening it again. */
-export async function downloadProject(files: StoredFiles, online?: Manifest): Promise<void> {
-  save('my-project.zip', packProject(await toProject(files), online));
+/** Everything that is needed to go on working, with drafts. An update is still possible after it was opened again. */
+export async function downloadProject(files: StoredFiles): Promise<void> {
+  save('my-project.zip', packProject(await toProject(files), onlineOf(files)));
 }
 
 export async function downloadWebsite(files: StoredFiles, inParts = false): Promise<Omit<Packed, 'zip'>> {
@@ -110,8 +122,8 @@ export async function downloadWebsite(files: StoredFiles, inParts = false): Prom
   return about;
 }
 
-export async function downloadUpdate(files: StoredFiles, online: Manifest): Promise<Note[]> {
-  const { zip, notes } = await packWebsite(files, { online });
+export async function downloadUpdate(files: StoredFiles): Promise<Note[]> {
+  const { zip, notes } = await packWebsite(files, { online: onlineOf(files) });
   save('my-update.zip', zip);
   return notes;
 }

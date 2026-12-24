@@ -162,6 +162,26 @@ describe('the storage', () => {
     assert.equal(read(root, 'content/bio.md'), 'from my editor');
   });
 
+  test('keeps the files of before in a folder of their own', async () => {
+    write(root, 'content_zh/bio.md', '简介');
+    fs.symlinkSync('nowhere', path.join(root, 'public/broken'));
+    const names = [await open().keep!(), await open().keep!()];
+    assert.deepEqual(names, ['old-content', 'old-content-2']);
+    for (const file of ['content/bio.md', 'content_zh/bio.md', 'public/ada.svg']) assert.equal(read(root, `old-content/${file}`), read(root, file));
+    assert.ok(!fs.lstatSync(path.join(root, 'old-content/public/elsewhere')).isSymbolicLink(), 'what is behind a link could change');
+    assert.equal((await ask('/api/keep')).status, 404);
+    for (const name of [...names, 'content_zh', 'public/broken']) fs.rmSync(path.join(root, name), { recursive: true });
+  });
+
+  test('remembers the website that the project was opened from', async () => {
+    const storage = open();
+    const { version } = await storage.write('prism.json', '{"format":1}');
+    const { files, versions } = await storage.open();
+    assert.deepEqual([files.manifest, versions['prism.json'], 'prism.json' in files.texts], ['{"format":1}', version, false]);
+    await storage.remove('prism.json', version);
+    assert.equal((await storage.open()).files.manifest, undefined);
+  });
+
   test('goes on with the key of the next start', async () => {
     const storage = serverStorage('old', origin);
     await assert.rejects(storage.open(), DisconnectedError);

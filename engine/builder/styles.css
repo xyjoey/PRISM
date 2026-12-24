@@ -2414,7 +2414,7 @@ li[data-selected] .item {
   grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
 }
 
-.quick-start .aside {
+.dialog footer .aside {
   margin-right: auto;
 }
 
