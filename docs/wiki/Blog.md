@@ -146,6 +146,7 @@ def greet(name):
 ````
 
 - Pictures of your own belong into `public/`: write `![Description](/blog/engine.jpg "Caption")` for the file `public/blog/engine.jpg`. The caption is optional.
+- Write `%20` for each space in an address: `[CV](/My%20CV.pdf)` leads to `public/My CV.pdf`.
 - Put `\` in front of a dollar sign that does not start a formula: `\$5`.
 - These HTML elements work: `<b>`, `<i>`, `<sub>`, `<sup>`, `<kbd>`, `<mark>`, `<br>`, and `<details>` with `<summary>` for a part that is folded away. All other HTML shows up as it is written. For a map or a form, add a [section of the type `embed`](Projects-timeline-and-pictures#maps-videos-and-other-code) to a page.
 

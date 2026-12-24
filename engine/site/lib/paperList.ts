@@ -51,20 +51,25 @@ export function venueAndYear(paper: Publication, short = false): string {
   return year && new RegExp(`\\b${year}\\b|['’]${year.slice(2)}$`).test(venue) ? venue : `${venue} ${year}`.trim();
 }
 
+const includesWords = (folded: string, query: string) => fold(query).split(/\s+/).every((word) => folded.includes(word));
+
 /** Whether every word of the search is somewhere in the text. */
-export function hasWords(text: string, query: string): boolean {
-  const folded = fold(text);
-  return fold(query).split(/\s+/).every((word) => folded.includes(word));
-}
+export const hasWords = (text: string, query: string): boolean => includesWords(fold(text), query);
 
-/** Whether every word of the search is somewhere in what the list shows about a paper, or in its abstract. */
-export function matchesSearch(paper: Publication, query: string): boolean {
+/** Long abstracts take a while, and the search runs again with every letter that somebody types. */
+const searchTexts = new WeakMap<Publication, string>();
+
+/** What the list shows about a paper, and its abstract */
+function searchTextOf(paper: Publication): string {
+  const known = searchTexts.get(paper);
+  if (known !== undefined) return known;
+
   const { title, authors, collaboration, journal, conference, institution, publisher, series, venueShort, keywords, badges, year, description, abstract } = paper;
-  const text = [
+  const text = fold([
     title, ...authors.map(({ name }) => name), collaboration, journal, conference, institution, publisher, series, venueShort, ...(keywords ?? []), ...(badges ?? []).map(({ label }) => label), year, description, abstract,
-  ].join(' \n ');
-
-  return hasWords(text, query);
+  ].join(' \n '));
+  searchTexts.set(paper, text);
+  return text;
 }
 
 export function filterPapers(papers: Publication[], { query, year, type, keyword }: PaperChoice): Publication[] {
@@ -72,7 +77,7 @@ export function filterPapers(papers: Publication[], { query, year, type, keyword
     (!year || String(paper.year) === year) &&
     (!type || paper.type === type) &&
     (!keyword || paper.keywords?.some((own) => fold(own) === fold(keyword))) &&
-    (!query || matchesSearch(paper, query)));
+    (!query || includesWords(searchTextOf(paper), query)));
 }
 
 /** Takes the papers with the newest first, as loadPapers() gives them. */
