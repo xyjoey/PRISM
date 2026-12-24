@@ -66,6 +66,17 @@ const paste = (text: playwright.Locator, data: Record<string, string>) => text.e
   // Firefox does not take the data in the constructor
   area.dispatchEvent(Object.defineProperty(new ClipboardEvent('paste', { bubbles: true, cancelable: true }), 'clipboardData', { value: clipboardData }));
 }, data);
+/** Tries it again until it is right. */
+async function until(check: () => void) {
+  for (let wait = 0; ; wait += 1) {
+    try {
+      return check();
+    } catch (error) {
+      if (wait > 50) throw error;
+      await new Promise((done) => setTimeout(done, 100));
+    }
+  }
+}
 const saved = (page: playwright.Page) => page.locator('.status', { hasText: /^(All changes saved|已全部保存|Saved in this browser|已保存在当前浏览器)/ }).waitFor();
 
 describe('in a folder', () => {
@@ -588,7 +599,7 @@ describe('in a folder', () => {
     assert.equal(read(root, 'content/bio.md'), 'Written in the Builder.');
   }));
 
-  test('opening another website asks first, keeps the files of before, and an update is still possible after a reload', async () => {
+  test('opening another website asks first, can be undone with its pictures, and an update is still possible after a reload', async () => {
     const own = copyTemplate();
     write(own, 'content/bio.md', 'My own text.\n');
     const other = await serveBuilder({ root: own, app, port: 0 });
@@ -599,6 +610,7 @@ describe('in a folder', () => {
       await (await download).saveAs(zip);
       await page.locator('.dialog').getByLabel('Close').click();
       write(own, 'content/bio.md', 'A newer text.\n');
+      write(own, 'public/bio.jpg', 'A newer picture');
       await preview(page).getByText('A newer text.').waitFor();
 
       await page.locator('.top input[type=file]').setInputFiles(zip);
@@ -610,6 +622,13 @@ describe('in a folder', () => {
       await page.locator('.dialog').getByLabel('Close').click();
       await saved(page);
       assert.deepEqual([read(own, 'content/bio.md'), read(own, 'old-content/content/bio.md')], ['My own text.\n', 'A newer text.\n']);
+      const both = ['content/bio.md', 'public/bio.jpg'];
+      await page.getByRole('button', { name: 'Undo' }).click();
+      await until(() => assert.deepEqual(both.map((file) => read(own, file)), ['A newer text.\n', 'A newer picture']));
+      await saved(page);
+      await page.getByRole('button', { name: 'Redo' }).click();
+      await until(() => assert.deepEqual(both.map((file) => read(own, file)), ['My own text.\n', read(repository, 'public/bio.jpg')]));
+      await saved(page);
       await page.reload();
       await page.getByRole('button', { name: 'Download changes' }).waitFor();
     }).finally(() => other.close());
@@ -627,10 +646,26 @@ describe('in a folder', () => {
       await page.getByRole('button', { name: 'Next' }).click();
       await page.getByRole('button', { name: 'Next' }).click();
       const papers = page.locator('#start-papers');
+      const insert = (given: string) => papers.evaluate((_, text) => document.execCommand('insertText', false, text), given);
+      const answers: (() => Promise<void>)[] = [];
+      await page.route('https://doi.org/**', (route) => {
+        const doi = decodeURIComponent(route.request().url()).split('doi.org/')[1];
+        answers.push(() => route.fulfill({ contentType: 'application/x-bibtex', headers: { 'access-control-allow-origin': '*' }, body: `@article{x, title={About ${doi}}, author={Ada Lovelace}, year={1843}, DOI={${doi}}}` }));
+      });
       await papers.focus();
-      await papers.evaluate((_, text) => document.execCommand('insertText', false, text), bibtex);
-      await page.locator('.found').waitFor();
+      await insert('10.1000/one');
+      await page.getByText('Looking it up').waitFor();
       assert.equal(await papers.inputValue(), '', 'there is room for the next one');
+      // Both come while the first one is still being looked up
+      await insert('10.1000/two');
+      await until(() => assert.equal(answers.length, 2));
+      await insert(bibtex);
+      await page.locator('.found').waitFor();
+      for (const answer of answers) await answer();
+      await page.getByText('Looking it up').waitFor({ state: 'detached' });
+      const titles = await page.locator('.found').innerText();
+      for (const title of ['The Education of a Computer', 'About 10.1000/one', 'About 10.1000/two']) assert.ok(titles.includes(title), title);
+      assert.equal(await papers.inputValue(), '');
       await page.reload();
       assert.deepEqual(asked, ['beforeunload']);
 
@@ -668,6 +703,88 @@ describe('in a folder', () => {
 
       write(own, 'content/publications.bib', paper('one'));
       await page.getByRole('button', { name: /About one/ }).waitFor();
+    }).finally(() => other.close());
+  });
+
+  test('the back button and the preview find a paper after others came and went, and when its key changes', async () => {
+    const own = copyTemplate();
+    const paper = (key: string) => `@article{${key}, title = {About ${key}}, author = {Alan Turing}, journal = {Nature}, year = {2020}}\n`;
+    write(own, 'content/publications.bib', ['one', 'two', 'three'].map(paper).join(''));
+    const other = await serveBuilder({ root: own, app, port: 0 });
+    await visit(other.url, async (page) => {
+      const title = page.getByLabel('Title', { exact: true });
+      const openPaper = (key: string) => page.getByRole('button', { name: new RegExp(`About ${key}`) }).click();
+      await page.locator('.rail').getByText('Publications').click();
+      await openPaper('two');
+      await page.locator('.panel-head').getByRole('button').first().click();
+      write(own, 'content/publications.bib', paper('zero') + read(own, 'content/publications.bib'));
+      await page.getByRole('button', { name: /About zero/ }).waitFor();
+      await page.goBack();
+      assert.equal(await title.inputValue(), 'About two');
+
+      await page.getByRole('button', { name: 'Show its page' }).click();
+      const heading = preview(page).getByRole('heading', { level: 1, name: 'About two' });
+      await heading.waitFor();
+      await page.getByText('Details', { exact: true }).click();
+      await page.getByLabel('Citation key').fill('turing2020two');
+      await page.keyboard.press('Tab');
+      await page.waitForURL(/paper=turing2020two/);
+      await saved(page);
+      await heading.waitFor();
+      assert.equal(await preview(page).getByRole('heading', { level: 1 }).innerText(), 'About two');
+      await page.getByRole('button', { name: 'Undo' }).click();
+      await page.waitForURL(/paper=two/);
+      await heading.waitFor();
+
+      // Several names become several authors when the field is left
+      const name = page.getByRole('textbox', { name: 'Name of Alan Turing' });
+      await name.press('ControlOrMeta+A');
+      await name.press('ArrowRight');
+      await page.keyboard.type(' and Emmy Noether');
+      await page.keyboard.press('Enter');
+      await page.getByRole('button', { name: 'Remove: Emmy Noether' }).waitFor();
+      await name.fill('');
+      await saved(page);
+      await name.press('Tab');
+      assert.equal(await name.inputValue(), 'Alan Turing');
+      assert.match(read(own, 'content/publications.bib'), /two\}, author = \{Alan Turing and Emmy Noether\}/);
+
+      await page.getByRole('button', { name: 'Delete paper' }).click();
+      await page.locator('.dialog').getByRole('button', { name: 'Delete' }).click();
+      await openPaper('three');
+      await page.waitForURL(/paper=three/);
+      // In the place of the paper that is gone there is the list, and the steps after it stay
+      await page.goBack();
+      await page.goBack();
+      await page.waitForURL(/#page=publications&language=en$/);
+      await page.getByRole('button', { name: /About zero/ }).waitFor();
+      await page.goForward();
+      await page.goForward();
+      await page.waitForURL(/paper=three/);
+      assert.equal(await title.inputValue(), 'About three');
+    }).finally(() => other.close());
+  });
+
+  test('a post stays open when Undo gives it back its address', async () => {
+    const own = copyTemplate();
+    addBlog(own);
+    write(own, 'content/blog/engine.md', '---\ntitle: The engine\ndate: 2025-03-01\n---\n\nText.\n');
+    const other = await serveBuilder({ root: own, app, port: 0 });
+    await visit(other.url, async (page) => {
+      const heading = preview(page).getByRole('heading', { level: 1, name: 'The engine' });
+      await page.locator('.rail').getByText('Blog').click();
+      await page.getByRole('button', { name: /The engine/ }).click();
+      await heading.waitFor();
+      await page.locator('.post-address button').click();
+      await page.locator('.dialog input').fill('machine');
+      await page.locator('.dialog button.main').click();
+      await page.getByText('/blog/machine', { exact: true }).waitFor();
+      await heading.waitFor();
+      await page.getByRole('button', { name: 'Undo' }).click();
+      await page.getByText('/blog/engine', { exact: true }).waitFor();
+      await page.waitForURL(/post=content\/blog\/engine\.md/);
+      await page.locator('.post-paper textarea').first().fill('The first engine');
+      await preview(page).getByRole('heading', { level: 1, name: 'The first engine' }).waitFor();
     }).finally(() => other.close());
   });
 

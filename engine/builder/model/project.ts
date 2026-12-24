@@ -67,6 +67,21 @@ export function changedPaths(before: ProjectFiles, after: ProjectFiles): string[
   return changed.sort((a, b) => rank(a) - rank(b));
 }
 
+/** Names that Windows keeps for its devices, with any ending */
+export const isDeviceName = (name: string) => /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(name);
+
+const everyPart = (path: string, test: (name: string) => boolean) => path.split('/').every(test);
+
+/** Whether the local Builder works with a file. It leaves hidden files alone. */
+// eslint-disable-next-line no-control-regex
+export const isBuilderFile = (path: string) => (isText(path) || path.startsWith('public/')) && everyPart(path, (name) => !/^\.|^$|[\u0000-\u001f\\]/.test(name));
+
+/** Whether a file can have the path on Windows, too */
+export const isPortable = (path: string) => everyPart(path, (name) => !/[<>:"|?*]|[. ]$/.test(name) && !isDeviceName(name));
+
+/** The name of a new file without its ending, but not one of a device: "aux" becomes "aux-2". */
+export const toFileStem = (name: string) => (isDeviceName(name) ? name.replace(/^[^.]+/, '$&-2') : name);
+
 /** The first of the wanted names that is free, also on disks that see no difference between capital and small letters */
 export function freeName(names: string[], wanted: (number: number) => string): string {
   const taken = new Set(names.map((name) => name.toLowerCase()));
@@ -79,6 +94,6 @@ export function freePath(files: ProjectFiles, folder: string, name: string): str
   const same = paths.filter((path) => path.toLowerCase().startsWith(`${folder.toLowerCase()}/`)).map((path) => path.slice(0, folder.length));
   const place = same.includes(folder) ? folder : same[0] ?? folder;
   const [, stem, ending] = name.toLowerCase().normalize('NFC').replace(/[^\p{L}\p{N}._-]+/gu, '-').match(/^(.*?)((?:\.[a-z0-9]+)?)$/u)!;
-  const base = stem.replace(/^[-.]+|[-.]+$/g, '') || 'file';
+  const base = toFileStem(stem.replace(/^[-.]+|[-.]+$/g, '') || 'file');
   return freeName(paths, (number) => `${place}/${base}${number > 1 ? `-${number}` : ''}${ending}`);
 }

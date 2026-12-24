@@ -6,10 +6,10 @@ import { newestFirst } from '../../schema/bibtex-reader.ts';
 import { pageSchemas } from '../../schema/index.ts';
 import { hasBadge, joinBadges, splitBadges, toggleBadge } from '../model/badges.ts';
 import { namesIn } from '../model/names.ts';
-import { addPapers, appearedIn, authorNames, changePapers, duplicatePaper, fullSection, isSelected, listedPapers, paperAt, plain, readPapers, removePapers, setPaperField, withHomePapers, type Paper } from '../model/papers.ts';
+import { addPapers, appearedIn, authorNames, bibFileOf, changePapers, duplicatePaper, fullSection, isSelected, listedPapers, paperAt, plain, readPapers, removePapers, setPaperField, withHomePapers, type Paper } from '../model/papers.ts';
 import { paperAddressesOf, usesOfPapers } from '../model/rename.ts';
-import { renamePage, textOf, type Page } from '../model/site.ts';
-import { readTable, shownFile, shownTable } from '../model/toml.ts';
+import { renamePage, type Page } from '../model/site.ts';
+import { readTable } from '../model/toml.ts';
 import ActionsMenu from './ActionsMenu.tsx';
 import Collection, { type Filter } from './Collection.tsx';
 import { Field, More, Problems, TextInput } from './controls.tsx';
@@ -20,11 +20,6 @@ import { DeleteDialog, NamesDialog } from './ManageDialogs.tsx';
 import { assetAddress, nameAll, useStudio, useTop } from './studio.ts';
 import PaperForm from './PaperForm.tsx';
 import SchemaForm from './SchemaForm.tsx';
-
-/** The .bib file of a page. It has no translations unless somebody made one. */
-export function bibFileOf(files: Parameters<typeof readTable>[0], page: string, folder: string): string {
-  return shownFile(files, folder, textOf(shownTable(files, folder, `${page}.toml`).source) || 'publications.bib');
-}
 
 /** `count` is another one for each paper that is opened. */
 export default function PapersPanel({ page, paper, count }: { page: Page; paper?: number; count: number }) {

@@ -1,7 +1,7 @@
 // Where things are edited: the way from a part of a page to its field, and back.
 import type { Path } from '../../schema/index.ts';
 import type { Origin } from '../../site/lib/origin.ts';
-import { readPapers, venueFieldOf, venueOfKind, type Paper } from './papers.ts';
+import { findPaper, nameOfPaper, readPapers, venueFieldOf, venueOfKind, type Paper } from './papers.ts';
 import { postOn } from './posts.ts';
 import { nameIn, type ProjectFiles } from './project.ts';
 import { fileOfSetting, sourcesOf, type Language } from './site.ts';
@@ -52,8 +52,7 @@ export function placeOf(files: ProjectFiles, { folder }: Pick<Language, 'folder'
 
   if (name.endsWith('.bib')) {
     const [key, place = 0, part = 'title', index] = path;
-    const same = readPapers(files.texts[file]).filter((paper) => paper.key === key);
-    const paper = same[Number(place)] ?? same[0];
+    const paper = findPaper(readPapers(files.texts[file]), [String(key), Number(place)]);
     if (!paper) return { file };
     const field = paperField(paper, String(part), at.word);
     return { file, paper: paper.index, field: field === 'author' && index !== undefined ? `author/${index}` : field, ...at };
@@ -67,9 +66,7 @@ export function placeOf(files: ProjectFiles, { folder }: Pick<Language, 'folder'
 export function originOf(files: ProjectFiles, { file, path = [], paper, field }: Place): Origin {
   const name = nameIn(file);
   if (paper === undefined) return [name, ...path];
-  const papers = readPapers(files.texts[file]);
-  const key = papers[paper]?.key ?? '';
-  return [name, key, papers.slice(0, paper).filter((other) => other.key === key).length, ...(field ? field.split('/').map((part) => (/^\d+$/.test(part) ? Number(part) : part)) : [])];
+  return [name, ...nameOfPaper(readPapers(files.texts[file]), paper), ...(field ? field.split('/').map((part) => (/^\d+$/.test(part) ? Number(part) : part)) : [])];
 }
 
 /** The files with the texts of a page */

@@ -12,8 +12,8 @@ export interface ServerStorage extends Storage {
 export function serverStorage(firstKey: string, origin = ''): ServerStorage {
   let key = firstKey;
   let filesAddress = '';
-  /** Files that were deleted, by address, because undo brings them back */
-  const deleted = new Map<string, Blob>();
+  /** Pictures and other files that are no longer in the folder, by the address that they had, because undo brings them back */
+  const gone = new Map<string, Blob>();
 
   const ask = async (address: string, init: RequestInit = {}, path = ''): Promise<Response> => {
     let response: Response;
@@ -24,13 +24,20 @@ export function serverStorage(firstKey: string, origin = ''): ServerStorage {
     }
     // Between the browser and a server that has stopped, there can be a proxy that answers
     if ([401, 502, 503, 504].includes(response.status)) throw new DisconnectedError();
-    if (response.status === 412) throw new OutdatedError(path);
+    if (response.status === 412 || (response.status === 404 && path)) throw new OutdatedError(path);
     if (!response.ok) throw new Error(`${response.status} ${address}`);
     return response;
   };
 
   // The version is part of the address, so that a changed picture is loaded again
   const assetFrom = (path: string, size: number, version: string): Asset => ({ size, url: `${origin}${filesAddress}${encodePath(path.slice('public/'.length))}?v=${encodeURIComponent(version)}` });
+
+  /** Holds on to what is in a file before something else takes its place. */
+  const keepOld = async (path: string) => {
+    if (isText(path)) return;
+    const response = await ask(`files/${encodePath(path)}`, {}, path);
+    gone.set(assetFrom(path, 0, response.headers.get('etag') ?? '').url!, await response.blob());
+  };
 
   return {
     inBrowser: false,
@@ -51,25 +58,23 @@ export function serverStorage(firstKey: string, origin = ''): ServerStorage {
     },
 
     async write(path, content, expected) {
-      const body = typeof content === 'string' ? content : content.blob ?? deleted.get(content.url!);
+      const body = typeof content === 'string' ? content : content.blob ?? gone.get(content.url!);
       if (body === undefined) throw new Error(`${path} is gone`);
+      if (expected) await keepOld(path);
       const response = await ask(`files/${encodePath(path)}`, { method: 'PUT', body, headers: expected ? { 'if-match': expected } : {} }, path);
       const { version } = await response.json();
       return { version, ...(typeof content !== 'string' && !content.blob && { asset: assetFrom(path, content.size, version) }) };
     },
 
     async move(from, to, asset, expected) {
+      if (expected) await keepOld(to);
       const response = await ask(`files/${encodePath(from)}`, { method: 'MOVE', headers: { destination: encodePath(to), ...(expected && { 'if-match': expected }) } }, to);
       const { version } = await response.json();
       return { version, ...(!asset.blob && { asset: assetFrom(to, asset.size, version) }) };
     },
 
     async remove(path, expected) {
-      if (!isText(path)) {
-        const response = await ask(`files/${encodePath(path)}`);
-        const { url } = assetFrom(path, 0, response.headers.get('etag') ?? '');
-        deleted.set(url!, await response.blob());
-      }
+      await keepOld(path);
       await ask(`files/${encodePath(path)}`, { method: 'DELETE', headers: { 'if-match': expected } }, path);
     },
 

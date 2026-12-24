@@ -5,9 +5,9 @@ import { editBibtex, removeBibtexEntries, scanBibtex, type NewBibEntry } from '.
 import { parseBibTeXInline } from '../../site/lib/bibtexInline.ts';
 import { firstNameFirst, nameKeys, ownerKeys } from '../../site/lib/names.ts';
 import type { Outcome } from './outcome.ts';
-import { nameIn, withFile, type ProjectFiles } from './project.ts';
+import { isDeviceName, nameIn, withFile, type ProjectFiles } from './project.ts';
 import { HOME, listOf, tableOf, textOf } from './site.ts';
-import { arrangeList, done, EditRefused, readTable, setValue, shownFile, type Data } from './toml.ts';
+import { arrangeList, done, EditRefused, readTable, setValue, shownFile, shownTable, type Data } from './toml.ts';
 import { remembered } from './words.ts';
 
 /** An entry of a .bib file, with the date that visitors read */
@@ -76,6 +76,24 @@ export function readPapers(text = ''): Paper[] {
   return known.get(text)!;
 }
 
+/** The .bib file of a page. It has no translations unless somebody made one. */
+export function bibFileOf(files: ProjectFiles, page: string, folder: string): string {
+  return shownFile(files, folder, textOf(shownTable(files, folder, `${page}.toml`).source) || 'publications.bib');
+}
+
+/** A paper by its key, and by how many with the same key stand before it. Both stay the same when other papers come and go. */
+export type PaperName = [key: string, place: number];
+
+export function nameOfPaper(papers: Paper[], index: number): PaperName {
+  const key = papers[index]?.key ?? '';
+  return [key, papers.slice(0, index).filter((other) => other.key === key).length];
+}
+
+export function findPaper(papers: Paper[], [key, place]: PaperName): Paper | undefined {
+  const same = papers.filter((paper) => paper.key === key);
+  return same[place] ?? same[0];
+}
+
 const isSame = (a: Paper, b: Paper) => a.key === b.key && a.type === b.type && Object.keys({ ...a.fields, ...b.fields }).every((field) => a.fields[field] === b.fields[field]);
 
 /** Where a paper stands after its file has changed, here or in another program. Nothing if it is gone. */
@@ -99,7 +117,8 @@ export function followPaper(before: string | undefined, after: string | undefine
     const found = next.filter((other) => isIt(paper, other));
     if (found.length > 0) return (found[changed.slice(0, place).filter((other) => isIt(paper, other)).length] ?? found[0]).index;
   }
-  return changed.length === next.length ? index : undefined;
+  // Another key in the same place, unless it is the key of a neighbour that has moved up
+  return changed.length === next.length && !changed.some(({ key }) => key === next[place].key) ? index : undefined;
 }
 
 const toPlain = remembered((text) => parseBibTeXInline(text).plainText.replace(/\s+/g, ' ').trim(), 50_000);
@@ -316,13 +335,22 @@ const readAuthors = remembered((text): Author[] => {
 export const splitAuthors = (text = '') => readAuthors(text);
 export const authorNames = (text?: string) => splitAuthors(text).filter(({ isRest }) => !isRest).map(({ name }) => name);
 
-/** An author with another name. "Lovelace, Ada" keeps its order in the file. Nothing if the text is no single name. */
-export function renameAuthor(author: Author, text: string): Author | undefined {
+/** What has become of an author whose name was changed: several of them after "Ada Lovelace and Alan Turing", and none as long as there is no name. */
+export function renameAuthor(author: Author, text: string): Author[] {
+  // Braces hold a name with "and" together
+  const [first = '', ...others] = isTogether(author.raw) ? [text] : splitNames(text.replace(/\s+/g, ' '));
+  const renamed = withName(author, first);
+  return renamed ? [renamed, ...others.flatMap(splitAuthors)] : [];
+}
+
+/** Whether a name is in braces. The last one can still be missing. */
+const isTogether = (raw: string) => /^\{[^{}\\]+\}?$/.test(raw);
+
+/** "Lovelace, Ada" keeps its order in the file. */
+function withName(author: Author, text: string): Author | undefined {
   const name = text.replace(/[#*{}\\]/g, '').replace(/\s+/g, ' ').trim();
   if (!name) return undefined;
-  // Braces hold a name with "and" together
-  if (/^\{[^{}]*\}$/.test(author.raw)) return { ...author, name, raw: `{${name}}` };
-  if (/\sand$/i.test(name) || splitNames(name).length > 1) return undefined;
+  if (isTogether(author.raw) || isTogether(text)) return { ...author, name, raw: `{${name}}` };
   const [last, first, ...others] = author.raw.split(',').map((part) => part.trim());
   if (!first || others.length > 0 || name.includes(',')) return { ...author, name, raw: name };
   const [surname, given] = [plain(last), plain(first)];
@@ -440,7 +468,8 @@ export function addButton(files: ProjectFiles, page: string, { label, icon }: Pi
   const base = latin(label).replace(/ /g, '').replace(/^\d+/, '') || 'button';
   const used = new Set([...taken, ...buttons.map(({ field }) => field)]);
   let field = base;
-  for (let number = 2; used.has(field); number++) field = `${base}${number}`;
+  // Its files are in a folder with the name of the field
+  for (let number = 2; used.has(field) || isDeviceName(field); number++) field = `${base}${number}`;
   const entry: Data = { field, label, ...(icon && { icon }) };
   return { files: arrangeList(files, page, ['buttons'], [...buttons.map((_, i) => i), entry]), field };
 }

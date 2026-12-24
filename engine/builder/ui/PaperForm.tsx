@@ -169,15 +169,40 @@ function StatusField({ id, value, isKnown, onChange }: { id: string; value: stri
   );
 }
 
+/** A name that is being typed. It can become several, which get fields of their own when this one is left. */
+interface TypedName {
+  index: number;
+  text: string;
+  author: Author;
+  /** All authors as they were before */
+  before: Author[];
+  /** What the paper has now. Anything else comes from elsewhere, such as undo. */
+  value: string;
+  round: number;
+}
+
 function AuthorsEditor({ id, value, onFocus, onChange }: { id: string; value: string; onFocus: () => void; onChange: (value: string) => boolean }) {
-  const { files, t, edit } = useStudio();
+  const { files, refused, round, t, edit } = useStudio();
   const [input, setInput] = useState('');
   const [linking, setLinking] = useState<number | null>(null);
-  const authors = splitAuthors(value);
+  const [last, setTyped] = useState<TypedName | null>(null);
+  const typed = last?.value === value && last.round === round ? last : null;
+  const authors = typed ? typed.before.with(typed.index, typed.author) : splitAuthors(value);
   const people = readPeople(files);
   const isOwner = ownerIn(files);
   const save = (next: Author[]) => onChange(joinAuthors(next));
   const change = (index: number, author: Partial<Author>) => save(authors.map((other, i) => (i === index ? { ...other, ...author } : other)));
+
+  const type = (index: number, text: string) => {
+    const before = typed?.before ?? authors;
+    const renamed = renameAuthor(authors[index], text);
+    // As long as there is no name, the one of before stays
+    const names = renamed.length > 0 ? renamed : [before[index]];
+    const next = joinAuthors(before.toSpliced(index, 1, ...names));
+    setTyped({ index, text, author: names[0], before, value: onChange(next) ? next : value, round });
+  };
+  // What could not be saved stays in its field
+  const leave = () => !refused[id] && setTyped(null);
 
   const add = (text = input) => {
     const names = readNames(text);
@@ -207,12 +232,12 @@ function AuthorsEditor({ id, value, onFocus, onChange }: { id: string; value: st
                   <TextInput
                     id={`${id}/${index}`}
                     label={t('authorName', { name: author.name })}
-                    value={author.name}
+                    value={typed?.index === index ? typed.text : author.name}
+                    placeholder={author.name}
                     onFocus={onFocus}
-                    onChange={(text) => {
-                      const next = renameAuthor(author, text);
-                      if (next) change(index, next);
-                    }}
+                    onBlur={leave}
+                    onKeyDown={(event) => event.key === 'Enter' && !event.nativeEvent.isComposing && leave()}
+                    onChange={(text) => type(index, text)}
                   />
                   {isOwn && <small>{t('you')}</small>}
                 </span>

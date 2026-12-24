@@ -1,7 +1,7 @@
 import { getRuntimeI18nConfig, labelOf } from '../../site/lib/i18n/config.ts';
 import { folderOf as folderOfPosts, listPosts } from '../../site/lib/postFiles.ts';
 import { isShared, pageSchemas, type Path } from '../../schema/index.ts';
-import { nameIn, withFile, withoutFiles, type ProjectFiles } from './project.ts';
+import { isDeviceName, nameIn, withFile, withoutFiles, type ProjectFiles } from './project.ts';
 import { arrangeList, hasFile, isBorrowed, isEmpty, readTable, setValue, valueAt, without, writeTable, type Data } from './toml.ts';
 import { fold } from './words.ts';
 
@@ -250,7 +250,7 @@ export function toAddressName(title: string): string {
 export function pageAddress(files: ProjectFiles, title: string, used = usedNames(files)): string {
   const base = toAddressName(title) || 'page';
   const languages = languagesOf(files).map(({ code }) => code);
-  const taken = (name: string) => RESERVED.includes(name) || languages.includes(name) || used.has(name);
+  const taken = (name: string) => RESERVED.includes(name) || isDeviceName(name) || languages.includes(name) || used.has(name);
   for (let number = 1; ; number++) {
     const name = number > 1 || base === 'page' ? `${base}-${number}` : base;
     if (!taken(name)) return name;

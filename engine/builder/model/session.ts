@@ -1,7 +1,7 @@
 import { createStore } from 'zustand/vanilla';
 import { changedPaths, getFile, isText, withFile, withoutFiles, type Asset, type FileContent, type ProjectFiles } from './project.ts';
 import { DisconnectedError, OutdatedError, type Snapshot, type Storage, type Stored } from './storage.ts';
-import { changeBetween, type TextChange } from './text-change.ts';
+import { changeBetween, withBoth, type TextChange } from './text-change.ts';
 
 /** A file that was changed here and by another program at the same time. */
 export interface Clash {
@@ -83,6 +83,14 @@ function goesOn({ last, letters, start }: Typing, next: TextChange | undefined, 
   return !(isWord && (letters >= STEP_LENGTH || time - start >= STEP_TIME)) && letters < STEP_LENGTH * 3;
 }
 
+/** What a step holds after another program has made `after` out of `before`: the changes of both, or only the other one if they are in the same place. */
+function follow(path: string, before: FileContent | undefined, own: FileContent | undefined, after: FileContent | undefined): FileContent | undefined {
+  // A picture that is no longer on the disk cannot come back
+  if (own === before || !isText(path)) return after;
+  if (before === after) return own;
+  return typeof before === 'string' && typeof own === 'string' && typeof after === 'string' ? withBoth(before, own, after) ?? after : after;
+}
+
 /** The open project: its files with undo and redo, saved a moment after every change. */
 export function createSession(storage: Storage, first: Snapshot, { delay = 700, now = Date.now }: SessionOptions = {}) {
   const store = createStore<SessionState>(() => ({ files: first.files, past: [], future: [], status: 'saved', clashes: [], updated: [], failed: [], legacy: first.legacy ?? [] }));
@@ -142,16 +150,39 @@ export function createSession(storage: Storage, first: Snapshot, { delay = 700, 
     return step.label;
   };
 
-  /** Takes over what another program wrote, in all steps too, so that undo never takes its work back. */
-  const takeOver = (path: string, content: FileContent | undefined, version: string | undefined) => {
-    const update = (files: ProjectFiles) => withFile(files, path, content);
-    const updateSteps = (steps: Step[]) => steps.map((step) => ({ ...step, files: update(step.files) }));
+  /**
+   * Takes over what another program wrote, in all steps too, so that undo never takes its work back. `next` is what is in
+   * the open project from now on, if that is more than what is in the file.
+   */
+  const takeOver = (path: string, content: FileContent | undefined, version: string | undefined, next = content) => {
     const { files, past, future, clashes, legacy } = getState();
-    stored = update(stored);
+    const now = withFile(files, path, next);
+    // From the last step to the first one, because each differs only a little from the one behind it
+    const updateSteps = (steps: Step[]) => {
+      const updated: Step[] = [];
+      let [before, after, behind] = [getFile(files, path), next, now];
+      for (const step of steps.toReversed()) {
+        const own = getFile(step.files, path);
+        after = follow(path, before, own, after);
+        const moved = { ...step, files: withFile(step.files, path, after) };
+        // Nothing may be left of a step that changed the same lines
+        if (own === before || changedPaths(moved.files, behind).length > 0) {
+          updated.unshift(moved);
+          behind = moved.files;
+        }
+        before = own;
+      }
+      return updated;
+    };
+
+    stored = withFile(stored, path, content);
     versions = { ...versions };
     if (version) versions[path] = version;
     else delete versions[path];
-    setState({ files: update(files), past: updateSteps(past), future: updateSteps(future), clashes: clashes.filter((clash) => clash.path !== path), legacy: legacy.filter((other) => other !== path) });
+    const steps = updateSteps(past);
+    // The next letter must not become a part of an older step
+    if (steps.length < past.length) typing = NOTHING;
+    setState({ files: now, past: steps, future: updateSteps(future), clashes: clashes.filter((clash) => clash.path !== path), legacy: legacy.filter((other) => other !== path) });
   };
 
   /** A file that can be seen at another address now, in all steps too. */
@@ -202,18 +233,21 @@ export function createSession(storage: Storage, first: Snapshot, { delay = 700, 
 
   const saveAll = async () => {
     setState({ status: 'saving' });
-    const failed: string[] = [];
+    let failed: string[] = [];
     let isConnected = true;
+    // Many disks have one place for "Talk.md" and "talk.md", so one has to go before the other can come
+    const isRival = (path: string) => (other: string) => other !== path && other.toLowerCase() === path.toLowerCase();
     /** Whether a deleted file has to wait, because what was in it is not yet on the disk under its new name */
     const isHeld = (path: string) => {
       const { files, clashes } = getState();
       if (getFile(files, path) !== undefined) return false;
-      return isText(path) ? failed.some(isText) || clashes.length > 0 : Object.values(files.assets).includes(stored.assets[path]);
+      return isText(path) ? failed.some((other) => isText(other) && !isRival(path)(other)) || clashes.length > 0 : Object.values(files.assets).includes(stored.assets[path]);
     };
     const next = () => unsaved().find((path) => !failed.includes(path) && !isHeld(path));
     for (let path = next(); isConnected && path !== undefined; path = next()) {
       try {
         await saveOne(path);
+        failed = failed.filter((other) => !isRival(path)(other));
       } catch (error) {
         if (error instanceof DisconnectedError) isConnected = false;
         else failed.push(path);
@@ -265,11 +299,12 @@ export function createSession(storage: Storage, first: Snapshot, { delay = 700, 
     if (getState().status === 'disconnected') saveSoon();
   };
 
-  const resolve = (path: string, choice: 'mine' | 'theirs') => {
+  /** `both` is a text with the changes of the two. */
+  const resolve = (path: string, choice: 'mine' | 'theirs' | { both: string }) => {
     const clash = getState().clashes.find((other) => other.path === path);
     if (!clash) return;
-    if (choice === 'theirs') {
-      takeOver(path, clash.theirs, clash.version);
+    if (choice !== 'mine') {
+      takeOver(path, clash.theirs, clash.version, typeof choice === 'object' ? choice.both : clash.theirs);
       return saveSoon();
     }
 

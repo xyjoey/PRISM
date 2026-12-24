@@ -6,22 +6,16 @@ import { decodeText } from '../../bundle/encoding.ts';
 import { MANIFEST } from '../../bundle/manifest.ts';
 import { freeName } from '../../node/backup.ts';
 import { contentFolders, isInside, listFiles } from '../../node/content.ts';
-import { isText } from '../model/project.ts';
-
-const PUBLIC_FILE = /^public\/.+$/;
-// Control characters, names that Windows reserves, and signs that it does not allow
-// eslint-disable-next-line no-control-regex
-const BAD_NAME = /[\u0000-\u001f<>:"|?*\\]|[. ]$|^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i;
+import { isBuilderFile, isPortable, isText } from '../model/project.ts';
 
 export class ForbiddenPath extends Error {}
 
 /** The file for a path from the Builder. */
 function locate(root: string, name: string): string {
-  const parts = name.split('/');
-  const isAllowed = isText(name) || PUBLIC_FILE.test(name);
-  if (!isAllowed || parts.some((part) => part === '' || part.startsWith('.') || BAD_NAME.test(part))) throw new ForbiddenPath(name);
+  // On Windows, other names can lead to something that is no file
+  if (!isBuilderFile(name) || (process.platform === 'win32' && !isPortable(name))) throw new ForbiddenPath(name);
 
-  return path.join(root, ...parts);
+  return path.join(root, ...name.split('/'));
 }
 
 /** The user can link to other folders to publish what is there, but nothing is changed behind such a link. */
@@ -53,7 +47,7 @@ function versionOf(name: string, file: string): string | undefined {
 /** Paths of all files that the Builder works with. */
 const listProject = (root: string) =>
   [MANIFEST, ...[...contentFolders(root), 'public'].flatMap((folder) => listFiles(path.join(root, folder)).map((file) => `${folder}/${file}`))]
-    .filter((name) => isText(name) || (PUBLIC_FILE.test(name) && !name.split('/').some((part) => part.startsWith('.') || BAD_NAME.test(part))));
+    .filter(isBuilderFile);
 
 export function readVersions(root: string): Record<string, string> {
   return Object.fromEntries(listProject(root).flatMap((name) => {

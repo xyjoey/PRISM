@@ -123,5 +123,28 @@ export async function lookUp(input: string): Promise<FoundEntry[]> {
   return [withKey({ type: 'misc', key: '', fields })];
 }
 
+export interface LookupResult {
+  entries: FoundEntry[];
+  /** What was not found, and why */
+  left: string;
+  problem?: LookupProblem;
+}
+
+/** Looks up everything in a text, which can be a list of DOIs and arXiv numbers. */
+export async function lookUpAll(input: string): Promise<LookupResult> {
+  const listed = input.split(/[\s,;，；]+/).filter(readReference);
+  const texts = listed.length > 1 ? listed : [input];
+  const answers = await Promise.all(texts.map((text) => lookUp(text).catch((error: unknown) => {
+    if (error instanceof LookupError) return error;
+    throw error;
+  })));
+  const problems = answers.map((answer) => (answer instanceof LookupError ? answer.problem : undefined));
+  return {
+    entries: answers.flatMap((answer) => (answer instanceof LookupError ? [] : answer)),
+    left: texts.filter((_, index) => problems[index]).join('\n'),
+    problem: problems.find(Boolean),
+  };
+}
+
 /** Keys from doi.org look like "LeCun_2015" or a whole address, so papers get a readable one later. */
 const withKey = (entry: NewBibEntry): NewBibEntry => ({ ...entry, key: '' });
