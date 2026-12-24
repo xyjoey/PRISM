@@ -116,7 +116,7 @@ export function LanguagesPanel() {
 }
 
 export function ProblemsPanel() {
-  const { files, issues, locale, t, goTo, wanted } = useStudio();
+  const { files, issues, isChecked, locale, t, goTo, wanted } = useStudio();
   const order = { error: 0, warning: 1, hint: 2 };
   const shown = [...issues].sort((a, b) => order[a.severity] - order[b.severity]);
   const [chosen, setSource] = useState<string>();
@@ -127,7 +127,7 @@ export function ProblemsPanel() {
   return (
     <>
       <header className="panel-head"><h2>{t('problems')}</h2></header>
-      {shown.length === 0 && <p className="note">{t('noProblems')}</p>}
+      {isChecked && shown.length === 0 && <p className="note">{t('noProblems')}</p>}
       <ul className="problems">
         {shown.map((issue, index) => (
           <li key={index}>

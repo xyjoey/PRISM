@@ -120,7 +120,11 @@ function makeMain(files: ProjectFiles, code: string, former: string): ProjectFil
       next = withFile(next, original, text);
       continue;
     }
-    const merged = Object.entries(own).map(([key, value]) => [key, Array.isArray(value) || typeof value !== 'object' ? value : { ...tableOf(base[key]), ...value }]);
+    const merged = Object.entries(own).map(([key, value]) => {
+      // A translated badge has its new text only, and the colour is with the first one
+      if (key === 'badges') return [key, listOf(value).map((badge) => ({ ...listOf(base[key]).find(({ name: other }) => other === badge.name), ...badge }))];
+      return [key, Array.isArray(value) || typeof value !== 'object' ? value : { ...tableOf(base[key]), ...value }];
+    });
     next = writeTable(next, original, { ...base, ...Object.fromEntries(merged) });
   }
   return next;

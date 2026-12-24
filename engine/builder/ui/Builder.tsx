@@ -264,7 +264,7 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
     localStorage.setItem(PREVIEW_KEY, isPreviewHidden ? 'shown' : 'hidden');
     setPreviewHidden(!isPreviewHidden);
   };
-  const studio: Studio = { files, languages, language, setLanguage: setCode, locale, t, view, show, edit, editMany, endStep: session.endStep, refused, round, readOnly: session.readOnly, issues, wanted, goTo, reveal, isPreviewHidden, togglePreview, preview: setShownPage, tell };
+  const studio: Studio = { files, languages, language, setLanguage: setCode, locale, t, view, show, edit, editMany, endStep: session.endStep, refused, round, readOnly: session.readOnly, issues, isChecked: pages !== undefined || failed, wanted, goTo, reveal, isPreviewHidden, togglePreview, preview: setShownPage, tell };
   const page = view.kind === 'page' ? menu.find((other) => other.name === view.page && other.link === undefined) ?? menu.find(({ isHome }) => isHome) : undefined;
   const isPost = page?.type === 'blog' && wanted?.file.endsWith('.md') && nameIn(wanted.file).startsWith(`${blogFolder(files, page.name)}/`) && languages.some(({ folder }) => [folder, 'content'].some((each) => hasFile(files, `${each}/${nameIn(wanted.file)}`)));
   const post = isPost ? `${language.folder}/${nameIn(wanted!.file)}` : undefined;

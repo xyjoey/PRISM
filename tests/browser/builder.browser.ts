@@ -66,7 +66,7 @@ const paste = (text: playwright.Locator, data: Record<string, string>) => text.e
   // Firefox does not take the data in the constructor
   area.dispatchEvent(Object.defineProperty(new ClipboardEvent('paste', { bubbles: true, cancelable: true }), 'clipboardData', { value: clipboardData }));
 }, data);
-const saved = (page: playwright.Page) => page.locator('.status', { hasText: /^(All changes saved|已全部保存|Saved in this browser|已保存在这个浏览器里)/ }).waitFor();
+const saved = (page: playwright.Page) => page.locator('.status', { hasText: /^(All changes saved|已全部保存|Saved in this browser|已保存在当前浏览器)/ }).waitFor();
 
 describe('in a folder', () => {
   let app: string;

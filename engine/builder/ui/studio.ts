@@ -46,6 +46,8 @@ export interface Studio {
   /** Files that can be read but not changed */
   readOnly: string[];
   issues: Issue[];
+  /** Not yet, while the website is drawn for the first time */
+  isChecked: boolean;
   /** The place that the preview or the list of problems asked for */
   wanted?: Place;
   /** Opens the editor of a place and puts the cursor there. With `follows`, the preview and the language go there, too. */

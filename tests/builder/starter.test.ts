@@ -5,7 +5,7 @@ import { describe, test } from 'node:test';
 import { withHints, HINT_MARK } from '../../engine/builder/model/hints.ts';
 import { plain, readPapers } from '../../engine/builder/model/papers.ts';
 import { withFile, type ProjectFiles } from '../../engine/builder/model/project.ts';
-import { addMenuLink, addPage, CONFIG, languagesOf, pagesOf, tableOf } from '../../engine/builder/model/site.ts';
+import { addMenuLink, addPage, CONFIG, languagesOf, listOf, pagesOf, tableOf } from '../../engine/builder/model/site.ts';
 import { examplesIn, isTemplate, isUntouched, ownSettings, printOf, removeExamples, startClean, type Example } from '../../engine/builder/model/starter.ts';
 import { readTable, setValue } from '../../engine/builder/model/toml.ts';
 import { templateTexts } from '../../engine/schema/index.ts';
@@ -97,6 +97,13 @@ describe('starting a website', () => {
       assert.equal(isTemplate(files), false);
     });
   }
+
+  test('keeps the colours of the badges in every language', () => {
+    const coloursOf = (names: Record<string, string>) => listOf(readTable(startClean(template, { names }), 'content/config.toml')?.badges).map(({ name, color }) => [name, color]);
+    const english = coloursOf({ en: 'Xiaoyu Lin' });
+    assert.deepEqual(english[0], ['Best Paper', 'goldenrod']);
+    assert.deepEqual(coloursOf({ zh: '林小雨' }).slice(0, english.length), english);
+  });
 
   test('puts all answers of the quick start into the website', () => {
     const papers = [2019, 2021, 2024, 2023].map((year) => ({ type: 'article', key: '', fields: { title: `Harbours in ${year}`, author: 'Xiaoyu Lin', year: String(year) } }));
