@@ -4,7 +4,7 @@ import { isJunk, safePath } from '../bundle/names.ts';
 import { findRelease, isPrismFile } from './baseline.ts';
 import { problems, type Locale } from './findings.ts';
 import { moveHead } from './head.ts';
-import { dropExamples, splitLanguages } from './languages.ts';
+import { dropExamples, joinSettings, splitLanguages } from './languages.ts';
 import { moveLook } from './look.ts';
 import { CONFIG, isContent, isTableList, isText, Migration, tableIn, type TomlData } from './migration.ts';
 import { reportLost, reportNewCheck } from './lost.ts';
@@ -88,7 +88,7 @@ export function migrate(repository: Record<string, string | Uint8Array>): Migrat
   const site = new Migration(texts, publicFiles);
   moveContentFiles(site, inContent);
   // The settings come first, because the rest looks into them
-  for (const rule of [splitLanguages, moveSettings, moveLook, keepPhotoPosition, moveHead, moveWords, moveFooter, movePapers, movePosts, movePages, dropExamples, reportRest, dropDeadEntries]) site.attempt(() => rule(site));
+  for (const rule of [splitLanguages, joinSettings, moveSettings, moveLook, keepPhotoPosition, moveHead, moveWords, moveFooter, movePapers, movePosts, movePages, dropExamples, reportRest, dropDeadEntries]) site.attempt(() => rule(site));
   moveWorkflows(site);
   reportFiles(site, others);
   reportLost(site);

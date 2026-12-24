@@ -87,6 +87,52 @@ test('what is written in one language only shows in the other one too, and names
   assert.equal(canonical(translated['zh/cv/index.html']), `${HOME}zh/cv/`, 'the text of a page can be translated alone');
 });
 
+describe('what is empty in a translation is not translated yet', () => {
+  const english = {
+    'content/config.toml': `${config.replace('[social]', 'title = "Mathematician"\n[social]\nlinkedin = "ada"\n[[links]]\nlabel = "Our group"\nurl = "https://example.org/group"\n[footer]\ntext = "All mine"\n')}[[navigation]]\ntitle = "Talks"\ntype = "page"\ntarget = "talks"\n`,
+    'content/about.toml': 'type = "about"\n[profile]\nresearch_interests = ["Engines"]\n[[sections]]\ntype = "markdown"\nsource = "bio.md"\n[[sections]]\ntype = "list"\nsource = "news.toml"\n[[sections]]\ntype = "cards"\nsource = "talks.toml"\n',
+    'content/bio.md': 'I like engines.', 'content/news.toml': '[[news]]\ncontent = "A new engine"\n',
+    'content/talks.toml': 'type = "card"\ntitle = "Talks"\n[[items]]\ntitle = "On engines"\n',
+    'content/posts/a.md': '---\ntitle: A\n---\nText',
+  };
+  const everything = ['I like engines.', 'Engines</', 'A new engine', 'On engines', 'Mathematician', 'aria-label="LinkedIn"', 'Our group', 'All mine'];
+  const isIn = (html: string, pieces: string[]) => pieces.filter((piece) => html.split('<script id="prism-data"')[0].includes(piece));
+
+  for (const [name, chinese] of Object.entries<Record<string, string>>({
+    files: { 'content_zh/bio.md': '\n', 'content_zh/news.toml': '# later\n', 'content_zh/about.toml': '', 'content_zh/talks.toml': '', 'content_zh/config.toml': '', 'content_zh/posts/a.md': '' },
+    lists: { 'content_zh/news.toml': 'news = []\n', 'content_zh/about.toml': 'sections = []\n[profile]\nresearch_interests = []\n', 'content_zh/talks.toml': 'title = "报告"\nitems = []\n', 'content_zh/config.toml': 'links = []\nnavigation = []\n[author]\ntitle = ""\n[social]\nlinkedin = ""\n[footer]\ntext = ""\n' },
+  })) {
+    test(name, () => {
+      const { pages } = drawSite({ ...english, ...chinese });
+      assert.deepEqual(isIn(pages['index.html'], everything), everything);
+      assert.deepEqual(isIn(pages['zh/index.html'], everything), everything);
+      assert.deepEqual(isIn(pages['zh/talks/index.html'], ['On engines']), ['On engines']);
+      assert.match(pages['zh/notes/a/index.html'], /Text/);
+      if (name === 'files') for (const page of ['talks', 'notes/a']) assert.equal(canonical(pages[`zh/${page}/index.html`]), `${HOME}${page}/`, page);
+    });
+  }
+
+  test('but what is written there counts', () => {
+    const words = ['我喜欢机器。', '论机器', '新机器'];
+    // A list can have either name
+    for (const [talks, news] of [['items', 'items'], ['news', 'news']]) {
+      const { pages } = drawSite({ ...english, 'content_zh/bio.md': '我喜欢机器。', 'content_zh/talks.toml': `[[${talks}]]\ncontent = "论机器"\n`, 'content_zh/news.toml': `[[${news}]]\ncontent = "新机器"\n` });
+      assert.deepEqual(isIn(pages['zh/index.html'], [...words, 'On engines', 'A new engine']), words);
+    }
+  });
+
+  test('and no filter at all is a choice', () => {
+    const list = (filters = '') => ({ 'content/cv.toml': 'type = "publication"\ntitle = "CV"\nsource = "a.bib"\n', 'content/a.bib': '@misc{a, title={A}, year={2020}}\n@misc{b, title={B}, year={2021}}', 'content_zh/cv.toml': `title = "论文"\n${filters}` });
+    const filtersIn = (files: Record<string, string>) => dataOf(drawSite(files).pages['zh/cv/index.html']).props.blocks[0].options.filters;
+    assert.deepEqual([filtersIn(list()), filtersIn(list('filters = []\n'))], [undefined, []]);
+  });
+});
+
+test('the address and the icon of a website are the same in all languages', () => {
+  const { pages } = drawSite({ ...chinese, 'content_zh/config.toml': '[site]\nurl = "https://other.example"\nfavicon = "/other.svg"\n' });
+  assert.doesNotMatch(Object.values(pages).join(), /other\./);
+});
+
 describe('links', () => {
   const draw = (text: string, files = {}) => {
     const { pages } = drawSite({ ...chinese, 'content/cv.md': text, ...files });

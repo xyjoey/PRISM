@@ -1,4 +1,5 @@
 // Texts in several languages: written into one field, or left from the template.
+import { isShared } from '../schema/config.ts';
 import { isPrismFile, isUnchanged } from './baseline.ts';
 import { CONFIG, isTable, tableIn, type Migration, type TomlData } from './migration.ts';
 
@@ -42,6 +43,19 @@ export function splitLanguages(site: Migration) {
       Object.assign(target, own, i18n !== undefined && { i18n });
     });
     site.note('languages-split', { file }, { languages: others.map((language) => `content_${language}/`).join(', ') });
+  }
+}
+
+/** Some settings are the same in all languages, such as the icon of the website, and only stand in content/config.toml. */
+export function joinSettings(site: Migration) {
+  for (const language of site.languages.others) {
+    const file = `content_${language}/config.toml`;
+    const own = site.read(file)?.site;
+    const shared = Object.entries(isTable(own) ? own : {}).filter(([name]) => isShared(['site', name]));
+    for (const [name, value] of shared) {
+      site.change(CONFIG, (data) => void (tableIn(data, 'site')[name] ??= value));
+      site.change(file, (data) => void delete tableIn(data, 'site')[name]);
+    }
   }
 }
 

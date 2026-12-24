@@ -7,7 +7,7 @@ A website can have several languages. The example website is in English and Chin
 - `content/` holds your main language.
 - `content_zh/` holds the Chinese translation, `content_de/` a German one, and so on. The files have the same names as in `content/`.
 
-You translate only what you want to. A file that is missing in `content_zh/` is taken from `content/`, and so is a field that is missing in a page file or in `config.toml`. So the translation of `content/config.toml`, which is `content_zh/config.toml`, can be this short:
+You translate only what you want to. A file that is missing or empty in `content_zh/` is taken from `content/`, and so is a field that is missing or empty in a page file or in `config.toml`. So the translation of `content/config.toml`, which is `content_zh/config.toml`, can be this short:
 
 ```toml content_zh/config.toml whole
 [author]
@@ -29,7 +29,7 @@ href = "/publications"
 
 The menu is the one thing that you write in full: if a translation has menu entries, these are the whole menu in that language.
 
-Papers are in one file for all languages. The settings for the whole website, such as the theme, also stand only in `content/config.toml`.
+Papers are in one file for all languages. The settings for the whole website, such as the theme, the address and the icon, also stand only in `content/config.toml`.
 
 In [PRISM Builder](PRISM-Builder), the tabs above each form change between the languages of your website. (The globe at the top right is for the language of PRISM Builder itself.) Fields that you have not translated show the text from the main language.
 

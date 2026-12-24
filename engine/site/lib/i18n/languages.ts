@@ -1,7 +1,8 @@
 // The languages of the site, and in which of them something is written.
 import type { Language } from '@/types/i18n';
 import { getConfig } from '../config';
-import { listFiles, readFile, remember } from '../files';
+import { findFile } from '../content';
+import { listFiles, remember } from '../files';
 import { getRuntimeI18nConfig } from './config';
 
 export const getI18n = () => remember('i18n', () => getRuntimeI18nConfig(getConfig().i18n));
@@ -35,7 +36,7 @@ export function languagesOf(namesIn: (locale: string) => string[]): string[] {
   const seen = new Set<string>();
 
   return [...new Set([mainLocale(), ...locales])].filter((locale) => {
-    const files = namesIn(locale).map((name) => [`content_${locale}/${name}`, `content/${name}`].find((file) => readFile(file) !== undefined));
+    const files = namesIn(locale).map((name) => findFile(name, locale));
     const isNew = files[0] !== undefined && !seen.has(files.join());
     seen.add(files.join());
     return isNew;

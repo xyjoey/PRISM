@@ -128,3 +128,11 @@ test('a translation of the owner stays', () => {
   const { files } = move({ ...adding('content/config.toml', languages), 'content_zh/bio.md': '我为分析机写程序。\n' });
   assert.equal(files['content_zh/bio.md'], '我为分析机写程序。\n');
 });
+
+test('the icon of the website is the same in all languages', () => {
+  const chinese = { 'content_zh/config.toml': '[site]\ntitle = "阿达"\nfavicon = "/ada.svg"\n' };
+  const { files } = move({ ...adding('content/config.toml', languages), ...chinese });
+  assert.deepEqual([read(files, 'content/config.toml').site.favicon, read(files, 'content_zh/config.toml').site], ['/ada.svg', { title: '阿达' }]);
+  const split = move({ 'content/config.toml': `${oldSite['content/config.toml'].replace('title = "Ada Lovelace"', 'title = { en = "Ada", zh = "阿达" }\nfavicon = "/ada.svg"')}\n${languages}` }).files;
+  assert.deepEqual(read(split, 'content_zh/config.toml').site, { title: '阿达', description: 'Mathematician' });
+});

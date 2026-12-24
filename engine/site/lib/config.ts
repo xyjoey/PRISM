@@ -6,6 +6,7 @@ import type { LinkConfig } from '@/types/page';
 import { readFile } from './files';
 import { getRuntimeI18nConfig } from './i18n/config';
 import type { LocaleMessages } from './i18n/messages';
+import { isBlank, withOriginal } from './translation';
 
 type Partly<T> = { [Key in keyof T]?: T[Key] extends string ? string : Partly<T[Key]> };
 
@@ -83,31 +84,13 @@ function readConfig(path: string): Partial<SiteConfig> | null {
 function mergeConfig(base: SiteConfig, localized: Partial<SiteConfig> | null, locale: string): SiteConfig {
   // Words are only right in their own language
   const isDefault = locale === getRuntimeI18nConfig(base.i18n).defaultLocale;
-  const text = localized?.text ?? (isDefault ? base.text : undefined);
+  const text = isBlank(localized?.text) ? (isDefault ? base.text : undefined) : localized?.text;
   if (!localized) return { ...base, text };
 
-  return {
-    ...base,
-    site: {
-      ...base.site,
-      ...(localized.site || {}),
-    },
-    author: {
-      ...base.author,
-      ...(localized.author || {}),
-    },
-    social: {
-      ...base.social,
-      ...(localized.social || {}),
-    },
-    links: localized.links || base.links,
-    navigation: localized.navigation || base.navigation,
-    footer: {
-      ...base.footer,
-      ...(localized.footer || {}),
-    },
-    text,
-  };
+  // Everything else is the same in all languages
+  const { site, author, social, links, navigation, footer } = localized;
+  const translated = Object.fromEntries(Object.entries({ site, author, social, links, navigation, footer }).filter(([, value]) => value !== undefined));
+  return { ...withOriginal(base, translated), text };
 }
 
 function getDefaultConfig(): SiteConfig {

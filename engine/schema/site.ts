@@ -1,4 +1,5 @@
 import { getRuntimeI18nConfig } from '../site/lib/i18n/config.ts';
+import { isBlankFile } from '../site/lib/translation.ts';
 import type { I18nRuntimeConfig } from '../site/types/i18n.ts';
 import { postAddresses } from './post-addresses.ts';
 import { References } from './check-references.ts';
@@ -51,7 +52,7 @@ export interface Site {
   used: Set<string>;
   /** Content of a TOML file, or nothing if it cannot be read. */
   read: (file: string) => TomlFile | undefined;
-  /** The file for one language, or the one in content/ if it is not translated. */
+  /** The file for one language, or the one in content/ if nothing is translated yet. */
   find: (folder: string, name: string) => string | undefined;
 }
 
@@ -123,6 +124,9 @@ export function openSite(files: Record<string, string>, publicFiles: Record<stri
     references: new References(publicFiles, new Set(inAllLanguages(i18n, addresses)), new Set(inAllLanguages(i18n, posts.drafts)), report),
     used: new Set(['config.toml', 'head.html', COLLABORATORS]),
     read,
-    find: (folder, name) => [`${folder}/${name}`, `content/${name}`].find((file) => Object.hasOwn(files, file)),
+    find: (folder, name) => {
+      const present = [`${folder}/${name}`, `content/${name}`].filter((file) => Object.hasOwn(files, file));
+      return present.length > 1 && isBlankFile(name, files[present[0]]) ? present[1] : present[0];
+    },
   };
 }

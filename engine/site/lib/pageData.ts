@@ -111,7 +111,7 @@ function loadLanguage(locale: string): PageLanguage {
 export const loadLayoutData = (locale: string): LayoutData => ({
   language: loadLanguage(locale),
   theme: getThemeSettings(getConfig().theme),
-  favicon: getConfig(locale).site.favicon,
+  favicon: getConfig().site.favicon,
   onePage: isOnePage(),
   siteTitle: getConfig(locale).site.title,
   ...originAs('titleOrigin', comesFrom('config.toml', 'site', 'title')),

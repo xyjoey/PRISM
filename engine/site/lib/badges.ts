@@ -2,8 +2,8 @@ import type { Badge, BadgeConfig } from '@/types/badge';
 import { splitOutsideBraces } from '../../schema/bibtex-names.ts';
 import { parseBibTeXInline } from './bibtexInline';
 import { getConfig } from './config';
-import { getTomlContent, normalizeLocale } from './content';
-import { readFile, remember } from './files';
+import { normalizeLocale, readToml } from './content';
+import { remember } from './files';
 import { warnOnce } from './warnOnce';
 
 /** config.toml or the file of a page */
@@ -23,13 +23,12 @@ function loadDefinitions(locale?: string): Map<string, BadgeConfig> {
   return remember(`badges ${locale}`, () => {
     const files = ['config.toml', ...getConfig().navigation.filter(({ type }) => type === 'page').map(({ target }) => `${target}.toml`)];
     const definitions = new Map<string, BadgeConfig>();
-    const add = (file: string, language?: string) => {
-      const badges = getTomlContent<BadgesFile>(file, language, { optional: true })?.badges;
-      for (const badge of [badges ?? []].flat()) definitions.set(keyOf(badge.name), { ...definitions.get(keyOf(badge.name)), ...badge });
-    };
+    const add = (folder: string) => files.forEach((file) => {
+      for (const badge of [readToml<BadgesFile>(`${folder}/${file}`)?.badges ?? []].flat()) definitions.set(keyOf(badge.name), { ...definitions.get(keyOf(badge.name)), ...badge });
+    });
 
-    files.forEach((file) => add(file));
-    if (locale) files.filter((file) => readFile(`content_${normalizeLocale(locale)}/${file}`) !== undefined).forEach((file) => add(file, locale));
+    add('content');
+    if (locale) add(`content_${normalizeLocale(locale)}`);
     return definitions;
   });
 }

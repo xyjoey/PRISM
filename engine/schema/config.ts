@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { messages, type LocaleMessages } from '../site/lib/i18n/messages.ts';
 import { socialPresets } from '../site/lib/socialLinks.ts';
-import { badges, label, linkFields, printed } from './fields.ts';
+import { badges, label, linkFields, printed, unwrap, type Path } from './fields.ts';
 import { themeSchema } from './theme.ts';
 
 const site = z.strictObject({
@@ -208,7 +208,7 @@ const translated = <Shape extends z.core.$ZodLooseShape>(schema: z.ZodObject<Sha
 
 /** config.toml in content_<locale>/. It replaces what it contains, the rest comes from content/config.toml. */
 export const translatedConfigSchema = z.strictObject({
-  site: translated(site),
+  site: translated(site.omit({ url: true, favicon: true }).meta(site.meta()!)),
   author: translated(author),
   social: social.optional(),
   links,
@@ -218,6 +218,12 @@ export const translatedConfigSchema = z.strictObject({
   sections,
   badges: badges(),
 }).meta(label('Translated site settings', 'config.toml of a translation. Fields left out come from content/config.toml.', '网站设置的翻译', '译文文件夹中的 config.toml。未填写的字段沿用 content/config.toml。'));
+
+/** Whether a setting is the same in all languages, so that it only stands in content/config.toml. */
+export function isShared([part, field]: Path): boolean {
+  const has = ({ shape }: z.ZodObject) => Object.hasOwn(shape, part) && (part !== 'site' || field === undefined || Object.hasOwn((unwrap(shape.site as z.ZodType) as z.ZodObject).shape, field));
+  return has(configSchema) && !has(translatedConfigSchema);
+}
 
 export type SiteConfig = z.infer<typeof configSchema>;
 export type TranslatedConfig = z.infer<typeof translatedConfigSchema>;
