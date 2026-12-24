@@ -82,3 +82,21 @@ test('changes of another tab are found without reading the files', () => visit(a
   });
   assert.deepEqual(seen, { old: 'old', first: { 'content/bio.md': 'first' }, now: ['content/bio.md', 'public/b.pdf'], isKept: true, late: 'content/bio.md has changed', text: 'new' });
 }));
+
+test('an earlier version in another tab is named, and nothing is lost when it closes', () => visit(async (page) => {
+  const seen = await page.evaluate(async () => {
+    const earlier = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('prism-builder', 1);
+      request.onupgradeneeded = () => request.result.createObjectStore('files', { keyPath: 'path' }).put({ path: 'content/bio.md', content: 'mine', version: 'first' });
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    let told = 0;
+    const { files } = await model.browserStorage(async () => ({}), () => {
+      told += 1;
+      earlier.close();
+    }).open();
+    return { told, texts: files.texts };
+  });
+  assert.deepEqual(seen, { told: 1, texts: { 'content/bio.md': 'mine' } });
+}));

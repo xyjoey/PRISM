@@ -26,13 +26,15 @@ const fromRecord = ({ content, type }: StoredRecord): string | Asset => (typeof 
 
 /**
  * Keeps the project in this browser. `template` gives the files of a new project.
+ * `onBlocked` runs while an earlier version of the Builder is open in another tab and keeps the database as it is.
  * Every change checks the version within one transaction, so that two open tabs never overwrite each other's work.
  */
-export function browserStorage(template: () => Promise<Record<string, string | Blob>>, name = 'prism-builder'): Storage {
+export function browserStorage(template: () => Promise<Record<string, string | Blob>>, onBlocked?: () => void): Storage {
   let database: Promise<IDBDatabase> | undefined;
   const connect = () => {
     database ??= (() => {
-      const request = indexedDB.open(name, 2);
+      const request = indexedDB.open('prism-builder', 2);
+      request.onblocked = () => onBlocked?.();
       request.onupgradeneeded = ({ oldVersion }) => {
         const files = oldVersion === 0 ? request.result.createObjectStore('files', { keyPath: 'path' }) : request.transaction!.objectStore('files');
         files.createIndex('versions', ['path', 'version']);

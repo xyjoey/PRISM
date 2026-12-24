@@ -22,6 +22,8 @@ const pairs = {
   disconnectedText: ['Your latest changes are not saved yet. Leave this page open, and run “npm run builder” in the terminal again. Then open the new address in this tab, and they are saved.', '最近的修改尚未保存。请保留此页面，在终端重新运行“npm run builder”，然后在当前标签页打开新地址，修改会自动保存。'],
   openFailedTitle: ['The website could not be opened', '网站无法打开'],
   openFailedText: ['Reload the page. If that does not help, check that your browser lets this page store data.', '请刷新页面。如仍无法打开，请检查浏览器是否允许此页面保存数据。'],
+  otherTabTitle: ['PRISM Builder is open in another tab', '另一个标签页正在使用 PRISM Builder'],
+  otherTabText: ['That tab has an earlier version. Close or reload it, and your website opens here.', '该标签页仍在运行旧版本。请关闭或刷新该标签页，网站随后在此处打开。'],
   noKeyTitle: ['Open PRISM Builder from the terminal', '请从终端打开 PRISM Builder'],
   noKeyText: ['For your safety, the address contains a key that changes every time. Run “npm run builder” and open the address that it shows.', '出于安全考虑，地址中包含一个每次更新的密钥。请运行“npm run builder”，并打开终端显示的地址。'],
   openProject: ['Open', '打开'],

@@ -43,7 +43,7 @@ async function start() {
 
   say(t('loading'));
   const folder = key ? serverStorage(key) : undefined;
-  const storage: Storage = folder ?? browserStorage(fetchTemplate);
+  const storage: Storage = folder ?? browserStorage(fetchTemplate, () => say(t('otherTabTitle'), t('otherTabText')));
   try {
     const session = createSession(storage, await storage.open());
     if (folder) onNewKey(() => void goOn(folder, session));
