@@ -142,6 +142,7 @@ def greet(name):
 ````
 
 - Pictures of your own belong into `public/`: write `![Description](/blog/engine.jpg "Caption")` for the file `public/blog/engine.jpg`. The caption is optional.
+- `*emphasis*` is in italics, and in Chinese with dots below the characters.
 - Put `\` in front of a dollar sign that does not start a formula: `\$5`.
 - These HTML elements work: `<b>`, `<i>`, `<sub>`, `<sup>`, `<kbd>`, `<mark>`, `<br>`, and `<details>` with `<summary>` for a part that is folded away. All other HTML shows up as it is written. For a map or a form, add a [section of the type `embed`](Projects-timeline-and-pictures#maps-videos-and-other-code) to a page.
 
