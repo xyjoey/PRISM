@@ -21,7 +21,8 @@ export function checkPosts(site: Site, folder: string, target: string, address: 
   const place = { file: page, path: ['source'], line: toml.lineOf(['source']) };
   if (toml.data.source !== undefined && folderOf(toml.data.source, target) !== source) report('blog-folder', { ...place, params: { folder: `${folder}/${source}` } });
   const posts = postsIn(site, source);
-  if (posts.length === 0) report('blog-empty', { ...place, params: { folder: `content/${source}` } });
+  // One post is enough for all languages
+  if (posts.length === 0 && folder === 'content') report('blog-empty', { ...place, params: { folder: `content/${source}` } });
 
   for (const { name, slug, sameAs } of posts) {
     const file = `${folder}/${name}`;

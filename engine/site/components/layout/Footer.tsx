@@ -31,7 +31,7 @@ export default function Footer({ text, links, lastUpdated, madeOn }: FooterData)
         )}
         <div className="flex flex-col sm:flex-row justify-between items-center gap-2">
           <p>
-            {(lastUpdated || madeOn) && `${messages.footer.lastUpdated}: `}
+            {(lastUpdated || madeOn) && `${messages.footer.lastUpdated}${/^(zh|ja)/.test(locale) ? '：' : ': '}`}
             {lastUpdated ?? (madeOn && <time data-made>{madeOn}</time>)}
           </p>
           {/* Every website shows this line, so it is not one of the texts that owners can change */}

@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ChangeEvent, type CompositionEvent, type ReactNode, type RefObject } from 'react';
 import { ChevronDown, CircleHelp } from 'lucide-react';
 import type { Issue } from '../../schema/index.ts';
-import { describeIssue } from '../../schema/index.ts';
+import { advice } from '../model/advice.ts';
 import { placeId, useStudio } from './studio.ts';
 
 /**
@@ -81,7 +81,7 @@ export function Problems({ issues }: { issues?: Issue[] }) {
   // Names of fields and files mean nothing here, because the message stands next to the field
   return shown.map((issue, index) => (
     <p key={index} className="problem" data-severity={issue.severity}>
-      {describeIssue({ ...issue, params: { ...(issue.path && { field: t('thisField') }), ...issue.params } }, locale)}
+      {advice({ ...issue, params: { ...(issue.path && { field: t('thisField') }), ...issue.params } }, locale)}
     </p>
   ));
 }

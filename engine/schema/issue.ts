@@ -36,10 +36,10 @@ export function fieldName(path: Path, locale: Locale): string {
 }
 
 /** What is wrong and what to do about it, without the file and line. */
-export function describeIssue(issue: Issue, locale: Locale): string {
+export function describeIssue(issue: Issue, locale: Locale, message = rules[issue.code][locale]): string {
   const params: Issue['params'] = { ...(issue.path && { field: fieldName(issue.path, locale) }), ...(issue.entry && { entry: issue.entry }), ...issue.params };
 
-  const text = rules[issue.code][locale].replace(/\{([a-z]+)\}/gi, (placeholder, name: string) => (name in params ? String(params[name]) : placeholder));
+  const text = message.replace(/\{([a-z]+)\}/gi, (placeholder, name: string) => (name in params ? String(params[name]) : placeholder));
   return issue.lost ? text + (locale === 'zh' ? '修正之前，网站不会显示此论文。' : ' Until then, the website leaves this paper out.') : text;
 }
 

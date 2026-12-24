@@ -99,6 +99,7 @@ describe('starting a website', () => {
       pages: ['publications', 'blog', 'teaching', 'news'], papers, theme: { name: 'paper', accent: '#1e5aa8' },
     });
     assert.deepEqual(problemsIn(files).filter((problem) => !problem.includes('blog-empty')), []);
+    assert.equal(problemsIn(files).length, 1, 'both languages share the posts');
     const [main, second] = languagesOf(files);
     assert.deepEqual(pagesOf(files, main).map(({ title }) => title), ['关于我', '论文', '教学', '博客']);
     assert.ok('content/blog.toml' in files.texts, 'the blog is at /blog');

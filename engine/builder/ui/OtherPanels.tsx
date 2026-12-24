@@ -3,8 +3,9 @@ import { useState } from 'react';
 import type { z } from 'zod';
 import { Languages as LanguagesIcon, Trash2 } from 'lucide-react';
 import { translatedConfigSchema } from '../../schema/config.ts';
-import { aboutSchema, configSchema, describeIssue, fieldMeta, unwrap } from '../../schema/index.ts';
+import { aboutSchema, configSchema, fieldMeta, unwrap } from '../../schema/index.ts';
 import { readPapers } from '../model/papers.ts';
+import { advice } from '../model/advice.ts';
 import { addLanguage, CONFIG, languageNames, removeLanguage } from '../model/site.ts';
 import { hasFile, readTable } from '../model/toml.ts';
 import { Field, More, Select } from './controls.tsx';
@@ -135,7 +136,7 @@ export function ProblemsPanel() {
                 else goTo({ file: issue.file, path: issue.path, line: issue.line && issue.line - 1 });
               }}
             >
-              <span>{describeIssue(issue, locale)}</span>
+              <span>{advice(issue, locale)}</span>
               <small>{issue.file}</small>
             </button>
           </li>

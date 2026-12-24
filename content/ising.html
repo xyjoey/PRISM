@@ -5,7 +5,9 @@
   .ising button { padding: 0.375rem 0.75rem; border-radius: calc(var(--round) * 0.375rem); background: var(--neutral-100); color: var(--strong); font-weight: 500; cursor: pointer; }
   .ising button:hover { background: var(--accent); color: var(--on-accent); }
   .ising label { display: flex; flex: 1 1 14rem; align-items: center; gap: 0.75rem; }
-  .ising input { flex: 1; min-width: 6rem; accent-color: var(--accent); }
+  .ising input { flex: 1; min-width: 6rem; height: 0.25rem; border-radius: 1rem; appearance: none; background: var(--neutral-300); cursor: pointer; }
+  .ising input::-webkit-slider-thumb { width: 1rem; height: 1rem; border-radius: 50%; appearance: none; background: var(--accent); }
+  .ising input::-moz-range-thumb { width: 1rem; height: 1rem; border: 0; border-radius: 50%; background: var(--accent); }
   .ising b { font-weight: inherit; font-variant-numeric: tabular-nums; }
 </style>
 
