@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { describeReport } from '../../engine/migrate/index.ts';
 import { adding, codes, config, find, move, read } from './old-site.ts';
 
 test('own colours become settings, and dark keeps its accent colour', () => {
@@ -112,4 +113,48 @@ test('changes without effect are named in one line', () => {
 test('a background behind the page stays visible', () => {
   const { files } = move({ 'src/app/globals.css': ':root {\n  --mine: #abcdef;\n}\n\nhtml {\n  background-image: linear-gradient(var(--mine), white);\n}\n\nbody {\n  color: black;\n}\n' });
   for (const rule of [/html \{\n {2}background-image: linear-gradient\(var\(--mine\), white\);/, /body \{\n {2}background: none;/, /--mine: #abcdef;/]) assert.match(files['content/custom.css'], rule);
+});
+
+const profile = (html: string) => ({ 'src/components/home/Profile.tsx': `import { Github } from 'lucide-react';\n\nexport default function Profile({ author, social, features, researchInterests }: ProfileProps) {\n  return (\n    <div>\n${html.replace(/^/gm, '      ')}\n    </div>\n  );\n}\n` });
+
+test('a link in the code keeps its name, and the words around it are not lost', () => {
+  const button = '<a href="/files/cv.pdf" target="_blank" className="px-4">\n  <Download />\n  Download CV\n</a>';
+  const moved = move(profile(`<div className="mb-6">\n  ${button}\n  <p className="mt-2">I am looking for PhD students for fall 2027.</p>\n</div>`));
+  assert.deepEqual(config(moved.files).links, [{ label: 'Download CV', url: '/files/cv.pdf', icon: 'link' }]);
+  assert.match(String(find(moved, 'rest-photo')?.params.text), /^I am looking for PhD students/);
+  assert.match(moved.files['old-code/src/components/home/Profile.tsx.txt'], /fall 2027/);
+
+  assert.deepEqual(codes(move({ ...profile(`<div className="mb-6">\n  ${button}\n</div>`), 'public/files/cv.pdf': 'x' })), ['social-code'], 'nothing is left when there are no other words');
+  assert.equal(find(move(profile('<p>See <a href="/files/cv.pdf">my CV</a>, I am on the job market.</p>')), 'rest-photo')?.line, 6);
+  assert.match(String(find(move(profile('<Image src={author.avatar} alt="" />\n<p>In the photo: my horse</p>')), 'rest-photo')?.params.text), /my horse/);
+});
+
+test('icons in the code are named by their data or by what screen readers say', () => {
+  const list = "const more = [\n  {\n    name: 'Bilibili',\n    href: 'https://bilibili.example/ada',\n    icon: Tv,\n  },\n  { name: 'Mastodon', href: 'https://mastodon.example/@ada', icon: Tv },\n];\n";
+  const icon = profile('<a href="https://code.example/ada" aria-label="My code"><Github /></a>\n<a href="https://nameless.example/ada"> <Github /> </a>');
+  const moved = move({ 'src/components/home/Profile.tsx': `${list}${icon['src/components/home/Profile.tsx']}` });
+  assert.deepEqual(config(moved.files).links.map(({ label, url }: Record<string, string>) => [label, url]), [
+    ['Bilibili', 'https://bilibili.example/ada'], ['Mastodon', 'https://mastodon.example/@ada'], ['My code', 'https://code.example/ada'], [undefined, 'https://nameless.example/ada'],
+  ]);
+});
+
+test('the script of PRISM 1 for light and dark stays behind, and its default is a setting', () => {
+  const script = (code: string) => `<script dangerouslySetInnerHTML={{ __html: \`${code}\` }} />`;
+  const start = "try {\n  const setting = JSON.parse(localStorage.getItem('theme-storage'))?.state?.theme || 'dark';\n  document.documentElement.setAttribute('data-theme', setting);\n} catch (e) {}";
+  const layout = (...codes: string[]) => ({ 'src/app/layout.tsx': `export default function Layout() {\n  return <head>${codes.map(script).join('')}</head>;\n}\nconst footer = <Footer />;\n` });
+  const { files } = move(layout(start, 'hello()'));
+  assert.equal(config(files).theme.mode, 'dark');
+  assert.equal(config(files).head.html.trim(), '<script>hello()</script>');
+});
+
+test('own components are kept, also when a standard page has replaced them', () => {
+  const moved = move({
+    ...adding('content/config.toml', '[[navigation]]\ntitle = "History"\ntype = "page"\ntarget = "history"\nhref = "/history"\n'),
+    'content/history.toml': 'type = "timeline"\ntitle = "History"\n\n[[entries]]\ntitle = "Born"\ndate = "1815"\n',
+    'src/components/pages/TimelinePage.tsx': 'export default function TimelinePage({ entries }) {\n  return <ol>{entries.map((entry) => <li key={entry.title}>{entry.title}</li>)}</ol>;\n}\n',
+  });
+  assert.match(moved.files['old-code/src/components/pages/TimelinePage.tsx.txt'], /TimelinePage/);
+  assert.equal(find(moved, 'replaced')?.params.files, 'src/components/pages/TimelinePage.tsx');
+  assert.match(describeReport(moved.report, 'en'), /your own components, are in old-code\//);
+  assert.doesNotMatch(describeReport(move({ 'src/app/globals.css': ':root {\n  --accent: #123456;\n}\n' }).report, 'en'), /old-code/);
 });

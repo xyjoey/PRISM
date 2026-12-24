@@ -20,6 +20,13 @@ test('the engine, package.json and the lists of a release have the same version'
   if (!version.includes('-')) assert.equal(JSON.parse(read(repository, 'engine/upgrade/known.json')).version, version, 'run: node engine/node/release.ts');
 });
 
+test('all packages come from the registry of npm, which everyone can reach', () => {
+  // npm writes the mirror of whoever ran it into this file
+  const { packages } = JSON.parse(read(repository, 'package-lock.json')) as { packages: Record<string, { resolved?: string }> };
+  const others = Object.values(packages).map(({ resolved }) => resolved).filter((address) => address && !address.startsWith('https://registry.npmjs.org/'));
+  assert.deepEqual(others, []);
+});
+
 test('versions are in the right order', () => {
   const versions = ['1.3.4', '2.0.0-alpha.0', '2.0.0-beta.2', '2.0.0-beta.10', '2.0.0', '2.0.1', '2.9.0', '2.10.0', '10.0.0'];
   assert.deepEqual([...versions].reverse().sort(compareVersions), versions);
@@ -42,12 +49,13 @@ test('files have the ids that git gives them, whichever line ends they have', as
 });
 
 const known = { scripts: { build: ['next build', 'prism build'], export: ['next export'] }, dependencies: { react: ['^18.0.0', '^19.0.0'], motion: ['^1.0.0'], clsx: ['^2.0.0'] } };
-const next = { version: '2.1.0', type: 'module', scripts: { build: 'prism build --all', dev: 'prism dev' }, dependencies: { react: '^20.0.0' }, devDependencies: { vite: '^9.0.0' }, engines: { node: '>=24' } };
+const next = { version: '2.1.0', type: 'module', scripts: { build: 'prism build --all', dev: 'prism dev' }, dependencies: { react: '^20.0.0' }, devDependencies: { vite: '^9.0.0' }, overrides: { katex: '$katex' }, engines: { node: '>=24' } };
 const mine = {
   name: 'ada', version: '2.0.0', private: true,
   scripts: { build: 'prism build', dev: 'prism dev --port 4000', export: 'next export', publish: 'rsync out' },
   dependencies: { react: '19.0.1', motion: '^1.0.0', clsx: '^2.0.0', leaflet: '^1.9.0' },
   devDependencies: { vite: '^8.0.0' },
+  overrides: { katex: '0.16.0', leaflet: '$leaflet' },
 };
 
 test('package.json gets the packages of PRISM and keeps those of the owner', () => {
@@ -57,6 +65,7 @@ test('package.json gets the packages of PRISM and keeps those of the owner', () 
     scripts: { build: 'prism build --all', dev: 'prism dev --port 4000', publish: 'rsync out' },
     dependencies: { leaflet: '^1.9.0', motion: '^1.0.0', react: '^20.0.0' },
     devDependencies: { vite: '^9.0.0' },
+    overrides: { katex: '$katex', leaflet: '$leaflet' },
   });
   assert.deepEqual(keptScripts, ['dev']);
   assert.deepEqual(replacedPackages, ['react', 'vite']);

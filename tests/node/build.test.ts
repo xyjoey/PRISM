@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import net from 'node:net';
 import path from 'node:path';
 import { before, describe, test } from 'node:test';
 import { buildEngine, normalizeBase, siteBase, writeSite, type Engine } from '../../engine/node/build.ts';
@@ -206,6 +207,9 @@ describe('npm run build', () => {
       prism(root, ['bild']),
       prism(root, ['serve', '--out', 'nothing']),
       prism(root, ['serve', '--port', 'abc']),
+      prism(root, ['build', 'my-site']),
+      prism(root, ['migrate', '../old', '../new']),
+      prism(root, ['check', '--format', 'xml']),
     ]);
 
     for (const { code, output } of results) {
@@ -214,6 +218,51 @@ describe('npm run build', () => {
     }
     assert.match(results[0].output, /--out my-site/);
     assert.match(results[3].output, /npm run build/);
+    assert.match(results[5].output, /--out my-site/);
+    assert.match(results[6].output, /--out \.\.\/new/);
+    assert.match(results[7].output, /text, json, github/);
+    assert.deepEqual(fs.readdirSync(root).sort(), ['content', 'mine', 'public'], 'nothing was written');
+  });
+
+  test('names the file that it may not use', { skip: (process.platform === 'win32' || process.getuid?.() === 0) && 'nothing is forbidden there' }, async () => {
+    const root = makeProject();
+    for (const [file, command] of [['content/bio.md', 'check'], ['public/ada.svg', 'build'], ['public', 'pack']]) {
+      const place = path.join(root, file);
+      const { mode } = fs.statSync(place);
+      fs.chmodSync(place, 0);
+      const { code, output } = await prism(root, [command]);
+      fs.chmodSync(place, mode);
+
+      assert.equal(code, 1, output);
+      assert.ok(output.includes(`PRISM cannot use ${place}`), output);
+      assert.doesNotMatch(output, /\n\s+at |npm run check/);
+    }
+  });
+
+  test('says and ends when the system keeps a port for itself', async (context) => {
+    const isKept = await new Promise((resolve) => {
+      const probe = net.createServer().on('error', ({ code }: NodeJS.ErrnoException) => resolve(code === 'EACCES'));
+      probe.listen(80, '127.0.0.1', () => probe.close(() => resolve(false)));
+    });
+    if (!isKept) return context.skip('port 80 is free for everyone here');
+
+    const root = makeProject();
+    write(root, 'out/index.html', 'home');
+    for (const command of ['dev', 'start', 'serve']) {
+      const { code, output } = await prism(root, [command, '--port', '80']);
+      assert.equal(code, 1, output);
+      assert.match(output, /Port 80 .*--port 4000\n$/);
+      assert.doesNotMatch(output, /\n\s+at /);
+    }
+  });
+
+  test('lists the commands when asked for help', async () => {
+    const root = makeFolder();
+    for (const args of [['--help'], ['-h'], ['help'], ['migrate', '--help'], []]) {
+      const { code, output } = await prism(root, args);
+      assert.equal(code, 0);
+      assert.match(output, /^Commands:\n/);
+    }
   });
 
   test('works twice at the same time, in a folder with spaces and Chinese characters', async () => {

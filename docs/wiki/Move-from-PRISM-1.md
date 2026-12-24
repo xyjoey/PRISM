@@ -33,7 +33,7 @@ If you have only the finished website and no longer the files that it was made f
    npm run dev
    ```
 
-4. Read the file `MIGRATION.md` in this folder. It lists what was taken over, what you should look at, and what you have to do yourself, with file and line. Code that has no place in PRISM 2 is kept in the folder `old-code/`. When you are done, delete both, and `MIGRATION_cn.md`, too.
+4. Read the file `MIGRATION.md` in this folder. It lists what was taken over, what you should look at, and what you have to do yourself, with file and line. Code that was not taken over, and components of your own, are kept in the folder `old-code/`. When you are done, delete both, and `MIGRATION_cn.md`, too.
 
 ## Put the new website online
 

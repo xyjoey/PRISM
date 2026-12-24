@@ -15,6 +15,12 @@ export function lineCounter(text: string): (index: number) => number {
   };
 }
 
+/** Line at which an unfinished merge in git starts. */
+export function mergeLine(text: string): number | undefined {
+  const found = text.match(/^<{7}(?= |\r?$)[^]*?^={7}\r?$[^]*?^>{7}(?= |\r?$)/m);
+  return found ? lineCounter(text)(found.index!) : undefined;
+}
+
 /** One line of the text, short enough for a message. */
 export function excerpt(text: string, line: number): string {
   const content = text.split('\n')[line - 1]?.trim() ?? '';

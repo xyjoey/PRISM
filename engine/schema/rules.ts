@@ -46,6 +46,26 @@ const siteRules = {
     en: 'The block {text} is already further up, so move the lines below this one to the end of that block, and delete this line.',
     zh: '上方已有 {text} 块，请将此行以下的内容移至该块末尾，并删除此行。',
   },
+  'toml-single-brackets': {
+    severity: 'error',
+    en: 'Each entry of a list starts with double brackets, so write [[{name}]] instead of {text}.',
+    zh: '列表的每一项以双方括号开头，请将 {text} 改为 [[{name}]]。',
+  },
+  'toml-colon': {
+    severity: 'error',
+    en: 'PRISM cannot read “{text}”, so write = instead of the colon.',
+    zh: '无法解析“{text}”，请将冒号改为 =。',
+  },
+  'toml-switch': {
+    severity: 'error',
+    en: 'PRISM cannot read “{text}”, so write true or false in small letters, or put quotes around the word if it is a text.',
+    zh: '无法解析“{text}”，开关请填写小写的 true 或 false，文字请放在引号中。',
+  },
+  'merge-marks': {
+    severity: 'error',
+    en: 'Two versions of this file were not merged completely, so keep the right one of the two parts, and delete the other and the lines with <<<<<<<, ======= and >>>>>>>.',
+    zh: '此文件的两个版本尚未合并完成，请在两部分中保留正确的一份，删除另一份以及 <<<<<<<、======= 和 >>>>>>> 所在的行。',
+  },
   'encoding': {
     severity: 'warning',
     en: 'Some characters are garbled, so open the original file and save it as “UTF-8”.',
@@ -65,6 +85,11 @@ const siteRules = {
     severity: 'error',
     en: 'PRISM does not find the folder {folder}/, so rename it to {expected}/.',
     zh: '未找到文件夹 {folder}/，请将其重命名为 {expected}/。',
+  },
+  'file-ending': {
+    severity: 'warning',
+    en: 'PRISM does not read this file, so rename it to end in {ending}.',
+    zh: 'PRISM 不读取此文件，请将文件后缀改为 {ending}。',
   },
   'large-file': {
     severity: 'warning',
@@ -257,8 +282,8 @@ const siteRules = {
   },
   'page-type-missing': {
     severity: 'error',
-    en: 'The page stays empty because it has no type, so add a first line such as type = "text", with one of {allowed}.',
-    zh: '此页面未设置 type，不会显示内容，请在第一行添加 type，例如 type = "text"，可选值为 {allowed}。',
+    en: 'This page does not show its content because it has no type, so add a first line such as type = "{example}", with one of {allowed}.',
+    zh: '此页面未设置 type，不会显示内容，请在第一行添加 type，例如 type = "{example}"，可选值为 {allowed}。',
   },
   'home-type': {
     severity: 'error',
@@ -310,6 +335,11 @@ const siteRules = {
     en: 'This entry is not shown, because a gallery only shows pictures, so give it an “image”, or delete it.',
     zh: '此项不会显示，因为“gallery”区块仅显示图片，请添加“image”或将其删除。',
   },
+  'entry-empty': {
+    severity: 'warning',
+    en: 'Visitors see at most a date here, because this entry has no text, so add “content”, or delete it.',
+    zh: '此项没有文字，访客最多只能看到日期，请填写“content”或将其删除。',
+  },
   'section-empty': {
     severity: 'warning',
     en: 'This section shows nothing, because it has no content, so add one of {fields}, or delete it.',
@@ -342,7 +372,38 @@ const siteRules = {
     zh: '“{value}”没有对应的文件，请将文件放入 public/，并填写以斜杠开头的路径，例如“{suggestion}”。',
   },
 
+  'link-file': {
+    severity: 'warning',
+    en: '“{value}” is the name of a file, and visitors read it as a page, so write “{suggestion}”.',
+    zh: '“{value}”为文件名，访客看到的是由此生成的页面，请改为“{suggestion}”。',
+  },
+  'anchor-missing': {
+    severity: 'warning',
+    en: 'No heading of this text is at “{value}”, so correct the link. A heading “My results” is at #my-results.',
+    zh: '此文中没有地址为“{value}”的标题，请修正链接。例如，标题“My results”的地址为 #my-results。',
+  },
+  'note-missing': {
+    severity: 'warning',
+    en: 'The note {value} has no text, so visitors see only these signs. Add a line such as {value}: Text of the note.',
+    zh: '脚注 {value} 没有内容，访客只能看到这个标记，请添加一行，例如 {value}: 脚注内容。',
+  },
+  'html-as-text': {
+    severity: 'warning',
+    en: 'Visitors see “{text}” as it is written, because a text is Markdown and not HTML, so write for example ![](/photo.jpg) for a picture, or use a section of the type “embed”.',
+    zh: '“{text}”会按原样显示，因为正文使用 Markdown 而不是 HTML。图片等请改用 Markdown，例如 ![](/photo.jpg)，或使用“embed”类型的区块。',
+  },
+  'table-cells': {
+    severity: 'warning',
+    en: 'This row has {count} cells and the table only {columns} columns, so the rest is not shown. Write \\| for a line within a cell, also in code and formulas.',
+    zh: '此行有 {count} 个单元格，而表格只有 {columns} 列，多出的内容不会显示。单元格内的竖线请写作 \\|，代码和公式中同样如此。',
+  },
+
   // Formulas
+  'formula-brackets': {
+    severity: 'warning',
+    en: '“{text}” is shown without being drawn as a formula, so write dollar signs instead of the brackets: $…$ within a line, $$…$$ for a formula on its own.',
+    zh: '“{text}”不会显示为公式，请将括号改为美元符号：行内公式使用 $…$，独立公式使用 $$…$$。',
+  },
   'formula-open': {
     severity: 'warning',
     en: 'The formula that starts with $$ here never ends and shows up as plain text, so add $$ after its last line, and leave no empty line inside.',
@@ -379,6 +440,16 @@ const siteRules = {
     severity: 'error',
     en: 'PRISM cannot read “{text}”, so start each setting on a line of its own with its name, a colon and a space, such as title: "My post", and close all quotes and brackets, here and in the lines above.',
     zh: '无法解析“{text}”，每项设置应单独成行并从行首开始，名称后使用英文冒号和空格，例如 title: "我的文章"；请同时检查此行及上方几行的引号和括号是否成对。',
+  },
+  'post-duplicate': {
+    severity: 'error',
+    en: 'The setting “{text}” is already further up, so delete one of the two.',
+    zh: '设置“{text}”在上方已出现，请删除其中一处。',
+  },
+  'post-tab': {
+    severity: 'error',
+    en: 'PRISM cannot read “{text}”, because a tab character stands in front of it, so use spaces instead.',
+    zh: '无法解析“{text}”，因为此行使用了制表符缩进，请改用空格。',
   },
   'post-fence': {
     severity: 'error',

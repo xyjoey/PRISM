@@ -95,4 +95,4 @@ PRISM comes with the homepage of an example person. PRISM Builder removes the ex
 
 To remove a page that you do not need, delete its block `[[navigation]]` in `content/config.toml` and in `content_zh/config.toml`. Then delete its files, such as `teaching.toml` in both folders.
 
-`npm run check` shows links that lead to a page that is gone. It also names each file that still has a text of the example in it, and one such text. Run it again until it finds no more.
+`npm run check` shows links that lead to a page that is gone. It also names many files that still have a text of the example in them, with one such text for each. Run it again until it finds no more. It does not know every example, so go through the list above as well.

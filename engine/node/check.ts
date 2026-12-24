@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { checkContent, describeIssue, listComponents, type Issue, type Severity } from '../schema/index.ts';
-import { listFiles, readContent } from './content.ts';
+import { isContentText } from '../bundle/project.ts';
+import { listContent, listFiles, readContent } from './content.ts';
 
 export type CheckFormat = 'text' | 'github' | 'json';
 
@@ -18,7 +19,7 @@ export function runCheck({ root, format = 'text' }: { root: string; format?: Che
   const publicFolder = path.join(root, 'public');
   const publicFiles = Object.fromEntries(listFiles(publicFolder).map((file) => [file, fs.statSync(path.join(publicFolder, file)).size]));
   const components = listComponents(listFiles(path.join(root, 'custom')).map((file) => `custom/${file}`));
-  const issues = checkContent(readContent(root), { publicFiles, components });
+  const issues = checkContent(readContent(root), { publicFiles, components, otherFiles: listContent(root).filter((file) => !isContentText(file)) });
 
   const count = (severity: Severity) => issues.filter((issue) => issue.severity === severity).length;
   const errors = count('error');

@@ -5,7 +5,7 @@ import path from 'node:path';
 import { prepareRelease } from '../../engine/node/release.ts';
 import { makeFolder, makeProject, read, replace, repository, write } from '../node/project.ts';
 
-const parts = ['engine', '.github', 'package.json', 'package-lock.json', 'AGENTS.md', 'CLAUDE.md', 'CHANGELOG.md', 'README.md', 'tsconfig.json', 'eslint.config.mjs', '.nvmrc', '.gitignore', '.gitattributes', 'tests/node/project.ts'];
+const parts = ['engine', 'docs', '.github', 'package.json', 'package-lock.json', 'AGENTS.md', 'CLAUDE.md', 'CHANGELOG.md', 'README.md', 'tsconfig.json', 'eslint.config.mjs', '.nvmrc', '.gitignore', '.gitattributes', 'tests/node/project.ts'];
 
 export function git(folder: string, ...args: string[]): string {
   return execFileSync('git', ['-C', folder, '-c', 'user.name=Ada', '-c', 'user.email=ada@example.com', '-c', 'commit.gpgsign=false', '-c', 'core.autocrlf=false', ...args], { encoding: 'utf8' });
@@ -46,6 +46,9 @@ export async function makeVersions() {
   fs.rmSync(path.join(next, 'engine/site/announcer.ts'));
   replace(next, 'engine/site/client.tsx', "import { useAnnouncer } from './announcer';\n", 'const useAnnouncer = (page: PageData) => void page;\n');
   write(next, 'AGENTS.md', `${read(next, 'AGENTS.md')}\nNew advice.\n`);
+  for (const page of ['All-fields', '全部字段']) write(next, `docs/wiki/${page}.md`, `${read(next, `docs/wiki/${page}.md`)}\nA new field.\n`);
+  write(next, 'docs/wiki/New-page.md', 'New\n');
+  fs.rmSync(path.join(next, 'docs/wiki/Home.md'));
   write(next, 'README.md', 'New README\n');
   write(next, '.github/workflows/deploy.yml', `${read(next, '.github/workflows/deploy.yml')}# New\n`);
   write(next, '.github/workflows/ci.yml', `${read(next, '.github/workflows/ci.yml')}# New\n`);

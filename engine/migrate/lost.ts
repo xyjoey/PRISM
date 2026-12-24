@@ -31,7 +31,8 @@ export function reportLost(site: Migration) {
 
   for (const file of old.keys()) {
     if (!/^content(_[\w-]+)?\/.*\.toml$/.test(file) || isUnchanged(file, old.get(file)!)) continue;
-    const named = site.findings.filter((finding) => finding.code === 'item-fields' && finding.file === file).flatMap(({ params }) => String(params.fields).split(', '));
+    const named = site.findings.filter((finding) => finding.file === file).flatMap(({ code, params }) =>
+      (code === 'item-fields' ? String(params.fields).split(', ') : code === 'date-of-template' ? ['last_updated'] : []));
     const lost = [...textsIn(site.parse(old.get(file)!))].filter(({ field, text }) =>
       !NO_WORDS.test(field) && !named.includes(field) && ![text, encodeURI(text), text.replace(base, '')].some((own) => now.includes(plain(own))));
     if (lost.length === 0) continue;

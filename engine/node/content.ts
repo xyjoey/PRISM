@@ -34,15 +34,10 @@ export function contentFolders(root: string): string[] {
   return fs.readdirSync(root).filter((name) => CONTENT_FOLDER.test(name));
 }
 
-/** All text files in content/ and its translations, by path from the project folder. */
-export function readContent(root: string): Record<string, string> {
-  const files: Record<string, string> = {};
+/** All files in content/ and its translations, by path from the project folder. */
+export const listContent = (root: string): string[] =>
+  contentFolders(root).flatMap((folder) => listFiles(path.join(root, folder)).map((name) => `${folder}/${name}`));
 
-  for (const folder of contentFolders(root)) {
-    for (const file of listFiles(path.join(root, folder)).map((name) => `${folder}/${name}`)) {
-      if (isContentText(file)) files[file] = decodeText(fs.readFileSync(path.join(root, file))).text;
-    }
-  }
-
-  return files;
-}
+/** The text files among them. */
+export const readContent = (root: string): Record<string, string> =>
+  Object.fromEntries(listContent(root).filter(isContentText).map((file) => [file, decodeText(fs.readFileSync(path.join(root, file))).text]));

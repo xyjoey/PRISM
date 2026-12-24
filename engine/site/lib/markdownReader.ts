@@ -1,5 +1,6 @@
 // Reads Markdown for the pages and for the check. Node runs it as it is, so it imports nothing from "@/".
-import type { Node, PhrasingContent, Root } from 'mdast';
+import type { Heading, Node, PhrasingContent, Root } from 'mdast';
+import { toString } from 'mdast-util-to-string';
 import remarkCjkFriendly from 'remark-cjk-friendly';
 import remarkCjkStrikethrough from 'remark-cjk-friendly-gfm-strikethrough';
 import remarkGfm from 'remark-gfm';
@@ -134,6 +135,22 @@ export function readTree(text: string): MarkdownTree {
   const tree = textParser.runSync(textParser.parse(source)) as Root;
   pairTags(tree, readWords);
   return { tree, source, lineOf, openFormulas };
+}
+
+/** "Über uns" is at #über-uns, and a second heading with the same text at #über-uns-1. */
+export function idsOfHeadings(tree: Root): Map<Heading, string> {
+  // Names that the page itself uses
+  const used = new Map([['root', 1], ['prism-data', 1]]);
+  const ids = new Map<Heading, string>();
+
+  visit(tree, 'heading', (node) => {
+    const text = toString(node, { includeImageAlt: false });
+    const id = text.toLowerCase().trim().replace(/[^\p{L}\p{M}\p{N}\s_-]/gu, '').replace(/\s/g, '-') || 'section';
+    const count = used.get(id) ?? 0;
+    used.set(id, count + 1);
+    ids.set(node, count ? `${id}-${count}` : id);
+  });
+  return ids;
 }
 
 /** Words from the middle of a text, whose places would be wrong there. */

@@ -88,6 +88,11 @@ test('only pictures that a text shows leave content/ for public/', () => {
   assert.equal(moved.files['content/ideas.txt'], undefined);
 });
 
+test('the date of the example is only named once', () => {
+  const moved = move({ 'content/config.toml': oldSite['content/config.toml'].replace('[author]', 'last_updated = "November 18, 2025"\n\n[author]') });
+  assert.deepEqual(codes(moved), ['date-of-template']);
+});
+
 test('texts that find no place are named', () => {
   const moved = move({
     ...adding('content/config.toml', '[[navigation]]\ntitle = "Notes"\ntype = "page"\ntarget = "notes"\nhref = "/notes"\n'),

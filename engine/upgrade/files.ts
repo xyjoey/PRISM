@@ -13,6 +13,9 @@ const BESIDE_ENGINE = /^(tests\/.+|docs\/(wiki\/.+|reference\.ts)|\.github\/(wor
 
 export const isFromPrism = (path: string) => path.startsWith(ENGINE) || BESIDE_ENGINE.test(path);
 
+/** The engine and its manual always have the same version. Other files stay if the owner has changed them. */
+export const isAlwaysReplaced = (path: string) => path.startsWith(ENGINE) || path.startsWith('docs/');
+
 export interface Known {
   /** The version that this list came with */
   version: string;

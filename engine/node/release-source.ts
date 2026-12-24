@@ -59,7 +59,7 @@ async function readZip(zip: Uint8Array, place = 'the downloaded file'): Promise<
   return files;
 }
 
-const TOP_LEVEL = ['engine', 'tests', '.github'];
+const TOP_LEVEL = ['engine', 'docs', 'tests', '.github'];
 
 /** The files of PRISM in a project folder. */
 export function readFolder(folder: string): Files {

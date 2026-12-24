@@ -66,6 +66,12 @@ function moveElements(site: Migration, path: string, language: string) {
     const line = site.changed.get(path)!.find(isInside)?.number;
     // The icon of the site is a setting
     if (line === undefined || /icon/.test(element.attributes.rel?.code ?? '')) continue;
+    // PRISM 1 chose light or dark and the language here, for which PRISM 2 has code of its own
+    const code = text.slice(element.start, element.end);
+    if (/(theme|locale)-storage/.test(code) && /data-(theme|locale)/.test(code)) {
+      site.explain(path, isInside);
+      continue;
+    }
 
     const html = toHtml(element, scope);
     if (html) {

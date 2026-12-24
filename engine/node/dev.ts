@@ -121,7 +121,13 @@ export async function startDevServer({ root, port }: { root: string; port: numbe
   const own = previewOwnSections(root);
   const plugin = { name: 'prism', configureServer: (server: ViteDevServer) => connect(server, root, own) };
   const server = await createServer(devServer([plugin, own.plugin], port));
-  await server.listen();
+  try {
+    await server.listen();
+  } catch (error) {
+    // Otherwise it goes on watching the files, and the command never ends
+    await server.close();
+    throw error;
+  }
 
   // Gets the first page ready while the browser is still opening. Mistakes show up on the page itself
   server.ssrLoadModule('/engine/site/render.tsx').catch(() => {});

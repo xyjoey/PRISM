@@ -5,6 +5,8 @@ export interface Report {
   /** The release that the website started from, if it can be told */
   from?: string;
   findings: Finding[];
+  /** Whether there is a folder old-code/ */
+  keepsCode: boolean;
 }
 
 const frame = {
@@ -16,7 +18,7 @@ const frame = {
     look: 'Taken over by a rule, please look',
     done: 'Taken over',
     nothing: 'Everything was taken over.',
-    kept: 'The code that is named here is in old-code/ as well. PRISM does not use that folder. Delete it, and this file, when you need them no more.',
+    kept: 'Code that was not taken over, and your own components, are in old-code/ as well. PRISM does not use that folder. Delete it, and this file, when you need them no more.',
     line: (line: number) => `line ${line}`,
     lines: (count: number) => `${count} ${count === 1 ? 'line' : 'lines'}`,
     words: (text: string) => `with the words “${text}”`,
@@ -29,7 +31,7 @@ const frame = {
     look: '已自动转换，请检查',
     done: '已迁移',
     nothing: '全部内容均已迁移。',
-    kept: '上述代码保存在 old-code/ 中。PRISM 不使用此文件夹，无需保留时可与本文件一并删除。',
+    kept: '未迁移的代码和自定义组件保存在 old-code/ 中。PRISM 不使用此文件夹，无需保留时可与本文件一并删除。',
     line: (line: number) => `第 ${line} 行`,
     lines: (count: number) => `${count} 行`,
     words: (text: string) => `包含“${text}”`,
@@ -80,7 +82,6 @@ export function describeReport(report: Report, locale: Locale): string {
     return [`## ${words[kind]}`, lines.join('\n')];
   });
   const hasTodo = report.findings.some(({ code }) => kindOf(code) !== 'done');
-  const isKept = report.findings.some(({ code }) => code.startsWith('rest-') || code.startsWith('code-page'));
 
-  return [`# ${words.title}`, report.from ? words.from(report.from) : words.unknown, ...(hasTodo ? [] : [words.nothing]), ...parts, ...(isKept ? [words.kept] : [])].join('\n\n') + '\n';
+  return [`# ${words.title}`, report.from ? words.from(report.from) : words.unknown, ...(hasTodo ? [] : [words.nothing]), ...parts, ...(report.keepsCode ? [words.kept] : [])].join('\n\n') + '\n';
 }

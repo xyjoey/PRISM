@@ -22,7 +22,7 @@ npm run upgrade -- --check
 npm run upgrade
 ```
 
-- **替换：** `engine/` 文件夹、依赖列表，以及 `AGENTS.md` 等相关文件。
+- **替换：** `engine/` 文件夹、`docs/wiki/` 中的本手册、依赖列表，以及 `AGENTS.md` 等相关文件。
 - **保留：** `content/`、`content_zh/` 等翻译、`public/`、`custom/` 和 `README.md`。
 
 更新完成后，命令会检查网站内容，并列出新功能。运行 `npm run dev` 查看网站，确认无误后提交并推送。
@@ -31,7 +31,7 @@ npm run upgrade
 
 ## 改过 PRISM 本身
 
-更新不会丢失对 PRISM 的改动。`engine/` 中修改过的文件会被替换，原版本保存在 `my-changes/` 文件夹中。其他修改过的文件（例如工作流或 `AGENTS.md`）保持不变。命令最后会列出所有相关文件。
+更新不会丢失对 PRISM 的改动。`engine/` 和 `docs/wiki/` 中修改过的文件会被替换，原版本保存在 `my-changes/` 文件夹中。其他修改过的文件（例如工作流或 `AGENTS.md`）保持不变。命令最后会列出所有相关文件。
 
 请逐一确认这些改动是否仍有必要。多数改动已有对应的设置，参见[全部字段](全部字段)、[自定义 CSS](主题和样式#自定义-css) 和[自定义组件](自定义组件)。通过这些方式实现的修改，更新后均会保留。
 

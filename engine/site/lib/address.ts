@@ -50,3 +50,12 @@ export function toLinkAddress(value: string): string | undefined {
 
   return EMAIL.test(text) ? `mailto:${text}` : toFileOrWebsite(text);
 }
+
+/** "a%20b" is "a b". A sign such as the one in "50%" stays as it is. */
+export function decode(address: string): string {
+  try {
+    return decodeURIComponent(address);
+  } catch {
+    return address;
+  }
+}

@@ -133,7 +133,7 @@ export default function PostForm({ schema, post, onOpen, onDelete }: PostFormPro
               <summary><ChevronDown size={16} />{t('moreAboutPost')}<small>{filled.map(nameOfField).join(t('listSign'))}</small></summary>
               <SchemaForm schema={schema} file={file} skip={OWN} hints={{ description: openingOf(text) }} />
             </details>
-            <Problems issues={issues.filter((issue) => issue.file === file && issue.code === 'post-settings')} />
+            <Problems issues={issues.filter((issue) => issue.file === file && /^(post-(settings|duplicate|tab)|merge-marks)$/.test(issue.code))} />
           </>
         )}
       </div>

@@ -7,7 +7,7 @@ import { formulaText } from './formulaText';
 import type { LocaleMessages } from './i18n/messages';
 import { arrangeCallouts } from './markdownCallouts';
 import { toHtml, toInlineHtml } from './markdownHtml';
-import { readLine, readTree } from './markdownReader';
+import { idsOfHeadings, readLine, readTree } from './markdownReader';
 import { arrangeCaptions } from './markdownTables';
 import { picturesVersion } from './pictures';
 import { SITE_ROOT } from './siteRoot';
@@ -38,19 +38,6 @@ export interface MarkdownText extends MarkdownHtml {
 
 const CJK = '\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}';
 const CJK_LETTER = new RegExp(`[${CJK}]`, 'gu');
-
-/** "Über uns" is at #über-uns, and a second heading with the same text at #über-uns-1. */
-function makeIds() {
-  // Names that the page itself uses
-  const used = new Map([['root', 1], ['prism-data', 1]]);
-
-  return (text: string) => {
-    const id = text.toLowerCase().trim().replace(/[^\p{L}\p{M}\p{N}\s_-]/gu, '').replace(/\s/g, '-') || 'section';
-    const count = used.get(id) ?? 0;
-    used.set(id, count + 1);
-    return count ? `${id}-${count}` : id;
-  };
-}
 
 /** The nodes without links, pictures and footnotes, up to a number of letters. */
 function pickWords(nodes: PhrasingContent[], limit: { letters: number; isOver: boolean }): PhrasingContent[] {
@@ -127,13 +114,11 @@ function draw(text: string, { anchors, isPost }: MarkdownOptions, messages: Loca
   const summary = summarize(tree);
 
   const headings: MarkdownText['headings'] = [];
-  const makeId = makeIds();
   if (anchors) {
-    visit(tree, 'heading', (node) => {
-      const id = makeId(toString(node, { includeImageAlt: false }));
+    for (const [node, id] of idsOfHeadings(tree)) {
       headings.push({ id, ...makeExcerpt(node.children), level: node.depth });
       node.data = { ...node.data, hProperties: { id } };
-    });
+    }
   }
 
   return { html: toHtml(tree, source, { messages, isPost }), headings, summary, minutes: minutesFor(plainText) };

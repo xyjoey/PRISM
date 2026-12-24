@@ -22,7 +22,7 @@ This installs it:
 npm run upgrade
 ```
 
-- **Replaced:** the folder `engine/`, the list of packages, and a few files around it, such as `AGENTS.md`.
+- **Replaced:** the folder `engine/`, this manual in `docs/wiki/`, the list of packages, and a few files around it, such as `AGENTS.md`.
 - **Left alone:** `content/`, `content_zh/` and other translations, `public/`, `custom/` and your `README.md`.
 
 At the end, the command checks your content and shows what is new. Run `npm run dev`, look at your website, then commit and push the changes.
@@ -31,7 +31,7 @@ The new version first has to build your website in a separate folder. If that do
 
 ## If you changed PRISM itself
 
-The command never throws your changes away. Files that you changed in `engine/` are replaced, and yours are kept in the folder `my-changes/`. Other files that you changed, such as a workflow or `AGENTS.md`, stay as they are. A list at the end names all of them.
+The command never throws your changes away. Files that you changed in `engine/` and `docs/wiki/` are replaced, and yours are kept in the folder `my-changes/`. Other files that you changed, such as a workflow or `AGENTS.md`, stay as they are. A list at the end names all of them.
 
 Look at each and ask whether you still need the change. Often there is a setting for it: see [All fields](All-fields), [your own CSS](Themes-and-CSS#your-own-css) and [own components](Own-components). What you write there survives every update.
 

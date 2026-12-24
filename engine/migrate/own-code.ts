@@ -1,6 +1,7 @@
 // Pages that the owner wrote as code, and everything in the code that no rule has dealt with.
 import { isPrismFile } from './baseline.ts';
 import { textOfCode } from './code-text.ts';
+import { kindOf } from './findings.ts';
 import { CONFIG, isTableList, listIn, words, type Migration } from './migration.ts';
 
 const ROUTE = /^(?:src\/)?app\/((?:[^/]+\/)*)page\.(tsx|jsx)$/;
@@ -88,18 +89,22 @@ export function reportRest(site: Migration) {
   movePages(site);
   reportPlaceholders(site);
   const silent: string[] = [];
+  const replaced: string[] = [];
 
   for (const path of site.changed.keys()) {
-    if (WITHOUT_EFFECT.some((pattern) => pattern.test(path))) site.explain(path);
+    const hasNoEffect = WITHOUT_EFFECT.some((pattern) => pattern.test(path));
+    if (hasNoEffect) site.explain(path);
     const rest = site.unexplained(path).filter(({ text }) => path.endsWith('.css') || !PLUMBING.test(text));
+    const named = site.findings.filter(({ file }) => file === path);
+    if (rest.length > 0 || named.some(({ code }) => kindOf(code) === 'todo') || (!hasNoEffect && !isPrismFile(path))) keep(site, path);
     if (rest.length === 0) {
-      if (!site.findings.some(({ file }) => file === path)) silent.push(path);
+      if (named.length === 0) (hasNoEffect || isPrismFile(path) ? silent : replaced).push(path);
       continue;
     }
-    keep(site, path);
     const text = visibleText(site, path);
     const place = { file: path, line: rest[0].number };
     site.note(`rest-${areaOf(path)}`, place, { count: rest.length, ...(text && { text: text.length > 90 ? `${text.slice(0, 89)}…` : text }) });
   }
+  if (replaced.length > 0) site.note('replaced', {}, { count: replaced.length, files: replaced.join(', ') });
   if (silent.length > 0) site.note('no-effect', {}, { count: silent.length, files: silent.join(', ') });
 }

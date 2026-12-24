@@ -121,7 +121,7 @@ Pages and links in the menu bar, in this order.
 | Field | What it is | Value |
 | --- | --- | --- |
 | `title` * | **Menu text**. Short name in the menu. | text |
-| `type` | **Kind**. “page” for a page of this site, “link” for a file or another website. | `page`, `section`, `link` |
+| `type` | **Kind**. “page” for a page of this site, “section” for a section of the home page, such as href = "/#news", “link” for a file or another website. | `page`, `section`, `link` |
 | `target` | **Page**. Name of the page’s file without .toml. It is also the page’s address. | text |
 | `href` * | **Address**. A slash and the page name, such as /publications, or a full web address. | text |
 | `icon` | **Icon**. A name from v0.lucide.dev/icons, a logo such as bluesky or zhihu, an emoji, or an image such as /icons/lab.svg. | text |
