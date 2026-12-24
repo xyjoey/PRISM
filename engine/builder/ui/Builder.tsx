@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Globe, Redo2, Search, Undo2 } from 'lucide-react';
 import { useStore } from 'zustand';
 import { followPaper } from '../model/papers.ts';
-import { changedPaths, getFile, nameIn, withFile, type ProjectFiles } from '../model/project.ts';
+import { changedPaths, getFile, nameIn, type ProjectFiles } from '../model/project.ts';
 import type { Session } from '../model/session.ts';
 import { blogFolder, CONFIG, HOME, languagesOf, listOf, pagesOf, textOf } from '../model/site.ts';
 import { postOn } from '../model/posts.ts';
@@ -291,12 +291,6 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
     return () => window.removeEventListener('popstate', goBack);
   }, [session, setView]);
 
-  const resolve = (choice: 'mine' | 'theirs' | { both: string }) => {
-    const [{ path }] = clashes;
-    session.resolve(path, choice === 'mine' ? 'mine' : 'theirs');
-    if (typeof choice === 'object') session.change(t('keepBoth'), withFile(session.store.getState().files, path, choice.both));
-  };
-
   const readOnlyHere = session.readOnly.find((path) => path === (page?.type === 'publication' ? bibFileOf(files, page.name, language.folder) : `${language.folder}/${page ? `${page.name}.toml` : 'config.toml'}`));
   // A file that has to be decided on is not saved
   const shownStatus = status === 'saved' && clashes.length > 0 ? 'waiting' : status;
@@ -377,7 +371,7 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
             opener.current?.open(file);
           }}
         />
-        {clashes.length > 0 && <ClashDialog key={clashes[0].path} clash={clashes[0]} mine={getFile(files, clashes[0].path)} onChoose={resolve} />}
+        {clashes.length > 0 && <ClashDialog key={clashes[0].path} clash={clashes[0]} mine={getFile(files, clashes[0].path)} onChoose={(choice) => session.resolve(clashes[0].path, choice)} />}
         {refusal && (
           <RefusedDialog
             refusal={refusal.error}

@@ -254,6 +254,94 @@ describe('changes by another program', () => {
   }
 });
 
+describe('undo after a change by another program', () => {
+  const page = (title: string, year: string, more = '') => `title = ${title}\n\nabstract\n\nyear = ${year}\n${more}`;
+
+  test('takes back what was done here, and never the work of the other one', async () => {
+    const { disk, session, write, textOf, state } = await open({ [A]: page('one', '1'), [B]: 'two' });
+    write(A, page('mine', '1'));
+    write(B, 'mine');
+    write(A, page('mine', '2'));
+    write(A, page('mine', '3'));
+    await session.save();
+    session.undo();
+    await session.save();
+    disk.put(A, page('mine', '2', '\nnote = theirs\n'));
+    await session.refresh();
+    const seen = [];
+    for (const step of ['redo', 'undo', 'undo', 'undo', 'undo', 'undo'] as const) seen.push([session[step](), textOf(A), textOf(B)]);
+    const theirs = (title: string, year: string) => page(title, year, '\nnote = theirs\n');
+    assert.deepEqual(seen, [
+      [`change ${A}`, theirs('mine', '3'), 'mine'],
+      [`change ${A}`, theirs('mine', '2'), 'mine'],
+      [`change ${A}`, theirs('mine', '1'), 'mine'],
+      [`change ${B}`, theirs('mine', '1'), 'two'],
+      [`change ${A}`, theirs('one', '1'), 'two'],
+      [undefined, theirs('one', '1'), 'two'],
+    ]);
+    assert.equal(state().past.length, 0);
+    await session.save();
+    assert.equal(disk.textOf(A), theirs('one', '1'));
+  });
+
+  test('goes on to the step before when nothing is left of the last one', async () => {
+    const { disk, clock, session, write, textOf, state } = await open();
+    write(B, 'mine');
+    write(A, 'mine', 'field');
+    await session.save();
+    disk.put(A, 'theirs');
+    await session.refresh();
+    assert.equal(state().past.length, 1);
+    // What is typed now is a step of its own
+    clock.time += 100;
+    write(A, 'theirs!', 'field');
+    assert.equal(state().past.length, 2);
+    session.undo();
+    assert.equal(textOf(A), 'theirs');
+    assert.equal(session.undo(), `change ${B}`);
+    assert.equal(session.undo(), undefined);
+    assert.deepEqual([textOf(A), textOf(B)], ['theirs', 'two']);
+    await session.save();
+  });
+
+  test('goes back step by step when both changes were kept', async () => {
+    const { disk, session, write, textOf, state } = await open({ [A]: page('one', '1') });
+    for (const title of ['two', 'three']) write(A, page(title, '1'));
+    disk.put(A, page('one', '5'));
+    await session.save();
+    session.resolve(A, { both: page('three', '5') });
+    await session.save();
+    assert.deepEqual([disk.textOf(A), state().clashes], [page('three', '5'), []]);
+    const seen = [session.undo(), textOf(A), session.undo(), textOf(A), session.undo()];
+    assert.deepEqual(seen, [`change ${A}`, page('two', '5'), `change ${A}`, page('one', '5'), undefined]);
+    await session.save();
+  });
+
+  test('works when both have done the same', async () => {
+    const { disk, session, write, textOf, state } = await open();
+    write(A, 'same');
+    disk.put(A, 'same');
+    await session.save();
+    assert.deepEqual([state().clashes, state().past.length], [[], 1]);
+    session.undo();
+    assert.equal(textOf(A), 'one');
+    await session.save();
+    assert.equal(disk.textOf(A), 'one');
+  });
+
+  test('does not bring a picture back that is no longer on the disk', async () => {
+    const picture = 'public/a.png';
+    const disk = memory({ [A]: 'one' }, { [picture]: { size: 1, url: '/files/a.png' } });
+    const session = createSession(disk.storage, await disk.storage.open(), { delay: 1e6 });
+    session.change('Delete', withFile(session.store.getState().files, picture, undefined));
+    await disk.storage.remove(picture, '1');
+    await session.refresh();
+    assert.equal(session.undo(), undefined);
+    assert.equal(session.hasUnsaved(), false);
+    await session.save();
+  });
+});
+
 describe('changes of two people in one text', () => {
   const before = 'one\ntwo\nthree\nfour\n';
   const cases: Array<[string, string, string, string | undefined]> = [

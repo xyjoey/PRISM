@@ -172,8 +172,13 @@ describe('the storage', () => {
     const upload = (text: string): Asset => ({ size: text.length, blob: new Blob([text]) });
     assert.ok(before['public/ada.svg'] && before['public/elsewhere/secret.txt']);
 
-    session.change('Open', { texts: { 'content/config.toml': 'title = "Other"\n' }, assets: { ...files.assets, 'public/ada.svg': upload('theirs'), 'public/new.svg': upload('new') } });
+    session.change('Open', {
+      // On many disks, this is the same file as "cv.md"
+      texts: { 'content/config.toml': 'title = "Other"\n', 'content/CV.md': 'theirs' },
+      assets: { ...files.assets, 'public/ada.svg': upload('theirs'), 'public/new.svg': upload('new') },
+    });
     await session.save();
+    assert.deepEqual([getState().status, read(root, 'content/CV.md')], ['saved', 'theirs']);
     assert.equal(read(root, 'public/ada.svg'), 'theirs');
     for (const step of ['undo', 'redo', 'undo'] as const) {
       session[step]();
