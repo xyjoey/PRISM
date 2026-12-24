@@ -43,6 +43,12 @@ export const themeSchema = z.strictObject({
   density: z.enum(['compact', 'normal', 'spacious']).optional().meta(label(
     'Spacing', 'How much room there is between things.',
     '疏密', '内容之间留多少空白。')),
+  cards: z.enum(['raised', 'outlined', 'filled', 'plain']).optional().meta(label(
+    'Cards', 'Look of papers, projects and posts: with a line and a shadow, with a line, on a colour, or without a box and with lines between them.',
+    '卡片样式', '论文、项目和文章的样式：raised 边框加阴影，outlined 仅边框，filled 底色，plain 无方框、以细线分隔。')),
+  menu: z.enum(['tint', 'grey', 'underline', 'text']).optional().meta(label(
+    'Current menu entry', 'How the menu marks the page that is open: on a tint of the accent colour, on grey, underlined, or only darker.',
+    '当前菜单项', '菜单标出当前页面的方式：tint 强调色浅底，grey 灰底，underline 下划线，text 仅加深文字。')),
   mode: z.enum(['system', 'light', 'dark']).optional().meta(label(
     'Light or dark', 'What visitors see first. “system” follows their device.',
     '浅色或深色', '访客第一次打开时看到的样子。“system”跟随访客的设备。')),

@@ -86,7 +86,8 @@ export interface ProfileData {
   title: MarkdownHtml[];
   institution: MarkdownHtml[];
   avatar?: string;
-  avatarShape: 'rounded' | 'circle' | 'square';
+  /** The theme decides if the owner does not */
+  avatarShape?: 'rounded' | 'circle' | 'square';
   /** Which part of the photo stays in view, as in the CSS property object-position */
   avatarPosition?: string;
   avatarLink?: string;

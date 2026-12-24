@@ -5,7 +5,7 @@ import { contrast, mix, parseColor, toHex, type Rgb } from '../../engine/site/li
 import { resolveColors, themeCss } from '../../engine/site/lib/theme/css.ts';
 import { themes } from '../../engine/site/lib/theme/themes.ts';
 
-const PANELS = ['background', 'surface', 'card', 'neutral-50', 'neutral-100'];
+const PANELS = ['background', 'surface', 'card', 'panel', 'chip', 'neutral-50', 'neutral-100'];
 const TEXTS = ['foreground', 'primary', 'strong', 'body', 'muted', 'accent-text'];
 
 const hex = fc.integer({ min: 0, max: 0xffffff }).map((value) => `#${value.toString(16).padStart(6, '0')}`);
@@ -83,7 +83,7 @@ describe('themeCss', () => {
   });
 
   test('sets fonts and shape one by one', () => {
-    const css = themeCss({ name: 'iris', font: 'stix', radius: 'none', width: 'narrow', density: 'compact' });
+    const css = themeCss({ name: 'silver', font: 'stix', radius: 'none', width: 'narrow', density: 'compact' });
     assert.match(valueIn(css, 'font-heading')!, /^'STIX Two Text'/);
     assert.deepEqual(['round', 'page-width', 'density'].map((name) => valueIn(css, name)), ['0', '0.86', '0.88']);
   });

@@ -1,6 +1,10 @@
 Copyright 2022 The Gelasio Project Authors (https://github.com/SorkinType/Gelasio) Gelasio-Italic[wght].ttf: Copyright 2022 The Gelasio Project Authors (https://github.com/SorkinType/Gelasio)
 Copyright 2001-2021 The STIX Fonts Project Authors (https://github.com/stipub/stixfonts)
 Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors (https://github.com/googlefonts/atkinson-hyperlegible-next)
+© 2014 - 2021 Adobe Systems Incorporated (http://www.adobe.com/), with Reserved Font Name ‘Source’.
+Copyright 2017 The EB Garamond Project Authors (https://github.com/octaviopardo/EBGaramond12)
+Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font)
+Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

@@ -42,7 +42,8 @@
   .markdown :is(h1, h2) {
     margin: 2rem 0 1rem;
     font-family: var(--font-serif);
-    font-weight: 700;
+    font-weight: var(--heading-weight);
+    letter-spacing: var(--heading-tracking);
   }
 
   .markdown h1 {
@@ -63,7 +64,7 @@
 
   .markdown :is(h3, h4, h5, h6) {
     margin: 1.5rem 0 0.75rem;
-    font-weight: 600;
+    font-weight: var(--title-weight);
   }
 
   .markdown h3 {
@@ -136,14 +137,16 @@
 
   .markdown a {
     border-radius: 0.25rem;
-    color: var(--accent-text);
+    color: var(--link);
     font-weight: 500;
+    text-decoration: underline solid var(--link-line) 1px;
+    text-underline-offset: 0.22em;
     transition: all 0.2s;
   }
 
   .markdown a:hover {
+    color: var(--accent-text);
     background-color: color-mix(in oklab, var(--accent) 10%, transparent);
-    box-shadow: var(--shadow-sm);
   }
 
   .markdown strong {

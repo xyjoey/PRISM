@@ -71,7 +71,7 @@ export function loadProfile(locale?: string): ProfileData {
     title: textsOf(author.title).flatMap(renderLines),
     institution: textsOf(author.institution).flatMap(renderLines),
     avatar: textOf(author.avatar),
-    avatarShape: author.avatar_shape ?? 'rounded',
+    avatarShape: author.avatar_shape,
     avatarPosition: textOf(author.avatar_position),
     avatarLink: toLinkAddress(author.avatar_link),
     links: loadProfileLinks(locale),

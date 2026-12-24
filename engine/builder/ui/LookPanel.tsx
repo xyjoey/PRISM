@@ -38,7 +38,7 @@ const familyOf = (font: string) => fontList.find(({ name }) => name === font)?.h
 /** What a colour is as long as nobody sets it */
 export function themeColour(theme: Data, path: Path): string | undefined {
   const { sample } = themeList.find(({ name }) => name === theme.name) ?? themeList[0];
-  const [background, , text, accent] = path.includes('dark') ? sample.dark : sample.light;
+  const { background, text, accent } = path.includes('dark') ? sample.dark : sample.light;
   return { background, text, accent }[String(path.at(-1))];
 }
 
@@ -49,16 +49,20 @@ export function ThemeChoice({ value, onChange }: { value: string; onChange: (nam
 
   return (
     <div className="themes" role="radiogroup">
-      {themeList.map(({ name, title, description, font, sample }) => (
+      {themeList.map(({ name, title, description, font, headingWeight, headingTracking, corner, cards, sample }) => (
         <button type="button" key={name} role="radio" aria-checked={name === chosen} title={description[locale]} onClick={() => onChange(name)}>
-          <span className="theme-sample" aria-hidden style={{ fontFamily: familyOf(font) }}>
-            {[sample.light, sample.dark].map(([background, surface, text, accent]) => (
-              <span key={background} style={{ background, color: text }}>
-                Aa
-                <i style={{ background: accent }} />
-                <i style={{ background: surface, borderColor: text }} />
-              </span>
-            ))}
+          <span className="theme-sample" aria-hidden>
+            {[sample.light, sample.dark].map(({ background, card, line, text, accent }) => {
+              const box = { background: cards === 'plain' ? 'transparent' : card, borderColor: cards === 'filled' || cards === 'plain' ? 'transparent' : line, borderBottomColor: cards === 'filled' ? 'transparent' : line, borderRadius: cards === 'plain' ? 0 : corner };
+              return (
+                <span key={background} style={{ background, color: text }}>
+                  <b style={{ fontFamily: familyOf(font), fontWeight: headingWeight, letterSpacing: headingTracking }}>Aa</b>
+                  <i style={{ background: accent }} />
+                  <em style={box} />
+                  <em style={box} />
+                </span>
+              );
+            })}
           </span>
           {title[locale]}
         </button>

@@ -45,7 +45,7 @@ export default function LikeButton() {
                     onClick={handleLike}
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
-                    className={`flex items-center space-x-2 px-4 py-2 rounded-lg font-medium text-sm transition-all duration-200 ${hasLiked
+                    className={`flex items-center space-x-2 px-4 py-2 rounded-control-lg font-medium text-sm transition-all duration-200 ${hasLiked
                         ? 'bg-red-50 dark:bg-red-950 text-red-700 dark:text-red-400'
                         : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-500 hover:bg-red-50 dark:hover:bg-red-950 hover:text-red-700 dark:hover:text-red-400 cursor-pointer'
                         }`}

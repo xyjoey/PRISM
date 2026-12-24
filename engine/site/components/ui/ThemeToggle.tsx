@@ -20,7 +20,7 @@ export function ThemeToggle() {
 
   if (!switcher) return null;
 
-  const shape = 'flex items-center justify-center w-10 h-10 rounded-lg border border-line bg-background dark:bg-neutral-800';
+  const shape = 'flex items-center justify-center w-10 h-10 rounded-control-lg border border-line bg-background dark:bg-neutral-800';
 
   if (!mounted) {
     return (

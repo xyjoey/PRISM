@@ -14,12 +14,12 @@ const titleOf = ({ titleNodes, title }: Publication) => <FormattedBibTeXText nod
 
 export default function SelectedPublications({ publications, options }: SelectedPublicationsProps) {
     return (
-        <div className="space-y-4">
+        <div className="card-list card-list-small">
             {publications.map((pub, index) => (
                 <div
                     key={pub.id}
                     style={{ animationDuration: '0.4s', animationDelay: `${0.1 * index}s` }}
-                    className="animate-fade-up bg-neutral-50 dark:bg-neutral-800 p-4 rounded-lg shadow-sm border border-neutral-200 hover:shadow-lg transition-all duration-200 hover:scale-(--lift)"
+                    className="animate-fade-up card card-small card-lift"
                 >
                     <h3 className="font-semibold text-primary mb-2 leading-tight">
                         {pub.page ? <Link href={pub.page} className="hover:text-accent transition-colors">{titleOf(pub)}</Link> : titleOf(pub)}

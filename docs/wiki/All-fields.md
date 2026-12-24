@@ -90,14 +90,16 @@ Colours, fonts and shape of the whole site.
 
 | Field | What it is | Value |
 | --- | --- | --- |
-| `name` | **Theme**. The look of the site, each in light and dark. Everything below comes from it until you set it yourself. | `classic`, `paper`, `modern`, `blackboard`, `iris` |
+| `name` | **Theme**. The look of the site, each in light and dark. Everything below comes from it until you set it yourself. | `classic`, `clay`, `mono`, `silver`, `indigo`, `paper`, `ivy`, `rosewood` |
 | `accent` | **Accent colour**. For buttons, links and your own name. PRISM makes it darker or lighter where it is hard to read. Such as #1e5aa8, rgb(30 90 168) or steelblue. | text |
 | `background` | **Background**. Colour of the page. Panels and lines are mixed from it. Such as #1e5aa8, rgb(30 90 168) or steelblue. | text |
 | `text` | **Text colour**. Colour of titles, from which the greys are mixed. Such as #1e5aa8, rgb(30 90 168) or steelblue. | text |
-| `font` | **Fonts**. For headings and text. Nothing is loaded from other websites. | `georgia`, `palatino`, `stix`, `helvetica`, `atkinson` |
+| `font` | **Fonts**. For headings and text. Nothing is loaded from other websites. | `georgia`, `source-serif`, `garamond`, `palatino`, `stix`, `system`, `inter`, `geist`, `helvetica`, `atkinson` |
 | `radius` | **Round corners**. How round cards, buttons and your photo are. | `none`, `small`, `medium`, `large` |
 | `width` | **Page width**. How much of a large screen the pages fill. | `narrow`, `normal`, `wide` |
 | `density` | **Spacing**. How much room there is between things. | `compact`, `normal`, `spacious` |
+| `cards` | **Cards**. Look of papers, projects and posts: with a line and a shadow, with a line, on a colour, or without a box and with lines between them. | `raised`, `outlined`, `filled`, `plain` |
+| `menu` | **Current menu entry**. How the menu marks the page that is open: on a tint of the accent colour, on grey, underlined, or only darker. | `tint`, `grey`, `underline`, `text` |
 | `mode` | **Light or dark**. What visitors see first. “system” follows their device. | `system`, `light`, `dark` |
 | `switcher` | **Light and dark button**. Shows a button to change between light and dark. | `true` or `false` |
 | `css` | **Your own CSS**. File in content/ with your own styles. custom.css is used without being named here. | text |
@@ -148,18 +150,26 @@ For visitor statistics, such as Google Analytics or Plausible. Only add code fro
 | Name | Look |
 | --- | --- |
 | `classic` | **Classic**. Navy and gold with Georgia headings. The look of PRISM since the first version. |
-| `paper` | **Paper**. Like a printed article: black serif text on white, thin lines, dark red links. |
-| `modern` | **Modern**. Large sans-serif headings, plain grey panels and a strong blue, like a Swiss poster. |
-| `blackboard` | **Blackboard**. Chalk on a green board in dark mode, green ink on white in light mode. Palatino headings. |
-| `iris` | **Iris**. White cards on a pale violet ground, round corners, and letters made for easy reading. |
+| `clay` | **Clay**. Ivory paper, near-black ink and a touch of clay, with calm serif headings. |
+| `mono` | **Mono**. Black on white and nothing else: large plain headings, soft grey cards, round buttons. |
+| `silver` | **Silver**. White cards that float on light grey, tight bold headings, a round photo and clear blue. |
+| `indigo` | **Indigo**. Crisp white, deep navy text and an electric indigo. Almost black at night. |
+| `paper` | **Paper**. Set like a printed journal: one serif, fine lines instead of boxes, a deep red. |
+| `ivy` | **Ivy**. An old university in deep green with Garamond headings, and old gold at night. |
+| `rosewood` | **Rosewood**. Warm white with a muted wine red, soft shapes and light serif headings. |
 
 ### Fonts
 
 | Name | Letters |
 | --- | --- |
 | `georgia` | Georgia headings, sans-serif text |
+| `source-serif` | Source Serif headings, sans-serif text |
+| `garamond` | Garamond headings, sans-serif text |
 | `palatino` | Palatino headings, sans-serif text |
 | `stix` | STIX, the serif of scientific journals, everywhere |
+| `system` | The font of the device everywhere, such as San Francisco |
+| `inter` | Inter everywhere |
+| `geist` | Geist everywhere |
 | `helvetica` | Helvetica or Arial everywhere |
 | `atkinson` | Atkinson Hyperlegible, made for easy reading, everywhere |
 

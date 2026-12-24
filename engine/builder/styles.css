@@ -982,22 +982,26 @@ li[data-dragged] > * {
 
 .theme-sample > span {
   display: grid;
-  gap: 5px;
-  padding: 7px 8px 9px;
+  gap: 4px;
+  align-content: start;
+  padding: 8px 8px 9px;
   text-align: left;
 }
 
+.theme-sample b {
+  line-height: 1.1;
+}
+
 .theme-sample i {
-  width: 70%;
-  height: 4px;
+  width: 55%;
+  height: 3px;
+  margin-bottom: 3px;
   border-radius: 2px;
 }
 
-.theme-sample i:last-child {
-  width: 100%;
+.theme-sample em {
   height: 11px;
   border: 1px solid;
-  opacity: 0.5;
 }
 
 .swatches {

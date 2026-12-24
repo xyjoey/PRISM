@@ -83,7 +83,7 @@ export default function PaperFilters({ papers, shown, choice, onChange }: PaperF
                             aria-label={messages.searchPlaceholder}
                             value={query}
                             onChange={(event) => onChange({ query: event.target.value })}
-                            className="w-full pl-10 pr-4 py-2 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-surface focus:ring-2 focus:ring-accent focus:border-transparent transition-all duration-200"
+                            className="w-full pl-10 pr-4 py-2 rounded-control-lg border border-neutral-200 dark:border-neutral-800 bg-surface focus:ring-2 focus:ring-accent focus:border-transparent transition-all duration-200"
                         />
                     </div>
                 )}
@@ -93,7 +93,7 @@ export default function PaperFilters({ papers, shown, choice, onChange }: PaperF
                         aria-expanded={isOpen}
                         onClick={() => setIsOpened(!isOpen)}
                         className={cn(
-                            "flex items-center justify-center px-4 py-2 rounded-lg border transition-all duration-200",
+                            "flex items-center justify-center px-4 py-2 rounded-control-lg border transition-all duration-200",
                             isOpen
                                 ? "bg-accent text-on-accent border-accent"
                                 : "bg-surface border-neutral-200 dark:border-neutral-800 text-neutral-600 hover:border-accent hover:text-accent"

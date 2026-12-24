@@ -75,8 +75,8 @@ export function drawSite(files: Record<string, string>) {
   return {
     pages,
     /** Markup of the list of papers, and of the selected papers on the homepage */
-    list: list.slice(list.indexOf('<div class="space-y-6">'), list.indexOf('</main>')),
-    home: home.slice(home.indexOf('<div class="space-y-4">'), home.indexOf('</section>')),
+    list: list.slice(list.indexOf('<div class="card-list">'), list.indexOf('</main>')),
+    home: home.slice(home.indexOf('<div class="card-list card-list-small">'), home.indexOf('</section>')),
     /** The default language, unless another one is named */
     papers: (locale?: string, page = 'publications') => data(page, locale).props.blocks[0].publications as Publication[],
     options: (locale?: string) => data('publications', locale).props.blocks[0].options as PaperListOptions,

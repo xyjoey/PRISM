@@ -27,7 +27,7 @@ export default function Profile({ name, title, institution, avatar, avatarShape,
             priority
         />
     );
-    const frame = cn('block w-64 h-64 mx-auto mb-6 overflow-hidden shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105', shapes[avatarShape] ?? shapes.rounded);
+    const frame = cn('block size-(--photo-size) mx-auto mb-6 overflow-hidden shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105', avatarShape ? shapes[avatarShape] : 'rounded-(--photo)');
 
     return (
         <div className="sticky top-8 animate-fade-up">
@@ -38,7 +38,7 @@ export default function Profile({ name, title, institution, avatar, avatarShape,
                 <h1 className="text-3xl font-serif font-bold text-primary mb-2">
                     {name}
                 </h1>
-                {title.length > 0 && <Lines lines={title} className="text-lg text-accent font-medium mb-1 [&_a]:underline [&_a]:underline-offset-4 [&_a]:decoration-accent/40" />}
+                {title.length > 0 && <Lines lines={title} className="text-lg text-(--role) font-medium mb-1 [&_a]:underline [&_a]:underline-offset-4 [&_a]:decoration-accent/40" />}
                 {institution.length > 0 && <Lines lines={institution} className="text-neutral-600 mb-2" />}
             </div>
 
@@ -46,7 +46,7 @@ export default function Profile({ name, title, institution, avatar, avatarShape,
 
             {/* Research Interests */}
             {researchInterests.length > 0 && (
-                <div className="bg-neutral-100 dark:bg-neutral-800 rounded-lg p-4 mb-6 hover:shadow-lg transition-all duration-200 hover:scale-(--lift)">
+                <div className="panel mb-6">
                     <h3 className="font-semibold text-primary mb-3">{messages.profile.researchInterests}</h3>
                     <div className="space-y-2 text-sm text-neutral-700 dark:text-neutral-500">
                         {researchInterests.map((interest, index) => (

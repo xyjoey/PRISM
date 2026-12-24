@@ -41,7 +41,7 @@ export default function PublicationsList({ publications: papers, options, embedd
         >
             <PaperFilters papers={papers} shown={filters} choice={choice} onChange={choose} />
 
-            <div className="space-y-6">
+            <div className="card-list">
                 {places.size === 0 ? (
                     <div className="text-center py-12 text-neutral-500">
                         {messages.noResults}
@@ -57,7 +57,7 @@ export default function PublicationsList({ publications: papers, options, embedd
                             key={paper.id}
                             // Later papers are not on the screen yet, so nobody should wait for them
                             style={{ animationDuration: '0.4s', animationDelay: `${0.1 * Math.min(places.get(paper.id)!, 8)}s` }}
-                            className="animate-fade-up bg-surface p-6 rounded-xl shadow-sm border border-neutral-200 dark:border-neutral-800 hover:shadow-md transition-all duration-200"
+                            className="animate-fade-up card"
                         >
                             <PaperCard
                                 paper={paper}

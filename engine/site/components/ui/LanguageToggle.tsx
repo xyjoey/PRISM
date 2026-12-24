@@ -49,7 +49,7 @@ export default function LanguageToggle() {
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
         className={cn(
-          'flex list-none items-center justify-center gap-1 px-2 h-10 rounded-lg cursor-pointer select-none',
+          'flex list-none items-center justify-center gap-1 px-2 h-10 rounded-control-lg cursor-pointer select-none',
           'border border-neutral-200 bg-background hover:bg-neutral-50',
           'dark:bg-neutral-800 [&::-webkit-details-marker]:hidden',
           'transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50',

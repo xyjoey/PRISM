@@ -1,7 +1,7 @@
 // Turns [theme] in content/config.toml into the values that the stylesheet uses. Runs in Node and in browsers.
 import { BLACK, blackOrWhite, contrast, leastContrast, luminance, mix, parseColor, readable, TEXT_CONTRAST, toHex, WHITE, type Rgb } from './color.ts';
 import { fonts, type FontName } from './fonts.ts';
-import { themes, type Density, type Palette, type Radius, type Theme, type ThemeName, type Width } from './themes.ts';
+import { themes, type Cards, type Density, type Menu, type Palette, type Radius, type Theme, type ThemeName, type Width } from './themes.ts';
 
 /** Where visitors start: as their device is set, or always light or dark. */
 export type ThemeMode = 'system' | 'light' | 'dark';
@@ -21,6 +21,8 @@ export interface ThemeConfig extends ThemeColors {
   radius?: Radius;
   width?: Width;
   density?: Density;
+  cards?: Cards;
+  menu?: Menu;
   mode?: ThemeMode;
   switcher?: boolean;
   css?: string;
@@ -42,6 +44,21 @@ const RADIUS: Record<Radius, number> = { none: 0, small: 0.5, medium: 1, large: 
 const WIDTH: Record<Width, number> = { narrow: 0.86, normal: 1, wide: 1.14 };
 const DENSITY: Record<Density, number> = { compact: 0.88, normal: 1, spacious: 1.1 };
 
+/** For globals.css: a line around cards and between them, room inside and between them, and their colours. */
+const CARDS: Record<Cards, Record<string, string | number>> = {
+  raised: { sides: 1, line: 1, box: 1, gap: 1, fill: 'var(--surface)', 'fill-small': 'var(--card)', hover: 'var(--card-fill)', shadow: 'var(--shadow-sm)', 'shadow-hover': 'var(--shadow-lg)' },
+  outlined: { sides: 1, line: 1, box: 1, gap: 1, fill: 'var(--surface)', 'fill-small': 'var(--surface)', hover: 'var(--card)', shadow: 'none', 'shadow-hover': 'none' },
+  filled: { sides: 0, line: 0, box: 1, gap: 1, fill: 'var(--card)', 'fill-small': 'var(--card)', hover: 'var(--card)', shadow: 'var(--shadow-float)', 'shadow-hover': 'var(--shadow-float-hover)' },
+  plain: { sides: 0, line: 1, box: 0, gap: 0, fill: 'transparent', 'fill-small': 'transparent', hover: 'transparent', shadow: 'none', 'shadow-hover': 'none' },
+};
+
+const MENU: Record<Menu, Record<string, string | number>> = {
+  tint: { box: 1, mark: 'color-mix(in srgb, var(--accent) 10%, transparent)', line: 'transparent' },
+  grey: { box: 1, mark: 'var(--neutral-100)', line: 'transparent' },
+  underline: { box: 0, mark: 'transparent', line: 'var(--accent)' },
+  text: { box: 1, mark: 'transparent', line: 'transparent' },
+};
+
 /** The colours of one mode, by the name of their CSS variable. */
 export function resolveColors(palette: Palette, own: ThemeColors = {}): Record<string, string> {
   const ownBackground = parseColor(own.background);
@@ -62,11 +79,14 @@ export function resolveColors(palette: Palette, own: ThemeColors = {}): Record<s
   const greys = !ownBackground && !ownText && palette.greys ? palette.greys.map((grey) => parseColor(grey)!) : mixed;
   const card = (!ownBackground && parseColor(palette.card)) || surface;
 
+  const panel = (!ownBackground && parseColor(palette.panel)) || card;
+  const chip = (!ownBackground && parseColor(palette.chip)) || greys[1];
+
   const accent = readable(parseColor(own.accent) ?? parseColor(palette.accent)!, [background, surface], BUTTON_CONTRAST);
   const onAccent = [WHITE, text, background].find((color) => contrast(color, accent) >= TEXT_CONTRAST) ?? blackOrWhite([accent]);
   const accentHover = mix(accent, luminance(accent) > luminance(onAccent) ? WHITE : BLACK, 0.15);
 
-  const panels = [background, surface, card, greys[0], greys[1]];
+  const panels = [background, surface, card, panel, greys[0], greys[1], chip];
   const tinted = panels.map((panel) => mix(panel, accent, 0.1));
   const onPanels = (color: Rgb) => toHex(readable(color, panels));
   // Menu entries and some links stand on a tint of the accent colour
@@ -81,6 +101,8 @@ export function resolveColors(palette: Palette, own: ThemeColors = {}): Record<s
     foreground: onPanels(text),
     surface: toHex(surface),
     card: toHex(card),
+    panel: toHex(panel),
+    chip: toHex(chip),
     ...Object.fromEntries([50, 100, 200, 300, 400].map((step, index) => [`neutral-${step}`, toHex(greys[index])])),
     muted: onPanels(muted),
     body: onPanels(body),
@@ -109,10 +131,12 @@ export function themeCss(config: ThemeConfig = {}): string {
     const isDark = luminance(parseColor(colors.background)!) < luminance(parseColor(colors.foreground)!);
     return `color-scheme:${isDark ? 'dark' : 'light'};${declare(colors)}`;
   });
+  const named = (start: string, values: Record<string, string | number>) => Object.fromEntries(Object.entries(values).map(([name, value]) => [`${start}-${name}`, value]));
   const shape = declare({
     'font-heading': heading,
     'font-body': body,
     'heading-weight': theme.headingWeight,
+    'title-weight': theme.titleWeight,
     'heading-size': theme.headingSize,
     'heading-tracking': theme.headingTracking,
     round: choose(RADIUS, config.radius, theme.radius),
@@ -120,6 +144,14 @@ export function themeCss(config: ThemeConfig = {}): string {
     density: choose(DENSITY, config.density, theme.density),
     shade: theme.shadow,
     lift: theme.shadow > 0 ? 1.015 : 1,
+    pill: theme.pills && config.radius === undefined ? '99rem' : '0px',
+    photo: theme.photo === 'circle' ? '50%' : 'var(--radius-2xl)',
+    'photo-size': theme.photo === 'circle' ? '13.5rem' : '16rem',
+    role: theme.role === 'accent' ? 'var(--accent-text)' : 'var(--muted)',
+    link: theme.links === 'accent' ? 'var(--accent-text)' : 'var(--primary)',
+    'link-line': theme.links === 'accent' ? 'transparent' : 'color-mix(in srgb, var(--accent) 60%, transparent)',
+    ...named('card', choose(CARDS, config.cards, theme.cards)),
+    ...named('menu', choose(MENU, config.menu, theme.menu)),
   });
 
   // The owner's own CSS comes later, and what it sets for :root is meant for light mode
@@ -127,15 +159,21 @@ export function themeCss(config: ThemeConfig = {}): string {
 }
 
 /** What a form needs to offer the themes. */
-export const themeList = themes.map(({ name, title, description, font, light, dark }) => ({
+export const themeList = themes.map(({ name, title, description, font, headingWeight, headingTracking, radius, cards, light, dark }) => ({
   name,
   title,
   description,
   font,
-  /** Background, card, text and accent colour */
+  headingWeight,
+  headingTracking,
+  /** Round corners of a small card, in pixels */
+  corner: RADIUS[radius] * 4,
+  cards,
+  /** Colours of the page, a card, a line, the text and the accent */
   sample: { light: sampleOf(light), dark: sampleOf(dark) },
 }));
 
-function sampleOf({ background, surface, text, accent }: Palette): string[] {
-  return [background, surface, text, accent];
+function sampleOf(palette: Palette) {
+  const { background, surface, card, 'neutral-200': line, foreground, accent } = resolveColors(palette);
+  return { background, card: palette.card === undefined ? surface : card, line, text: foreground, accent };
 }

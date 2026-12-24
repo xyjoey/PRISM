@@ -6,7 +6,7 @@ import { PostFacts, TagLink } from './PostMeta';
 
 export default function PostCard({ post, heading: Heading = 'h2' }: { post: PostSummary; heading?: 'h2' | 'h3' }) {
     return (
-        <article className="group relative flex gap-5 bg-surface p-5 sm:p-6 rounded-xl shadow-sm border border-neutral-200 dark:border-neutral-800 hover:shadow-lg transition-all duration-200">
+        <article className="group relative flex gap-5 card">
             <div className="min-w-0 flex-1">
                 <PostFacts post={post} />
                 <Heading lang={post.locale} className="mt-1.5 text-xl font-semibold leading-snug text-primary">

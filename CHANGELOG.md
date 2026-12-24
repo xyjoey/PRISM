@@ -29,7 +29,7 @@ PRISM 2 is a new version from the ground up. Your content files stay valid. [Mov
 - Components of your own in `custom/sections/`, for people who write React.
 
 ### Look
-- Five themes in light and dark: classic, paper, modern, blackboard and iris. Set your own colours, font, corners, width and spacing in `[theme]`, and write CSS into `content/custom.css`.
+- Eight themes in light and dark: classic, clay, mono, silver, indigo, paper, ivy and rosewood. Set your own colours, font, corners, width, spacing, cards and menu in `[theme]`, and write CSS into `content/custom.css`.
 - Texts are easier to read in light and dark mode, long names fit on phones, and printed pages are black on white without the menu.
 
 ### Profile, menu and footer

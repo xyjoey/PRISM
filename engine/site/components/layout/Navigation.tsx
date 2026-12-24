@@ -142,7 +142,7 @@ export default function Navigation({ items, siteTitle, onePage }: NavigationProp
             className={cn(
               'animate-slide-down transition-all duration-300 ease-out',
               scrolled
-                ? 'bg-background/90 backdrop-blur-xl border-b border-neutral-200/50 shadow-lg'
+                ? 'bg-background/85 backdrop-blur-xl border-b border-neutral-200/60 shadow-bar'
                 : 'bg-transparent'
             )}
           >
@@ -171,10 +171,8 @@ export default function Navigation({ items, siteTitle, onePage }: NavigationProp
                       {indicatorStyle && (
                         <motion.div
                           className={cn(
-                            'absolute rounded-lg pointer-events-none',
-                            hoveredHref && hoveredHref !== activeHref
-                              ? 'bg-accent/[0.07]'
-                              : 'bg-accent/10'
+                            'absolute menu-mark pointer-events-none',
+                            hoveredHref && hoveredHref !== activeHref && 'opacity-70'
                           )}
                           initial={false}
                           animate={{
@@ -202,7 +200,7 @@ export default function Navigation({ items, siteTitle, onePage }: NavigationProp
                             onClick={() => item.page && setActiveHash(href.slice(1))}
                             onMouseEnter={() => setHoveredHref(href)}
                             className={cn(
-                              'relative px-3 py-2 text-sm font-medium rounded-lg transition-colors duration-150',
+                              'relative px-3 py-2 text-sm font-medium rounded-control-lg transition-colors duration-150',
                               isActive(item) || hoveredHref === href ? 'text-primary' : 'text-neutral-600'
                             )}
                           >
@@ -263,7 +261,7 @@ export default function Navigation({ items, siteTitle, onePage }: NavigationProp
                           className={cn(
                             'block px-3 py-2 rounded-md text-base font-medium transition-all duration-200',
                             isActive(item)
-                              ? 'text-primary bg-accent/10 border-l-4 border-accent'
+                              ? 'text-primary bg-(--menu-mark)'
                               : 'text-neutral-600 hover:text-primary hover:bg-neutral-50'
                           )}
                         >

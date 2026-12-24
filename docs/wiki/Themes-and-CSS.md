@@ -2,17 +2,20 @@
 
 Choose a theme, and change what you like about it. In [Prism Builder](Prism-Builder) this is under **Look**. In the files it is the block `[theme]` in `content/config.toml`.
 
-## The five themes
+## The eight themes
 
-![The home page in the five themes, in light and dark](images/themes.webp)
+![The home page in the eight themes, in light and dark](images/themes.webp)
 
 | `name` | Look |
 | --- | --- |
 | `classic` | Navy and gold with Georgia headings. The look of PRISM since the first version |
-| `paper` | Like a printed article: black serif text on white, thin lines, dark red links |
-| `modern` | Large sans-serif headings, plain grey panels and a strong blue |
-| `blackboard` | Chalk on a green board in dark mode, green ink on white in light mode |
-| `iris` | White cards on a pale violet ground, round corners, letters made for easy reading |
+| `clay` | Ivory paper, near-black ink and a touch of clay, with calm serif headings |
+| `mono` | Black on white and nothing else, with large plain headings and round buttons |
+| `silver` | White cards on light grey, tight bold headings, a round photo and clear blue |
+| `indigo` | Crisp white, navy text and an electric indigo, almost black at night |
+| `paper` | Set like a printed journal, with fine lines instead of boxes and a deep red |
+| `ivy` | Deep green with Garamond headings, and old gold at night |
+| `rosewood` | Warm white with a muted wine red, soft shapes and light serif headings |
 
 Each of them has a light and a dark version.
 
@@ -35,10 +38,12 @@ switcher = true
 | --- | --- |
 | `accent` | The colour of links, buttons and your name, such as `"#1e5aa8"` or `"steelblue"` |
 | `background`, `text` | The colours of the page and of the text. All greys are mixed from them |
-| `font` | `georgia`, `palatino`, `stix`, `helvetica` or `atkinson` |
+| `font` | `georgia`, `source-serif`, `garamond`, `palatino`, `stix`, `system`, `inter`, `geist`, `helvetica` or `atkinson` |
 | `radius` | Round corners: `none`, `small`, `medium` or `large` |
 | `width` | Width of the page: `narrow`, `normal` or `wide` |
 | `density` | Space between things: `compact`, `normal` or `spacious` |
+| `cards` | Papers, projects and posts: `raised` (line and shadow), `outlined` (line), `filled` (colour) or `plain` (no box) |
+| `menu` | The current entry of the menu: `tint`, `grey`, `underline` or `text` |
 | `mode` | What visitors see first: `system` (as their device is set), `light` or `dark` |
 | `switcher` | `false` takes away the button for light and dark |
 

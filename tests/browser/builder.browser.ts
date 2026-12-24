@@ -240,7 +240,7 @@ test('without a folder, the work stays in the browser', async () => {
       await page.locator('.find-papers input[type=file]').setInputFiles({ name: 'mine.bib', mimeType: 'text/plain', buffer: Buffer.from('@article{a, title = {On Computable Numbers}, year = 1937}\n@article{b, title = {Computing Machinery}, year = 1950}') });
       await page.getByText('2 of 2 papers chosen').waitFor();
       await page.getByRole('button', { name: 'Next' }).click();
-      await page.getByRole('radio', { name: 'Blackboard' }).click();
+      await page.getByRole('radio', { name: 'Ivy' }).click();
       await page.getByRole('button', { name: 'Create my website' }).click();
       await preview(page).getByText('On Computable Numbers').waitFor();
       await preview(page).getByRole('link', { name: 'Teaching' }).waitFor();

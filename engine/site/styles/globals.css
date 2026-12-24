@@ -54,6 +54,7 @@
   --font-serif: var(--font-heading);
   --font-mono: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
   --font-weight-bold: var(--heading-weight);
+  --font-weight-semibold: var(--title-weight);
 
   --text-2xl: calc(1.5rem * var(--heading-size));
   --text-3xl: calc(1.875rem * var(--heading-size));
@@ -65,6 +66,9 @@
   --radius-lg: calc(0.5rem * var(--round));
   --radius-xl: calc(0.75rem * var(--round));
   --radius-2xl: calc(1rem * var(--round));
+  /* Buttons, menu entries and tags: a little round, or like a pill */
+  --radius-control: max(0.375rem * var(--round), var(--pill));
+  --radius-control-lg: max(0.5rem * var(--round), var(--pill));
   /* Small round buttons, which stay square in a theme without round corners */
   --radius-pill: calc(99rem * var(--round));
 
@@ -74,6 +78,8 @@
   --container-4xl: calc(56rem * var(--page-width));
   --container-3xl: calc(48rem * var(--page-width));
 
+  /* Below the menu bar */
+  --shadow-bar: 0 4px 24px rgb(0 0 0 / calc(0.06 * var(--shade)));
   --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / calc(0.05 * var(--shade)));
   --shadow-md: 0 4px 6px -1px rgb(0 0 0 / calc(0.1 * var(--shade))), 0 2px 4px -1px rgb(0 0 0 / calc(0.06 * var(--shade)));
   --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / calc(0.1 * var(--shade))), 0 4px 6px -2px rgb(0 0 0 / calc(0.05 * var(--shade)));
@@ -161,6 +167,82 @@
 @layer components {
   .font-serif {
     letter-spacing: var(--heading-tracking);
+  }
+
+  /*
+   * Cards. The theme decides whether they have a line around them (--card-sides), a line between them (--card-line), a
+   * colour of their own and a shadow. Plain ones have no room at the sides and no gap, only a line below each.
+   */
+  .card {
+    --shadow-float: 0 1px 3px rgb(0 0 0 / calc(0.04 * var(--shade))), 0 6px 20px rgb(0 0 0 / calc(0.04 * var(--shade)));
+    --shadow-float-hover: 0 2px 6px rgb(0 0 0 / calc(0.05 * var(--shade))), 0 12px 32px rgb(0 0 0 / calc(0.08 * var(--shade)));
+    --tone: var(--neutral-200);
+    border: 1px solid color-mix(in srgb, var(--tone) calc(var(--card-sides) * 100%), transparent);
+    border-bottom-color: color-mix(in srgb, var(--tone) calc(var(--card-line) * 100%), transparent);
+    border-radius: calc(0.75rem * var(--round) * var(--card-box));
+    background: var(--card-fill);
+    box-shadow: var(--card-shadow);
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .dark .card:not(.card-small) {
+    --tone: var(--neutral-100);
+  }
+
+  .card:not(:has(> .card-body)),
+  .card-body {
+    padding: calc(var(--spacing) * 6) calc(var(--spacing) * 6 * var(--card-box));
+  }
+
+  .card-small {
+    border-radius: calc(0.5rem * var(--round) * var(--card-box));
+    background: var(--card-fill-small);
+  }
+
+  .card-small:not(:has(> .card-body)),
+  .card-small > .card-body {
+    padding: calc(var(--spacing) * 4) calc(var(--spacing) * 4 * var(--card-box));
+  }
+
+  .card:hover {
+    background: var(--card-hover);
+    box-shadow: var(--card-shadow-hover);
+  }
+
+  .card-lift:hover {
+    scale: var(--lift);
+  }
+
+  .card-list {
+    display: grid;
+    gap: calc(var(--spacing) * 6 * var(--card-gap));
+  }
+
+  .card-list-small {
+    gap: calc(var(--spacing) * 4 * var(--card-gap));
+  }
+
+  /* Side by side they always need room between them */
+  .card-grid {
+    column-gap: calc(var(--spacing) * 5);
+  }
+
+  .card-list:not(.card-grid) > .card:last-child {
+    border-bottom-color: color-mix(in srgb, var(--tone) calc(var(--card-sides) * 100%), transparent);
+  }
+
+  /* The box next to the photo */
+  .panel {
+    padding: calc(var(--spacing) * 4) calc(var(--spacing) * 4 * var(--card-box));
+    border-top: calc(1px * (1 - var(--card-box))) solid var(--neutral-200);
+    border-radius: calc(0.5rem * var(--round) * var(--card-box));
+    background: color-mix(in srgb, var(--panel) calc(var(--card-box) * 100%), transparent);
+  }
+
+  .menu-mark {
+    border-radius: calc(var(--radius-control-lg) * var(--menu-box));
+    background: var(--menu-mark);
+    box-shadow: inset 0 -2px var(--menu-line);
   }
 
   /* Entrance animations. Plain CSS, so content shows up without waiting for JavaScript. */

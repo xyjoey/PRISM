@@ -35,7 +35,7 @@ function CardText({ item, small }: { item: ItemData; small?: boolean }) {
                     </h3>
                 )}
                 {date && (
-                    <span className="shrink-0 max-w-1/2 ml-auto text-sm text-neutral-500 font-medium bg-neutral-100 dark:bg-neutral-800 px-2 py-1 rounded">
+                    <span className="shrink-0 max-w-1/2 ml-auto text-sm text-neutral-500 font-medium bg-(--chip) px-2 py-1 rounded-control">
                         {date}
                     </span>
                 )}
@@ -47,7 +47,7 @@ function CardText({ item, small }: { item: ItemData; small?: boolean }) {
             {tags.length > 0 && (
                 <div className="flex flex-wrap gap-2 mt-4">
                     {tags.map((tag) => (
-                        <span key={tag} className="text-xs text-neutral-500 bg-neutral-50 dark:bg-neutral-800/50 px-2 py-1 rounded border border-neutral-100 dark:border-neutral-800">
+                        <span key={tag} className="text-xs text-neutral-500 bg-(--chip) px-2 py-1 rounded-control">
                             {tag}
                         </span>
                     ))}
@@ -62,19 +62,18 @@ const grids = ['', 'sm:grid-cols-2', 'sm:grid-cols-2 lg:grid-cols-3'];
 
 export default function Cards({ items, columns, imageFit, compact }: CardsProps) {
     const small = compact || columns > 1;
-    const padding = small ? 'p-4' : 'p-6';
 
     return (
-        <div className={cn('grid', small ? 'gap-4' : 'gap-6', grids[columns - 1])}>
+        <div className={cn('card-list', small && 'card-list-small', columns > 1 && 'card-grid', grids[columns - 1])}>
             {items.map((item, index) => (
                 <div
                     key={index}
                     style={{ animationDuration: '0.4s', animationDelay: `${0.1 * index}s` }}
-                    className="animate-fade-up overflow-hidden bg-surface rounded-xl shadow-sm border border-neutral-200 dark:border-neutral-800 hover:shadow-lg transition-all duration-200 hover:scale-(--lift)"
+                    className={cn('animate-fade-up card card-lift overflow-hidden', small && 'card-small', item.image && columns > 1 && 'card-with-picture')}
                 >
                     {/* One card in a row has its picture on the left, several have it on top */}
-                    {item.image && columns > 1 && <CardImage item={item} fit={imageFit} className={cn('aspect-video', imageFit === 'contain' && 'm-4 mb-0')} />}
-                    <div className={cn(padding, 'flex flex-col sm:flex-row gap-x-6 gap-y-4')}>
+                    {item.image && columns > 1 && <CardImage item={item} fit={imageFit} className={cn('card-picture aspect-video', imageFit === 'contain' && 'm-4 mb-0')} />}
+                    <div className="card-body flex flex-col sm:flex-row gap-x-6 gap-y-4">
                         {item.image && columns === 1 && <CardImage item={item} fit={imageFit} className="w-full sm:w-48 aspect-video sm:aspect-[4/3] self-start rounded-lg" />}
                         <CardText item={item} small={small} />
                     </div>

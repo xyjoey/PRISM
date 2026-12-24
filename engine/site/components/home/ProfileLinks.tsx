@@ -95,7 +95,9 @@ export default function ProfileLinks({ links }: { links: ProfileLink[] }) {
 
     return (
         <div
-            className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 mb-6 relative px-2"
+            // As far apart as one row allows
+            style={{ columnGap: `clamp(0.125rem, calc((100% - ${links.length} * var(--spacing) * 9) / ${links.length}), 1rem)` }}
+            className="flex flex-wrap items-center justify-center gap-y-2 mb-6 relative"
             onKeyDown={(event) => event.key === 'Escape' && setPinned(null)}
         >
             {links.map((link, index) => {
