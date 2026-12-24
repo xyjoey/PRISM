@@ -87,8 +87,8 @@ source = "news.toml"
 `,
   'content/bio.md': 'I study open quantum systems.\n\n- One machine\n- Two *machines* and more\n',
   'content/news.toml': '[[news]]\ndate = "2026-01"\ncontent = "A talk about looms"\n\n[[news]]\ndate = "2025-11"\ncontent = "A letter about looms"\n',
-  'content/publications.toml': 'type = "publication"\ntitle = "Papers"\ndescription = "Everything in print"\nsource = "publications.bib"\n',
-  'content/publications.bib': `@article{one, title = {Open Quantum Systems}, author = {Ada Lovelace and Charles Babbage}, journal = {Journal of Looms}, year = {2025}, doi = {10.1000/one}, status = {Accepted}, badges = {Best Paper}, selected = {true}, keywords = {Numerical Analysis, Looms}, abstract = {We look at looms.}, description = {In short}}
+  'content/publications.toml': 'type = "publication"\ntitle = "Papers"\ndescription = "Everything in print"\nsource = "publications.bib"\npaper_pages = true\n',
+  'content/publications.bib': `@article{one, title = {Open Quantum Systems}, author = {Ada Lovelace and Charles Babbage}, journal = {Journal of Looms}, year = {2025}, volume = {3}, pages = {7--9}, doi = {10.1000/one}, status = {Accepted}, badges = {Best Paper}, selected = {true}, keywords = {Numerical Analysis, Looms}, abstract = {We look at looms.}, description = {In short}}
 
 @inproceedings{two, title = {Notes on Numbers}, author = {Ada Lovelace}, booktitle = {Proceedings of Engines}, year = {2024}, code = {https://example.org/code}, selected = {true}}
 `,
@@ -170,7 +170,7 @@ after(async () => {
   await server?.close();
 });
 
-const paperFields: Record<string, string[]> = { venue: ['journal', 'booktitle', 'year'], source: ['source'], post: ['title'] };
+const paperFields: Record<string, string[]> = { venue: ['journal', 'booktitle', 'year'], source: ['source'], volume: ['volume', 'pages'] };
 
 /** The place in the Builder that belongs to a part of the page */
 function expected([file, ...rest]: Click['origin']): string[] {
