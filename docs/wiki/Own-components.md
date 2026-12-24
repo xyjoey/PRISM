@@ -1,4 +1,4 @@
-**English** · [中文](自己的组件)
+**English** · [中文](自定义组件)
 
 This page is for people who write React. Most wishes need no code: look at [sections](Pages-and-sections#add-a-section), [code from other websites](Projects-timeline-and-pictures#maps-videos-and-other-code) and [your own CSS](Themes-and-CSS#your-own-css) first.
 
