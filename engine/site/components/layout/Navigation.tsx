@@ -42,6 +42,9 @@ function MenuText({ item }: { item: MenuItem }) {
   );
 }
 
+/** On phones, a name of more letters than this is smaller and may take three lines. */
+const LONG_TITLE = 20;
+
 /** Folds the menu up where the title, the entries and the buttons have no room next to each other. Small windows always have it folded. */
 function foldMenu(nav: HTMLElement) {
   const title = nav.querySelector('a')!;
@@ -243,7 +246,10 @@ export default function Navigation({ items, siteTitle, titleOrigin, onePage }: N
               <Link
                 {...shows(titleOrigin)}
                 href="/"
-                className="line-clamp-2 text-xl leading-tight lg:text-2xl font-serif font-semibold text-primary hover:text-accent hover:scale-105 active:scale-95 transition duration-200"
+                className={cn(
+                  'line-clamp-2 text-xl leading-tight lg:text-2xl font-serif font-semibold text-primary hover:text-accent hover:scale-105 active:scale-95 transition duration-200',
+                  siteTitle.length > LONG_TITLE && 'max-sm:line-clamp-3 max-sm:text-base',
+                )}
               >
                 {siteTitle}
               </Link>

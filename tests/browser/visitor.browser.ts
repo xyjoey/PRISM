@@ -23,7 +23,7 @@ const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQ
 function writeExample() {
   const site: Record<string, string | Uint8Array> = {
     ...files,
-    'content/config.toml': files['content/config.toml'].replace('switcher = false', 'switcher = true'),
+    'content/config.toml': files['content/config.toml'].replace('switcher = false', 'switcher = true').replace('"Ada Lovelace"', '"Dr. Alexander Johannes Schmidt"'),
     // People copy an entry and forget to change its key
     'content/publications.bib': files['content/publications.bib'].replace('{engines, programs}', `{engines, ${longWord}}`) + paper('Alpha Paper') + paper('Beta Paper'),
     'content/publications.toml': `${files['content/publications.toml']}filters = ["search", "year", "type", "keywords"]\n`,
@@ -303,6 +303,15 @@ for (const { name, root, base } of sites) {
         await page.waitForURL(url);
         await page.waitForFunction((count) => [...document.querySelectorAll<HTMLElement>('nav a')].filter((link) => link.checkVisibility()).length === count, closed);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the page is wider than the phone');
+
+        for (const width of [390, 320]) {
+          await page.setViewportSize({ width, height: 600 });
+          assert.ok(await page.locator('nav a').first().evaluate((name) => name.scrollHeight <= name.clientHeight + 2), `the name is cut on a phone of ${width} pixels`);
+        }
+        // Turned on its side, with more languages than have room
+        await page.setViewportSize({ width: 667, height: 150 });
+        await page.locator('nav summary:visible').first().click();
+        assert.ok(await page.locator('nav details[open] ul').evaluate((list) => list.getBoundingClientRect().bottom <= innerHeight && list.scrollHeight > list.clientHeight), 'the languages do not scroll');
       }, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     });
   });
