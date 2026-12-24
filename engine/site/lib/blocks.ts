@@ -1,0 +1,123 @@
+// Turns the sections of a page file into blocks that are ready to be drawn.
+import type { BlockData, ItemData } from '@/types/blocks';
+import type { BasePageConfig, ItemConfig, SectionConfig, SectionType } from '@/types/page';
+import { getMarkdownContent, getTomlContent } from './content';
+import { readable, resolveLinks, toIcon, toImageAddress, toLinkAddress } from './links';
+import { DEFAULT_PAPERS, papersAddress } from './pages';
+import { choosePapers, loadPapers } from './papers';
+import { tablesOf, textOf, textsOf } from './values';
+import { warnOnce } from './warnOnce';
+
+interface Place {
+  /** Name of the page's file without .toml */
+  page: string;
+  locale?: string;
+}
+
+/** A file such as news.toml, or the file of a page with cards */
+interface ItemsFile {
+  items?: ItemConfig[];
+  news?: ItemConfig[];
+}
+
+const DEFAULT_LIMIT = 5;
+
+const countOf = (value: unknown) => (Number(value) >= 1 ? Math.floor(Number(value)) : undefined);
+const isEmpty = (value: unknown) => value === undefined || (Array.isArray(value) && value.length === 0);
+
+function toItem({ title, subtitle, date, place, content, image, icon, link, links, tags }: ItemConfig): ItemData {
+  const picture = toImageAddress(image);
+  const address = toLinkAddress(link);
+
+  return {
+    // Title and picture are what visitors click on, so a link needs one of them
+    title: textOf(title) ?? (address && !picture ? readable(address) : undefined),
+    subtitle: textOf(subtitle),
+    date: textOf(date),
+    place: textOf(place),
+    content: textOf(content),
+    image: picture,
+    icon: toIcon(icon),
+    link: address,
+    links: resolveLinks(links),
+    tags: textsOf(tags),
+  };
+}
+
+const showsSomething = (item: ItemData) => Object.values(item).some((value) => (Array.isArray(value) ? value.length > 0 : value));
+
+/** Items stand in the section itself or in another file, such as news.toml or the file of a page with cards. */
+function loadItems({ items, source, limit }: SectionConfig, { locale }: Place): ItemData[] {
+  const file = isEmpty(items) && textOf(source) ? getTomlContent<ItemsFile>(source!, locale) : null;
+
+  return tablesOf<ItemConfig>(isEmpty(items) ? file?.items ?? file?.news : items)
+    .map(toItem)
+    .filter(showsSomething)
+    .slice(0, countOf(limit));
+}
+
+function loadBlock(section: SectionConfig, place: Place): BlockData | undefined {
+  const { type, limit } = section;
+  const source = textOf(section.source);
+
+  switch (type) {
+    case 'markdown': {
+      const content = textOf(section.content) ?? (source && textOf(getMarkdownContent(source, place.locale)));
+      return content ? { type, content } : undefined;
+    }
+    case 'publications': {
+      const view = section.view === 'full' ? 'full' : 'short';
+      const file = source ?? DEFAULT_PAPERS;
+      const publications = choosePapers(loadPapers(file, place.locale, place.page), section)
+        .slice(0, countOf(limit) ?? (view === 'short' ? DEFAULT_LIMIT : undefined));
+      const more = view === 'short' ? papersAddress(file, place.page) : undefined;
+      return publications.length > 0 ? { type, view, publications, more } : undefined;
+    }
+    case 'list':
+    case 'timeline': {
+      const items = loadItems(section, place);
+      return items.length > 0 ? { type, items } : undefined;
+    }
+    case 'cards':
+    case 'gallery': {
+      const items = loadItems(section, place).filter(({ image }) => type === 'cards' || image);
+      const columns = Math.min(countOf(section.columns) ?? (type === 'cards' ? 1 : 3), 3);
+      return items.length > 0 ? { type, items, columns, imageFit: section.image_fit === 'contain' ? 'contain' : 'cover' } : undefined;
+    }
+    case 'links': {
+      const links = resolveLinks(section.links);
+      return links.length > 0 ? { type, links } : undefined;
+    }
+    case 'embed': {
+      const html = textOf(section.html) ?? (source && textOf(getMarkdownContent(source, place.locale)));
+      return html ? { type, html } : undefined;
+    }
+    default:
+      warnOnce(`${place.page}.toml: there is no kind of section called "${type}", so it is left out.`);
+      return undefined;
+  }
+}
+
+/** Pages of these types are a short way to write a page with one section. */
+const mainSections: Record<string, SectionType> = { text: 'markdown', card: 'cards', publication: 'publications' };
+
+export const isPageConfig = ({ type, sections }: BasePageConfig) => Object.hasOwn(mainSections, type ?? '') || sections !== undefined;
+
+/** The blocks of a page, without those that have nothing to show. An id that is taken already is left out. */
+export function loadBlocks(config: BasePageConfig, place: Place, taken: Set<string>): BlockData[] {
+  const uniqueId = (value: unknown) => {
+    const id = textOf(value);
+    if (!id || taken.has(id)) return undefined;
+    taken.add(id);
+    return id;
+  };
+
+  const type = mainSections[config.type];
+  const main = type && loadBlock({ view: 'full', ...config, type }, place);
+  const sections = tablesOf<SectionConfig>(config.sections).flatMap((section) => {
+    const block = loadBlock(section, place);
+    return block ? [{ id: uniqueId(section.id), title: textOf(section.title), description: textOf(section.description), ...block }] : [];
+  });
+
+  return main ? [main, ...sections] : sections;
+}

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /** Which control a form shows. Given only where the type of a field does not say it. */
-export type Control = 'text' | 'longtext' | 'markdown' | 'date' | 'email' | 'link' | 'image' | 'icon' | 'file' | 'color' | 'font' | 'theme';
+export type Control = 'text' | 'longtext' | 'markdown' | 'date' | 'email' | 'link' | 'contact' | 'image' | 'icon' | 'file' | 'html' | 'color' | 'font' | 'theme';
 
 export interface FieldMeta {
   title: string;
@@ -10,6 +10,8 @@ export interface FieldMeta {
   control?: Control;
   /** PRISM accepts the field but shows it nowhere. This is the place to use instead, and forms leave the field out. */
   movedTo?: string;
+  /** Kinds of section that use the field. The others ignore it, and forms leave it out. */
+  onlyFor?: string[];
 }
 
 /** Title and description of a field in English and in Chinese, for .meta(). */

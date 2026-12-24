@@ -1,15 +1,13 @@
-import type { ReactNode } from 'react';
+import type { AnchorHTMLAttributes } from 'react';
 import Link from '@/Link';
 
-interface NewTabLinkProps {
+interface NewTabLinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
     /** A web address, or a path from the site root */
     href: string;
-    className?: string;
-    children: ReactNode;
 }
 
-export default function NewTabLink({ href, className, children }: NewTabLinkProps) {
-    const attributes = { target: '_blank', rel: 'noopener noreferrer', className };
+export default function NewTabLink({ href, children, ...rest }: NewTabLinkProps) {
+    const attributes = { target: '_blank', rel: 'noopener noreferrer', ...rest };
 
     // Link knows which folder the site is in
     if (href.startsWith('/')) {

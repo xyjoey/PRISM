@@ -50,3 +50,7 @@ title = "简历"
 type = "page"
 target = "cv"
 href = "/cv"
+
+# 替换界面上的文字
+# [text]
+# profile.like = "打个招呼"

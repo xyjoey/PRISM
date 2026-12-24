@@ -2,13 +2,14 @@ import type { z } from 'zod';
 import { checkBibtex } from './check-bibtex.ts';
 import { checkFields } from './check-fields.ts';
 import { closest } from './closest.ts';
-import { walkFields, type Path } from './fields.ts';
-import { aboutSchema, newsSchema, pageSchemas, pageTypes, sectionTypes, type PageType, type SectionType } from './pages.ts';
+import { fieldMeta, unwrap, walkFields, type Path } from './fields.ts';
+import type { Report } from './issue.ts';
+import { aboutSchema, itemsSchema, newsSchema, pageSchemas, pageTypes, sectionTypes, type PageType, type SectionType } from './pages.ts';
 import { HOME, listOf, textOf, type Site } from './site.ts';
 import type { TomlFile } from './toml.ts';
 
-/** The home page reads its papers from this file, whatever the section says. */
-const HOME_PAPERS = 'publications.bib';
+/** A section reads its papers from this file, unless it names another one. */
+const DEFAULT_PAPERS = 'publications.bib';
 
 /** A page in one language. */
 interface Page {
@@ -21,24 +22,41 @@ interface Page {
 
 /** Checks the file of a page and the files that it shows. */
 export function checkPage(site: Site, folder: string, target: string, address: string) {
-  const { find, onePage, read, report, used } = site;
   const name = `${target}.toml`;
-  const file = find(folder, name);
+  const file = site.find(folder, name);
   if (!file) return;
-  used.add(name);
-  const toml = read(file);
+  site.used.add(name);
+  const toml = site.read(file);
   if (!toml) return;
 
-  const page = { folder, file, toml, address };
+  const original = `content/${name}`;
+  const base = file !== original && Object.hasOwn(site.files, original) ? site.read(original) : undefined;
+  if (!base) return checkPageFile(site, { folder, file, toml, address }, target);
+
+  // A translation takes the fields that it leaves out from content/. Their mistakes are in that file.
+  const report: Report = (code, place) => {
+    const isInherited = place.file === file && place.path && !Object.hasOwn(toml.data, place.path[0]);
+    site.report(code, isInherited ? { ...place, file: original, line: base.lineOf(place.path!) } : place);
+  };
+  checkPageFile({ ...site, report }, { folder, file, toml: { ...toml, data: { ...base.data, ...toml.data } }, address }, target);
+}
+
+function checkPageFile(site: Site, page: Page, target: string) {
+  const { onePage, report } = site;
+  const { file, toml, address } = page;
   const { type } = toml.data;
   const at = { file, path: ['type'], line: toml.lineOf(['type']) };
   const allowed = pageTypes.map((name) => `"${name}"`).join(', ');
 
-  if ((target === HOME && !onePage) || (onePage && (type === HOME || 'sections' in toml.data))) {
+  listOf(toml.data.sections).forEach((section, index) => checkSection(site, page, section, index));
+
+  if ((target === HOME && (!onePage || type === undefined)) || (type === HOME && (target === HOME || 'sections' in toml.data))) {
     if (type !== undefined && type !== HOME) report('home-type', at);
     checkFields(aboutSchema, file, toml, report);
-    checkLinks(site, file, toml, aboutSchema, '');
-    listOf(toml.data.sections).forEach((section, index) => checkSection(site, page, section, index));
+    checkLinks(site, file, toml, aboutSchema, address);
+  } else if (type === undefined && 'sections' in toml.data) {
+    checkFields(pageSchemas.page, file, toml, report);
+    checkLinks(site, file, toml, pageSchemas.page, address);
   } else if (pageTypes.includes(type as PageType)) {
     const schema = pageSchemas[type as PageType];
     checkFields(schema, file, toml, report);
@@ -51,20 +69,44 @@ export function checkPage(site: Site, folder: string, target: string, address: s
   }
 }
 
-function checkSection(site: Site, page: Page, { type, source }: Record<string, unknown>, index: number) {
-  const { files, find, report, used } = site;
-  const path = ['sections', index, 'source'];
+const blockOf = (list: unknown) => unwrap((unwrap(list as z.ZodType) as z.ZodArray).element as z.ZodType) as z.ZodObject;
+const sectionFields = blockOf(aboutSchema.shape.sections);
+const itemFields = blockOf(sectionFields.shape.items);
+/** Fields that give a section something to show. */
+const contentFields = ['source', 'content', 'html', 'items', 'links'];
 
-  if (type === 'publications') {
-    const papers = find(page.folder, HOME_PAPERS);
-    const other = textOf(source)?.endsWith('.bib') ? textOf(source)! : Object.keys(files).find((name) => name.endsWith('.bib'));
-    if (papers) checkSource(site, page, path, HOME_PAPERS);
-    if (other && other !== HOME_PAPERS && (!papers || other === source)) report('home-papers', { file: page.file, path, line: page.toml.lineOf(path), params: { value: other } });
-  } else if (sectionTypes.includes(type as SectionType)) {
-    checkSource(site, page, path, source);
-  } else if (typeof source === 'string') {
-    used.add(source);
+const isUsedBy = (type: string, field: z.core.$ZodType) => fieldMeta(field as z.ZodType)?.onlyFor?.includes(type) ?? true;
+
+function checkSection(site: Site, page: Page, section: Record<string, unknown>, index: number) {
+  const type = section.type as SectionType;
+  if (!sectionTypes.includes(type)) {
+    if (typeof section.source === 'string') site.used.add(section.source);
+    return;
   }
+
+  const place = (...path: Path) => ({ file: page.file, path: ['sections', index, ...path], line: page.toml.lineOf(['sections', index, ...path]) });
+  const unusedIn = (values: object, { shape }: z.ZodObject) => Object.keys(values).filter((field) => Object.hasOwn(shape, field) && !isUsedBy(type, shape[field]));
+  const reportUnused = (...path: Path) => site.report('section-field', { ...place(...path), params: { type } });
+
+  for (const field of unusedIn(section, sectionFields)) reportUnused(field);
+  if (isUsedBy(type, sectionFields.shape.items)) {
+    const told = new Set<string>();
+    listOf(section.items).forEach((item, position) => {
+      if (type === 'gallery' && !item.image) return site.report('gallery-picture', place('items', position));
+      for (const field of unusedIn(item, itemFields)) {
+        // Once is enough for a field that every item has
+        if (!told.has(field)) reportUnused('items', position, field);
+        told.add(field);
+      }
+    });
+  }
+
+  const source = section.source || (type === 'publications' ? DEFAULT_PAPERS : undefined);
+  const ownFields = contentFields.filter((field) => isUsedBy(type, sectionFields.shape[field]));
+  if (!source && !ownFields.some((field) => section[field])) {
+    site.report('section-empty', { ...place('type'), params: { fields: ownFields.map((field) => `“${field}”`).join(', ') } });
+  }
+  if (ownFields.includes('source')) checkSource(site, page, ['sections', index, 'source'], source);
 }
 
 /** Checks a file that a page or a section shows. */
@@ -85,11 +127,14 @@ function checkSource(site: Site, { folder, file, toml, address }: Page, path: Pa
   if (found.endsWith('.bib')) {
     checkBibtex(found, files[found], buttons, references, report);
   } else if (found.endsWith('.toml')) {
-    const news = read(found);
-    if (!news) return;
-    checkFields(newsSchema, found, news, report);
-    checkLinks(site, found, news, newsSchema, address);
-  } else {
+    const list = read(found);
+    if (!list) return;
+    // The cards of another page can stand here too
+    const isPage = pageTypes.includes(list.data.type as PageType);
+    const schema = isPage ? pageSchemas[list.data.type as PageType] : 'items' in list.data ? itemsSchema : newsSchema;
+    checkFields(schema, found, list, report);
+    checkLinks(site, found, list, schema, address);
+  } else if (!found.endsWith('.html')) {
     references.checkMarkdown(files[found], address, { file: found });
   }
 }
@@ -101,6 +146,7 @@ export function checkLinks({ references }: Site, file: string, toml: TomlFile, s
 
     const place = { file, path, line: toml.lineOf(path) };
     if (meta?.control === 'link') references.checkLink(value, place);
+    else if (meta?.control === 'contact') references.checkContact(value, place);
     else if (meta?.control === 'image') references.checkImage(value, place);
     else if (meta?.control === 'markdown') references.checkMarkdown(value, address, place);
   }

@@ -9,6 +9,9 @@ name = "Jiale Liu"
 title = "PhD Student"
 institution = "University of Example"
 avatar = "/bio.jpg"
+# avatar_shape = "circle"       # or "rounded", "square"
+# avatar_position = "50% 20%"   # which part of a photo that is not square stays visible
+# avatar_link = "/cv"
 
 [social]
 # Contact information (leave blank or delete to hide)
@@ -24,6 +27,13 @@ google_scholar = "https://scholar.google.com"
 orcid = "https://orcid.org"
 github = "https://github.com"
 linkedin = "https://linkedin.com"
+# Many more work the same way, such as x, bluesky, mastodon, semantic_scholar, dblp, zhihu, wechat, phone and cv
+
+# Links of your own, with any icon from https://v0.lucide.dev/icons
+# [[links]]
+# label = "Our lab"
+# url = "https://example.com"
+# icon = "flask-conical"
 
 [features]
 # Show a like button on the about page (only remembered in the visitor's browser, not counted)
@@ -92,3 +102,24 @@ title = "CV"
 type = "page"
 target = "cv"
 href = "/cv"
+
+# A menu entry can also open a file or another website, and have an icon
+# [[navigation]]
+# title = "Blog"
+# type = "link"
+# target = "blog"
+# href = "https://example.com"
+# icon = "rss"
+
+# [footer]
+# text = "© Jiale Liu"
+# show_date = true
+# show_prism = true
+
+# Other words for the interface
+# [text]
+# profile.like = "Say hi"
+
+# Code for the head of every page, such as visitor statistics
+# [head]
+# html = """<script defer src="https://example.com/count.js"></script>"""

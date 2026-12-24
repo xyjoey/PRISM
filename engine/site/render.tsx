@@ -3,12 +3,14 @@ import { renderToString } from 'react-dom/server.edge';
 import { buildLocaleBootstrapScript, buildThemeBootstrapScript } from '@/lib/bootstrapScripts';
 import { getConfig, type SiteConfig } from '@/lib/config';
 import { getPageConfig } from '@/lib/content';
-import { getPageSlugs, loadHomeData, loadLayoutData, loadSubPageData } from '@/lib/pageData';
+import { loadHomeData, loadLayoutData, loadSubPageData } from '@/lib/pageData';
+import { getPageSlugs } from '@/lib/pages';
+import { plainText, textsOf } from '@/lib/values';
 import { CUSTOM_CSS, themeCss } from '@/lib/theme/css';
 import { loadCustomCss, versionOf } from '@/lib/theme/customCss';
 import type { BasePageConfig } from '@/types/page';
 import App, { type PageData, type PageView } from './App';
-import { setFiles } from '@/lib/files';
+import { readFile, setFiles } from '@/lib/files';
 import { toRelative } from './page-context';
 
 /** Script and style files of the built engine, as paths from the site root. */
@@ -44,7 +46,7 @@ function metaTags(config: SiteConfig, meta: PageMeta, openGraphLocale: string): 
   const tags: Array<['name' | 'property', string, string | undefined]> = [
     ['name', 'description', meta.description],
     ['name', 'author', author.name],
-    ['name', 'keywords', [author.name, 'PhD', 'Research', author.institution].join(',')],
+    ['name', 'keywords', [author.name, 'PhD', 'Research', plainText(textsOf(author.institution).join('\n'), ', ')].join(',')],
     ['name', 'creator', author.name],
     ['name', 'publisher', author.name],
     ['property', 'og:title', site.title || meta.title],
@@ -80,6 +82,7 @@ export function generate(files: Record<string, string>, assets: Assets, { base =
   const customCss = loadCustomCss(config.theme);
   const styles = customCss === undefined ? assets.styles : [...assets.styles, `${CUSTOM_CSS}?v=${versionOf(customCss)}`];
   const htmlClass = layout.theme.mode === 'dark' ? 'scroll-smooth dark' : 'scroll-smooth';
+  const ownHead = [config.head?.html, readFile('content/head.html')].filter((html) => typeof html === 'string').join('\n');
 
   const renderPage = (view: PageView, path: string, root: string, meta: PageMeta): string => {
     const page = withoutBase({ ...view, path, root, layout }, base);
@@ -105,6 +108,7 @@ export function generate(files: Record<string, string>, assets: Assets, { base =
       ...styles.map((file) => `<link rel="stylesheet" href="${url(file)}"/>`),
       preloads,
       ...assets.scripts.map((file) => `<script type="module" src="${url(file)}"></script>`),
+      ownHead,
       `</head><body class="font-sans antialiased"><div id="root">${body}</div>`,
       `<script id="prism-data" type="application/json">${inlineJson(page)}</script></body></html>`,
     ].join('');
@@ -121,7 +125,7 @@ export function generate(files: Record<string, string>, assets: Assets, { base =
     if (props) {
       const page = getPageConfig<BasePageConfig>(slug)!;
       const pageTitle = page.title === undefined ? '' : `${page.title} | ${title}`;
-      pages[`${slug}/index.html`] = renderPage({ view: 'page', props }, path, root, { title: pageTitle, description: page.description });
+      pages[`${slug}/index.html`] = renderPage({ view: 'page', props }, path, root, { title: pageTitle, description: plainText(page.description) });
     } else {
       pages[`${slug}/index.html`] = renderPage({ view: 'not-found', props }, path, root, { title: NOT_FOUND_TITLE, titleOnly: true });
     }

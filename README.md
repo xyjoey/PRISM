@@ -60,7 +60,7 @@ Feel free to customize your own version of PRISM with coding agents.
 All content lives in the `content/` directory.
 
 ### 1. Global Site Config (`content/config.toml`)
-Configure your site title, author details, social links, and navigation menu here.
+Configure your site title, author details, social links, and navigation menu here. The file also has examples for links of your own, the shape of your photo, the bottom of the page, other words for the interface and visitor statistics.
 
 ```toml
 [site]
@@ -145,6 +145,35 @@ Supported page types:
 *   `card`: Renders a list of cards (Great for Projects, Awards). Content of each card item supports Markdown.
 *   `publication`: Renders the full publications list with filters.
 
+Every page, and the homepage too, can have `[[sections]]`. A page that only consists of sections needs no `type`:
+
+```toml
+title = "Projects"
+
+[[sections]]
+type = "cards"
+title = "Robots"
+columns = 2
+
+[[sections.items]]
+title = "Walking robot"
+date = "2026"
+content = "It walks."
+image = "/projects/robot.jpg"
+link = "https://example.com"
+```
+
+| `type` | What it shows |
+| --- | --- |
+| `markdown` | Text from `content`, or from a file with `source = "bio.md"`. |
+| `publications` | Papers. Choose them with `filter = "selected"`, `keywords`, `types`, `years` and `limit`. `view = "full"` adds search and filters. |
+| `list` | Short entries with a date, such as `source = "news.toml"`. |
+| `cards`, `timeline`, `gallery` | `[[sections.items]]` with `title`, `subtitle`, `date`, `place`, `content`, `image`, `icon`, `link`, `links` and `tags`. All of them are optional, but a gallery only shows entries with an `image`. |
+| `links` | Buttons from `[[sections.links]]` with `label`, `url` and `icon`. |
+| `embed` | HTML of your own, such as a map or a video, from `html` or from a file with `source = "map.html"`. Scripts in it work too. |
+
+An `id` makes a place that you can link to: `/projects#robots`. A section with nothing to show is left out.
+
 ### 5. I18N Support (`content_<locale>/`)
 PRISM now supports i18n, i.e., multi-language.
 
@@ -153,7 +182,7 @@ PRISM now supports i18n, i.e., multi-language.
 *   Keep the same filenames across directories. Example:
     *   `content/cv.md` (default)
     *   `content_zh/cv.md`
-*   If a localized file is missing, PRISM automatically falls back to the default `content/` version.
+*   If a localized file is missing, PRISM automatically falls back to the default `content/` version. A field that you leave out in a localized page file comes from there too.
 
 Configure language behavior in `content/config.toml`:
 

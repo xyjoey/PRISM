@@ -10,6 +10,8 @@ const WEBSITE = /^(?:[\p{L}\d-]+\.)+(\p{L}{2,})(?::\d+)?(?:[/?#]|$)/iu;
 
 const HAS_EXTENSION = /\.(?=\w*[a-z])\w{1,8}$/i;
 
+const EMAIL = /^[^\s@/:]+@[^\s@/:]+\.[^\s@/:]+$/;
+
 /**
  * Turns what people write into the address of a link: a web address, a path from the site root,
  * or the name of a file in public/<folder>/. Anything else, such as "javascript:", has no address.
@@ -33,4 +35,15 @@ export function toAddress(value: string, folder?: string): string | undefined {
 
   const name = path.startsWith(`${folder}/`) ? path : `${folder}/${path}`;
   return `/${name.split('/').map(encodeURIComponent).join('/')}`;
+}
+
+/** An address on another site, or of a file in public/. "paper.pdf" is the file public/paper.pdf. */
+export const toFileOrWebsite = (text: string) => toAddress(text, 'public')?.replace(/^\/public(?=\/)/, '');
+
+/** The address behind a link in a content file. "me@example.com" opens the mail program. */
+export function toLinkAddress(value: string): string | undefined {
+  const text = value.trim();
+  if (/^(mailto:|tel:|#)./i.test(text)) return text;
+
+  return EMAIL.test(text) ? `mailto:${text}` : toFileOrWebsite(text);
 }

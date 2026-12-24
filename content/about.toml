@@ -27,3 +27,12 @@ type = "list"
 title = "News"
 source = "news.toml"
 
+# More kinds of sections: cards, timeline, gallery, links and embed. They work on every page.
+# [[sections]]
+# type = "timeline"
+# title = "Education"
+#
+# [[sections.items]]
+# title = "PhD in Physics"
+# subtitle = "Your university"
+# date = "2023 – Present"

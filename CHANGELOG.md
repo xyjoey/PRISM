@@ -10,6 +10,12 @@
 - Your own CSS goes into `content/custom.css`.
 - Text is easier to read in light and dark mode, and links in the accent colour are darker for that. Long names no longer push the menu button off the screen of a phone.
 - Printed pages are black on white, without the menu.
+- Every page can have `[[sections]]`, not only the homepage. New kinds of sections are cards, timeline, gallery, links and embed. Papers in a section can be chosen by keyword, type and year.
+- Cards can have a picture, a link, buttons, and up to three columns.
+- Many more links for your profile, such as Bluesky, Mastodon, Semantic Scholar, DBLP and WeChat, and `[[links]]` for your own.
+- The photo can be round, square or a link. Position and institution can have several lines and links, and research interests can be links.
+- Menu entries can have an icon, be hidden, and open files and other websites. The bottom of the page, the words of the interface and code for the head of the page can be set in `config.toml`.
+- A translated page only needs the fields that are different. The others come from `content/`.
 - Based on #16 by [@virgiling](https://github.com/virgiling), thank you!
 
 ## v1.3.4 on Dec 23, 2026

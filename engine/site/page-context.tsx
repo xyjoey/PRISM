@@ -27,6 +27,9 @@ export function toRelative(root: string, href: string): string {
   return root + pathname + slash + tail;
 }
 
+/** Whether an address from a content file is a page of this site, such as "/cv", or a place on this page, such as "#news". */
+export const isPagePath = (href: string) => /^(#|\/(?!\/))/.test(href) && !isFile(href.replace(/[?#].*$/, ''));
+
 /** Whether a link leads to a page of this site, and not to a file or another site. */
 export function isPageUrl(url: Pick<URL, 'origin' | 'pathname'>, root: string): boolean {
   const siteRoot = new URL(root, window.location.href);

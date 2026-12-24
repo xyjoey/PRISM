@@ -1,306 +1,118 @@
 // Turns the files in content/ into the props of each page.
-import { getConfig, type SiteConfig } from '@/lib/config';
-import { getMarkdownContent, getBibtexContent, getTomlContent, getPageConfig } from '@/lib/content';
-import { parseBibTeX } from '@/lib/bibtexParser';
-import { loadPaperButtons } from '@/lib/paperButtons';
-import { getRuntimeI18nConfig } from '@/lib/i18n/config';
 import { getThemeSettings, type ThemeSettings } from '@/lib/theme/settings';
-import type { HomePageLocaleData } from '@/components/home/HomePageClient';
-import type { DynamicPageLocaleData } from '@/components/pages/DynamicPageClient';
+import type { HomeData } from '@/components/home/HomePageClient';
+import type { FooterData, MenuItem, PageContent } from '@/types/blocks';
 import type { I18nRuntimeConfig } from '@/types/i18n';
-import type { Publication } from '@/types/publication';
-import type { BasePageConfig, PublicationPageConfig, TextPageConfig, CardPageConfig } from '@/types/page';
+import type { BasePageConfig } from '@/types/page';
+import { isPageConfig, loadBlocks } from './blocks';
+import { getConfig } from './config';
+import { getPageConfig } from './content';
+import { getRuntimeI18nConfig } from './i18n/config';
+import type { LocaleMessages } from './i18n/messages';
+import { resolveLinks, toIcon, toLinkAddress } from './links';
+import { getHomeSlugs, HOME, pageAddress } from './pages';
+import { loadProfile } from './profile';
+import { hasOwnMessages, loadMessages } from './text';
+import { textOf } from './values';
 
-function getSiteLocales() {
-  const config = getConfig();
-  const runtimeI18n = getRuntimeI18nConfig(config.i18n);
-  const targetLocales = runtimeI18n.enabled ? runtimeI18n.locales : [runtimeI18n.defaultLocale];
-
-  return { config, runtimeI18n, targetLocales };
-}
-
-function buildLocalizedConfigMaps(
-  locales: string[]
-): {
-  navigationByLocale: Record<string, SiteConfig['navigation']>;
-  siteTitleByLocale: Record<string, string>;
-  lastUpdatedByLocale: Record<string, string | undefined>;
-} {
-  const navigationByLocale: Record<string, SiteConfig['navigation']> = {};
-  const siteTitleByLocale: Record<string, string> = {};
-  const lastUpdatedByLocale: Record<string, string | undefined> = {};
-
-  for (const locale of locales) {
-    const localizedConfig = getConfig(locale);
-    navigationByLocale[locale] = localizedConfig.navigation;
-    siteTitleByLocale[locale] = localizedConfig.site.title;
-    lastUpdatedByLocale[locale] = localizedConfig.site.last_updated;
-  }
-
-  return {
-    navigationByLocale,
-    siteTitleByLocale,
-    lastUpdatedByLocale,
-  };
+export interface LocaleLayout {
+  siteTitle: string;
+  menu: MenuItem[];
+  footer: FooterData;
+  /** Only if [text] changes some of them */
+  messages?: LocaleMessages;
 }
 
 export interface LayoutData {
   i18n: I18nRuntimeConfig;
   theme: ThemeSettings;
   favicon: string;
-  navigation: {
-    items: SiteConfig['navigation'];
-    siteTitle: string;
-    enableOnePageMode?: boolean;
-    itemsByLocale: Record<string, SiteConfig['navigation']>;
-    siteTitleByLocale: Record<string, string>;
-  };
-  footer: {
-    lastUpdated?: string;
-    lastUpdatedByLocale: Record<string, string | undefined>;
+  /** All pages below each other on the home page */
+  onePage: boolean;
+  byLocale: Record<string, LocaleLayout>;
+}
+
+export type ByLocale<T> = { dataByLocale: Record<string, T>; defaultLocale: string };
+
+const getI18n = () => getRuntimeI18nConfig(getConfig().i18n);
+const isOnePage = () => Boolean(getConfig().features.enable_one_page_mode);
+
+function loadMenu(locale: string): MenuItem[] {
+  return getConfig(locale).navigation.filter(({ hidden }) => !hidden).map(({ title, type, target, href, icon }) => {
+    const isPage = type === 'page';
+    return {
+      title: textOf(title) ?? '',
+      href: isPage ? pageAddress(target) : toLinkAddress(href) ?? '/',
+      icon: toIcon(icon),
+      page: isPage && isOnePage() ? target : undefined,
+    };
+  });
+}
+
+function loadFooter(locale: string): FooterData {
+  const { footer = {}, site } = getConfig(locale);
+  const today = () => new Date().toLocaleDateString(locale, { year: 'numeric', month: 'long', day: 'numeric' });
+
+  return {
+    text: textOf(footer.text),
+    links: resolveLinks(footer.links),
+    lastUpdated: footer.show_date === false ? undefined : textOf(site.last_updated) ?? today(),
+    showPrism: footer.show_prism !== false,
   };
 }
 
 export function loadLayoutData(): LayoutData {
-  const { config, runtimeI18n, targetLocales } = getSiteLocales();
-  const { navigationByLocale, siteTitleByLocale, lastUpdatedByLocale } = buildLocalizedConfigMaps(targetLocales);
-
-  return {
-    i18n: runtimeI18n,
-    theme: getThemeSettings(config.theme),
-    favicon: config.site.favicon,
-    navigation: {
-      items: config.navigation,
-      siteTitle: config.site.title,
-      enableOnePageMode: config.features.enable_one_page_mode,
-      itemsByLocale: navigationByLocale,
-      siteTitleByLocale,
-    },
-    footer: {
-      lastUpdated: config.site.last_updated,
-      lastUpdatedByLocale,
-    },
-  };
-}
-
-interface SectionConfig {
-  id: string;
-  type: 'markdown' | 'publications' | 'list';
-  title?: string;
-  source?: string;
-  filter?: string;
-  limit?: number;
-  content?: string;
-  publications?: Publication[];
-  items?: NewsItem[];
-}
-
-interface NewsItem {
-  date: string;
-  content: string;
-}
-
-type PageData =
-  | { type: 'about'; id: string; sections: SectionConfig[] }
-  | { type: 'publication'; id: string; config: PublicationPageConfig; publications: Publication[] }
-  | { type: 'text'; id: string; config: TextPageConfig; content: string }
-  | { type: 'card'; id: string; config: CardPageConfig };
-
-function isPaperPage(slug: string): boolean {
-  return getTomlContent<BasePageConfig>(`${slug}.toml`, undefined, { optional: true })?.type === 'publication';
-}
-
-/** Buttons that one page defines work for all papers of the site, but each page can have its own text and icon for them. */
-function loadPapers(source: string, locale?: string, page?: string): Publication[] {
-  const otherPages = getPageSlugs().filter((slug) => slug !== page && isPaperPage(slug));
-  const buttons = loadPaperButtons(page ? [...otherPages, page] : otherPages, locale);
-
-  return parseBibTeX(getBibtexContent(source, locale), buttons, locale);
-}
-
-function processSections(sections: SectionConfig[], locale?: string): SectionConfig[] {
-  return sections.map((section: SectionConfig) => {
-    switch (section.type) {
-      case 'markdown':
-        return {
-          ...section,
-          content: section.source ? getMarkdownContent(section.source, locale) : '',
-        };
-      case 'publications': {
-        const allPubs = loadPapers('publications.bib', locale);
-        const filteredPubs = section.filter === 'selected'
-          ? allPubs.filter((p) => p.selected)
-          : allPubs;
-        return {
-          ...section,
-          publications: filteredPubs.slice(0, section.limit || 5),
-        };
-      }
-      case 'list': {
-        const newsData = section.source ? getTomlContent<{ news: NewsItem[] }>(section.source, locale) : null;
-        return {
-          ...section,
-          items: newsData?.news || [],
-        };
-      }
-      default:
-        return section;
-    }
+  const i18n = getI18n();
+  const loadLocale = (locale: string): LocaleLayout => ({
+    siteTitle: getConfig(locale).site.title,
+    menu: loadMenu(locale),
+    footer: loadFooter(locale),
+    messages: hasOwnMessages(locale) ? loadMessages(locale) : undefined,
   });
-}
-
-function loadPageDataForLocale(locale: string | undefined): HomePageLocaleData {
-  const localeConfig = getConfig(locale);
-  const enableOnePageMode = localeConfig.features.enable_one_page_mode;
-
-  const aboutConfig = getPageConfig<{ profile?: { research_interests?: string[] }; sections?: SectionConfig[] }>('about', locale);
-  const researchInterests = aboutConfig?.profile?.research_interests;
-
-  let pagesToShow: PageData[] = [];
-
-  if (enableOnePageMode) {
-    pagesToShow = localeConfig.navigation
-      .filter((item) => item.type === 'page')
-      .map((item) => {
-        const rawConfig = getPageConfig(item.target, locale);
-        if (!rawConfig) return null;
-
-        const pageConfig = rawConfig as BasePageConfig;
-
-        if (pageConfig.type === 'about' || 'sections' in (rawConfig as object)) {
-          return {
-            type: 'about',
-            id: item.target,
-            sections: processSections((rawConfig as { sections: SectionConfig[] }).sections || [], locale),
-          } as PageData;
-        }
-
-        if (pageConfig.type === 'publication') {
-          const pubConfig = pageConfig as PublicationPageConfig;
-          return {
-            type: 'publication',
-            id: item.target,
-            config: pubConfig,
-            publications: loadPapers(pubConfig.source, locale, item.target),
-          } as PageData;
-        }
-
-        if (pageConfig.type === 'text') {
-          const textConfig = pageConfig as TextPageConfig;
-          return {
-            type: 'text',
-            id: item.target,
-            config: textConfig,
-            content: getMarkdownContent(textConfig.source, locale),
-          } as PageData;
-        }
-
-        if (pageConfig.type === 'card') {
-          return {
-            type: 'card',
-            id: item.target,
-            config: pageConfig as CardPageConfig,
-          } as PageData;
-        }
-
-        return null;
-      })
-      .filter((item): item is PageData => item !== null);
-  } else if (aboutConfig) {
-    pagesToShow = [{
-      type: 'about',
-      id: 'about',
-      sections: processSections(aboutConfig.sections || [], locale),
-    }];
-  }
 
   return {
-    author: localeConfig.author,
-    social: localeConfig.social,
-    features: localeConfig.features,
-    enableOnePageMode,
-    researchInterests,
-    pagesToShow,
+    i18n,
+    theme: getThemeSettings(getConfig().theme),
+    favicon: getConfig().site.favicon,
+    onePage: isOnePage(),
+    byLocale: Object.fromEntries(i18n.locales.map((locale) => [locale, loadLocale(locale)])),
   };
 }
 
-export function loadHomeData(): { dataByLocale: Record<string, HomePageLocaleData>; defaultLocale: string } {
-  const { runtimeI18n, targetLocales } = getSiteLocales();
-  const dataByLocale: Record<string, HomePageLocaleData> = {};
+/** A page with its blocks, or null if its file is missing or says nothing about what to show. */
+function loadPage(slug: string, locale: string, takenIds = new Set<string>()): PageContent | null {
+  const config = getPageConfig<BasePageConfig>(slug, locale);
+  if (!config || !isPageConfig(config)) return null;
 
-  for (const locale of targetLocales) {
-    dataByLocale[locale] = loadPageDataForLocale(locale);
-  }
-
-  if (!dataByLocale[runtimeI18n.defaultLocale]) {
-    dataByLocale[runtimeI18n.defaultLocale] = loadPageDataForLocale(undefined);
-  }
-
-  return { dataByLocale, defaultLocale: runtimeI18n.defaultLocale };
+  return {
+    id: slug,
+    // The home page has the name of its owner instead
+    ...(slug !== HOME && { title: textOf(config.title), description: textOf(config.description) }),
+    blocks: loadBlocks(config, { page: slug, locale }, takenIds),
+  };
 }
 
-function loadDynamicPageData(slug: string, locale?: string): DynamicPageLocaleData | null {
-  const pageConfig = getPageConfig(slug, locale) as BasePageConfig | null;
+export function loadHomeData(): ByLocale<HomeData> {
+  const { locales, defaultLocale } = getI18n();
+  const onePage = isOnePage();
 
-  if (!pageConfig) {
-    return null;
-  }
+  const loadLocale = (locale: string): HomeData => {
+    const slugs = getHomeSlugs(locale);
+    const takenIds = new Set(onePage ? slugs : []);
+    const pages = slugs.flatMap((slug) => loadPage(slug, locale, takenIds) ?? []);
+    return { profile: loadProfile(locale), onePage, pages };
+  };
 
-  if (pageConfig.type === 'publication') {
-    const pubConfig = pageConfig as PublicationPageConfig;
-    return {
-      type: 'publication',
-      config: pubConfig,
-      publications: loadPapers(pubConfig.source, locale, slug),
-    };
-  }
-
-  if (pageConfig.type === 'text') {
-    const textConfig = pageConfig as TextPageConfig;
-    const content = getMarkdownContent(textConfig.source, locale);
-    return {
-      type: 'text',
-      config: textConfig,
-      content,
-    };
-  }
-
-  if (pageConfig.type === 'card') {
-    return {
-      type: 'card',
-      config: pageConfig as CardPageConfig,
-    };
-  }
-
-  return null;
+  return { dataByLocale: Object.fromEntries(locales.map((locale) => [locale, loadLocale(locale)])), defaultLocale };
 }
 
-export function getPageSlugs(): string[] {
-  return getConfig()
-    .navigation.filter((nav) => nav.type === 'page' && nav.target !== 'about')
-    .map((nav) => nav.target);
-}
+/** null means that the page has no usable content file, so visitors get the 404 page. */
+export function loadSubPageData(slug: string): ByLocale<PageContent> | null {
+  const { locales, defaultLocale } = getI18n();
+  const pages = locales.flatMap((locale) => {
+    const page = loadPage(slug, locale);
+    return page ? [[locale, page] as const] : [];
+  });
 
-// null means that the page has no usable content file, so visitors get the 404 page.
-export function loadSubPageData(slug: string): { dataByLocale: Record<string, DynamicPageLocaleData>; defaultLocale: string } | null {
-  const { runtimeI18n, targetLocales } = getSiteLocales();
-  const dataByLocale: Record<string, DynamicPageLocaleData> = {};
-
-  for (const locale of targetLocales) {
-    const localizedData = loadDynamicPageData(slug, locale);
-    if (localizedData) {
-      dataByLocale[locale] = localizedData;
-    }
-  }
-
-  const defaultData = loadDynamicPageData(slug);
-  if (defaultData) {
-    dataByLocale[runtimeI18n.defaultLocale] = dataByLocale[runtimeI18n.defaultLocale] || defaultData;
-  }
-
-  if (Object.keys(dataByLocale).length === 0) {
-    return null;
-  }
-
-  return { dataByLocale, defaultLocale: runtimeI18n.defaultLocale };
+  return pages.length > 0 ? { dataByLocale: Object.fromEntries(pages), defaultLocale } : null;
 }

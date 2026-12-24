@@ -2,6 +2,7 @@
 import lucide from 'lucide-static/icon-nodes.json';
 import type { IconData } from '@/types/icon';
 import { toAddress } from './address';
+import { brandIcons } from './brandIcons';
 import { warnOnce } from './warnOnce';
 
 const IMAGE = /\.(svg|png|jpe?g|webp)$/i;
@@ -41,6 +42,7 @@ export function resolveIcon(value: string): IconData | undefined {
   if (EMOJI.test(text)) return { type: 'emoji', text };
 
   const name = text.toLowerCase().replace(/[\s_]+/g, '-');
+  if (Object.hasOwn(brandIcons, name)) return { type: 'svg', shapes: [['path', { d: brandIcons[name], fill: 'currentColor', stroke: 'none' }]] };
   if (Object.hasOwn(lucide, name)) return { type: 'svg', shapes: lucide[name] };
 
   const closest = closestName(name);

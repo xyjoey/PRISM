@@ -1,36 +1,43 @@
-import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import Link from '@/Link';
-import { usePage } from '@/page-context';
+import { isPagePath, usePage } from '@/page-context';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Disclosure } from '@headlessui/react';
 import { Bars3Icon, XMarkIcon } from '@heroicons/react/24/outline';
 import { cn } from '@/lib/utils';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import LanguageToggle from '@/components/ui/LanguageToggle';
-import type { SiteConfig } from '@/lib/config';
-import { useLocale } from '@/lib/i18n/useLocale';
+import ContentLink from '@/components/ui/ContentLink';
+import Icon from '@/components/ui/Icon';
 import { useMessages } from '@/lib/i18n/useMessages';
+import type { MenuItem } from '@/types/blocks';
 import type { I18nRuntimeConfig } from '@/types/i18n';
 
 interface NavigationProps {
-  items: SiteConfig['navigation'];
+  items: MenuItem[];
   siteTitle: string;
-  enableOnePageMode?: boolean;
+  /** The menu leads to places on the home page */
+  onePage: boolean;
   i18n: I18nRuntimeConfig;
-  itemsByLocale?: Record<string, SiteConfig['navigation']>;
-  siteTitleByLocale?: Record<string, string>;
 }
 
-export default function Navigation({
-  items,
-  siteTitle,
-  enableOnePageMode,
-  i18n,
-  itemsByLocale,
-  siteTitleByLocale,
-}: NavigationProps) {
+/** Whether a menu entry leads to the page that is shown, or to one below it, such as "/blog/first-post/". */
+function leadsTo(href: string, pathname: string): boolean {
+  const path = href.replace(/[?#].*$/, '').replace(/\/$/, '');
+  return isPagePath(href) && !href.includes('#') && (path === '' ? pathname === '/' : `${pathname}/`.startsWith(`${path}/`));
+}
+
+function MenuText({ item }: { item: MenuItem }) {
+  return (
+    <>
+      {item.icon && <Icon icon={item.icon} className="inline-block h-4 w-4 mr-1.5 -mt-0.5" />}
+      {item.title}
+    </>
+  );
+}
+
+export default function Navigation({ items, siteTitle, onePage, i18n }: NavigationProps) {
   const { path: pathname } = usePage();
-  const locale = useLocale();
   const [scrolled, setScrolled] = useState(false);
   const [activeHash, setActiveHash] = useState('');
   const [hoveredHref, setHoveredHref] = useState<string | null>(null);
@@ -42,15 +49,6 @@ export default function Navigation({
     top: number;
     height: number;
   } | null>(null);
-  const resolvedLocale = i18n.enabled ? locale : i18n.defaultLocale;
-
-  const effectiveItems = useMemo(() => {
-    return itemsByLocale?.[resolvedLocale] || itemsByLocale?.[i18n.defaultLocale] || items;
-  }, [i18n.defaultLocale, items, itemsByLocale, resolvedLocale]);
-
-  const effectiveSiteTitle = useMemo(() => {
-    return siteTitleByLocale?.[resolvedLocale] || siteTitleByLocale?.[i18n.defaultLocale] || siteTitle;
-  }, [i18n.defaultLocale, resolvedLocale, siteTitle, siteTitleByLocale]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -65,7 +63,7 @@ export default function Navigation({
   const visibleSections = useRef(new Set<string>());
 
   useEffect(() => {
-    if (enableOnePageMode) {
+    if (onePage) {
       setActiveHash(window.location.hash);
       const handleHashChange = () => setActiveHash(window.location.hash);
       window.addEventListener('hashchange', handleHashChange);
@@ -81,12 +79,8 @@ export default function Navigation({
           }
         });
 
-        const firstVisible = effectiveItems.find(
-          (item) => item.type === 'page' && visibleSections.current.has(item.target)
-        );
-        if (firstVisible) {
-          setActiveHash(firstVisible.target === 'about' ? '' : `#${firstVisible.target}`);
-        }
+        const firstVisible = items.find(({ page }) => page && visibleSections.current.has(page));
+        if (firstVisible) setActiveHash(firstVisible.href.slice(1));
       };
 
       const observerOptions = {
@@ -97,11 +91,9 @@ export default function Navigation({
 
       const observer = new IntersectionObserver(observerCallback, observerOptions);
 
-      effectiveItems.forEach((item) => {
-        if (item.type === 'page') {
-          const element = document.getElementById(item.target);
-          if (element) observer.observe(element);
-        }
+      items.forEach(({ page }) => {
+        const element = page && document.getElementById(page);
+        if (element) observer.observe(element);
       });
 
       return () => {
@@ -109,20 +101,10 @@ export default function Navigation({
         observer.disconnect();
       };
     }
-  }, [enableOnePageMode, effectiveItems]);
+  }, [onePage, items, pathname]);
 
-  const isDesktopItemActive = (item: SiteConfig['navigation'][number]) =>
-    enableOnePageMode
-      ? activeHash === `#${item.target}` || (!activeHash && item.target === 'about')
-      : (item.href === '/'
-        ? pathname === '/'
-        : pathname.startsWith(item.href));
-
-  const getDesktopItemHref = (item: SiteConfig['navigation'][number]) =>
-    enableOnePageMode ? `/#${item.target}` : item.href;
-
-  const activeItem = effectiveItems.find((item) => isDesktopItemActive(item)) ?? null;
-  const activeHref = activeItem ? getDesktopItemHref(activeItem) : null;
+  const isActive = ({ href, page }: MenuItem) => (page && pathname === '/' ? `/${activeHash}` === href : leadsTo(href, pathname));
+  const activeHref = items.find(isActive)?.href ?? null;
   const indicatorHref = hoveredHref ?? activeHref;
 
   const measureIndicator = useCallback(() => {
@@ -180,7 +162,7 @@ export default function Navigation({
                     href="/"
                     className="line-clamp-2 text-xl leading-tight lg:text-2xl font-serif font-semibold text-primary hover:text-accent transition-colors duration-200"
                   >
-                    {effectiveSiteTitle}
+                    {siteTitle}
                   </Link>
                 </motion.div>
 
@@ -213,29 +195,24 @@ export default function Navigation({
                           }}
                         />
                       )}
-                      {effectiveItems.map((item) => {
-                        const isActive = isDesktopItemActive(item);
-                        const href = getDesktopItemHref(item);
+                      {items.map((item, index) => {
+                        const { href } = item;
 
                         return (
-                          <Link
-                            key={item.target}
+                          <ContentLink
+                            key={index}
                             href={href}
                             data-nav-href={href}
-                            prefetch={true}
-                            onClick={() => enableOnePageMode && setActiveHash(`#${item.target}`)}
+                            prefetch
+                            onClick={() => item.page && setActiveHash(href.slice(1))}
                             onMouseEnter={() => setHoveredHref(href)}
                             className={cn(
                               'relative px-3 py-2 text-sm font-medium rounded-lg transition-colors duration-150',
-                              isActive
-                                ? 'text-primary'
-                                : hoveredHref === href
-                                  ? 'text-primary'
-                                  : 'text-neutral-600'
+                              isActive(item) || hoveredHref === href ? 'text-primary' : 'text-neutral-600'
                             )}
                           >
-                            {item.title}
-                          </Link>
+                            <MenuText item={item} />
+                          </ContentLink>
                         );
                       })}
                     </div>
@@ -276,41 +253,29 @@ export default function Navigation({
                   className="lg:hidden bg-background/95 backdrop-blur-xl border-b border-neutral-200/50 shadow-lg"
                 >
                   <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3">
-                    {effectiveItems.map((item, index) => {
-                      const isActive = enableOnePageMode
-                        ? (item.href === '/' ? pathname === '/' && !activeHash : activeHash === `#${item.target}`)
-                        : (item.href === '/'
-                          ? pathname === '/'
-                          : pathname.startsWith(item.href));
-
-                      const href = enableOnePageMode
-                        ? (item.href === '/' ? '/' : `/#${item.target}`)
-                        : item.href;
-
-                      return (
-                        <motion.div
-                          key={item.target}
-                          initial={{ opacity: 0, x: -20 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          transition={{ delay: index * 0.1 }}
+                    {items.map((item, index) => (
+                      <motion.div
+                        key={index}
+                        initial={{ opacity: 0, x: -20 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: index * 0.1 }}
+                      >
+                        <Disclosure.Button
+                          as={ContentLink}
+                          href={item.href}
+                          prefetch
+                          onClick={() => item.page && setActiveHash(item.href.slice(1))}
+                          className={cn(
+                            'block px-3 py-2 rounded-md text-base font-medium transition-all duration-200',
+                            isActive(item)
+                              ? 'text-primary bg-accent/10 border-l-4 border-accent'
+                              : 'text-neutral-600 hover:text-primary hover:bg-neutral-50'
+                          )}
                         >
-                          <Disclosure.Button
-                            as={Link}
-                            href={href}
-                            prefetch={true}
-                            onClick={() => enableOnePageMode && setActiveHash(item.href === '/' ? '' : `#${item.target}`)}
-                            className={cn(
-                              'block px-3 py-2 rounded-md text-base font-medium transition-all duration-200',
-                              isActive
-                                ? 'text-primary bg-accent/10 border-l-4 border-accent'
-                                : 'text-neutral-600 hover:text-primary hover:bg-neutral-50'
-                            )}
-                          >
-                            {item.title}
-                          </Disclosure.Button>
-                        </motion.div>
-                      );
-                    })}
+                          <MenuText item={item} />
+                        </Disclosure.Button>
+                      </motion.div>
+                    ))}
                   </div>
                 </motion.div>
               </Disclosure.Panel>

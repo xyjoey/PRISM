@@ -11,6 +11,8 @@ interface LoadedPage {
   head: Element[];
   /** Whether it was on display since the last reload */
   shown?: boolean;
+  /** Whether its owner embedded something with scripts, such as a map. They only run as intended if the browser loads the page. */
+  hasScripts: boolean;
 }
 
 const DATA_ID = 'prism-data';
@@ -52,7 +54,7 @@ function loadPage(url: URL): LoadedPage | Promise<LoadedPage> {
     if (!import.meta.env.DEV && (!script || new URL(script, response.url).href !== scriptUrl)) throw new Error(`New version: ${key}`);
 
     resolveIcons(doc, key);
-    const page = { data: readData(doc), head: headTags(doc) };
+    const page = { data: readData(doc), head: headTags(doc), hasScripts: hasScripts(doc) };
     pages.set(key, page);
     return page;
   })();
@@ -62,6 +64,8 @@ function loadPage(url: URL): LoadedPage | Promise<LoadedPage> {
   pages.set(key, loading);
   return loading;
 }
+
+const hasScripts = (doc: Document) => doc.querySelector('#root script') !== null;
 
 const nextTask = () => new Promise<void>((resolve) => setTimeout(resolve));
 
@@ -109,6 +113,11 @@ function Site({ first }: { first: PageData }) {
 
   const show = useCallback(async (url: URL, push: boolean) => {
     const request = ++latest.current;
+    const needsBrowser = (next: LoadedPage) => next.hasScripts && url.origin + url.pathname !== address.current;
+    const leaveTo = (place: string) => {
+      if (push) window.location.href = place;
+      else window.location.reload();
+    };
 
     const apply = (next: LoadedPage) => {
       const key = url.origin + url.pathname;
@@ -134,9 +143,10 @@ function Site({ first }: { first: PageData }) {
     try {
       const loaded = loadPage(url);
       // On back and forward the browser restores the scroll position, so a page seen before has to be there at once
-      if (!push && 'shown' in loaded) return apply(loaded);
+      if (!push && 'shown' in loaded && !needsBrowser(loaded)) return apply(loaded);
 
       const next = await loaded;
+      if (needsBrowser(next)) return request === latest.current && leaveTo(url.href);
       // After a click, the phone menu moves the focus as it closes, which would stop smooth scrolling. On the way back,
       // the browser restores the position in the next frame at the latest.
       await (push ? nextFrame() : nextTask());
@@ -144,8 +154,7 @@ function Site({ first }: { first: PageData }) {
     } catch {
       if (request !== latest.current) return;
       // The browser shows what is there, such as a file or the 404 page
-      if (push) window.location.href = url.origin + url.pathname.replace(/\/$/, '') + url.search + url.hash;
-      else window.location.reload();
+      leaveTo(url.origin + url.pathname.replace(/\/$/, '') + url.search + url.hash);
     }
   }, []);
 
@@ -158,8 +167,8 @@ function Site({ first }: { first: PageData }) {
 
   useEffect(() => {
     // The first title of the 404 page is for visitors without JavaScript
-    if (isUnknownAddress(first)) document.title = first.layout.navigation.siteTitle;
-    pages.set(address.current, { data: first, head: headTags(document).map((tag) => tag.cloneNode(true) as Element), shown: true });
+    if (isUnknownAddress(first)) document.title = first.layout.byLocale[first.layout.i18n.defaultLocale].siteTitle;
+    pages.set(address.current, { data: first, head: headTags(document).map((tag) => tag.cloneNode(true) as Element), shown: true, hasScripts: hasScripts(document) });
 
     const onPopState = () => void show(new URL(window.location.href), false);
     window.addEventListener('popstate', onPopState);

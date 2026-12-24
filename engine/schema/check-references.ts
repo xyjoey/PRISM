@@ -1,6 +1,6 @@
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
-import { toAddress } from '../site/lib/address.ts';
+import { toAddress, toLinkAddress } from '../site/lib/address.ts';
 import { closest } from './closest.ts';
 import type { Place, Report } from './issue.ts';
 
@@ -62,12 +62,19 @@ export class References {
   }
 
   /** A link in a settings file, which also works without https://, as in github.com/me. */
-  checkLink(written: string, place: Place) {
-    const value = written.trim();
-    if (value.startsWith('/')) this.checkAddress(value, place);
-    // The page would take cv.pdf for a website
-    else if (toAddress(splitName(value).name, 'files')?.startsWith('/')) this.#askForSlash(value, place);
-    else if (!leadsSomewhere(toAddress(value) ?? value)) this.#report('web-address', { ...place, params: { value } });
+  checkLink(value: string, place: Place) {
+    const address = toLinkAddress(value);
+    if (address?.startsWith('/')) this.checkAddress(address, place);
+    // Only the page itself knows where "../cv.pdf" starts
+    else if (!address && /^\.\.?\//.test(value.trim())) this.#askForSlash(value.trim(), place);
+    else if (!address || /^https?:\/*$/i.test(address)) this.#report('web-address', { ...place, params: { value } });
+  }
+
+  /** A profile field takes an address or a plain name, so only what was clearly meant as an address counts. */
+  checkContact(value: string, place: Place) {
+    const address = toLinkAddress(value);
+    if (address?.startsWith('/')) this.checkAddress(address, place);
+    else if (!address && /^[a-z]+:|\\/i.test(value.trim())) this.#report('web-address', { ...place, params: { value } });
   }
 
   checkImage(value: string, place: Place) {

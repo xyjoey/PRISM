@@ -13,7 +13,7 @@ An academic homepage, made from text files. Most requests are content edits: cha
 
 - Never invent facts. Take DOI, venue, pages, dates and co-authors from the owner, a file, or a page you opened. Leave out what you do not know, and say so.
 - Keep the entries, fields and comments that you were not asked to change.
-- `content/` is the default language. `content_zh/` and other `content_<locale>/` folders hold translations under the same file names. A file that is missing there is taken from `content/`. When you change a file that has a translation, change both, or tell the owner which one is behind.
+- `content/` is the default language. `content_zh/` and other `content_<locale>/` folders hold translations under the same file names. A file that is missing there is taken from `content/`, and so is a field that is missing in a page file. When you change a file that has a translation, change both, or tell the owner which one is behind.
 - Link a file in `public/` from the root of the site: `public/cv.pdf` is `/cv.pdf`. Upper and lower case matter.
 - Do not edit `out/`. Every build replaces it.
 - Commit or push only when asked, because a push can publish the website. Pull requests with someone's own content never go to `xyjoey/PRISM`.
@@ -47,7 +47,8 @@ Fetch the entry instead of writing it: `curl -sLH "Accept: application/x-bibtex"
 - Look: `[theme]` in `content/config.toml` sets the theme, `accent`, `font`, `radius`, `width`, `density` and `mode`. For anything else write `content/custom.css`, which is loaded after PRISM's own styles.
 - News: a `[[news]]` block with `date` and `content` at the top of `content/news.toml`.
 - Menu: the `[[navigation]]` blocks in `content/config.toml`, in the order they are shown. A translation has its own full list in `content_<locale>/config.toml`, so change that too.
-- New page: create `content/talks.toml` and add a menu block with `title = "Talks"`, `type = "page"`, `target = "talks"` and `href = "/talks"`. Without a menu block the page is not built. Start the file with `type = "card"` and `title`, then one `[[items]]` block for each card, as in `content/awards.toml`. For running text use `type = "text"` and `source = "talks.md"`, as in `content/cv.toml`.
+- New page: create `content/talks.toml` and add a menu block with `title = "Talks"`, `type = "page"`, `target = "talks"` and `href = "/talks"`. Without a menu block the page is not built; with `hidden = true` in it, the menu leaves the page out. Start the file with `type = "card"` and `title`, then one `[[items]]` block for each card, as in `content/awards.toml`. For running text use `type = "text"` and `source = "talks.md"`, as in `content/cv.toml`.
+- Section: a `[[sections]]` block at the end of any page file, with `type` = `markdown`, `publications`, `list`, `cards`, `timeline`, `gallery`, `links` or `embed`. The README lists their fields.
 
 ## Changing PRISM itself
 

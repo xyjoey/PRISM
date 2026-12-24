@@ -82,7 +82,7 @@ export function drawSite(files: Record<string, string>) {
     /** Markup of the list of papers, and of the selected papers on the homepage */
     list: list.slice(list.indexOf('<div class="space-y-6">'), list.indexOf('</main>')),
     home: home.slice(home.indexOf('<div class="space-y-4">'), home.indexOf('</section>')),
-    papers: (locale = 'en', page = 'publications') => data(page).props.dataByLocale[locale].publications as Publication[],
+    papers: (locale = 'en', page = 'publications') => data(page).props.dataByLocale[locale].blocks[0].publications as Publication[],
     warnings,
   };
 }

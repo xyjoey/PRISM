@@ -10,7 +10,6 @@ import {
     DocumentTextIcon
 } from '@heroicons/react/24/outline';
 import { Publication } from '@/types/publication';
-import { PublicationPageConfig } from '@/types/page';
 import { cn } from '@/lib/utils';
 import { useMessages } from '@/lib/i18n/useMessages';
 import AuthorNames from './AuthorNames';
@@ -19,12 +18,11 @@ import { PaperLink, PaperToggle } from './PaperButtons';
 import PaperStatus from './PaperStatus';
 
 interface PublicationsListProps {
-    config: PublicationPageConfig;
     publications: Publication[];
     embedded?: boolean;
 }
 
-export default function PublicationsList({ config, publications, embedded = false }: PublicationsListProps) {
+export default function PublicationsList({ publications, embedded = false }: PublicationsListProps) {
     const messages = useMessages();
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedYear, setSelectedYear] = useState<number | 'all'>('all');
@@ -65,15 +63,6 @@ export default function PublicationsList({ config, publications, embedded = fals
             className="animate-fade-up"
             style={{ animationDelay: '0.4s' }}
         >
-            <div className="mb-8">
-                <h1 className={`${embedded ? "text-2xl" : "text-4xl"} font-serif font-bold text-primary mb-4`}>{config.title}</h1>
-                {config.description && (
-                    <p className={`${embedded ? "text-base" : "text-lg"} text-neutral-600 dark:text-neutral-500 max-w-2xl`}>
-                        {config.description}
-                    </p>
-                )}
-            </div>
-
             {/* Search and Filter Controls */}
             <div className="mb-8 space-y-4">
                 {/* ... (keep existing controls) ... */}

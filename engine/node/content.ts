@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const CONTENT_FOLDER = /^content(_[\w-]+)?$/;
-const TEXT_FILE = /\.(toml|md|bib|css)$/;
+const TEXT_FILE = /\.(toml|md|bib|html|css)$/;
 
 /** Paths of all files below a folder, links followed. */
 export function listFiles(folder: string): string[] {

@@ -265,10 +265,20 @@ const siteRules = {
     en: 'This file has no effect, because PRISM reads your own CSS only from content/, so move its styles into content/{name}.',
     zh: '这个文件不起作用，因为 PRISM 只读取 content/ 里的自定义 CSS，请把里面的样式移到 content/{name}。',
   },
-  'home-papers': {
-    severity: 'error',
-    en: 'The home page takes its papers only from content/publications.bib and leaves out those in {value}, so move them there.',
-    zh: '首页只读取 content/publications.bib 里的论文，不会显示 {value} 里的，请把它们移过去。',
+  'section-field': {
+    severity: 'warning',
+    en: '{field} changes nothing, because sections of type “{type}” do not use it.',
+    zh: '{field}不起作用，因为“{type}”类型的区块用不到它。',
+  },
+  'gallery-picture': {
+    severity: 'warning',
+    en: 'This entry is not shown, because a gallery only shows pictures, so give it an “image”, or delete it.',
+    zh: '这一项不会显示，因为“gallery”区块只显示图片，请给它写上“image”，或者删掉它。',
+  },
+  'section-empty': {
+    severity: 'warning',
+    en: 'This section shows nothing, because it has no content, so add one of {fields}, or delete it.',
+    zh: '这个区块没有内容，不会显示，请写上 {fields} 中的一个，或者删掉它。',
   },
   'no-slash': {
     severity: 'warning',

@@ -1,9 +1,10 @@
-import { memo, useMemo, type ComponentProps } from 'react';
+import { memo, useMemo, type ComponentProps, type ReactNode } from 'react';
 import HomePageClient from '@/components/home/HomePageClient';
 import Footer from '@/components/layout/Footer';
 import Navigation from '@/components/layout/Navigation';
 import DynamicPageClient from '@/components/pages/DynamicPageClient';
 import { LocaleProvider } from '@/components/ui/LocaleProvider';
+import { useLocale } from '@/lib/i18n/useLocale';
 import { ThemeProvider } from '@/components/ui/ThemeProvider';
 import type { LayoutData } from '@/lib/pageData';
 import NotFound from './NotFound';
@@ -33,24 +34,37 @@ const View = memo(function View(page: PageView) {
   }
 });
 
+/** Menu, page and footer in the language of the visitor */
+function Layout({ layout, children }: { layout: LayoutData; children: ReactNode }) {
+  const locale = useLocale();
+  const { siteTitle, menu, footer } = layout.byLocale[locale] ?? layout.byLocale[layout.i18n.defaultLocale];
+
+  return (
+    <>
+      <Navigation items={menu} siteTitle={siteTitle} onePage={layout.onePage} i18n={layout.i18n} />
+      <main className="min-h-screen pt-16 lg:pt-20">{children}</main>
+      <Footer {...footer} />
+    </>
+  );
+}
+
 interface AppProps extends Pick<PageContextValue, 'navigate' | 'prefetch'> {
   page: PageData;
 }
 
 export default function App({ page, navigate, prefetch }: AppProps) {
   const { path, root, layout, ...content } = page;
+  const messages = useMemo(() => Object.fromEntries(Object.entries(layout.byLocale).map(([locale, own]) => [locale, own.messages])), [layout]);
   const context = useMemo(() => ({ path, root, navigate, prefetch }), [path, root, navigate, prefetch]);
 
   return (
     <PageContext.Provider value={context}>
       <ThemeProvider {...layout.theme}>
-        <LocaleProvider config={layout.i18n}>
-          <Navigation {...layout.navigation} i18n={layout.i18n} />
-          <main className="min-h-screen pt-16 lg:pt-20">
+        <LocaleProvider config={layout.i18n} messages={messages}>
+          <Layout layout={layout}>
             {/* The key starts each page afresh, entrance animation included */}
             <View key={path} {...content} />
-          </main>
-          <Footer {...layout.footer} defaultLocale={layout.i18n.defaultLocale} />
+          </Layout>
         </LocaleProvider>
       </ThemeProvider>
     </PageContext.Provider>

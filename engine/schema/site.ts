@@ -93,7 +93,7 @@ export function openSite(files: Record<string, string>, publicFiles: Record<stri
   const pages = new Map(menu.filter(isPageEntry).filter(({ target }) => target !== HOME).map((entry) => [addressOf(entry.target), entry]));
 
   const translations = i18n.locales.map((locale) => `content_${locale}`);
-  const buttons = [...pages.values()].flatMap(({ target }) =>
+  const buttons = [HOME, ...[...pages.values()].map(({ target }) => target)].flatMap((target) =>
     ['content', ...translations].map((folder) => `${folder}/${target}.toml`).filter((file) => Object.hasOwn(files, file))
       .flatMap((file) => listOf(read(file)?.data.buttons).flatMap(({ field }) => textOf(field)?.trim().toLowerCase() ?? [])));
 
@@ -109,7 +109,7 @@ export function openSite(files: Record<string, string>, publicFiles: Record<stri
     buttons,
     onePage: Boolean(tableOf(config.data.features).enable_one_page_mode),
     references: new References(publicFiles, new Set(pages.keys()), report),
-    used: new Set(['config.toml', COLLABORATORS]),
+    used: new Set(['config.toml', 'head.html', COLLABORATORS]),
     read,
     find: (folder, name) => [`${folder}/${name}`, `content/${name}`].find((file) => Object.hasOwn(files, file)),
   };

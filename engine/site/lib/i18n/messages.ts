@@ -4,6 +4,7 @@ export interface LocaleMessages {
   common: {
     all: string;
     copyToClipboard: string;
+    copied: string;
   };
   navigation: {
     openMainMenu: string;
@@ -21,7 +22,7 @@ export interface LocaleMessages {
     workAddress: string;
     click: string;
     googleMap: string;
-    send: string;
+    open: string;
     sendEmail: string;
     researchInterests: string;
     like: string;
@@ -29,9 +30,6 @@ export interface LocaleMessages {
     thanks: string;
   };
   home: {
-    about: string;
-    news: string;
-    selectedPublications: string;
     viewAll: string;
   };
   publications: {
@@ -60,6 +58,7 @@ const en: LocaleMessages = {
   common: {
     all: 'All',
     copyToClipboard: 'Copy to clipboard',
+    copied: 'Copied',
   },
   navigation: {
     openMainMenu: 'Open main menu',
@@ -77,7 +76,7 @@ const en: LocaleMessages = {
     workAddress: 'Work Address',
     click: 'Click',
     googleMap: 'Google Map',
-    send: 'Send',
+    open: 'Open',
     sendEmail: 'Send Email',
     researchInterests: 'Research Interests',
     like: 'Like',
@@ -85,9 +84,6 @@ const en: LocaleMessages = {
     thanks: 'Thanks!',
   },
   home: {
-    about: 'About',
-    news: 'News',
-    selectedPublications: 'Selected Publications',
     viewAll: 'View All',
   },
   publications: {
@@ -129,6 +125,7 @@ const zh: LocaleMessages = {
   common: {
     all: '全部',
     copyToClipboard: '复制到剪贴板',
+    copied: '已复制',
   },
   navigation: {
     openMainMenu: '打开主菜单',
@@ -146,7 +143,7 @@ const zh: LocaleMessages = {
     workAddress: '办公地址',
     click: '点击',
     googleMap: '谷歌地图',
-    send: '发送',
+    open: '打开',
     sendEmail: '发送邮件',
     researchInterests: '研究兴趣',
     like: '点赞',
@@ -154,9 +151,6 @@ const zh: LocaleMessages = {
     thanks: '感谢支持！',
   },
   home: {
-    about: '关于我',
-    news: '动态',
-    selectedPublications: '精选论文',
     viewAll: '查看全部',
   },
   publications: {

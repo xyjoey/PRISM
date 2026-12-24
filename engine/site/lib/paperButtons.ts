@@ -1,12 +1,11 @@
 import type { PublicationLink } from '@/types/publication';
-import type { PublicationPageConfig } from '@/types/page';
+import type { BasePageConfig } from '@/types/page';
 import type { IconData } from '@/types/icon';
 import { toAddress } from './address';
-import { getConfig } from './config';
-import { getPageConfig } from './content';
-import { getRuntimeI18nConfig } from './i18n/config';
-import { getMessages, type LocaleMessages } from './i18n/messages';
+import { getTomlContent } from './content';
+import type { LocaleMessages } from './i18n/messages';
 import { resolveIcon } from './icons';
+import { loadMessages } from './text';
 import { warnOnce } from './warnOnce';
 
 type ShortForm = (value: string) => string | undefined;
@@ -55,11 +54,11 @@ const TAKEN_FIELDS = new Set(
  * Later pages can change the buttons of earlier ones. A translation only has to name what it changes.
  */
 export function loadPaperButtons(pages: string[], locale?: string): PaperButton[] {
-  const { buttons: labels } = getMessages(locale ?? getRuntimeI18nConfig(getConfig().i18n).defaultLocale).publications;
+  const { buttons: labels } = loadMessages(locale).publications;
   const buttons = new Map<string, PaperButton>(PRESETS.map((preset) => [preset.field, { ...preset, label: labels[preset.field] }]));
 
   const read = (page: string, language?: string) =>
-    [getPageConfig<PublicationPageConfig>(page, language)?.buttons ?? []].flat();
+    [getTomlContent<BasePageConfig>(`${page}.toml`, language, { optional: true })?.buttons ?? []].flat();
 
   for (const page of pages) {
     for (const { field: name = '', label, icon } of [...read(page), ...(locale ? read(page, locale) : [])]) {

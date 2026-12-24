@@ -34,9 +34,25 @@ describe('checkContent', () => {
     );
   });
 
+  test('takes what a translated page leaves out from the original', () => {
+    const zh = 'title = "简历"\n';
+    assert.deepEqual(codes(withFile('content_zh/cv.toml', zh), { publicFiles }), []);
+
+    const site = { ...edit('content/cv.toml', 'cv.md', 'resume.md'), 'content_zh/cv.toml': zh };
+    assert.deepEqual(checkContent(site, { publicFiles }).map(({ file, line, code }) => [file, line, code]).slice(0, 1), [['content/cv.toml', 4, 'source-missing']]);
+    assert.equal(codes(site, { publicFiles }).filter((code) => code === 'source-missing').length, 1);
+  });
+
   test('says nothing about files in public/ when it does not know them', () => {
     assert.deepEqual(codes(edit('content/config.toml', '/ada.jpg', '/gone.jpg')), []);
     assert.deepEqual(codes(edit('content/config.toml', '/ada.jpg', '/gone.jpg'), { publicFiles }), ['public-missing']);
+  });
+
+  test('does not stop the build because of lists that people keep for themselves', () => {
+    const list = '[[items]]\ntitle = "Reviewer"\nsubtitle = "Journal"\ndate = "2024"\n';
+    const site = withFile('content/cv.toml', `${files['content/cv.toml']}\n${list}`);
+    assert.deepEqual(codes(site, { publicFiles }), ['unknown-field']);
+    assert.deepEqual(codes(withFile('content/config.toml', `${files['content/config.toml']}\n[[contacts]]\nname = "Lab"\n`), { publicFiles }), ['unknown-field']);
   });
 
   test('reports a file once, however often it is used', () => {
@@ -50,7 +66,7 @@ describe('checkContent', () => {
   });
 
   test('takes fields and files with the names of object methods for what they are', () => {
-    const site = edit('content/config.toml', '[features]', 'constructor = "x"\ntoString = "y"\n\n[features]');
+    const site = edit('content/config.toml', '[features]', '[features]\nconstructor = "x"\ntoString = "y"');
     assert.deepEqual(codes(site, { publicFiles }), ['unknown-field', 'unknown-field']);
     assert.deepEqual(codes(edit('content/config.toml', '/ada.jpg', '/constructor'), { publicFiles }), ['public-missing']);
   });

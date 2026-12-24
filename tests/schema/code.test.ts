@@ -4,7 +4,8 @@ import { before, describe, test } from 'node:test';
 import ts from 'typescript';
 import { z } from 'zod';
 import { textCommands } from '../../engine/schema/bibtex.ts';
-import { aboutSchema, cardPageSchema, collaboratorsSchema, configSchema, entrySchema, entryTypes, newsSchema, publicationPageSchema, textPageSchema, unwrap } from '../../engine/schema/index.ts';
+import { aboutSchema, cardPageSchema, collaboratorsSchema, configSchema, entrySchema, entryTypes, itemsSchema, newsSchema, pageSchemas, publicationPageSchema, unwrap } from '../../engine/schema/index.ts';
+import { socialPresets } from '../../engine/site/lib/socialLinks.ts';
 
 // Reads the source code with the TypeScript compiler, so that no component can use a content field that the schema,
 // and with it the check and the forms, does not know.
@@ -16,33 +17,37 @@ const objectIn = (schema: unknown): z.ZodObject | undefined => {
   return inner instanceof z.ZodObject ? inner : undefined;
 };
 
-/** The types in the code that describe content files. */
-const contentTypes: Record<string, z.ZodObject> = {
-  SiteConfig: configSchema,
-  BasePageConfig: textPageSchema,
-  PublicationPageConfig: publicationPageSchema,
-  TextPageConfig: textPageSchema,
-  CardPageConfig: cardPageSchema,
-  SectionConfig: objectIn(aboutSchema.shape.sections)!,
-  CollaboratorsFile: collaboratorsSchema,
-  NewsItem: objectIn(newsSchema.shape.news)!,
+const pages = Object.values(pageSchemas);
+const item = objectIn(itemsSchema.shape.items)!;
+const news = objectIn(newsSchema.shape.news)!;
+
+/** The types in the code that describe content files. Several schemas can share a type. */
+const contentTypes: Record<string, z.ZodObject[]> = {
+  SiteConfig: [configSchema],
+  BasePageConfig: [aboutSchema, ...pages],
+  PublicationPageConfig: [publicationPageSchema],
+  // A page of type text, card or publication is a section of its own
+  SectionConfig: [objectIn(aboutSchema.shape.sections)!, ...pages],
+  ItemsFile: [itemsSchema, newsSchema],
+  ItemConfig: [item, news],
+  LinkConfig: [item, news].map((schema) => objectIn(schema.shape.links)!),
+  CollaboratorsFile: [collaboratorsSchema],
 };
 
-/** The code puts the content of the source file into the section. */
-const filledIn = ['content', 'publications', 'items'];
+/** Fields that the code looks up by their name. */
+const byName = (field: string) =>
+  field.startsWith('config.toml: text.') || ['email', ...socialPresets.map((preset) => preset.field)].some((name) => field === `config.toml: social.${name}`);
 
 /** Fields that people may write although no page shows them. */
 const notShown = [
   // Tells the build in which folder the site is
   'config.toml: site.url',
-  // The home page takes them from the site
-  'about.toml: title', 'about.toml: description',
-  // A warning says where to put them
-  'awards.toml: items.link', 'awards.toml: items.image',
+  // A warning says that they belong into about.toml
+  'config.toml: sections',
 ];
 
 /** Functions that read a content file, with the schema of the files whose type is written right there. */
-const readers: Record<string, z.ZodObject> = { getPageConfig: aboutSchema, getTomlContent: newsSchema };
+const readers: Record<string, z.ZodObject> = { getPageConfig: aboutSchema };
 
 let checker: ts.TypeChecker;
 let sources: ts.SourceFile[];
@@ -79,21 +84,19 @@ const declarationOf = (type: ts.Type) => type.symbol?.declarations?.find((node) 
 
 /** Which schema belongs to which type declaration, those inside other types included. */
 function matchTypes() {
-  const matches = new Map<ts.Node, z.ZodObject>();
+  const matches = new Map<ts.Node, z.ZodObject[]>();
   const problems: string[] = [];
 
   const match = (type: ts.Type, schema: z.ZodObject) => {
     const declaration = declarationOf(type);
-    if (!declaration || matches.has(declaration)) return;
-    matches.set(declaration, schema);
+    const known = (declaration && matches.get(declaration)) ?? [];
+    if (!declaration || known.includes(schema)) return;
+    matches.set(declaration, [...known, schema]);
 
     for (const property of checker.getPropertiesOfType(type)) {
       const field = schema.shape[property.name] as z.ZodType | undefined;
       const place = `${placeOf(declaration)} ${property.name}`;
-      if (!field) {
-        if (!filledIn.includes(property.name)) problems.push(`${place} is not in the schema`);
-        continue;
-      }
+      if (!field) continue;
 
       const propertyType = objectType(checker.getTypeOfSymbol(property));
       const inner = unwrap(field);
@@ -108,10 +111,16 @@ function matchTypes() {
 
   for (const node of sources.flatMap((file) => [...nodesIn(file)])) {
     if (ts.isInterfaceDeclaration(node) && Object.hasOwn(contentTypes, node.name.text)) {
-      match(checker.getTypeAtLocation(node), contentTypes[node.name.text]);
+      const type = checker.getTypeAtLocation(node);
+      for (const schema of contentTypes[node.name.text]) match(type, schema);
     } else if (ts.isCallExpression(node) && Object.hasOwn(readers, node.expression.getText())) {
       const [type] = node.typeArguments ?? [];
       if (type && ts.isTypeLiteralNode(type)) match(checker.getTypeAtLocation(type), readers[node.expression.getText()]);
+    }
+  }
+  for (const [declaration, schemas] of matches) {
+    for (const { name } of checker.getPropertiesOfType(checker.getTypeAtLocation(declaration))) {
+      if (!schemas.some((schema) => Object.hasOwn(schema.shape, name))) problems.push(`${placeOf(declaration)} ${name} is not in the schema`);
     }
   }
   return { matches, problems };
@@ -143,7 +152,8 @@ describe('the schema fits the code', () => {
   test('it has every field that the types of the code name', () => {
     const { matches, problems } = matchTypes();
     assert.deepEqual(problems, []);
-    for (const [name, schema] of Object.entries(contentTypes)) assert.ok([...matches.values()].includes(schema), `the code has no type ${name}`);
+    const matched = [...matches.values()].flat();
+    for (const [name, schemas] of Object.entries(contentTypes)) assert.ok(schemas.every((schema) => matched.includes(schema)), `the code has no type ${name}`);
   });
 
   test('it has every field that the code reads, and the code reads every field that it has', () => {
@@ -154,11 +164,9 @@ describe('the schema fits the code', () => {
     for (const file of sources) {
       for (const { node, from, name } of readsIn(file)) {
         const declaration = declarationOf(checker.getNonNullableType(from));
-        const schema = declaration && matches.get(declaration);
-        if (!schema) continue;
-        if (!read.has(schema)) read.set(schema, new Set());
-        read.get(schema)!.add(name);
-        if (!Object.hasOwn(schema.shape, name) && !filledIn.includes(name)) unknown.push(`${placeOf(node)} reads ${name}`);
+        const schemas = (declaration && matches.get(declaration)) ?? [];
+        for (const schema of schemas) read.set(schema, (read.get(schema) ?? new Set()).add(name));
+        if (schemas.length > 0 && !schemas.some((schema) => Object.hasOwn(schema.shape, name))) unknown.push(`${placeOf(node)} reads ${name}`);
       }
     }
     assert.deepEqual(unknown, []);
@@ -176,7 +184,7 @@ describe('the schema fits the code', () => {
     collect(aboutSchema, 'about.toml: ');
     collect(newsSchema, 'news.toml: ');
     collect(cardPageSchema, 'awards.toml: ');
-    assert.deepEqual(unread, notShown);
+    assert.deepEqual(unread.filter((field) => !byName(field)), notShown);
   });
 
   test('it has every BibTeX field that the parser reads, and no other', () => {

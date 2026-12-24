@@ -63,7 +63,7 @@ PRISM 专为**研究人员、开发者和学者**量身打造，只为让你能�
 
 ### 1. 全局站点配置 (`content/config.toml`)
 
-在这里设置你的网站标题、作者信息、社交媒体链接以及顶部导航菜单。
+在这里设置你的网站标题、作者信息、社交媒体链接以及顶部导航菜单。文件里还有一些示例：自己的链接、头像形状、页脚、界面文字和访问统计。
 
 ```toml
 [site]
@@ -156,6 +156,35 @@ PRISM 支持以下几种页面类型：
 *   `card`: 卡片列表布局，适合展示 **项目 (Projects)** 或 **获奖经历 (Awards)**。卡片条目的 `content` 字段支持 Markdown。
 *   `publication`: 完整的论文列表页，自带搜索和筛选器。
 
+每个页面（包括首页）都可以加 `[[sections]]`。只由几个部分组成的页面不用写 `type`：
+
+```toml
+title = "项目"
+
+[[sections]]
+type = "cards"
+title = "机器人"
+columns = 2
+
+[[sections.items]]
+title = "行走机器人"
+date = "2026"
+content = "它会走路。"
+image = "/projects/robot.jpg"
+link = "https://example.com"
+```
+
+| `type` | 显示什么 |
+| --- | --- |
+| `markdown` | `content` 里的文字，或用 `source = "bio.md"` 指定的文件 |
+| `publications` | 论文。用 `filter = "selected"`、`keywords`、`types`、`years` 和 `limit` 挑选，`view = "full"` 会加上搜索和筛选 |
+| `list` | 带日期的简短条目，例如 `source = "news.toml"` |
+| `cards`、`timeline`、`gallery` | `[[sections.items]]`，可以写 `title`、`subtitle`、`date`、`place`、`content`、`image`、`icon`、`link`、`links` 和 `tags`，都不是必填，但图库只显示有 `image` 的条目 |
+| `links` | `[[sections.links]]` 里的按钮，写 `label`、`url` 和 `icon` |
+| `embed` | 你自己的 HTML，例如地图或视频，写在 `html` 里，或用 `source = "map.html"` 指定文件 |
+
+写了 `id` 就可以直接链接到这个部分，例如 `/projects#robots`。没有内容的部分不会显示。
+
 ### 5. 多语言支持（`content_<locale>/`）
 
 PRISM 现已支持多语言：
@@ -163,7 +192,7 @@ PRISM 现已支持多语言：
 *   默认语言内容放在 `content/`
 *   其他语言内容放在 `content_<locale>/`（例如：`content_zh/`、`content_en/`）。
 *   各语言目录保持同名文件。例如：`content/cv.md`（默认）、`content_zh/cv.md`
-*   若某个语言文件缺失，PRISM 会自动回退到默认 `content/` 中的同名文件。
+*   若某个语言文件缺失，PRISM 会自动回退到默认 `content/` 中的同名文件。翻译的页面文件里没写的字段，也会用 `content/` 里的。
 
 在 `content/config.toml` 中配置多语言行为：
 

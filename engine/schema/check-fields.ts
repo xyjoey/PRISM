@@ -21,7 +21,7 @@ export function isClearDate(value: string | number): boolean {
 export const isEmail = (value: string) => /^[^\s@,;]+@[^\s@,;]+\.[^\s@.,;]+$/.test(value.trim());
 
 const isBlock = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value) && !(value instanceof Date);
-const isListOfBlocks = (value: unknown) => Array.isArray(value) && value.length > 0 && value.every(isBlock);
+const isListOfBlocks = (value: unknown): value is unknown[] => Array.isArray(value) && value.length > 0 && value.every(isBlock);
 
 function schemaAt(schema: z.ZodType, path: Path): z.ZodType {
   return path.reduce<z.ZodType>((current, part) => {
@@ -51,6 +51,9 @@ export function checkFields(schema: z.ZodObject, file: string, toml: TomlFile, r
     const path = issue.path as Path;
     if (issue.code === 'unrecognized_keys') {
       reportUnknown(schemaAt(schema, path) as z.ZodObject, path, issue.keys, valueAt(toml.data, path) as Record<string, unknown>, add);
+    } else if (!schemaAt(schema, path)) {
+      // [social] takes any name, but only with text
+      add('unknown-field', path);
     } else {
       reportWrong(unwrap(schemaAt(schema, path)), path, valueAt(toml.data, path), toml.data, add);
     }
@@ -68,7 +71,7 @@ export function checkFields(schema: z.ZodObject, file: string, toml: TomlFile, r
 /** Were in [author] in 1.0. */
 const contactFields = ['email', 'location', 'location_url', 'location_details'];
 /** Parts of content/config.toml that a translation cannot change. */
-const defaultOnly = ['features', 'i18n', 'theme'];
+const defaultOnly = ['features', 'i18n', 'head', 'theme'];
 
 type Add = (code: Issue['code'], path: Path, params?: Issue['params']) => void;
 
@@ -76,16 +79,21 @@ function reportUnknown(schema: z.ZodObject, path: Path, keys: string[], values: 
   const known = unwrap(schema) as z.ZodObject;
   const names = Object.keys(known.shape);
   const missing = names.filter((name) => !Object.hasOwn(values, name));
-  const missingList = missing.find((name) => {
+  /** The list that the blocks could be meant for. What stands in them has to fit, because people also keep lists of their own. */
+  const listFor = (blocks: unknown[]) => missing.find((name) => {
     const list = unwrap(known.shape[name] as z.ZodType);
-    return list instanceof z.ZodArray && unwrap(list.element as z.ZodType) instanceof z.ZodObject;
+    if (!(list instanceof z.ZodArray)) return false;
+    const block = unwrap(list.element as z.ZodType);
+    return block instanceof z.ZodObject && blocks.some((values) => block.safeParse(values).success);
   });
 
   for (const key of keys) {
+    const value = values[key];
+    const expected = isListOfBlocks(value) && listFor(value);
     const suggestion = closest(key, missing.filter((name) => !fieldMeta(known.shape[name] as z.ZodType)?.movedTo));
     if (path[0] === 'author' && contactFields.includes(key)) add('moved-field', [...path, key], { place: '[social]' });
     else if (path.length === 0 && defaultOnly.includes(key)) add('default-only', [...path, key]);
-    else if (missingList && isListOfBlocks(values[key])) add('list-name', [...path, key], { found: key, expected: missingList });
+    else if (expected) add('list-name', [...path, key], { found: key, expected });
     else if (suggestion) add('misspelt-field', [...path, key], { suggestion });
     else add('unknown-field', [...path, key]);
   }

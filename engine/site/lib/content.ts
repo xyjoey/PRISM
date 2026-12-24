@@ -55,6 +55,8 @@ export function getTomlContent<T>(filename: string, locale?: string, options?: R
   }
 }
 
+/** The file of a page. A translation of it takes the fields that it leaves out from the file in content/. */
 export function getPageConfig<T = unknown>(pageName: string, locale?: string): T | null {
-  return getTomlContent<T>(`${pageName}.toml`, locale);
+  const config = getTomlContent<T>(`${pageName}.toml`, locale);
+  return config && { ...getTomlContent<T>(`${pageName}.toml`, undefined, { optional: true }), ...config };
 }

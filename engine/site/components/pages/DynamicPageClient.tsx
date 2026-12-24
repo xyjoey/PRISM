@@ -1,44 +1,33 @@
-import PublicationsList from '@/components/publications/PublicationsList';
-import TextPage from '@/components/pages/TextPage';
-import CardPage from '@/components/pages/CardPage';
-import { Publication } from '@/types/publication';
-import {
-  PublicationPageConfig,
-  TextPageConfig,
-  CardPageConfig,
-} from '@/types/page';
+import Block from '@/components/blocks/Block';
+import MarkdownText from '@/components/blocks/MarkdownText';
 import { useLocale } from '@/lib/i18n/useLocale';
-
-export type DynamicPageLocaleData =
-  | { type: 'publication'; config: PublicationPageConfig; publications: Publication[] }
-  | { type: 'text'; config: TextPageConfig; content: string }
-  | { type: 'card'; config: CardPageConfig };
+import { cn } from '@/lib/utils';
+import type { PageContent } from '@/types/blocks';
 
 interface DynamicPageClientProps {
-  dataByLocale: Record<string, DynamicPageLocaleData>;
+  dataByLocale: Record<string, PageContent>;
   defaultLocale: string;
 }
 
 export default function DynamicPageClient({ dataByLocale, defaultLocale }: DynamicPageClientProps) {
   const locale = useLocale();
-  const fallback = dataByLocale[defaultLocale] || Object.values(dataByLocale)[0];
-  const pageData = dataByLocale[locale] || fallback;
-
-  if (!pageData) {
-    return null;
-  }
+  const { title, description, blocks } = dataByLocale[locale] ?? dataByLocale[defaultLocale] ?? Object.values(dataByLocale)[0];
+  // Long lines are hard to read
+  const isText = blocks.every(({ type }) => type === 'markdown');
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-      {pageData.type === 'publication' && (
-        <PublicationsList config={pageData.config} publications={pageData.publications} />
-      )}
-      {pageData.type === 'text' && (
-        <TextPage config={pageData.config} content={pageData.content} />
-      )}
-      {pageData.type === 'card' && (
-        <CardPage config={pageData.config} />
-      )}
+      <div className={cn(isText && 'max-w-3xl mx-auto')}>
+        {(title || description) && (
+          <header className="animate-fade-up mb-8">
+            {title && <h1 className="text-4xl font-serif font-bold text-primary mb-4">{title}</h1>}
+            {description && <MarkdownText small className="text-lg text-neutral-600 dark:text-neutral-500 max-w-2xl">{description}</MarkdownText>}
+          </header>
+        )}
+        <div className="space-y-12">
+          {blocks.map((block, index) => <Block key={index} block={block} index={index} />)}
+        </div>
+      </div>
     </div>
   );
 }
