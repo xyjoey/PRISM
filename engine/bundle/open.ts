@@ -67,8 +67,14 @@ function findRoots(files: Files): string[] {
   return [...new Set(roots)].filter((root) => !root.includes('node_modules/')).sort((a, b) => depth(a) - depth(b) || (a < b ? -1 : 1));
 }
 
+/** The files in a folder. packUpdate() divides a large website into "upload-1/", "upload-2/" and so on, which are one folder here. */
 function below(files: Files, root: string): Files {
-  return new Map([...files].filter(([path]) => path.startsWith(root)).map(([path, file]) => [path.slice(root.length), file]));
+  const [, parent = root, part] = /^((?:.*\/)?)(upload-\d+\/)$/.exec(root) ?? [];
+  return new Map([...files].flatMap(([path, file]) => {
+    const inside = path.startsWith(parent) ? path.slice(parent.length) : '';
+    const name = part ? /^upload-\d+\/(.+)$/.exec(inside)?.[1] : inside;
+    return name ? [[name, file]] : [];
+  }));
 }
 
 /** The files of the user, and what PRISM noted about them. */

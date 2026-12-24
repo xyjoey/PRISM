@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { openBundle, packProject, packSite, packUpdate, type Engine } from '../../engine/bundle/index.ts';
+import { openBundle, openFolder, packProject, packSite, packUpdate, type Engine } from '../../engine/bundle/index.ts';
 import { listZip } from '../../engine/bundle/unzip.ts';
-import { bytes, engine, makeProject } from './site.ts';
+import { bytes, engine, makeProject, plain, withoutDrafts } from './site.ts';
 
 const site = await packSite(makeProject(), engine);
 const { manifest } = await openBundle(site.zip);
@@ -33,12 +33,20 @@ test('more than 100 files come in several uploads', async () => {
   const project = makeProject();
   for (let index = 0; index < 230; index++) project.binaries[`public/papers/${index}.pdf`] = bytes(`${index}`);
   const next = await packSite(project, engine);
-  const { parts, guide } = packUpdate(undefined, next);
+  const { parts, guide, zip } = packUpdate(undefined, next);
 
   assert.deepEqual(parts.map((part) => part.length), [100, 100, Object.keys(next.files).length - 200]);
   assert.equal(parts.at(-1)!.at(-1), 'prism/source.zip');
   assert.match(guide.en, /upload-2, upload-3/);
   assert.match(guide.zh, /upload-2、upload-3/);
+
+  // The parts are one website again when they are opened, also in the folder that Safari makes of the zip
+  const inFolder = listZip(zip).map((file) => ({ ...file, path: `my-website-in-parts/${file.path}` }));
+  for (const opened of [await openBundle(zip), await openFolder(inFolder)]) {
+    assert.deepEqual(plain(opened.project), plain(withoutDrafts(project)));
+    assert.deepEqual(opened.manifest?.site, next.manifest.site);
+    assert.deepEqual(opened.notes.map(({ code }) => code), ['drafts-missing']);
+  }
 });
 
 test('files that GitHub does not take are named', async () => {

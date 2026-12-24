@@ -22,8 +22,8 @@ const texts = {
 
   // Why nothing can be opened
   'not-zip': {
-    en: 'This file is not a zip file that can be read. If it is a .rar, .7z or .tar.gz file, unpack it first and choose the folder.',
-    zh: '文件无法读取，不是有效的 zip。如为 .rar、.7z 或 .tar.gz，请先解压，再选择解压后的文件夹。',
+    en: 'This file is not a zip file that can be read. If it is a .rar, .7z or .tar.gz file, unpack it first and make a .zip file of the folder.',
+    zh: '文件无法读取，不是有效的 zip。如为 .rar、.7z 或 .tar.gz，请先解压，再将文件夹压缩为 .zip。',
   },
   'empty': {
     en: 'There are no files in here.',
