@@ -14,7 +14,7 @@ export interface PostFile {
 export type PostText =
   | { ok: true; settings: PostSettings; body: string }
   /** The settings cannot be read, and this is the line to look at. */
-  | { ok: false; line: number; needsFence?: boolean };
+  | { ok: false; line: number; mistake?: 'fence' | 'duplicate' | 'tab' };
 
 /** Turns a name into a part of an address. Letters of all languages stay. */
 export function toSlug(text: string): string {
@@ -83,11 +83,12 @@ export function readPostFile(text: string): PostText {
     const [, found = 0] = post.detail?.match(/ at line (\d+)/) ?? [];
     const line = 1 + Number(found);
     // A quote or bracket that stays open comes to light at the end
-    return { ok: false, line: linesAbove + (line > 1 && source.split('\n')[line - 1]?.startsWith('---') ? line - 1 : line) };
+    const mistake = /unique/.test(post.detail ?? '') ? 'duplicate' : /^tabs? /i.test(post.detail ?? '') ? 'tab' : undefined;
+    return { ok: false, ...(mistake && { mistake }), line: linesAbove + (line > 1 && source.split('\n')[line - 1]?.startsWith('---') ? line - 1 : line) };
   }
 
   const [lost] = (Object.keys(post.data).length === 0 && source.match(LOST_SETTING)) || [];
-  if (lost) return { ok: false, line: linesAbove + lost.trimEnd().split('\n').length, needsFence: !/^---[^]*?\n---/.test(source) };
+  if (lost) return { ok: false, line: linesAbove + lost.trimEnd().split('\n').length, ...(!/^---[^]*?\n---/.test(source) && { mistake: 'fence' }) };
   return { ok: true, settings: withoutEmpty(post.data) as PostSettings, body: post.body };
 }
 

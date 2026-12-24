@@ -46,6 +46,26 @@ const siteRules = {
     en: 'The block {text} is already further up, so move the lines below this one to the end of that block, and delete this line.',
     zh: '上方已有 {text} 块，请将此行以下的内容移至该块末尾，并删除此行。',
   },
+  'toml-single-brackets': {
+    severity: 'error',
+    en: 'Each entry of a list starts with double brackets, so write [[{name}]] instead of {text}.',
+    zh: '列表的每一项以双方括号开头，请将 {text} 改为 [[{name}]]。',
+  },
+  'toml-colon': {
+    severity: 'error',
+    en: 'PRISM cannot read “{text}”, so write = instead of the colon.',
+    zh: '无法解析“{text}”，请将冒号改为 =。',
+  },
+  'toml-switch': {
+    severity: 'error',
+    en: 'PRISM cannot read “{text}”, so write true or false in small letters, or put quotes around the word if it is a text.',
+    zh: '无法解析“{text}”，开关请填写小写的 true 或 false，文字请放在引号中。',
+  },
+  'merge-marks': {
+    severity: 'error',
+    en: 'Two versions of this file were not merged completely, so keep the right one of the two parts, and delete the other and the lines with <<<<<<<, ======= and >>>>>>>.',
+    zh: '此文件的两个版本尚未合并完成，请在两部分中保留正确的一份，删除另一份以及 <<<<<<<、======= 和 >>>>>>> 所在的行。',
+  },
   'encoding': {
     severity: 'warning',
     en: 'Some characters are garbled, so open the original file and save it as “UTF-8”.',
@@ -65,6 +85,11 @@ const siteRules = {
     severity: 'error',
     en: 'PRISM does not find the folder {folder}/, so rename it to {expected}/.',
     zh: '未找到文件夹 {folder}/，请将其重命名为 {expected}/。',
+  },
+  'file-ending': {
+    severity: 'warning',
+    en: 'PRISM does not read this file, so rename it to end in {ending}.',
+    zh: 'PRISM 不读取此文件，请将文件后缀改为 {ending}。',
   },
   'large-file': {
     severity: 'warning',
@@ -257,8 +282,8 @@ const siteRules = {
   },
   'page-type-missing': {
     severity: 'error',
-    en: 'The page stays empty because it has no type, so add a first line such as type = "text", with one of {allowed}.',
-    zh: '此页面未设置 type，不会显示内容，请在第一行添加 type，例如 type = "text"，可选值为 {allowed}。',
+    en: 'This page does not show its content because it has no type, so add a first line such as type = "{example}", with one of {allowed}.',
+    zh: '此页面未设置 type，不会显示内容，请在第一行添加 type，例如 type = "{example}"，可选值为 {allowed}。',
   },
   'home-type': {
     severity: 'error',
@@ -309,6 +334,11 @@ const siteRules = {
     severity: 'warning',
     en: 'This entry is not shown, because a gallery only shows pictures, so give it an “image”, or delete it.',
     zh: '此项不会显示，因为“gallery”区块仅显示图片，请添加“image”或将其删除。',
+  },
+  'entry-empty': {
+    severity: 'warning',
+    en: 'Visitors see at most a date here, because this entry has no text, so add “content”, or delete it.',
+    zh: '此项没有文字，访客最多只能看到日期，请填写“content”或将其删除。',
   },
   'section-empty': {
     severity: 'warning',
@@ -379,6 +409,16 @@ const siteRules = {
     severity: 'error',
     en: 'PRISM cannot read “{text}”, so start each setting on a line of its own with its name, a colon and a space, such as title: "My post", and close all quotes and brackets, here and in the lines above.',
     zh: '无法解析“{text}”，每项设置应单独成行并从行首开始，名称后使用英文冒号和空格，例如 title: "我的文章"；请同时检查此行及上方几行的引号和括号是否成对。',
+  },
+  'post-duplicate': {
+    severity: 'error',
+    en: 'The setting “{text}” is already further up, so delete one of the two.',
+    zh: '设置“{text}”在上方已出现，请删除其中一处。',
+  },
+  'post-tab': {
+    severity: 'error',
+    en: 'PRISM cannot read “{text}”, because a tab character stands in front of it, so use spaces instead.',
+    zh: '无法解析“{text}”，因为此行使用了制表符缩进，请改用空格。',
   },
   'post-fence': {
     severity: 'error',

@@ -54,20 +54,30 @@ function checkPageFile(site: Site, page: Page, target: string) {
     if (type !== undefined && type !== HOME) report('home-type', at);
     checkFields(aboutSchema, file, toml, report);
     checkLinks(site, file, toml, aboutSchema, address);
-  } else if (type === undefined && 'sections' in toml.data) {
+  } else if (type === undefined && 'sections' in toml.data && !('items' in toml.data || 'source' in toml.data)) {
     checkFields(pageSchemas.page, file, toml, report);
     checkLinks(site, file, toml, pageSchemas.page, address);
   } else if (pageTypes.includes(type as PageType)) {
     const schema = pageSchemas[type as PageType];
     checkFields(schema, file, toml, report);
     checkLinks(site, file, toml, schema, address);
+    checkEntries(site, file, toml, toml.data.items, 'items');
     // The source of a blog is a folder. check-posts.ts looks into it.
     if ('source' in schema.shape && type !== 'blog') checkSource(site, page, ['source'], toml.data.source);
   } else if (type === undefined) {
-    report('page-type-missing', { file, line: 1, params: { allowed } });
+    const example = 'items' in toml.data ? 'card' : String(toml.data.source).endsWith('.bib') ? 'publication' : 'text';
+    report('page-type-missing', { file, line: 1, params: { example, allowed } });
   } else {
     report('page-type', { ...at, params: { value: textOf(type) ?? JSON.stringify(type), allowed } });
   }
+}
+
+/** An entry with nothing but a date is most likely not finished. */
+function checkEntries({ report }: Site, file: string, toml: TomlFile, list: unknown, ...path: Path) {
+  listOf(list).forEach((entry, index) => {
+    const isEmpty = Object.entries(entry).every(([field, value]) => value === '' || ['date', 'place', 'width'].includes(field));
+    if (isEmpty) report('entry-empty', { file, path: [...path, index], line: toml.lineOf([...path, index]) });
+  });
 }
 
 const blockOf = (list: unknown) => unwrap((unwrap(list as z.ZodType) as z.ZodArray).element as z.ZodType) as z.ZodObject;
@@ -105,6 +115,7 @@ function checkSection(site: Site, page: Page, section: Record<string, unknown>, 
         told.add(field);
       }
     });
+    if (type !== 'gallery') checkEntries(site, page.file, page.toml, section.items, 'sections', index, 'items');
   }
 
   const source = section.source || (type === 'publications' ? DEFAULT_PAPERS : undefined);
@@ -162,6 +173,7 @@ function checkSource(site: Site, { folder, file, toml, address }: Page, path: Pa
     const isPage = pageTypes.includes(list.data.type as PageType);
     const schema = isPage ? pageSchemas[list.data.type as PageType] : 'items' in list.data ? itemsSchema : newsSchema;
     checkFields(schema, found, list, report);
+    for (const name of ['items', 'news']) checkEntries(site, found, list, list.data[name], name);
     checkLinks(site, found, list, schema, address);
   } else if (!found.endsWith('.html')) {
     references.checkMarkdown(files[found], address, { file: found });

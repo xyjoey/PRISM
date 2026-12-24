@@ -7,7 +7,7 @@ import { checkPosts, checkSiteAddress, findUnusedBlogs } from './check-posts.ts'
 import { checkCustomCss } from './check-theme.ts';
 import { configSchema, translatedConfigSchema } from './config.ts';
 import type { Issue, Report } from './issue.ts';
-import { lineCounter } from './lines.ts';
+import { lineCounter, mergeLine } from './lines.ts';
 import { collaboratorsSchema } from './pages.ts';
 import { rules } from './rules.ts';
 import { COLLABORATORS, CONFIG, HOME, isPageEntry, menuOf, openSite, type Site } from './site.ts';
@@ -17,6 +17,8 @@ export interface CheckOptions {
   publicFiles?: Record<string, number>;
   /** Names of the components in custom/sections/, from listComponents(). Without it, they are not checked. */
   components?: string[];
+  /** Other files in the content folders, which PRISM does not read */
+  otherFiles?: string[];
 }
 
 const MAX_FILE_SIZE = 25 * 1024 * 1024;
@@ -52,6 +54,10 @@ export function checkContent(written: Record<string, string>, options: CheckOpti
   if (site) checkSite(site);
   for (const [file, size] of Object.entries(publicFiles ?? {})) {
     if (size > MAX_FILE_SIZE) report('large-file', { file: `public/${file}`, params: { size: (size / 1024 / 1024).toFixed(1) } });
+  }
+  for (const file of options.otherFiles ?? []) {
+    const [ending] = file.match(/\.(md|mdx|mdown|mkdn?|markdown|toml|bib)$/i) ?? [];
+    if (ending && !/(^|\/)readme\b/i.test(file)) report('file-ending', { file, params: { ending: /toml|bib/i.test(ending) ? ending.toLowerCase() : '.md' } });
   }
 
   const order = [...new Set([...issues.values()].map((issue) => issue.file))];
@@ -115,6 +121,9 @@ function checkLeftovers({ files, report, translations, used }: Site, switchedOff
     }
 
     const lineOf = (piece: string) => lineCounter(text)(text.indexOf(piece));
+    // Code in a text can show such marks
+    const merge = file.endsWith('.toml') ? undefined : mergeLine(text.replace(/^ *(`{3,}|~{3,})[^]*?^ *\1/gm, (code) => code.replace(/[^\n]/g, '')));
+    if (merge) report('merge-marks', { file, line: merge });
     if (text.includes('\uFFFD')) report('encoding', { file, line: lineOf('\uFFFD') });
     const example = [...templateTexts, exampleLink].find((piece) => text.includes(piece));
     if (example) report('template-text', { file, line: lineOf(example), params: { text: example.replace(/"/g, '') } });

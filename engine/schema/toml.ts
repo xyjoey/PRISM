@@ -13,7 +13,7 @@ export interface TomlFile {
 }
 
 export interface TomlProblem {
-  code: 'toml-syntax' | 'toml-open-text' | 'toml-quotes' | 'toml-backslash' | 'toml-duplicate' | 'toml-duplicate-block';
+  code: 'toml-syntax' | 'toml-open-text' | 'toml-quotes' | 'toml-backslash' | 'toml-duplicate' | 'toml-duplicate-block' | 'toml-single-brackets' | 'toml-colon' | 'toml-switch' | 'merge-marks';
   line: number;
   params: Record<string, string>;
 }
@@ -27,6 +27,17 @@ export function readToml(text: string): TomlFile | { problem: TomlProblem } {
   }
 }
 
+/** Lists whose entries are blocks. People write them in single brackets, which only works once. */
+const LISTS = /^(.+\.)?(navigation|sections|items|links|news|people|buttons|badges)$/;
+
+/** The line of a block in single brackets that should have double ones, because it is an entry of a list. */
+function lineOfSingleBrackets(text: string, line: number): { line: number; name: string } | undefined {
+  const heads = text.split('\n').map((row) => row.match(/^\s*(\[\[?)\s*([\w.-]+)\s*\]/));
+  const name = heads[line - 1]?.[2];
+  if (!name || !(LISTS.test(name) || heads.some((head) => head?.[1] === '[[' && head[2] === name))) return undefined;
+  return { line: heads.findIndex((head) => head?.[1] === '[' && head[2] === name) + 1, name };
+}
+
 function explain(text: string, error: TomlError): TomlProblem {
   // For text without a second quote, smol-toml names the start of the list around it or the end of the file
   const openLine = lineOfOpenText(text);
@@ -34,10 +45,17 @@ function explain(text: string, error: TomlError): TomlProblem {
   const line = isOpenText ? openLine : error.line;
   const params = { text: excerpt(text, line) };
 
+  if (/^(<{7}|={7}|>{7})( |$)/.test(params.text)) return { code: 'merge-marks', line, params: {} };
   if (/[“”„‘’「」『』＂＝，［］]/.test(params.text)) return { code: 'toml-quotes', line, params };
   if (isOpenText) return { code: 'toml-open-text', line, params };
-  if (error.message.includes('redefine')) return { code: params.text.startsWith('[') ? 'toml-duplicate-block' : 'toml-duplicate', line, params };
+  if (error.message.includes('redefine')) {
+    const single = lineOfSingleBrackets(text, line);
+    if (single) return { code: 'toml-single-brackets', line: single.line, params: { name: single.name, text: excerpt(text, single.line) } };
+    return { code: params.text.startsWith('[') ? 'toml-duplicate-block' : 'toml-duplicate', line, params };
+  }
   if (error.message.includes('escape')) return { code: 'toml-backslash', line, params };
+  if (/^["\w.-]+\s*[:：]/.test(params.text)) return { code: 'toml-colon', line, params };
+  if (/=\s*(true|false|yes|no|on|off)\s*(#.*)?$/i.test(params.text)) return { code: 'toml-switch', line, params };
   return { code: 'toml-syntax', line, params };
 }
 

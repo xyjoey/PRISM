@@ -14,6 +14,7 @@ interface Example {
   line?: string;
   publicFiles?: Record<string, number>;
   components?: string[];
+  otherFiles?: string[];
 }
 
 const CONFIG = 'content/config.toml';
@@ -40,6 +41,8 @@ const goodPost = '---\ntitle: Hello\ndate: 2025-11-18\ntags: [Music]\n---\nSee [
 const POST = 'content/notes/hello.md';
 const [, KEY] = files[BIB].match(/@\w+\{([^,\s]+)/)!;
 
+const merge = (ours: string, theirs: string) => `<<<<<<< HEAD\n${ours}\n=======\n${theirs}\n>>>>>>> other`;
+
 const examples: Record<IssueCode, Example | Example[]> = {
   // The files
   'config-missing': { wrong: without(CONFIG), at: CONFIG },
@@ -59,6 +62,21 @@ const examples: Record<IssueCode, Example | Example[]> = {
   'toml-backslash': { wrong: edit(AWARDS, 'date = "1980"', 'date = "\\1980"'), right: edit(AWARDS, 'date = "1980"', "date = '\\1980'"), at: AWARDS, line: 'date = "\\1980"' },
   'toml-duplicate': { wrong: config('title = "Researcher"', 'title = "Researcher"\ntitle = "Countess"'), at: CONFIG, line: 'title = "Countess"' },
   'toml-duplicate-block': { wrong: config('[features]', '[author]\n\n[features]'), at: CONFIG, line: '[author]' },
+  'toml-single-brackets': [
+    { wrong: edit('content/news.toml', '\n[[news]]', '\n[news]'), at: 'content/news.toml', line: '[news]' },
+    { wrong: withFile('content/news.toml', files['content/news.toml'].replace('[[news]]', '[news]')), at: 'content/news.toml', line: '[news]' },
+    { wrong: withFile(CONFIG, files[CONFIG].replaceAll('[[navigation]]', '[navigation]')), at: CONFIG, line: '[navigation]' },
+  ],
+  'toml-colon': { wrong: config('title = "Researcher"', 'title: "Researcher"'), at: CONFIG, line: 'title: "Researcher"' },
+  'toml-switch': [
+    { wrong: config('enable_likes = true', 'enable_likes = True'), at: CONFIG, line: 'enable_likes = True' },
+    { wrong: config('enable_likes = true', 'enable_likes = yes # please'), at: CONFIG, line: 'enable_likes = yes' },
+  ],
+  'merge-marks': [
+    { wrong: config('title = "Researcher"', merge('title = "Researcher"', 'title = "Countess"')), at: CONFIG, line: '<<<<<<< HEAD' },
+    { wrong: edit('content/cv.md', 'Taught at home.', merge('Taught at home.', 'Taught by tutors.')), right: edit('content/cv.md', 'Taught at home.', `\`\`\`\n${merge('a', 'b')}\n\`\`\``), at: 'content/cv.md', line: '<<<<<<< HEAD' },
+    { wrong: blog({ 'hello.md': goodPost.replace('title: Hello', merge('title: Hello', 'title: Bye')) }), at: POST, line: '<<<<<<< HEAD' },
+  ],
   'encoding': { wrong: edit('content/cv.md', 'Taught', '\uFFFD\uFFFD'), at: 'content/cv.md', line: '�� at home.' },
   'unused-file': [
     { wrong: withFile('content/talks.toml', ''), right: withFile('content_zh/cv.toml', files[CV]), at: 'content/talks.toml' },
@@ -73,6 +91,7 @@ const examples: Record<IssueCode, Example | Example[]> = {
     right: { ...config('"en", "zh"', '"en", "zh-TW"'), 'content_zh-tw/bio.md': '你好' },
     at: CONFIG, line: 'locales = ["en", "zh-TW"]',
   },
+  'file-ending': { wrong: files, otherFiles: ['content/photo.jpg', 'content/blog/hello.markdown'], at: 'content/blog/hello.markdown' },
   'large-file': { wrong: files, publicFiles: { ...publicFiles, 'talk.mp4': 26 * 1024 * 1024 }, at: 'public/talk.mp4' },
   'template-text': { wrong: config('ada@example.org', 'john.doe@example.com'), at: CONFIG, line: 'email = "john.doe@example.com"' },
 
@@ -194,6 +213,7 @@ const examples: Record<IssueCode, Example | Example[]> = {
     { wrong: edit(CV, 'type = "text"', 'type = "about"'), right: withFile(CV, 'type = "about"\ntitle = "CV"\n[[sections]]\ntype = "markdown"\nsource = "cv.md"\n'), at: CV, line: 'type = "about"' },
   ],
   'page-type-missing': [
+    { wrong: withFile(AWARDS, `${files[AWARDS].replace('type = "card"\n', '')}\n[[sections]]\ntype = "markdown"\ncontent = "More"\n`), right: withFile(AWARDS, '[[sections]]\ntype = "markdown"\ncontent = "More"\n'), at: AWARDS, line: 'title = "Awards"' },
     { wrong: edit(CV, 'type = "text"\n', ''), right: edit(ABOUT, 'type = "about"\n', ''), at: CV, line: 'title = "CV"' },
     { wrong: withFile(CV, 'title = "CV"\n'), right: withFile(CV, 'title = "CV"\n[[sections]]\ntype = "markdown"\nsource = "cv.md"\n'), at: CV, line: 'title = "CV"' },
   ],
@@ -246,6 +266,11 @@ const examples: Record<IssueCode, Example | Example[]> = {
     right: { ...blog({ 'hello.md': goodPost, 'other.md': goodPost }), [ABOUT]: `${files[ABOUT]}\n[[sections]]\ntype = "posts"\nlimit = 2\n` },
     at: ABOUT, line: 'type = "posts"',
   },
+  'entry-empty': [
+    { wrong: withFile('content/news.toml', `${files['content/news.toml']}\n[[news]]\ndate = "2023"\n`), at: 'content/news.toml', line: '[[news]]' },
+    { wrong: withFile(AWARDS, `${files[AWARDS]}\n[[items]]\ndate = "2023"\ntitle = ""\n`), right: withFile(AWARDS, `${files[AWARDS]}\n[[items]]\nimage = "/ada.jpg"\n`), at: AWARDS, line: '[[items]]' },
+    { wrong: edit(ABOUT, 'source = "news.toml"', '[[sections.items]]\nplace = "London"'), at: ABOUT, line: '[[sections.items]]' },
+  ],
   'section-empty': [
     { wrong: edit(ABOUT, 'source = "bio.md"\n', ''), right: edit(ABOUT, 'source = "bio.md"', 'content = "Hello"'), at: ABOUT, line: 'type = "markdown"' },
     { wrong: edit(ABOUT, 'source = "news.toml"', 'source = ""'), right: edit(ABOUT, 'source = "news.toml"', 'items = [{ date = "2025", content = "Hello" }]'), at: ABOUT, line: 'type = "list"' },
@@ -287,6 +312,8 @@ const examples: Record<IssueCode, Example | Example[]> = {
     { wrong: blog({ 'hello.md': goodPost.replace('title: ', 'title：') }), right: blog({ 'hello.md': `\n${goodPost}` }), at: POST, line: 'title：Hello' },
     { wrong: blog({ 'hello.md': goodPost.replace('[Music]', '[Music') }), at: POST, line: 'tags: [Music' },
   ],
+  'post-duplicate': { wrong: blog({ 'hello.md': goodPost.replace('date:', 'title: Lion\ndate:') }), at: POST, line: 'title: Lion' },
+  'post-tab': { wrong: blog({ 'hello.md': goodPost.replace('[Music]', '\n\t- Music') }), right: blog({ 'hello.md': goodPost.replace('[Music]', '\n  - Music') }), at: POST, line: '\t- Music' },
   'post-fence': [
     { wrong: blog({ 'hello.md': goodPost.replace('---\nSee', '\nSee') }), right: blog({ 'hello.md': goodPost }), at: POST, line: 'title: Hello' },
     { wrong: blog({ 'hello.md': goodPost.slice(4).replace('---\n', '\n') }), at: POST, line: 'title: Hello' },
@@ -361,7 +388,7 @@ const examples: Record<IssueCode, Example | Example[]> = {
   'bib-closed-early': { wrong: bib('journal = {Scientific Memoirs},', 'journal = {Scientific Memoirs}},'), right: bibText(`${files[BIB]}\n}\n`), at: BIB, line: 'journal = {Scientific Memoirs}},' },
 };
 
-const check = (site: Files, publicOnes = publicFiles, components?: string[]) => checkContent(site, { publicFiles: publicOnes, components });
+const check = (site: Files, publicOnes = publicFiles, components?: string[], otherFiles?: string[]) => checkContent(site, { publicFiles: publicOnes, components, otherFiles });
 const lineOf = (site: Files, { file, line }: Issue) => (line ? site[file].split('\n')[line - 1] : undefined);
 
 test('posts are checked like pages', () => {
@@ -382,8 +409,8 @@ test('the example site has nothing to report', () => {
 
 for (const code of Object.keys(rules) as IssueCode[]) {
   test(`${rules[code].severity} ${code}`, () => {
-    for (const { wrong, right = files, at, line, publicFiles: publicOnes, components } of [examples[code]].flat()) {
-      const found = check(wrong, publicOnes, components);
+    for (const { wrong, right = files, at, line, publicFiles: publicOnes, components, otherFiles } of [examples[code]].flat()) {
+      const found = check(wrong, publicOnes, components, otherFiles);
       const issue = found.find((candidate) => candidate.code === code);
       assert.ok(issue, `expected ${code} in ${at}, found ${found.map((other) => other.code).join(', ') || 'nothing'}`);
       assert.equal(issue.file, at);

@@ -6,6 +6,7 @@ import { checkFields, isClearDate } from './check-fields.ts';
 import { checkLinks } from './check-pages.ts';
 import { closest } from './closest.ts';
 import type { Report } from './issue.ts';
+import { mergeLine } from './lines.ts';
 import { postsIn } from './post-addresses.ts';
 import { postSchema } from './posts.ts';
 import { CONFIG, tableOf, type Site } from './site.ts';
@@ -38,7 +39,8 @@ export function checkPosts(site: Site, folder: string, target: string, address: 
 
     const post = readPostFile(files[file]);
     if (!post.ok) {
-      report(post.needsFence ? 'post-fence' : 'post-settings', { file, line: post.line, params: { text: files[file].split('\n')[post.line - 1].trim() } });
+      if (mergeLine(files[file])) continue;
+      report(`post-${post.mistake ?? 'settings'}`, { file, line: post.line, params: { text: files[file].split('\n')[post.line - 1].trim() } });
       continue;
     }
 
