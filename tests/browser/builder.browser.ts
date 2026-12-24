@@ -373,6 +373,13 @@ describe('in a folder', () => {
       await page.getByRole('button', { name: 'Back to draft' }).waitFor();
       await saved(page);
       assert.doesNotMatch(read(site, 'content_zh/blog/short.md'), /draft/);
+
+      // And taken back alone, it leaves the original where it is
+      await page.getByRole('button', { name: 'Back to draft' }).click();
+      await page.getByText('The Chinese version is a draft again.').waitFor();
+      await saved(page);
+      assert.match(read(site, 'content_zh/blog/short.md'), /draft: true/);
+      assert.doesNotMatch(read(site, 'content/blog/short.md'), /draft/);
     });
     await isDone.finally(() => other.close());
   });
@@ -409,6 +416,27 @@ describe('in a folder', () => {
       await page.waitForFunction(() => /mp4/i.test(document.activeElement!.closest('.panel')!.querySelector<HTMLTextAreaElement>('.writing-area textarea')!.value));
       assert.match(await text.inputValue(), /One sentence\.\n\nAfter it\.\n\n\/[^\n]*wave\.mp4\s*$/i);
       await preview(page).locator('video').waitFor({ state: 'attached' });
+
+      const insert = async (name: string) => {
+        await page.getByRole('button', { name: 'Insert', exact: true }).click();
+        await page.getByRole('menuitem', { name, exact: true }).click();
+      };
+      await insert('Video');
+      await page.getByLabel('Web address').fill('https://b23.tv/abc123');
+      await page.keyboard.press('Enter');
+      await page.getByRole('dialog').getByText('does not lead to a video').waitFor();
+      await page.getByLabel('Web address').fill('<iframe src="https://www.youtube.com/embed/aqz-KE-bpKQ?start=5&amp;rel=0"></iframe>');
+      await page.keyboard.press('Enter');
+      assert.match(await text.inputValue(), /\n\nhttps:\/\/www\.youtube\.com\/embed\/aqz-KE-bpKQ\?start=5&rel=0\n\n$/);
+
+      await insert('Code');
+      await page.keyboard.type('def f(x):');
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('Tab');
+      await page.keyboard.type('y = x');
+      await page.keyboard.press('Enter');
+      await page.keyboard.type('return y');
+      assert.match(await text.inputValue(), /```python\ndef f\(x\):\n {4}y = x\n {4}return y\n```/);
 
       await page.getByText('More about this post').click();
       const authors = page.getByRole('combobox', { name: 'Authors' });
