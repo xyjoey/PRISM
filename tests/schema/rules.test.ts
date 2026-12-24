@@ -379,6 +379,10 @@ const examples: Record<IssueCode, Example | Example[]> = {
     { wrong: config('"en", "zh"', '"English", "zh"'), at: CONFIG, line: 'locales = ["English", "zh"]' },
   ],
   'locale-country': { wrong: config('"en", "zh"', '"en", "cn"'), at: CONFIG, line: 'locales = ["en", "cn"]' },
+  'locale-name': {
+    wrong: { ...config('"en", "zh"', '"en", "zh", "qaa"'), 'content_qaa/bio.md': 'x' }, right: { ...withFile(CONFIG, files[CONFIG].replace('"en", "zh"', '"en", "zh", "pt-br", "fr"').replace('[i18n.labels]', '[i18n.labels]\nfr = "fr"')), 'content_pt-br/bio.md': 'x', 'content_fr/bio.md': 'x' },
+    at: CONFIG, line: 'locales = ["en", "zh", "qaa"]',
+  },
   'locale-default': { wrong: config('default_locale = "en"', 'default_locale = "fr"'), at: CONFIG, line: 'default_locale = "fr"' },
   'locale-folder': { wrong: config('"en", "zh"', '"en", "zh", "fr"'), right: { ...config('default_locale = "en"', 'default_locale = "zh"') }, at: CONFIG, line: 'locales = ["en", "zh", "fr"]' },
 

@@ -2,11 +2,12 @@
 import { useState } from 'react';
 import type { z } from 'zod';
 import { Languages as LanguagesIcon, Trash2 } from 'lucide-react';
+import { labelOf } from '../../site/lib/i18n/config.ts';
 import { translatedConfigSchema } from '../../schema/config.ts';
 import { aboutSchema, configSchema, fieldMeta, unwrap } from '../../schema/index.ts';
 import { paperAt, readPapers } from '../model/papers.ts';
 import { advice } from '../model/advice.ts';
-import { addLanguage, CONFIG, languageNames, removeLanguage } from '../model/site.ts';
+import { addLanguage, CONFIG, removeLanguage, usualLanguages } from '../model/site.ts';
 import { hasFile, readTable } from '../model/toml.ts';
 import { Field, More, Select } from './controls.tsx';
 import { Confirm } from './Dialog.tsx';
@@ -71,7 +72,7 @@ export function SettingsPanel() {
 export function LanguagesPanel() {
   const { files, languages, locale, t, edit, tell, setLanguage } = useStudio();
   const [removing, setRemoving] = useState<string | null>(null);
-  const others = Object.entries(languageNames).filter(([code]) => !languages.some((language) => language.code === code));
+  const others = usualLanguages.filter((code) => !languages.some((language) => language.code === code));
   if (readTable(files, CONFIG) === null) return <SourceEditor file={CONFIG} />;
 
   return (
@@ -91,7 +92,7 @@ export function LanguagesPanel() {
         <Select
           id="add-language"
           value=""
-          choices={[{ value: '', name: '' }, ...others.map(([value, name]) => ({ value, name }))]}
+          choices={[{ value: '', name: '' }, ...others.map((value) => ({ value, name: labelOf(value) }))]}
           onChange={(code) => {
             if (!edit(t('addedLanguage'), (all) => addLanguage(all, code))) return;
             setLanguage(code);
@@ -103,11 +104,11 @@ export function LanguagesPanel() {
       {removing && (
         <Confirm
           title={t('delete')}
-          text={t('removeLanguageText', { what: languageIn({ code: removing, name: languageNames[removing] ?? removing }, locale) })}
+          text={t('removeLanguageText', { what: languageIn({ code: removing, name: labelOf(removing) }, locale) })}
           action={t('delete')}
           onAnswer={(yes) => {
             setRemoving(null);
-            if (yes) edit(t('deleted', { what: languageIn({ code: removing, name: languageNames[removing] ?? removing }, locale) }), (all) => removeLanguage(all, removing));
+            if (yes) edit(t('deleted', { what: languageIn({ code: removing, name: labelOf(removing) }, locale) }), (all) => removeLanguage(all, removing));
           }}
         />
       )}

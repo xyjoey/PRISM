@@ -82,7 +82,7 @@ For sites in more than one language.
 | `fixed_locale` | **Fixed language**. The first language when the mode is “fixed”. | text |
 | `persist` | **Remember the choice**. Visitors see the language they chose last time. | `true` or `false` |
 | `switcher` | **Language switcher**. Shows a button to change the language. | `true` or `false` |
-| `labels` | **Language names**. Names in the language switcher, one per language code. | block |
+| `labels` | **Language names**. Names in the language switcher, one per language code. A language without one shows its own name, such as Deutsch. | block |
 
 ### Look `[theme]`
 

@@ -1,4 +1,4 @@
-import { getRuntimeI18nConfig } from '../../site/lib/i18n/config.ts';
+import { getRuntimeI18nConfig, labelOf } from '../../site/lib/i18n/config.ts';
 import { folderOf as folderOfPosts, listPosts } from '../../site/lib/postFiles.ts';
 import { pageSchemas, type Path } from '../../schema/index.ts';
 import { nameIn, withFile, withoutFiles, type ProjectFiles } from './project.ts';
@@ -20,14 +20,14 @@ export const tableOf = (value: unknown): Data => (typeof value === 'object' && v
 export const listOf = (value: unknown): Data[] => (Array.isArray(value) ? value.map(tableOf) : []);
 export const textOf = (value: unknown): string => (typeof value === 'string' || typeof value === 'number' ? String(value) : value instanceof Date ? value.toISOString() : '');
 
-const NAMES: Record<string, string> = { en: 'English', zh: '中文', ja: '日本語', ko: '한국어', fr: 'Français', de: 'Deutsch', es: 'Español', it: 'Italiano', pt: 'Português', ru: 'Русский' };
-export const languageNames = NAMES;
+/** Languages that can be chosen. A file can name any other one. */
+export const usualLanguages = ['en', 'zh', 'ja', 'ko', 'fr', 'de', 'es', 'it', 'pt', 'ru'];
 
 /** The languages of the site, the default one first. */
 export function languagesOf(files: ProjectFiles): Language[] {
   const settings = tableOf(readTable(files, CONFIG)?.i18n);
   const { locales, defaultLocale, labels } = getRuntimeI18nConfig(settings as Parameters<typeof getRuntimeI18nConfig>[0]);
-  const all = locales.map((code) => ({ code, name: labels[code] === code ? NAMES[code] ?? code : labels[code], folder: folderOf(files, code, defaultLocale), isDefault: code === defaultLocale }));
+  const all = locales.map((code) => ({ code, name: labels[code], folder: folderOf(files, code, defaultLocale), isDefault: code === defaultLocale }));
 
   return all.sort((a, b) => Number(b.isDefault) - Number(a.isDefault));
 }
@@ -345,7 +345,7 @@ export function addLanguage(files: ProjectFiles, code: string): ProjectFiles {
   const settings = tableOf(config.i18n);
   const current = languagesOf(files).map((language) => language.code);
   const codes = [...current, code];
-  const labels = { ...Object.fromEntries(codes.map((each) => [each, NAMES[each] ?? each])), ...tableOf(settings.labels) };
+  const labels = { ...Object.fromEntries(codes.map((each) => [each, labelOf(each)])), ...tableOf(settings.labels) };
   const next = writeTable(files, CONFIG, { ...config, i18n: { mode: 'auto', persist: true, switcher: true, ...settings, enabled: true, locales: codes, default_locale: textOf(settings.default_locale) || current[0], labels } });
 
   const file = `content_${code}/config.toml`;
