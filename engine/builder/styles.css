@@ -157,6 +157,8 @@ select {
 textarea {
   resize: none;
   overflow: hidden;
+  field-sizing: content;
+  min-height: calc(var(--rows, 1) * 1lh + 16px);
 }
 
 textarea.source {
@@ -821,17 +823,440 @@ select:focus {
   outline: 3px solid rgb(10 132 184 / 18%);
 }
 
-.markdown .toolbar {
-  display: flex;
-  gap: 2px;
-  padding: 3px;
+.writing-bar {
+  position: sticky;
+  z-index: 2;
+  /* The panel has space above, which counts as its edge */
+  top: -20px;
   border-bottom: 1px solid var(--line);
+  border-radius: var(--round) var(--round) 0 0;
+  background: var(--sheet);
 }
 
-.markdown textarea {
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.toolbar .square {
+  flex: none;
+}
+
+.toolbar .note {
+  margin-left: 8px;
+  white-space: nowrap;
+}
+
+.picture-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-top: 1px solid var(--line);
+  color: var(--faint);
+}
+
+.picture-bar img {
+  flex: none;
+  width: 44px;
+  height: 34px;
+  border-radius: 4px;
+  background: var(--side);
+  object-fit: cover;
+}
+
+.picture-bar input {
+  flex: 1;
+  min-width: 0;
+  min-height: 34px;
+  padding: 4px 10px;
+  color: var(--ink);
+  font-size: 14px;
+}
+
+/* The letters of the area cannot be seen. Those of its copy below have exactly the same places. */
+
+.writing-area {
+  position: relative;
+}
+
+.writing-area textarea,
+.writing-copy {
+  margin: 0;
+  padding: 9px 12px;
   border: 0;
   outline: 0;
+  font: inherit;
+  font-kerning: none;
+  font-variant-ligatures: none;
+  letter-spacing: 0;
   line-height: 1.65;
+  overflow-wrap: anywhere;
+  tab-size: 4;
+  text-align: start;
+  white-space: pre-wrap;
+  word-break: normal;
+}
+
+.writing-area textarea {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: none;
+  color: transparent;
+  caret-color: var(--ink);
+  field-sizing: fixed;
+}
+
+.writing-area[data-plain] textarea {
+  color: inherit;
+}
+
+.writing-area[data-plain] .writing-copy {
+  visibility: hidden;
+}
+
+.writing-area textarea::selection {
+  background: rgb(10 108 152 / 22%);
+  color: transparent;
+}
+
+.writing-copy {
+  min-height: calc(var(--rows) * 1.65em + 18px);
+  pointer-events: none;
+}
+
+.token-sign {
+  color: var(--faint);
+}
+
+.token-link {
+  color: var(--f);
+}
+
+/* Bold letters would be wider than those of the area, so these only get thicker */
+.writing-copy [data-kind="heading"] {
+  -webkit-text-stroke: 0.55px currentcolor;
+}
+
+.writing-copy [data-kind="heading"] .token-sign {
+  -webkit-text-stroke: 0;
+}
+
+.writing-copy [data-kind="code"],
+.token-code {
+  background: rgb(24 34 51 / 5%);
+}
+
+.writing-copy [data-kind="code"] .token-code {
+  background: none;
+}
+
+.writing-copy [data-kind="code"] {
+  margin: 0 -12px;
+  padding: 0 12px;
+}
+
+/* A post that is being written */
+
+.builder[data-writing] {
+  grid-template-columns: 216px minmax(520px, 1fr) minmax(360px, 0.8fr);
+}
+
+.builder[data-preview="hidden"] {
+  grid-template-columns: 216px minmax(0, 1fr);
+}
+
+.builder[data-preview="hidden"] .preview {
+  display: none;
+}
+
+.builder[data-writing] .panel {
+  gap: 0;
+  padding-top: 0;
+  scroll-padding: 110px 0 60px;
+}
+
+.builder[data-writing] .panel > :is(.tabs, .notice) {
+  width: 100%;
+  max-width: 680px;
+  margin: 14px auto 0;
+}
+
+.post-head {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 58px;
+  margin: 0 -22px;
+  padding: 0 14px;
+  background: var(--sheet);
+}
+
+.post-head small {
+  color: var(--soft);
+}
+
+.post-head .end {
+  flex-wrap: nowrap;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.state {
+  flex: none;
+  padding: 1px 9px;
+  border-radius: 10px;
+  background: var(--d-pale);
+  color: #7c5200;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.state[data-public] {
+  background: #e2f3e8;
+  color: #1f6a3d;
+}
+
+.post-paper {
+  max-width: 680px;
+  margin: 0 auto;
+  padding-top: 14px;
+}
+
+.post-title textarea {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+}
+
+.post-address {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 4px;
+  color: var(--soft);
+  font-size: 13.5px;
+}
+
+.post-address > span {
+  overflow-wrap: anywhere;
+}
+
+.post-address button {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--f);
+  font-size: inherit;
+}
+
+.post-address button:hover {
+  text-decoration: underline;
+}
+
+.post-facts {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 18px 0 14px;
+}
+
+.post-date {
+  flex: 0 0 160px;
+}
+
+.post-facts > .problem {
+  order: 1;
+  width: 100%;
+}
+
+.post-tags {
+  flex: 1;
+  min-width: 0;
+}
+
+.tags {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-height: 40px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+  background: var(--sheet);
+  cursor: text;
+}
+
+.tags:hover {
+  border-color: var(--faint);
+}
+
+.tags:focus-within {
+  border-color: var(--f);
+  outline: 3px solid rgb(10 132 184 / 18%);
+}
+
+.tags input {
+  flex: 1;
+  width: auto;
+  min-width: 90px;
+  min-height: 28px;
+  padding: 0 4px;
+  border: 0;
+  outline: 0;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding-left: 10px;
+  border-radius: 6px;
+  background: var(--side);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.tag button {
+  width: 24px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--faint);
+}
+
+.tag button:hover {
+  color: var(--ink);
+}
+
+.offers {
+  position: absolute;
+  z-index: 4;
+  top: calc(100% + 5px);
+  right: 0;
+  left: 0;
+  max-height: 280px;
+  padding: 5px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+  background: var(--sheet);
+  box-shadow: 0 10px 30px rgb(24 34 51 / 18%);
+}
+
+.offers li {
+  padding: 6px 10px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.offers li:hover,
+.offers li[aria-selected="true"] {
+  background: var(--f-pale);
+}
+
+.markdown-page,
+.markdown-page:focus-within {
+  border: 0;
+  outline: 0;
+}
+
+.markdown-page .writing-bar {
+  top: 58px;
+  margin: 0 -10px;
+  border-radius: 0;
+}
+
+.markdown-page .toolbar {
+  min-height: 44px;
+}
+
+.markdown-page .writing-area {
+  margin: 14px 0 0;
+}
+
+.markdown-page .writing-area textarea,
+.markdown-page .writing-copy {
+  padding: 0 0 40px;
+  font-size: 17px;
+  line-height: 1.75;
+}
+
+.markdown-page .writing-copy {
+  min-height: max(260px, calc(100dvh - 430px));
+}
+
+.post-length {
+  min-height: 1.5em;
+  margin: 6px 0 18px;
+  color: var(--soft);
+  font-size: 13.5px;
+}
+
+.post-more {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.post-more small {
+  margin-left: 6px;
+  color: var(--faint);
+}
+
+.post-more[open] > summary small {
+  display: none;
+}
+
+.original {
+  flex: 1;
+  min-height: 0;
+  padding: 28px clamp(18px, 6%, 56px) 40vh;
+  overflow-y: auto;
+  border-radius: 6px;
+  background: var(--sheet);
+  box-shadow: 0 0 0 1px rgb(24 34 51 / 12%);
+  font-size: 16px;
+  line-height: 1.75;
+}
+
+.original h2 {
+  margin-bottom: 18px;
+  font-size: 24px;
+  line-height: 1.35;
+}
+
+.original p {
+  margin: 0 -12px 0.6em;
+  padding: 4px 12px;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.original p[data-current] {
+  background: var(--f-pale);
 }
 
 /* Lists that can be ordered */
@@ -1338,14 +1763,43 @@ li[data-selected] .item {
 }
 
 .posts .item-title {
+  gap: 12px;
   width: 100%;
-  min-height: 42px;
-  padding: 5px 12px;
+  min-height: 58px;
+  padding: 8px 12px;
 }
 
-.posts .item-title small {
-  margin-left: auto;
+.post-line {
+  display: block;
+  flex: 1;
+  min-width: 0;
+}
+
+.posts .post-line > * {
+  display: block;
+  overflow: hidden;
+  max-width: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.post-line > small {
+  font-weight: 400;
+}
+
+.item-title .post-line svg {
+  display: inline;
+  margin: 0 5px 0 0;
+  vertical-align: -2px;
+  color: var(--soft);
+}
+
+.posts .item-title img {
   flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 5px;
+  object-fit: cover;
 }
 
 .items-head small {
@@ -1486,12 +1940,12 @@ li[data-selected] .item {
 }
 
 .menu [role="menu"] {
-  position: absolute;
+  position: fixed;
   z-index: 6;
-  top: 100%;
-  right: 0;
+  display: grid;
   width: max-content;
   padding: 5px;
+  overflow-y: auto;
   border: 1px solid var(--line);
   border-radius: var(--round);
   background: var(--sheet);
@@ -2114,6 +2568,21 @@ body:has(.bulk) .toast {
 
 /* One part at a time where they do not fit next to each other */
 
+@media (max-width: 1200px) {
+  .builder[data-writing] {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  }
+
+  .builder[data-writing][data-preview="hidden"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The way back is at the top of the post */
+  .builder[data-writing] .rail {
+    display: none;
+  }
+}
+
 @media (max-width: 1080px) {
   .builder {
     grid-template: 54px minmax(0, 1fr) / 190px minmax(0, 1fr) minmax(0, 1.1fr);
@@ -2200,6 +2669,75 @@ body:has(.bulk) .toast {
     padding: 16px 16px 40px;
   }
 
+  .writing-bar {
+    top: -16px;
+  }
+
+  .builder[data-writing],
+  .builder[data-writing][data-preview="hidden"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .builder[data-writing][data-pane="contents"] .rail,
+  .builder[data-pane="preview"] .preview {
+    display: flex;
+  }
+
+  .builder[data-writing] .top .end,
+  .builder[data-writing] .find-all,
+  .preview-toggle {
+    display: none;
+  }
+
+  .post-head {
+    height: 52px;
+    margin: 0 -16px;
+    padding: 0 8px;
+    gap: 6px;
+  }
+
+  .post-paper {
+    padding-top: 6px;
+  }
+
+  .post-facts {
+    flex-direction: column;
+    align-items: stretch;
+    margin: 12px 0 8px;
+  }
+
+  .post-date {
+    flex: none;
+  }
+
+  .post-facts > .problem {
+    order: 0;
+  }
+
+  .toolbar {
+    gap: 0;
+  }
+
+  .toolbar .square,
+  .toolbar .menu {
+    flex: 1 0 40px;
+    max-width: 52px;
+    height: 44px;
+  }
+
+  .toolbar .menu .square {
+    width: 100%;
+  }
+
+  .markdown-page .writing-bar {
+    top: 52px;
+    margin: 0 -16px;
+  }
+
+  .post-title textarea {
+    font-size: 25px !important;
+  }
+
   .place {
     min-height: 44px;
   }
@@ -2236,7 +2774,8 @@ body:has(.bulk) .toast {
   /* Phones zoom in on inputs with smaller letters */
   input,
   textarea,
-  select {
+  select,
+  .writing-copy {
     font-size: 16px !important;
   }
 

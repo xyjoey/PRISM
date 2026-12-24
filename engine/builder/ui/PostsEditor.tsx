@@ -1,23 +1,20 @@
 import { useState, type ReactNode } from 'react';
-import { ArrowLeft, CopyPlus, Eye, EyeOff, Link2, Plus, Tag, Trash2 } from 'lucide-react';
+import { Eye, EyeOff, Pin, Plus, Tag, Trash2 } from 'lucide-react';
 import type { z } from 'zod';
-import { readPostFile } from '../../site/lib/postFiles.ts';
 import { nameKey, namesIn } from '../model/names.ts';
 import { changeEach } from '../model/outcome.ts';
-import { duplicatePost, newPostName, postsOf, removePost, setDraft, setTags, versionsOf, type Post } from '../model/posts.ts';
+import { newPostName, postsOf, publicIn, removePost, setDraft, setTags, versionsOf, type Post } from '../model/posts.ts';
 import { nameIn, withFile } from '../model/project.ts';
-import { newPostFile, postAddress, renamePost, usesOfPages } from '../model/rename.ts';
+import { postAddress, usesOfPages } from '../model/rename.ts';
 import { toAddressName } from '../model/site.ts';
-import { hasFile, readTable } from '../model/toml.ts';
-import ActionsMenu from './ActionsMenu.tsx';
+import { readTable } from '../model/toml.ts';
 import Collection from './Collection.tsx';
 import { Field } from './controls.tsx';
 import Dialog from './Dialog.tsx';
-import { AddressDialog, DeleteDialog, NamesDialog } from './ManageDialogs.tsx';
-import MarkdownEditor from './MarkdownEditor.tsx';
-import SchemaForm, { NotTranslated } from './SchemaForm.tsx';
-import SourceEditor from './SourceEditor.tsx';
-import { copyName, nameAll, placeId, useStudio, useTop } from './studio.ts';
+import { toAssetPath } from './files.tsx';
+import { DeleteDialog, NamesDialog } from './ManageDialogs.tsx';
+import PostForm from './PostForm.tsx';
+import { assetAddress, nameAll, useStudio } from './studio.ts';
 
 interface PostsEditorProps {
   /** Fields at the top of a post */
@@ -52,13 +49,20 @@ export default function PostsEditor({ schema, page, folder, head, children }: Po
   };
 
   const openPost = wanted && posts.find(({ name }) => name === nameIn(wanted.file));
-  if (openPost) return <PostForm key={openPost.name} schema={schema} post={openPost} onOpen={open} />;
+  if (openPost) {
+    return (
+      <>
+        <PostForm key={openPost.name} schema={schema} post={openPost} onOpen={open} onDelete={() => setAsking({ what: 'delete', posts: [openPost], end: () => open(null) })} />
+        {asking?.what === 'delete' && <DeletePosts posts={asking.posts} onAnswer={(yes) => { setAsking(null); if (yes) asking.end(); }} />}
+      </>
+    );
+  }
 
   // The posts that were selected, as they are now
   const asked = asking?.posts.flatMap(({ name }) => posts.filter((post) => post.name === name)) ?? [];
   const setDrafts = (selected: Post[], isDraft: boolean) => {
-    const changed = selected.filter((post) => post.isDraft !== isDraft);
-    editMany(t(isDraft ? 'makeDrafts' : 'publishPosts'), (all) => changeEach(all, changed, ({ title }) => title, (each, post) => setDraft(each, post, isDraft), readOnly), t(languages.length > 1 ? 'changedInAll' : 'changedCount', { count: changed.length }));
+    const changed = selected.filter((post) => (isDraft ? publicIn(files, post.name).length > 0 : post.isDraft));
+    editMany(t(isDraft ? 'makeDrafts' : 'publishPosts'), (all) => changeEach(all, changed, ({ title }) => title, (each, post) => setDraft(each, post, isDraft), readOnly), t(isDraft && languages.length > 1 ? 'changedInAll' : 'changedCount', { count: changed.length }));
   };
   const setTag = (name: string, isOn: boolean) => {
     const has = (tags: string[]) => tags.some((tag) => nameKey('tag', tag) === nameKey('tag', name));
@@ -73,9 +77,14 @@ export default function PostsEditor({ schema, page, folder, head, children }: Po
       <div className="items">
         <div className="items-head">
           <h3>{t('posts')}{drafts > 0 && <small>{t('draftsCount', { count: drafts })}</small>}</h3>
-          <button type="button" onClick={() => setAdding('')}><Plus size={16} />{t('addPost')}</button>
+          {posts.length > 0 && <button type="button" onClick={() => setAdding('')}><Plus size={16} />{t('addPost')}</button>}
         </div>
-        {posts.length === 0 && <p className="note">{t('emptyCards')}</p>}
+        {posts.length === 0 && (
+          <div className="empty-state">
+            <p>{t('noPosts')}</p>
+            <button type="button" className="main" onClick={() => setAdding('')}>{t('firstPost')}</button>
+          </div>
+        )}
         <Collection
           id={`posts/${folder}/${language.code}`}
           className="posts"
@@ -101,8 +110,12 @@ export default function PostsEditor({ schema, page, folder, head, children }: Po
           {(post) => (
             <div className="item">
               <button type="button" className="item-title" onClick={() => open(post.name)}>
-                <span>{post.title}</span>
-                <small>{[post.isDraft && t('draft'), post.date].filter(Boolean).join(', ')}</small>
+                <span className="post-line">
+                  <span>{post.isPinned && <Pin size={14} aria-label={t('pinned')} />}{post.title}</span>
+                  <small>{[post.date.slice(0, 10), post.tags.join(t('listSign')), post.opening].filter(Boolean).join(' · ')}</small>
+                </span>
+                {post.isDraft && <span className="state">{t('draft')}</span>}
+                {post.cover && !/^https?:/i.test(post.cover) && <img src={assetAddress(files.assets[toAssetPath(post.cover)])} alt="" loading="lazy" />}
               </button>
             </div>
           )}
@@ -147,79 +160,5 @@ function DeletePosts({ posts, onAnswer }: { posts: Post[]; onAnswer: (yes: boole
         onAnswer(isDone);
       }}
     />
-  );
-}
-
-function PostForm({ schema, post, onOpen }: { schema: z.ZodType; post: Post; onOpen: (name: string | null) => void }) {
-  const { files, language, readOnly, wanted, t, edit, editMany, tell } = useStudio();
-  const [asking, setAsking] = useState<'address' | 'delete' | null>(null);
-  useTop();
-  const { name, title } = post;
-  const file = `${language.folder}/${name}`;
-  const text = files.texts[file] ?? '';
-  const parts = readPostFile(text);
-  const head = parts.ok ? text.slice(0, text.length - parts.body.length) : '';
-  const address = postAddress(files, name);
-
-  const duplicate = () => {
-    let copy = name;
-    const isDone = edit(t('duplicated', { what: title }), (all) => {
-      const result = duplicatePost(all, name, copyName);
-      copy = result.name;
-      return result.files;
-    });
-    if (!isDone) return;
-    onOpen(copy);
-    tell(t('duplicatedDraft'));
-  };
-  const before = address?.slice(0, address.lastIndexOf('/') + 1);
-  const rename = (last: string) => {
-    const next = newPostFile(files, name, last);
-    if (editMany(t('changeAddress'), (all) => renamePost(all, name, next, readOnly), t('newAddress', { address: `${before}${last}` }))) onOpen(next);
-  };
-
-  return (
-    <div className="fields">
-      <div className="panel-head">
-        <button type="button" className="quiet" onClick={() => onOpen(null)}><ArrowLeft size={16} />{t('posts')}</button>
-        <div className="row">
-          <button type="button" className="quiet" onClick={() => setAsking('delete')}><Trash2 size={16} />{t('delete')}</button>
-          <ActionsMenu actions={[{ name: t('duplicate'), icon: CopyPlus, run: duplicate }, ...(address ? [{ name: t('changeAddress'), icon: Link2, run: () => setAsking('address') }] : [])]} />
-        </div>
-      </div>
-      {!hasFile(files, file) ? <NotTranslated names={[name]} /> : !parts.ok ? <SourceEditor file={file} /> : (
-        <>
-          <SchemaForm schema={schema} file={file} only={['title']} />
-          <Field label={t('text')} htmlFor={placeId({ file })}>
-            <MarkdownEditor
-              id={placeId({ file })}
-              label={t('text')}
-              value={parts.body.replace(/^\s*\n/, '')}
-              line={wanted?.file === file && wanted.line !== undefined ? wanted.line - (head.split('\n').length - 1) : undefined}
-              onChange={(next, withPicture) => edit(t('text'), (all) => withFile(withPicture ? withPicture(all) : all, file, `${head}${head && '\n'}${next}`), file)}
-            />
-          </Field>
-          <SchemaForm schema={schema} file={file} skip={['title']} />
-        </>
-      )}
-      {asking === 'delete' && (
-        <DeletePosts
-          posts={[post]}
-          onAnswer={(yes) => {
-            setAsking(null);
-            if (yes) onOpen(null);
-          }}
-        />
-      )}
-      {asking === 'address' && address && (
-        <AddressDialog
-          address={post.slug.slice(post.slug.lastIndexOf('/') + 1)}
-          before={before}
-          addressFor={(typed) => /([^/]+?)(?:\/index)?\.md$/.exec(newPostFile(files, name, typed))![1]}
-          onSave={rename}
-          onClose={() => setAsking(null)}
-        />
-      )}
-    </div>
   );
 }

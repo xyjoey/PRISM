@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { useStudio } from './studio.ts';
 
@@ -14,13 +14,18 @@ interface DialogProps {
 export default function Dialog({ title, onClose, children, wide, className = '' }: DialogProps) {
   const { t } = useStudio();
   const element = useRef<HTMLDialogElement>(null);
+  const [before] = useState(() => document.activeElement);
   useEffect(() => {
     const dialog = element.current!;
     if (!dialog.open) dialog.showModal();
     // The browser would choose the button that closes it
     dialog.querySelector<HTMLElement>('input:not([type="radio"], [type="file"], [type="range"]), footer .main, footer .danger')?.focus();
-    return () => dialog.close();
-  }, []);
+    return () => {
+      dialog.close();
+      // Back to where somebody was writing, unless the answer has led somewhere else
+      if (document.activeElement === document.body && before instanceof HTMLElement) before.focus({ preventScroll: true });
+    };
+  }, [before]);
 
   return (
     <dialog

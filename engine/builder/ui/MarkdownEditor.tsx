@@ -1,9 +1,26 @@
-import { useEffect, useRef, useState } from 'react';
-import { Bold, Heading2, ImagePlus, Italic, Link, List } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent } from 'react';
+import { flushSync } from 'react-dom';
+import { Bold, Code, Film, Heading2, Heading3, Heading4, ImagePlus, Images, Italic, Link, List, ListOrdered, Minus, Plus, Quote, Sigma, SquareCode, StickyNote, Table } from 'lucide-react';
+import { fromHtml } from '../model/from-html.ts';
+import { isInCode } from '../model/highlight.ts';
 import { freePath, withFile, type ProjectFiles } from '../model/project.ts';
-import { useDraft, useGrowing } from './controls.tsx';
-import { FileButton, toSiteAddress, useUpload } from './files.tsx';
-import { useStudio } from './studio.ts';
+import { changeBetween, placeAfter } from '../model/text-change.ts';
+import { addFootnote, addLink, addSource, changeIndent, continueBlock, insertBlock, insertFormatted, insertText, isAddress, linkTo, pictureAt, toggleBlock, toggleMark, writePicture, type PictureLine, type Writing } from '../model/writing.ts';
+import ActionsMenu from './ActionsMenu.tsx';
+import { TextInput, useDraft } from './controls.tsx';
+import Dialog from './Dialog.tsx';
+import { FileButton, LibraryDialog, toAssetPath, toSiteAddress, useUpload } from './files.tsx';
+import { isPicture } from './pictures.ts';
+import { assetAddress, useStudio } from './studio.ts';
+import WritingArea, { type Places } from './WritingArea.tsx';
+
+/** A line of a text that was asked for, and which of its words */
+export interface WantedLine {
+  line: number;
+  word?: string;
+  /** How often the word stands before it in the same block */
+  before?: number;
+}
 
 interface MarkdownEditorProps {
   id: string;
@@ -11,111 +28,331 @@ interface MarkdownEditorProps {
   value: string;
   onChange: (value: string, withPicture?: (files: ProjectFiles) => ProjectFiles) => void;
   onFocus?: () => void;
+  /** Lines above the text in its file */
+  linesAbove?: number;
+  /** Called with the line of the cursor in the file, when it rests or something is typed */
+  onLine?: (line: number, isTyping: boolean) => void;
   placeholder?: string;
   rows?: number;
-  /** The line that was asked for, if any */
-  line?: number;
+  wanted?: WantedLine;
+  /** For the text of a post, which has a page of its own */
+  isPage?: boolean;
 }
 
+const ICON = 16;
+const isMac = /Mac|iP/.test(navigator.platform);
+
 /** A text with a few buttons for people who do not know Markdown. */
-export default function MarkdownEditor({ id, label, value, onChange, onFocus, placeholder, rows = 6, line }: MarkdownEditorProps) {
-  const { files, t, wanted } = useStudio();
+export default function MarkdownEditor({ id, label, value, onChange, onFocus, onLine, placeholder, rows = 6, wanted, linesAbove = 0, isPage }: MarkdownEditorProps) {
+  const { files, round, t, endStep, tell } = useStudio();
   const area = useRef<HTMLTextAreaElement>(null);
-  const { draft, take, bind } = useDraft(value, onChange);
-  const [selection, setSelection] = useState<[number, number] | null>(null);
+  const places = useRef<Places>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  const { draft, take, remember, bind } = useDraft(area, value, onChange);
+  const [cursor, setCursor] = useState(0);
+  const [preparing, setPreparing] = useState(0);
+  const [asking, setAsking] = useState<'video' | 'library' | null>(null);
   const prepare = useUpload();
-  useGrowing(area, draft);
+  const latest = useRef({ files, onLine, linesAbove });
+  const isPlainPaste = useRef(false);
+  const isTyping = useRef(false);
+  const isComposing = useRef(false);
+  /** After Escape, Tab goes to the next field and not deeper into a list */
+  const isLeaving = useRef(false);
 
-  useEffect(() => {
-    if (!selection) return;
-    area.current!.focus();
-    area.current!.setSelectionRange(...selection);
-    setSelection(null);
-  }, [selection]);
+  useLayoutEffect(() => {
+    latest.current = { files, onLine, linesAbove };
+  });
 
-  useEffect(() => {
-    if (line === undefined || !area.current) return;
-    const lines = area.current.value.split('\n');
-    const end = lines.slice(0, line + 1).join('\n').length;
-    area.current.scrollIntoView({ block: 'nearest' });
-    area.current.focus({ preventScroll: true });
-    area.current.setSelectionRange(end, end);
-  }, [line, wanted]);
+  /** Scrolls only if the place is out of sight, or to where it is easy to read if somebody asked for it. */
+  const show = (offset: number, isAsked = false) => {
+    const box = places.current?.at(offset);
+    const panel = area.current!.closest('.panel, .item-body, .dialog')?.closest('.panel, .dialog');
+    if (!box || !panel) return;
+    const frame = panel.getBoundingClientRect();
+    const top = Math.max(frame.top, bar.current!.getBoundingClientRect().bottom);
+    if (!isAsked && box.top >= top + 4 && box.bottom <= frame.bottom - 24) return;
+    panel.scrollTop += box.top - (isAsked ? frame.top + frame.height / 3 : box.top < top + 4 ? top + 40 : frame.bottom - 100);
+  };
 
-  /** Puts marks around the selected text, or takes them away. Without a selection, it writes an example to type over. */
-  const wrap = (before: string, after: string, example: string) => {
-    const { selectionStart: start, selectionEnd: end } = area.current!;
-    const text = draft.slice(start, end);
-    if (text && draft.slice(start - before.length, start) === before && draft.slice(end, end + after.length) === after) {
-      take(draft.slice(0, start - before.length) + text + draft.slice(end + after.length));
-      return setSelection([start - before.length, end - before.length]);
+  const writing = (): Writing => ({ text: area.current!.value, start: area.current!.selectionStart, end: area.current!.selectionEnd });
+
+  /** Takes over what a button or key has made of the text, as a step of its own for undo. */
+  const apply = (next: Writing | undefined, isOwnStep = true) => {
+    if (!next) return;
+    if (isOwnStep) endStep();
+    if (next.text !== area.current!.value) {
+      remember();
+      flushSync(() => take(next.text));
     }
-    const inner = text || example;
-    take(draft.slice(0, start) + before + inner + after + draft.slice(end));
-    setSelection([start + before.length, start + before.length + inner.length]);
+    if (isOwnStep) endStep();
+    area.current!.focus({ preventScroll: true });
+    area.current!.setSelectionRange(next.start, next.end);
+    show(next.end);
   };
 
-  /** Starts every selected line with a mark, or takes it away. */
-  const markLines = (mark: string) => {
-    const { selectionStart, selectionEnd } = area.current!;
-    const start = draft.lastIndexOf('\n', selectionStart - 1) + 1;
-    const end = draft.indexOf('\n', selectionEnd) < 0 ? draft.length : draft.indexOf('\n', selectionEnd);
-    const lines = draft.slice(start, end).split('\n');
-    const isMarked = lines.every((text) => text.startsWith(mark));
-    const next = lines.map((text) => (isMarked ? text.slice(mark.length) : mark + text)).join('\n');
-    // A list or heading right below a paragraph would become part of it
-    const gap = !isMarked && start > 0 && draft.slice(0, start - 1).split('\n').at(-1)?.trim() && !draft.slice(0, start - 1).split('\n').at(-1)!.startsWith(mark) ? '\n' : '';
-    take(draft.slice(0, start) + gap + next + draft.slice(end));
-    setSelection([start + gap.length + next.length, start + gap.length + next.length]);
+  // Whoever takes something back wants to see it
+  const seen = useRef({ round, draft });
+  useEffect(() => {
+    const before = seen.current;
+    seen.current = { round, draft };
+    if (before.round !== round && before.draft !== draft) show(area.current!.selectionEnd);
+  }, [round, draft]);
+
+  useEffect(() => {
+    if (!wanted || !area.current) return;
+    const lines = area.current.value.split('\n');
+    const line = Math.max(0, wanted.line - latest.current.linesAbove);
+    const start = lines.slice(0, line).join('\n').length + (line > 0 ? 1 : 0);
+    let at = start + (lines[line]?.length ?? 0);
+    if (wanted.word) {
+      const block = area.current.value.slice(start).split(/\n\s*\n/)[0];
+      const found = [...block.matchAll(new RegExp(wanted.word.replace(/[.*+?^$()|[\]\\{}]/g, String.raw`\$&`), 'g'))][wanted.before ?? 0];
+      if (found) at = start + found.index + found[0].length;
+    }
+    area.current.focus({ preventScroll: true });
+    area.current.setSelectionRange(at, at);
+    show(at, true);
+  }, [wanted]);
+
+  useEffect(() => {
+    if (document.activeElement !== area.current) return;
+    const wasTyping = isTyping.current;
+    isTyping.current = false;
+    const line = draft.slice(0, cursor).split('\n').length - 1;
+    const timer = setTimeout(() => latest.current.onLine?.(line + latest.current.linesAbove, wasTyping), wasTyping ? 60 : 300);
+    return () => clearTimeout(timer);
+  }, [draft, cursor]);
+
+  const addFiles = async (added: File[], place?: number) => {
+    const before = writing();
+    const at = place ?? before.end;
+    setPreparing((count) => count + 1);
+    const ready = [];
+    // Every screenshot is called image.png, and says more with the name of its text
+    const stem = /([^/]+?)(?:\/index)?\.(?:md|toml|bib)(?:\/|$)/.exec(id)?.[1] ?? 'picture';
+    for (const file of added) ready.push(await prepare(/^image\.\w+$/.test(file.name) ? new File([file], file.name.replace('image', stem), { type: file.type }) : file));
+    // A Chinese word that is being written would be cut in two
+    while (isComposing.current && area.current) await new Promise((done) => setTimeout(done, 50));
+    setPreparing((count) => count - 1);
+    if (!area.current) return ready.some(Boolean) ? tell(t('pictureLeft')) : undefined;
+
+    let all = latest.current.files;
+    const blocks = ready.flatMap((file) => {
+      if (!file) return [];
+      const path = freePath(all, isPicture(file.name) ? 'public/images' : 'public/files', file.name);
+      all = withFile(all, path, file.asset);
+      return [{ path, asset: file.asset, text: isPicture(path) ? `![](${toSiteAddress(path)})` : `[${file.name.replace(/\.[^.]*$/, '')}](${toSiteAddress(path)})` }];
+    });
+    if (blocks.length === 0) return;
+
+    // Whoever went on writing in the meantime stays where they are
+    const now = writing();
+    const isWaiting = now.text === before.text && now.end === before.end;
+    const from = placeAfter(changeBetween(before.text, now.text), at);
+    const next = insertBlock({ text: now.text, start: from, end: from }, blocks.map(({ text }) => text).join('\n\n'));
+    const change = changeBetween(now.text, next.text);
+    endStep();
+    flushSync(() => {
+      take(next.text, (each) => blocks.reduce((every, { path, asset }) => withFile(every, path, asset), each));
+    });
+    endStep();
+    if (isWaiting || place !== undefined) {
+      area.current.focus({ preventScroll: true });
+      area.current.setSelectionRange(next.start, next.end);
+      show(next.end);
+    } else area.current.setSelectionRange(placeAfter(change, now.start), placeAfter(change, now.end));
   };
 
-  const addLink = () => {
-    const { selectionStart: start, selectionEnd: end } = area.current!;
-    const text = draft.slice(start, end) || t('linkText');
-    take(`${draft.slice(0, start)}[${text}](https://)${draft.slice(end)}`);
-    const address = start + text.length + 3;
-    setSelection([address, address + 'https://'.length]);
+  const paste = (event: ClipboardEvent) => {
+    const { clipboardData: data } = event;
+    const isPlain = isPlainPaste.current;
+    isPlainPaste.current = false;
+    const text = data.getData('text/plain').replace(/\r\n?/g, '\n');
+    if (data.files.length > 0 && !text) {
+      event.preventDefault();
+      return void addFiles([...data.files]);
+    }
+    if (!text) return;
+    event.preventDefault();
+    const here = writing();
+    const asItIs = insertText(here, isAddress(text) ? text.trim() : text);
+    if (isPlain || isInCode(here.text, here.start)) return apply(asItIs);
+    const formatted = fromHtml(data.getData('text/html'));
+    apply(linkTo(here, text) ?? (formatted ? insertFormatted(here, formatted) : asItIs));
   };
 
-  const addPicture = async (file: File) => {
-    const at = area.current!.selectionStart;
-    const ready = await prepare(file);
-    if (!ready) return;
-    const path = freePath(files, 'public/images', ready.name);
-    const next = `${draft.slice(0, at)}![](${toSiteAddress(path)})${draft.slice(at)}`;
-    onChange(next, (all) => withFile(all, path, ready.asset));
+  const drop = (event: DragEvent) => {
+    if (event.dataTransfer.files.length === 0) return;
+    event.preventDefault();
+    void addFiles([...event.dataTransfer.files], places.current?.from(event.clientX, event.clientY));
   };
 
-  const tools = [
-    { name: t('bold'), icon: Bold, run: () => wrap('**', '**', t('bold')) },
-    { name: t('italic'), icon: Italic, run: () => wrap('*', '*', t('italic')) },
-    { name: t('link'), icon: Link, run: addLink },
-    { name: t('list'), icon: List, run: () => markLines('- ') },
-    { name: t('heading'), icon: Heading2, run: () => markLines('## ') },
-  ];
+  /** Marks and links mean nothing in code. */
+  const outsideCode = (change: (here: Writing) => Writing) => () => {
+    const here = writing();
+    if (!isInCode(here.text, here.start)) apply(change(here));
+  };
+  const mark = (sign: '**' | '*' | '`', example: string) => outsideCode((here) => toggleMark(here, sign, example));
+  const block = (sign: string) => outsideCode((here) => toggleBlock(here, sign));
+  const link = outsideCode((here) => addLink(here, t('linkText')));
+  const insertTable = () => {
+    const [head, cell] = [t('tableHead'), t('tableCell')];
+    apply(insertBlock(writing(), `| ${head} 1 | ${head} 2 |\n| --- | --- |\n| ${cell} | ${cell} |`, [2, 4 + head.length]));
+  };
+
+  const press = (event: KeyboardEvent) => {
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+    const isLast = isLeaving.current;
+    isLeaving.current = event.key === 'Escape' || (isLast && event.key === 'Shift');
+    const key = event.key.toLowerCase();
+    if (event.metaKey || event.ctrlKey) {
+      isPlainPaste.current = key === 'v' && event.shiftKey;
+      const run = event.altKey || event.shiftKey ? undefined : { b: mark('**', t('bold')), i: mark('*', t('italic')), k: link }[key];
+      if (!run) return;
+      event.preventDefault();
+      return run();
+    }
+    const next = event.altKey ? undefined : event.key === 'Enter' && !event.shiftKey ? continueBlock(writing()) : event.key === 'Tab' && !isLast ? changeIndent(writing(), !event.shiftKey) : undefined;
+    if (!next) return;
+    event.preventDefault();
+    apply(next);
+  };
+
+  const walk = (event: KeyboardEvent<HTMLElement>) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    const buttons = [...event.currentTarget.querySelectorAll<HTMLElement>('button:not([role])')];
+    if (step) buttons[(buttons.indexOf(event.target as HTMLElement) + step + buttons.length) % buttons.length].focus();
+  };
+
+  const keys = (letter: string) => (isMac ? ` ⌘${letter}` : ` Ctrl+${letter}`);
+  const button = (name: string, Icon: typeof Bold, run: () => void, letter?: string) => <button type="button" key={name} className="quiet square" title={name + (letter ? keys(letter) : '')} aria-label={name} onClick={run}><Icon size={ICON} /></button>;
+  const picture = pictureNear(draft, cursor);
 
   return (
-    <div className="markdown">
-      <div className="toolbar" role="toolbar" aria-label={label}>
-        {tools.map(({ name, icon: Icon, run }) => <button type="button" key={name} className="quiet square" title={name} aria-label={name} onClick={run}><Icon size={16} /></button>)}
-        <FileButton className="quiet square" accept="image/*,.svg" onFile={addPicture}><ImagePlus size={16} aria-label={t('picture')} /></FileButton>
+    <div className={`markdown ${isPage ? 'markdown-page' : ''}`} onDrop={drop} onDragOver={(event) => event.dataTransfer.types.includes('Files') && event.preventDefault()}>
+      <div className="writing-bar" ref={bar}>
+        {/* The cursor and the selection stay in the text */}
+        <div className="toolbar" role="toolbar" aria-label={label} onMouseDown={(event) => event.preventDefault()} onKeyDown={walk}>
+          {button(t('bold'), Bold, mark('**', t('bold')), 'B')}
+          {button(t('italic'), Italic, mark('*', t('italic')), 'I')}
+          {button(t('link'), Link, link, 'K')}
+          <ActionsMenu label={t('heading')} icon={Heading2} actions={[{ name: t('headingLarge'), icon: Heading2, run: block('## ') }, { name: t('headingMedium'), icon: Heading3, run: block('### ') }, { name: t('headingSmall'), icon: Heading4, run: block('#### ') }]} />
+          {button(t('list'), List, block('- '))}
+          {button(t('numberedList'), ListOrdered, block('1. '))}
+          {button(t('quote'), Quote, block('> '))}
+          <FileButton className="quiet square" accept="image/*,.svg" title={t('picture')} multiple onFiles={(added) => void addFiles(added)}><ImagePlus size={ICON} aria-label={t('picture')} /></FileButton>
+          <ActionsMenu
+            label={t('moreTools')}
+            icon={Plus}
+            actions={[
+              { name: t('libraryPicture'), icon: Images, run: () => setAsking('library') },
+              { name: t('video'), icon: Film, run: () => setAsking('video') },
+              { name: t('table'), icon: Table, run: insertTable },
+              { name: t('formula'), icon: Sigma, run: () => apply(addSource(writing(), 'formula', 'E = mc^2')) },
+              { name: t('codeBlock'), icon: SquareCode, run: () => apply(addSource(writing(), 'code', 'print("hello")')) },
+              { name: t('inlineCode'), icon: Code, run: mark('`', 'x') },
+              { name: t('footnote'), icon: StickyNote, run: () => apply(addFootnote(writing(), t('footnoteText'))) },
+              { name: t('dividingLine'), icon: Minus, run: () => apply(insertBlock(writing(), '---')) },
+            ]}
+          />
+          {preparing > 0 && <span className="note" role="status">{t('preparingPicture')}</span>}
+        </div>
+        {picture && (
+          <PictureBar
+            picture={picture}
+            onChange={(next) => {
+              const { start } = writing();
+              const text = draft.slice(0, picture.start) + writePicture({ ...picture, ...next }) + draft.slice(picture.end);
+              const at = start > picture.start && start <= picture.end ? picture.start : placeAfter(changeBetween(draft, text), start);
+              flushSync(() => take(text));
+              area.current!.setSelectionRange(at, at);
+            }}
+          />
+        )}
       </div>
-      <textarea
-        ref={area}
+      <WritingArea
+        area={area}
+        places={places}
         id={id}
         aria-label={label}
         rows={rows}
         placeholder={placeholder}
         onFocus={onFocus}
         {...bind}
-        onKeyDown={(event) => {
-          if (!event.metaKey && !event.ctrlKey) return;
-          const run = { b: tools[0].run, i: tools[1].run, k: tools[2].run }[event.key];
-          if (!run) return;
-          event.preventDefault();
-          run();
+        aria-description={t('leaveText')}
+        onCompositionStart={() => void (isComposing.current = true)}
+        onCompositionEnd={(event) => {
+          isComposing.current = false;
+          bind.onCompositionEnd(event);
         }}
+        onInput={() => void (isTyping.current = true)}
+        onSelect={(event) => setCursor(event.currentTarget.selectionEnd)}
+        onKeyDown={press}
+        onPaste={paste}
       />
+      {asking === 'library' && (
+        <LibraryDialog
+          title={t('libraryPicture')}
+          filter={(path) => isPicture(path) && path.startsWith('public/')}
+          onClose={() => setAsking(null)}
+          onChoose={(path) => {
+            setAsking(null);
+            apply(insertBlock(writing(), writePicture({ alt: '', address: toSiteAddress(path), caption: '' })));
+          }}
+        />
+      )}
+      {asking === 'video' && (
+        <VideoDialog
+          onClose={() => setAsking(null)}
+          onAdd={(address) => {
+            setAsking(null);
+            if (isAddress(address)) apply(insertBlock(writing(), address));
+            else tell(t('noAddress'));
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+/** The picture in the line of the cursor. Right after a picture was added, the cursor is in the empty line below it. */
+function pictureNear(text: string, cursor: number): PictureLine | undefined {
+  const start = text.lastIndexOf('\n', cursor - 1) + 1;
+  const own = pictureAt(text, cursor);
+  if (own || !/^[ \t]*(?:\n|$)/.test(text.slice(start))) return own;
+  const above = text.slice(0, start).trimEnd().length;
+  return above > 0 ? pictureAt(text, above) : undefined;
+}
+
+/** What belongs to a picture and is hard to write by hand */
+function PictureBar({ picture: { alt, address, caption }, onChange }: { picture: PictureLine; onChange: (next: { alt?: string; caption?: string }) => void }) {
+  const { files, t } = useStudio();
+  const source = /^https?:/i.test(address) ? undefined : assetAddress(files.assets[toAssetPath(address)]);
+  return (
+    <div className="picture-bar">
+      {source ? <img src={source} alt="" /> : <ImagePlus size={20} />}
+      <TextInput value={alt} label={t('pictureAlt')} placeholder={t('pictureAlt')} onChange={(next) => onChange({ alt: next })} />
+      <TextInput value={caption} label={t('pictureCaption')} placeholder={t('pictureCaption')} onChange={(next) => onChange({ caption: next })} />
+    </div>
+  );
+}
+
+function VideoDialog({ onClose, onAdd }: { onClose: () => void; onAdd: (address: string) => void }) {
+  const { t } = useStudio();
+  const [address, setAddress] = useState('');
+  return (
+    <Dialog title={t('video')} onClose={onClose}>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (address.trim()) onAdd(address.trim());
+        }}
+      >
+        <input type="url" aria-label={t('linkAddress')} placeholder="https://" value={address} onChange={(event) => setAddress(event.target.value)} />
+        <p className="note">{t('videoHelp')}</p>
+        <footer><button type="submit" className="main" disabled={!address.trim()}>{t('add')}</button></footer>
+      </form>
+    </Dialog>
   );
 }

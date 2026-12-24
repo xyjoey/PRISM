@@ -1,6 +1,7 @@
 import { createStore } from 'zustand/vanilla';
 import { changedPaths, getFile, isText, withFile, withoutFiles, type Asset, type FileContent, type ProjectFiles } from './project.ts';
 import { DisconnectedError, OutdatedError, type Snapshot, type Storage, type Stored } from './storage.ts';
+import { changeBetween, type TextChange } from './text-change.ts';
 
 /** A file that was changed here and by another program at the same time. */
 export interface Clash {
@@ -40,6 +41,45 @@ interface SessionOptions {
 
 const MERGE_TIME = 1500;
 const MAX_STEPS = 200;
+/** After this many letters, the end of a word ends the step, so that undo takes back a few words */
+const STEP_LENGTH = 24;
+const STEP_TIME = 5000;
+
+/** What was typed since the step began */
+interface Typing {
+  merge: string;
+  /** Time of the last change */
+  time: number;
+  start: number;
+  letters: number;
+  last?: TextChange;
+}
+
+const NOTHING: Typing = { merge: '', time: 0, start: 0, letters: 0 };
+
+/** The change of a text, if that is all that has changed */
+function textChange(before: ProjectFiles, files: ProjectFiles, paths: string[]): TextChange | undefined {
+  const [from, to] = [before, files].map((all) => getFile(all, paths[0]));
+  return paths.length === 1 && typeof from === 'string' && typeof to === 'string' ? changeBetween(from, to) : undefined;
+}
+
+/** Letters that were typed. The name of the owner can stand in two places, and then the change reaches from one to the other. */
+const lettersIn = ({ removed, added }: TextChange) => (removed > 0 && added !== '' ? Math.abs(added.length - removed) + 1 : removed + added.length);
+
+/** Whether somebody goes on writing or deleting at the same place, in the same few words. */
+function goesOn({ last, letters, start }: Typing, next: TextChange | undefined, time: number): boolean {
+  if (!last || !next) return true;
+  if (next.removed === 0 && /[\r\n]/.test(next.added)) return false;
+  const [wasAdded, isAdded] = [last, next].map(({ removed, added }) => (removed > 0 && added === '' ? false : removed === 0 ? true : undefined));
+  if (wasAdded !== undefined && isAdded !== undefined) {
+    if (wasAdded !== isAdded) return false;
+    const end = last.start + last.added.length;
+    // The place of a letter next to the same letter is not clear
+    if (Math.abs(isAdded ? next.start - end : next.start + next.removed - last.start) > next.removed + next.added.length) return false;
+  }
+  const isWord = /[\s\p{P}]$/u.test(last.added) || (last.removed === 0 && last.added.length > 1) || (wasAdded === false && next.removed > 1);
+  return !(isWord && (letters >= STEP_LENGTH || time - start >= STEP_TIME)) && letters < STEP_LENGTH * 3;
+}
 
 /** The open project: its files with undo and redo, saved a moment after every change. */
 export function createSession(storage: Storage, first: Snapshot, { delay = 700, now = Date.now }: SessionOptions = {}) {
@@ -48,7 +88,7 @@ export function createSession(storage: Storage, first: Snapshot, { delay = 700, 
   let versions = first.versions;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let running: Promise<void> | undefined;
-  let last = { merge: '', time: 0 };
+  let typing = NOTHING;
 
   const { getState, setState } = store;
   const isClash = (path: string) => getState().clashes.some((clash) => clash.path === path);
@@ -64,20 +104,26 @@ export function createSession(storage: Storage, first: Snapshot, { delay = 700, 
   /** `merge` joins changes of the same kind that follow each other quickly, such as typing in one field. */
   const change = (label: string, files: ProjectFiles, merge = '') => {
     const { files: before, past } = getState();
-    if (changedPaths(before, files).length === 0) return;
+    const paths = changedPaths(before, files);
+    if (paths.length === 0) return;
 
     const time = now();
-    const joins = merge !== '' && merge === last.merge && time - last.time < MERGE_TIME && past.length > 0;
-    last = { merge, time };
+    const next = textChange(before, files, paths);
+    const joins = merge !== '' && merge === typing.merge && time - typing.time < MERGE_TIME && past.length > 0 && goesOn(typing, next, time);
+    const { start, letters } = joins ? typing : { start: time, letters: 0 };
+    typing = { merge, time, start, letters: letters + (next ? lettersIn(next) : 0), last: next };
     setState({ files, past: joins ? past : [...past, { files: before, label }].slice(-MAX_STEPS), future: [] });
     saveSoon();
   };
+
+  /** What comes next is a step of its own, whatever was typed before. */
+  const endStep = () => void (typing = NOTHING);
 
   const undo = () => {
     const { files, past, future } = getState();
     const step = past.at(-1);
     if (!step) return undefined;
-    last = { merge: '', time: 0 };
+    typing = NOTHING;
     setState({ files: step.files, past: past.slice(0, -1), future: [...future, { files, label: step.label }] });
     saveSoon();
     return step.label;
@@ -87,7 +133,7 @@ export function createSession(storage: Storage, first: Snapshot, { delay = 700, 
     const { files, past, future } = getState();
     const step = future.at(-1);
     if (!step) return undefined;
-    last = { merge: '', time: 0 };
+    typing = NOTHING;
     setState({ files: step.files, future: future.slice(0, -1), past: [...past, { files, label: step.label }] });
     saveSoon();
     return step.label;
@@ -228,7 +274,7 @@ export function createSession(storage: Storage, first: Snapshot, { delay = 700, 
     saveSoon();
   };
 
-  return { store, change, undo, redo, save, refresh, resolve, convert, readOnly: first.readOnly ?? [], hasUnsaved: () => changedPaths(stored, getState().files).length > 0 };
+  return { store, change, endStep, undo, redo, save, refresh, resolve, convert, readOnly: first.readOnly ?? [], hasUnsaved: () => changedPaths(stored, getState().files).length > 0 };
 }
 
 export type Session = ReturnType<typeof createSession>;

@@ -29,6 +29,12 @@ function copyTemplate(): string {
   return root;
 }
 
+function addBlog(root: string) {
+  write(root, 'content/blog.toml', 'type = "blog"\ntitle = "Blog"\n');
+  const config = read(root, 'content/config.toml');
+  if (!/^target = "blog"/m.test(config)) write(root, 'content/config.toml', `${config}\n[[navigation]]\ntitle = "Blog"\ntype = "page"\ntarget = "blog"\nhref = "/blog"\n`);
+}
+
 /** Opens the Builder. Errors in the console count as mistakes, and other websites cannot be reached. */
 async function visit(url: string, steps: (page: playwright.Page) => Promise<void>, options: playwright.BrowserContextOptions = {}, expected?: RegExp) {
   const context = await browser.newContext({ locale: 'en-US', viewport: { width: 1360, height: 860 }, ...options });
@@ -52,6 +58,13 @@ async function visit(url: string, steps: (page: playwright.Page) => Promise<void
 }
 
 const preview = (page: playwright.Page) => page.frameLocator('iframe');
+/** What a browser has on its clipboard, put into a text */
+const paste = (text: playwright.Locator, data: Record<string, string>) => text.evaluate((area, given) => {
+  const clipboardData = new DataTransfer();
+  for (const [type, value] of Object.entries(given)) clipboardData.setData(type, value);
+  // Firefox does not take the data in the constructor
+  area.dispatchEvent(Object.defineProperty(new ClipboardEvent('paste', { bubbles: true, cancelable: true }), 'clipboardData', { value: clipboardData }));
+}, data);
 const saved = (page: playwright.Page) => page.locator('.status', { hasText: /^(All changes saved|已全部保存|Saved in this browser|已保存在这个浏览器里)/ }).waitFor();
 
 describe('in a folder', () => {
@@ -253,6 +266,114 @@ describe('in a folder', () => {
       await saved(page);
       assert.ok(fs.readdirSync(path.join(root, 'public')).includes('favicon.svg'));
     });
+  });
+
+  test('a long post stays where it is while somebody writes in it', async () => {
+    const paragraphs = Array.from({ length: 80 }, (_, index) => `Paragraph ${index} has a few words, **bold ones** and [a link](https://example.org/${index}).`);
+    write(root, 'content/blog/long.md', `---\ntitle: A long post\ndate: 2025-02-01\n---\n\n${paragraphs.join('\n\n')}\n`);
+    addBlog(root);
+    await visit(server.url, async (page) => {
+      await page.locator('.rail').getByText('Blog').click();
+      await page.getByRole('button', { name: /A long post/ }).click();
+      const text = page.getByRole('textbox', { name: 'Text', exact: true });
+      const state = () => text.evaluate((area: HTMLTextAreaElement) => ({ top: area.closest('.panel')!.scrollTop, before: area.value.slice(0, area.selectionStart).split('\n').at(-1), height: area.scrollHeight - area.clientHeight }));
+
+      // A click in the preview leads to the same words
+      await preview(page).getByText('Paragraph 40 has').click({ position: { x: 5, y: 8 } });
+      await page.waitForFunction(() => document.activeElement?.tagName === 'TEXTAREA');
+      const before = await state();
+      assert.ok(before.top > 1000 && before.before!.startsWith('Paragraph'), JSON.stringify(before));
+
+      await page.keyboard.type(' new words');
+      assert.deepEqual(await state(), { ...before, before: `${before.before} new words` });
+      await preview(page).getByText('new words').waitFor();
+      await page.keyboard.press('ControlOrMeta+z');
+      assert.deepEqual(await state(), before);
+
+      await text.evaluate((area: HTMLTextAreaElement) => {
+        const end = area.value.indexOf('\n', area.selectionStart);
+        area.setSelectionRange(end, end);
+      });
+      await paste(text, { 'text/plain': 'x', 'text/html': '<ul><li>one <b>bold</b></li></ul>' });
+      await page.keyboard.press('Enter');
+      await page.keyboard.type('two');
+      await saved(page);
+      assert.match(read(root, 'content/blog/long.md'), /\n\n- one \*\*bold\*\*\n- two\n\nParagraph 41/);
+
+      // It is open at the same place after a reload
+      const { top } = await state();
+      await page.reload();
+      await page.getByRole('button', { name: 'Back to draft' }).waitFor();
+      assert.ok(Math.abs((await state()).top - top) < 5);
+
+      await page.getByRole('button', { name: 'Back to draft' }).click();
+      await page.getByRole('button', { name: 'Publish', exact: true }).waitFor();
+      await saved(page);
+      assert.match(read(root, 'content/blog/long.md'), /draft: true/);
+    });
+  });
+
+  test('what is pasted and what other fields do leave the text of a post in order', async () => {
+    const site = copyTemplate();
+    addBlog(site);
+    write(site, 'content/blog/short.md', '---\ntitle: A short post\ndate: 2025-02-02\n---\n\nWords to click on and our paper.\n');
+    write(site, 'content_zh/blog/short.md', '---\ntitle: 短文\ndraft: true\n---\n\n未完成。\n');
+    const other = await serveBuilder({ root: site, app, port: 0 });
+    const isDone = visit(other.url, async (page) => {
+      await page.locator('.rail').getByRole('button', { name: /^(Blog|博客)/ }).click();
+      await page.getByRole('button', { name: /A short post/ }).click();
+      const text = page.getByRole('textbox', { name: 'Text', exact: true });
+      const select = (words: string) => text.evaluate((area: HTMLTextAreaElement, wanted) => {
+        area.focus();
+        area.setSelectionRange(area.value.indexOf(wanted), area.value.indexOf(wanted) + wanted.length);
+      }, words);
+
+      // The first tag adds a line above the text, and the click in the preview is over by then
+      await preview(page).getByText('Words to click on').click({ position: { x: 20, y: 8 } });
+      await page.waitForFunction(() => document.activeElement?.tagName === 'TEXTAREA');
+      await page.getByRole('combobox').click();
+      await page.keyboard.type('Machine learning, Physics');
+      await page.keyboard.press('Enter');
+      assert.equal(await text.inputValue(), 'Words to click on and our paper.\n');
+      await saved(page);
+      assert.match(read(site, 'content/blog/short.md'), /tags:\s*(\[Machine learning, Physics\]|- Machine learning\n\s*- Physics)\n/);
+
+      await select('our paper');
+      await page.keyboard.press('ControlOrMeta+k');
+      await paste(text, { 'text/plain': 'https://arxiv.org/abs/1706.03762' });
+      assert.equal(await text.inputValue(), 'Words to click on and [our paper](https://arxiv.org/abs/1706.03762).\n');
+
+      // Browsers write the style of every letter along
+      const style = 'color: rgb(0, 0, 0); font-style: normal; font-weight: 400; white-space: normal;';
+      const latex = String.raw`Let $L_{2}$ be $O(n \log n)$, see **Theorem 3** and snake_case.`;
+      const cases: Array<[html: string, plain: string, expected: string]> = [
+        [`<span style="${style}">${latex}</span>`, latex, latex],
+        [`<table style="${style}"><tr><td data-line-number="1"></td><td style="white-space: pre;">def f(x):</td></tr><tr><td></td><td style="white-space: pre;">    return x</td></tr></table>`, 'def f(x):\n    return x', 'def f(x):\n    return x'],
+        [`<p style="${style}">Let ${String.raw`$\alpha_1 > 0$`} in <b>Theorem 3</b> for $5 or $6 * 2.</p>`, 'x', String.raw`Let $\alpha_1 > 0$ in **Theorem 3** for \$5 or \$6 \* 2.`],
+        ['<b style="font-weight:normal;" id="docs-internal-guid-1"><span style="font-weight:400;white-space:pre;white-space:pre-wrap;">One </span><span style="font-weight:700;white-space:pre;white-space:pre-wrap;">bold</span></b>', 'One bold', 'One **bold**'],
+        ['<h2>Title</h2><ol><li>one<ul><li><a href="https://example.org/a_(b)">two</a></li></ul></li></ol><blockquote><p>Wise<br>words</p></blockquote>', 'x', '## Title\n\n1. one\n   - [two](https://example.org/a_(b))\n\n> Wise  \n> words'],
+        ['<table><tr><th>A</th><th>B|C</th></tr><tr><td>1</td><td><i>2</i></td></tr></table><pre><code class="language-js">a `b`\n</code></pre>', 'x', '| A | B\\|C |\n| --- | --- |\n| 1 | *2* |\n\n```js\na `b`\n```'],
+      ];
+      for (const [html, plain, expected] of cases) {
+        await text.fill('');
+        await paste(text, { 'text/plain': plain, 'text/html': html });
+        assert.equal(await text.inputValue(), expected);
+      }
+
+      // An unfinished translation does not get out with the original
+      await page.getByRole('button', { name: 'Back to draft' }).click();
+      await page.getByRole('button', { name: 'Publish', exact: true }).click();
+      await page.getByText('Published in English.').waitFor();
+      await saved(page);
+      assert.match(read(site, 'content_zh/blog/short.md'), /draft: true/);
+      assert.doesNotMatch(read(site, 'content/blog/short.md'), /draft/);
+      await page.getByRole('button', { name: '中文', exact: true }).click();
+      await page.getByRole('button', { name: 'Publish', exact: true }).click();
+      await page.getByRole('button', { name: 'Back to draft' }).waitFor();
+      await saved(page);
+      assert.doesNotMatch(read(site, 'content_zh/blog/short.md'), /draft/);
+    });
+    await isDone.finally(() => other.close());
   });
 
   test('changes from another program appear, and nothing is overwritten', () => visit(server.url, async (page) => {

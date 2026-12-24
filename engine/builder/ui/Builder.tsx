@@ -2,14 +2,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Redo2, Search, Undo2 } from 'lucide-react';
 import { useStore } from 'zustand';
 import type { Locale } from '../../schema/index.ts';
-import { changedPaths, getFile } from '../model/project.ts';
+import { changedPaths, getFile, nameIn } from '../model/project.ts';
 import type { Session } from '../model/session.ts';
-import { CONFIG, HOME, languagesOf, listOf, pagesOf, textOf } from '../model/site.ts';
+import { blogFolder, CONFIG, HOME, languagesOf, listOf, pagesOf, textOf } from '../model/site.ts';
+import { postOn } from '../model/posts.ts';
 import { postAddress } from '../model/rename.ts';
 import { isLarge } from '../model/search.ts';
 import { isTemplate } from '../model/starter.ts';
 import type { Place } from '../model/targets.ts';
-import { EditRefused, readTable, rewriteFile } from '../model/toml.ts';
+import { EditRefused, hasFile, readTable, rewriteFile } from '../model/toml.ts';
+import { fromAddress, toAddress } from '../model/view-address.ts';
 import icon from '../icon.svg';
 import logo from '../logo.svg';
 import FilesPanel from './FilesPanel.tsx';
@@ -21,7 +23,7 @@ import PagesPanel from './PagesPanel.tsx';
 import PapersPanel, { bibFileOf } from './PapersPanel.tsx';
 import PeoplePanel from './PeoplePanel.tsx';
 import LookPanel from './LookPanel.tsx';
-import Preview from './Preview.tsx';
+import Preview, { type Revealed } from './Preview.tsx';
 import QuickStart from './QuickStart.tsx';
 import Rail from './Rail.tsx';
 import SearchDialog from './SearchDialog.tsx';
@@ -32,6 +34,7 @@ import { useRender } from './useRender.ts';
 import { translator, type WordKey } from './words.ts';
 
 const LOCALE_KEY = 'prism-builder-language';
+const PREVIEW_KEY = 'prism-builder-preview';
 
 function firstLocale(): Locale {
   const chosen = localStorage.getItem(LOCALE_KEY) ?? navigator.language;
@@ -47,11 +50,13 @@ interface BuilderProps {
 export default function Builder({ session, inBrowser }: BuilderProps) {
   const { files, past, future, status, clashes, updated, failed: unsaved, legacy } = useStore(session.store);
   const [locale, setLocale] = useState(firstLocale);
-  const [code, setCode] = useState('');
-  const [view, setView] = useState<View>({ kind: 'page', page: HOME });
-  const [shownPage, setShownPage] = useState(HOME);
-  const [wanted, setWanted] = useState<Place>();
-  const [revealed, setRevealed] = useState<Place>();
+  const [opened] = useState(() => fromAddress(window.location.hash));
+  const [code, setCode] = useState(opened?.language ?? '');
+  const [view, setView] = useState<View>(opened?.view ?? { kind: 'page', page: HOME });
+  const [shownPage, setShownPage] = useState(() => (opened?.post && postAddress(files, nameIn(opened.post))) || (opened?.view.kind === 'page' ? opened.view.page : HOME));
+  const [wanted, setWanted] = useState<Place | undefined>(() => (opened?.post ? { file: opened.post } : undefined));
+  const [revealed, setRevealed] = useState<Revealed>();
+  const [isPreviewHidden, setPreviewHidden] = useState(() => localStorage.getItem(PREVIEW_KEY) === 'hidden');
   const [refusal, setRefusal] = useState<{ error: EditRefused; label: string; merge?: string } | null>(null);
   const [refused, setRefused] = useState<Record<string, string>>({});
   const [round, setRound] = useState(0);
@@ -65,7 +70,7 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
   const t = useMemo(() => translator(locale), [locale]);
   const languages = useMemo(() => languagesOf(files), [files]);
   const language = languages.find((other) => other.code === code) ?? languages.find((other) => other.code === locale && !code) ?? languages[0];
-  const { pages, issues, failed } = useRender(files, languages);
+  const { pages, issues, onPage, failed } = useRender(files, languages, shownPage, language);
   const menu = pagesOf(files, language);
   const tell = useCallback((text: string) => setMessage({ text, key: Date.now() }), []);
 
@@ -190,9 +195,8 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
       if (!(event.metaKey || event.ctrlKey) || event.altKey || event.isComposing) return;
       const key = event.key.toLowerCase();
       if (key === 'k') {
-        // With a selected text, the same keys make a link out of it
-        const area = event.target instanceof HTMLTextAreaElement ? event.target : undefined;
-        if (area && area.selectionStart !== area.selectionEnd) return;
+        // In a text, the same keys make a link
+        if (event.target instanceof HTMLTextAreaElement && event.target.closest('.markdown')) return;
         event.stopPropagation();
         setSearching((before) => !before && !document.querySelector('dialog[open]'));
       } else if (key === 's') void session.save();
@@ -228,9 +232,50 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
     if (updated.length > 0) tell(t('updatedOutside', { what: updated.join(', ') }));
   }, [updated, t, tell]);
 
+  useEffect(() => {
+    // A file that misses its place would open instead of the Builder
+    const stop = (event: DragEvent) => event.dataTransfer?.types.includes('Files') && event.preventDefault();
+    window.addEventListener('dragover', stop);
+    window.addEventListener('drop', stop);
+    return () => {
+      window.removeEventListener('dragover', stop);
+      window.removeEventListener('drop', stop);
+    };
+  }, []);
+
+  const reveal = useCallback((place: Place, isTyping = false) => setRevealed({ ...place, isTyping }), []);
+  const togglePreview = () => {
+    localStorage.setItem(PREVIEW_KEY, isPreviewHidden ? 'shown' : 'hidden');
+    setPreviewHidden(!isPreviewHidden);
+  };
   const switchLocale = () => setLocale(locale === 'zh' ? 'en' : 'zh');
-  const studio: Studio = { files, languages, language, setLanguage: setCode, locale, t, view, show, edit, editMany, refused, round, readOnly: session.readOnly, issues, wanted, goTo, reveal: setRevealed, preview: setShownPage, tell };
+  const studio: Studio = { files, languages, language, setLanguage: setCode, locale, t, view, show, edit, editMany, endStep: session.endStep, refused, round, readOnly: session.readOnly, issues, wanted, goTo, reveal, isPreviewHidden, togglePreview, preview: setShownPage, tell };
   const page = view.kind === 'page' ? menu.find((other) => other.name === view.page && other.link === undefined) ?? menu.find(({ isHome }) => isHome) : undefined;
+  const isPost = page?.type === 'blog' && wanted?.file.endsWith('.md') && nameIn(wanted.file).startsWith(`${blogFolder(files, page.name)}/`) && languages.some(({ folder }) => [folder, 'content'].some((each) => hasFile(files, `${each}/${nameIn(wanted.file)}`)));
+  const post = isPost ? `${language.folder}/${nameIn(wanted!.file)}` : undefined;
+
+  const address = toAddress({ view, post, language: languages.length > 1 ? language.code : undefined });
+  useEffect(() => {
+    if (window.location.hash === address) return;
+    // The first address and another language are no steps to go back to
+    const [before, now] = [fromAddress(window.location.hash), fromAddress(address)];
+    const isStep = before && (JSON.stringify(before.view) !== JSON.stringify(now?.view) || (before.post && nameIn(before.post)) !== (now?.post && nameIn(now.post)));
+    window.history[isStep ? 'pushState' : 'replaceState'](null, '', address);
+  }, [address]);
+  useEffect(() => {
+    const goBack = () => {
+      const place = fromAddress(window.location.hash);
+      if (!place) return;
+      setView(place.view);
+      setWanted(place.post ? { file: place.post } : undefined);
+      if (place.language) setCode(place.language);
+      const current = session.store.getState().files;
+      if (place.view.kind === 'page') setShownPage((place.post && postAddress(current, nameIn(place.post))) || place.view.page);
+    };
+    window.addEventListener('popstate', goBack);
+    return () => window.removeEventListener('popstate', goBack);
+  }, [session]);
+
   const readOnlyHere = session.readOnly.find((path) => path === (page?.type === 'publication' ? bibFileOf(files, page.name, language.folder) : `${language.folder}/${page ? `${page.name}.toml` : 'config.toml'}`));
   // A file that has to be decided on is not saved
   const shownStatus = status === 'saved' && clashes.length > 0 ? 'waiting' : status;
@@ -239,14 +284,15 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
 
   return (
     <StudioContext.Provider value={studio}>
-      <div className="builder" data-pane={pane}>
+      <div className="builder" data-pane={pane} data-writing={post ? '' : undefined} data-preview={post && isPreviewHidden ? 'hidden' : undefined}>
         <header className="top">
           <picture className="logo">
             <source media="(max-width: 900px)" srcSet={icon} />
             <img src={logo} alt="PRISM Builder" />
           </picture>
           <span className="status" role="status">{t(statusWord)}</span>
-          <div className="row">
+          {/* The cursor stays where it is */}
+          <div className="row" onMouseDown={(event) => event.preventDefault()}>
             <button type="button" className="quiet square" disabled={past.length === 0} title={t('undo')} aria-label={t('undo')} onClick={undo}><Undo2 size={18} /></button>
             <button type="button" className="quiet square" disabled={future.length === 0} title={t('redo')} aria-label={t('redo')} onClick={redo}><Redo2 size={18} /></button>
           </div>
@@ -276,7 +322,21 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
           {hasLanguages && <LanguageTabs studio={studio} />}
           <Panel key={`${view.kind === 'page' ? 'page' : JSON.stringify(view)}-${page?.name ?? ''}-${language.code}`} view={view} page={page} />
         </main>
-        <Preview pages={pages} failed={failed} page={shownPage} revealed={revealed} onPage={(name) => (menu.some((other) => other.name === name) ? show({ kind: 'page', page: name }) : setShownPage(name))} onSearch={() => setSearching(true)} />
+        <Preview
+          pages={pages}
+          texts={onPage}
+          failed={failed}
+          page={shownPage}
+          revealed={revealed}
+          post={post}
+          onPage={(name, { folder }) => {
+            const wantedPost = postOn(files, name);
+            if (menu.some((other) => other.name === name)) show({ kind: 'page', page: name });
+            else if (wantedPost) goTo({ file: `${folder}/${wantedPost}` }, true);
+            else setShownPage(name);
+          }}
+          onSearch={() => setSearching(true)}
+        />
         <nav className="panes" aria-label={t('contents')}>
           {(['contents', 'edit', 'preview'] as const).map((name) => <button type="button" key={name} aria-pressed={pane === name} onClick={() => setPane(name)}>{t(name)}</button>)}
         </nav>

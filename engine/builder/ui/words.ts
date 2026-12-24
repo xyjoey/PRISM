@@ -143,7 +143,31 @@ const pairs = {
   nextSteps: ['Next steps', '后续步骤'],
   posts: ['Posts', '文章'],
   addPost: ['New post', '写文章'],
-  draftNote: ['It starts as a draft. Turn “Draft” off when everybody may read it.', '新文章默认为草稿，关闭“草稿”后公开。'],
+  draftNote: ['It starts as a draft. Only you see it until you publish it.', '新文章默认为草稿，发布前仅自己可见。'],
+  noPosts: ['No posts yet. Only you see a new post until you publish it.', '暂无文章。新文章在发布前仅自己可见。'],
+  firstPost: ['Write the first post', '撰写第一篇文章'],
+  isPublic: ['Published', '已发布'],
+  backToDraft: ['Back to draft', '转为草稿'],
+  nowPublic: ['Published. Visitors see it once you have updated your website.', '已发布，更新网站后访客可见。'],
+  nowPublicIn: ['Published in {what}. Visitors see it once you have updated your website.', '{what}版已发布，更新网站后访客可见。'],
+  nowDraft: ['A draft in all languages. It disappears for visitors once you have updated your website.', '所有语言版本均已转为草稿，更新网站后访客不可见。'],
+  visibleIn: ['Visitors see only {what}', '访客仅可见{what}版'],
+  change: ['Change', '修改'],
+  date: ['Date', '日期'],
+  addTags: ['Add tags', '添加标签'],
+  noTitle: ['Without a title, the post shows the name of its file.', '未填写标题，文章将显示文件名。'],
+  noDate: ['Without a date, the post comes last.', '未填写日期，文章将排在最后。'],
+  pinned: ['At the top', '置顶'],
+  listSign: [', ', '、'],
+  moreAboutPost: ['More about this post', '更多文章设置'],
+  pageSettings: ['Settings of this page', '页面设置'],
+  writeHere: ['Write here. Paste or drop pictures. **bold**, ## heading, - list', '在此撰写正文。图片可粘贴或拖入。**粗体**、## 标题、- 列表'],
+  lengthWords: ['{count} words, {minutes} min', '{count} 词，约 {minutes} 分钟'],
+  lengthLetters: ['{count} characters, {minutes} min', '{count} 字，约 {minutes} 分钟'],
+  showPreview: ['Show preview', '显示预览'],
+  hidePreview: ['Hide preview', '隐藏预览'],
+  original: ['Original', '原文'],
+  postNotTranslated: ['There is no {language} version of this post yet. Visitors read it in {main}.', '此文章暂无{language}版，访客看到的是{main}版。'],
   stepPhoto: ['Add a photo', '添加照片'],
   stepBio: ['Write about yourself', '撰写个人简介'],
   stepPaper: ['Add a paper', '添加论文'],
@@ -182,6 +206,30 @@ const pairs = {
   link: ['Link', '链接'],
   list: ['List', '列表'],
   heading: ['Heading', '小标题'],
+  headingLarge: ['Large heading', '大标题'],
+  headingMedium: ['Medium heading', '中标题'],
+  headingSmall: ['Small heading', '小标题'],
+  numberedList: ['Numbered list', '编号列表'],
+  quote: ['Quote', '引用'],
+  moreTools: ['Add something', '插入'],
+  libraryPicture: ['Picture from your files', '已有图片'],
+  video: ['Video', '视频'],
+  videoHelp: ['The address of a page on YouTube, Vimeo or Bilibili. Visitors load the video only when they start it.', 'YouTube、Vimeo 或 Bilibili 的视频页面网址。访客点击播放后才会加载视频。'],
+  noAddress: ['This is not a web address.', '网址无效。'],
+  table: ['Table', '表格'],
+  tableHead: ['Column', '列'],
+  tableCell: ['text', '文字'],
+  formula: ['Formula', '公式'],
+  codeBlock: ['Code', '代码块'],
+  inlineCode: ['Code in the line', '行内代码'],
+  footnote: ['Footnote', '脚注'],
+  footnoteText: ['Text of the note', '脚注内容'],
+  dividingLine: ['Line', '分隔线'],
+  preparingPicture: ['Adding the picture…', '正在添加图片…'],
+  pictureLeft: ['The picture was not added, because its text was closed too early. Please add it again.', '图片处理完成前文本已关闭，图片未添加，请重新添加。'],
+  leaveText: ['Press Escape and then Tab to leave the text.', '先按 Esc 再按 Tab 可离开正文。'],
+  pictureAlt: ['What can be seen?', '图片描述，供读屏软件使用'],
+  pictureCaption: ['Caption', '图注'],
   picture: ['Picture', '图片'],
   linkText: ['text', '文字'],
   text: ['Text', '正文'],
@@ -440,8 +488,14 @@ const pairs = {
 export type WordKey = keyof typeof pairs;
 export type Translate = (key: WordKey, values?: Record<string, string | number>) => string;
 
+const isChinese = (letter = '') => /\p{Script=Han}/u.test(letter);
+
 export const translator = (locale: Locale): Translate => (key, values = {}) =>
-  pairs[key][locale === 'zh' ? 1 : 0].replace(/\{([a-z]+)\}/g, (all, name: string) => String(values[name] ?? all));
+  pairs[key][locale === 'zh' ? 1 : 0].replace(/\{([a-z]+)\}/g, (all, name: string, at: number, text: string) => {
+    const value = String(values[name] ?? all);
+    // Latin words stand apart from Chinese ones
+    return (isChinese(text[at - 1]) && /^[A-Za-z]/.test(value) ? ' ' : '') + value + (isChinese(text[at + all.length]) && /[A-Za-z]$/.test(value) ? ' ' : '');
+  });
 
 export const isWord = (key: string): key is WordKey => Object.hasOwn(pairs, key);
 

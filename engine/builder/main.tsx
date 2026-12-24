@@ -36,7 +36,8 @@ async function start() {
   const inFolder = document.querySelector<HTMLMetaElement>('meta[name="prism-storage"]')?.content === 'folder';
   const key = inFolder ? readKey() : null;
   // An address with another key does not load the page again by itself
-  if (!key) window.addEventListener('hashchange', () => window.location.reload());
+  const onNewKey = (run: () => void) => window.addEventListener('hashchange', () => new URLSearchParams(window.location.hash.slice(1)).has('key') && run());
+  if (!key) onNewKey(() => window.location.reload());
   if (inFolder && !key) return say(t('noKeyTitle'), t('noKeyText'));
 
   say(t('loading'));
@@ -44,7 +45,7 @@ async function start() {
   const storage: Storage = folder ?? browserStorage(fetchTemplate);
   try {
     const session = createSession(storage, await storage.open());
-    if (folder) window.addEventListener('hashchange', () => void goOn(folder, session));
+    if (folder) onNewKey(() => void goOn(folder, session));
     root.render(<Builder session={session} inBrowser={storage.inBrowser} />);
   } catch (error) {
     if (error instanceof DisconnectedError) return say(t('noKeyTitle'), t('noKeyText'));

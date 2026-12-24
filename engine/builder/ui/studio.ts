@@ -37,6 +37,8 @@ export interface Studio {
   edit: (label: string, change: (files: ProjectFiles) => ProjectFiles, merge?: string) => boolean;
   /** Changes many things in one step. Those that cannot be changed safely are named afterwards, and otherwise `message` says what was done. */
   editMany: (label: string, change: (files: ProjectFiles) => Outcome, message?: string | (() => string)) => boolean;
+  /** What is typed next can be undone by itself. */
+  endStep: () => void;
   /** Why the text in a field is not part of the content yet, by the id of the field */
   refused: Record<string, string>;
   /** Counts how often such texts were given up */
@@ -49,7 +51,10 @@ export interface Studio {
   /** Opens the editor of a place and puts the cursor there. With `follows`, the preview and the language go there, too. */
   goTo: (place: Place, follows?: boolean) => void;
   /** Shows in the preview what is being edited. */
-  reveal: (place: Place) => void;
+  reveal: (place: Place, isTyping?: boolean) => void;
+  /** The preview can be out of the way while a post is open. */
+  isPreviewHidden: boolean;
+  togglePreview: () => void;
   /** Shows a page in the preview that has no place in the menu, such as a post. */
   preview: (page: string) => void;
   tell: (message: string) => void;

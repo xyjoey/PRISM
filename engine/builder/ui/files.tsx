@@ -28,18 +28,21 @@ export function useUpload() {
 }
 
 interface FileButtonProps {
-  onFile: (file: File) => void;
+  onFile?: (file: File) => void;
+  /** All that were chosen at once */
+  onFiles?: (files: File[]) => void;
+  title?: string;
   accept?: string;
   children: ReactNode;
   className?: string;
   multiple?: boolean;
 }
 
-export function FileButton({ onFile, accept, children, className, multiple }: FileButtonProps) {
+export function FileButton({ onFile, onFiles, title, accept, children, className, multiple }: FileButtonProps) {
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
-      <button type="button" className={className} onClick={() => input.current?.click()}>{children}</button>
+      <button type="button" className={className} title={title} onClick={() => input.current?.click()}>{children}</button>
       <input
         ref={input}
         type="file"
@@ -47,7 +50,9 @@ export function FileButton({ onFile, accept, children, className, multiple }: Fi
         accept={accept}
         multiple={multiple}
         onChange={(event) => {
-          [...(event.target.files ?? [])].forEach(onFile);
+          const chosen = [...(event.target.files ?? [])];
+          if (onFile) chosen.forEach(onFile);
+          if (chosen.length > 0) onFiles?.(chosen);
           event.target.value = '';
         }}
       />

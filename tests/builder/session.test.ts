@@ -89,6 +89,40 @@ describe('undo', () => {
     assert.equal(textOf(A), 'one');
     await session.save();
   });
+
+  test('takes back a name that stands in two places in one step', async () => {
+    const page = (name: string) => `title = "${name}"\n# ${'A long comment. '.repeat(20)}\nname = "${name}"\n`;
+    const { session, clock, write, textOf } = await open({ [A]: page('Ada') });
+    for (const name of ['Ada ', 'Ada L', 'Ada Lo', 'Ada Lov', 'Ada Love']) {
+      clock.time += 200;
+      write(A, page(name), 'field');
+    }
+    session.undo();
+    assert.equal(textOf(A), page('Ada'));
+    await session.save();
+  });
+
+  test('takes back long typing in steps of a few words, and a button on its own', async () => {
+    const { session, clock, write, textOf } = await open({ [A]: '' });
+    const text = 'The river is high and the bridge is closed until the water goes down again.';
+    for (let length = 1; length <= text.length; length++) {
+      clock.time += 80;
+      write(A, text.slice(0, length), 'field');
+    }
+    session.endStep();
+    write(A, `**${text}**`, 'field');
+    session.undo();
+    assert.equal(textOf(A), text);
+    const seen: string[] = [];
+    while (textOf(A)) {
+      session.undo();
+      seen.push(textOf(A));
+    }
+    assert.ok(seen.length >= 3 && seen.length <= 6, JSON.stringify(seen));
+    // Never in the middle of a word
+    for (const step of seen.filter(Boolean)) assert.match(text.slice(step.length - 1, step.length + 1), /^(?: .|. |. ?)$/);
+    await session.save();
+  });
 });
 
 describe('saving', () => {

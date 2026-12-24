@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { labelsOf, namesIn, renameInLabel, renameName } from '../../engine/builder/model/names.ts';
 import { changeEach } from '../../engine/builder/model/outcome.ts';
-import { duplicatePost, newPostName, postsOf, removePost, setDraft, setTags } from '../../engine/builder/model/posts.ts';
+import { duplicatePost, newPostName, postsOf, publicIn, removePost, setDraft, setTags } from '../../engine/builder/model/posts.ts';
+import type { ProjectFiles } from '../../engine/builder/model/project.ts';
 import { languagesOf, pagesOf, removePage, translateFiles } from '../../engine/builder/model/site.ts';
 import { readTable } from '../../engine/builder/model/toml.ts';
 import { blogSite, withTexts } from './big-changes.ts';
@@ -76,10 +77,22 @@ describe('many posts at once', () => {
     assert.equal(files.texts['content/blog/engine.md'], blogSite.texts['content/blog/engine.md'].replace('Machines]\n', 'Machines]\ndraft: true\n'));
   });
 
-  test('become drafts and are published in all languages', () => {
+  test('are published with their translations, but not with one that is a draft of its own', () => {
     const files = withTexts({ ...blogSite.texts, 'content_zh/blog/notes.md': '---\ntitle: 笔记\ndraft: true\n---\n\n正文。\n' });
-    const published = setDraft(files, named('notes'), false);
-    assert.deepEqual(['content', 'content_zh'].map((folder) => /draft/.test(published.texts[`${folder}/blog/notes.md`])), [false, false]);
+    const draftsIn = (all: ProjectFiles) => ['content', 'content_zh'].map((folder) => /draft: true/.test(all.texts[`${folder}/blog/notes.md`]));
+    const [original, translation] = [named('notes'), { ...named('notes'), file: 'content_zh/blog/notes.md' }];
+    const published = setDraft(files, original, false);
+    assert.deepEqual(draftsIn(published), [false, true]);
+    assert.deepEqual(draftsIn(setDraft(published, translation, false)), [false, false]);
+    assert.deepEqual(draftsIn(setDraft(files, translation, false)), [false, false]);
+    // Back and forth, nothing unfinished gets out
+    assert.deepEqual(draftsIn(setDraft(setDraft(published, original, true), original, false)), [false, true]);
+
+    // A translation can be public before the original is
+    const early = withTexts({ ...files.texts, 'content_zh/blog/notes.md': '---\ntitle: 笔记\ndraft: false\n---\n' });
+    assert.deepEqual(publicIn(setDraft(early, original, false), 'blog/notes.md').sort(), ['content', 'content_zh']);
+    assert.deepEqual(publicIn(setDraft(early, original, true), 'blog/notes.md'), []);
+
     // A translation without a setting of its own does as the original
     const hidden = setDraft(files, named('engine'), true);
     assert.match(hidden.texts['content/blog/engine.md'], /draft: true/);
@@ -93,11 +106,11 @@ describe('many posts at once', () => {
     assert.doesNotMatch(setTags(blogSite, named('notes'), () => []).texts['content/blog/notes.md'], /tags/);
   });
 
-  test('start in one language, and a translation of a draft is published with it', () => {
+  test('start in one language, and a translation follows the date and the state of the original', () => {
     assert.equal(newPostName(blogSite, 'blog', 'Engine'), 'blog/engine-2.md');
     assert.equal(newPostName(blogSite, 'blog', 'Readme'), 'blog/readme-2.md');
     const { texts } = translateFiles(blogSite, ['blog/notes.md'], 'content_zh');
-    assert.equal(texts['content_zh/blog/notes.md'], '---\ntitle: "Notes: a primer"\ndate: 2025-04-01\ntags: [history]\n---\n\nText.\n');
+    assert.equal(texts['content_zh/blog/notes.md'], '---\ntitle: "Notes: a primer"\ntags: [history]\n---\n\nText.\n');
     const back = translateFiles(withTexts({ ...blogSite.texts, 'content_zh/blog/new.md': '---\ntitle: 新\ndraft: true\n---\n' }), ['blog/new.md'], 'content', 'content_zh');
     assert.match(back.texts['content/blog/new.md'], /draft: true/);
   });
@@ -114,6 +127,7 @@ describe('many posts at once', () => {
     const { files, name } = duplicatePost(blogSite, 'blog/engine.md', (title) => `${title} (copy)`);
     assert.equal(name, 'blog/engine-2.md');
     assert.deepEqual([files.texts['content/blog/engine-2.md'], files.texts['content_zh/blog/engine-2.md']].map((text) => /title: (.*)/.exec(text)![1]), ['The engine (copy) # as it was', '分析机 (copy)']);
-    assert.ok(postsOf(files, 'blog', english).find((post) => post.name === name)!.isDraft);
+    assert.deepEqual(publicIn(files, name), []);
+    assert.deepEqual(publicIn(setDraft(files, { name, file: `content/${name}` }, false), name).sort(), ['content', 'content_zh']);
   });
 });

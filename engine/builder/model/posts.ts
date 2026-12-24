@@ -1,7 +1,8 @@
+import { readDate } from '../../site/lib/dates.ts';
 import { firstHeading, isOn, listPosts, readPostFile, tagsOf, toSlug } from '../../site/lib/postFiles.ts';
 import { beside, getFile, nameIn, withFile, withoutFiles, type ProjectFiles } from './project.ts';
-import { textOf, type Language } from './site.ts';
-import { hasFile, readTable, writeTable, type Data } from './toml.ts';
+import { blogFolder, textOf, type Language } from './site.ts';
+import { hasFile, readTable, withValue, writeTable, type Data } from './toml.ts';
 import { remembered } from './words.ts';
 
 export interface Post {
@@ -15,11 +16,25 @@ export interface Post {
   date: string;
   tags: string[];
   isDraft: boolean;
+  isPinned: boolean;
+  /** Address of its picture */
+  cover: string;
+  /** The first words of its text */
+  opening: string;
 }
 
 const read = remembered(readPostFile, 3000);
 
-/** The posts in a folder below content/, newest first. */
+/** The first paragraph as plain text, which stands in for a summary. */
+export const openingOf = remembered((text): string => {
+  const post = read(text);
+  const body = (post.ok ? post.body : '').replace(/^ {0,3}(`{3,}|~{3,})[^]*?^ {0,3}\1\s*$/gm, '').replace(/<!--[^]*?-->/g, '');
+  const paragraph = body.split(/\n\s*\n/).map((part) => part.trim()).find((part) => part && !/^(#{1,6}\s|!\[|\||<|\$\$|-{3,}|https?:\S+$)/.test(part)) ?? '';
+  const words = paragraph.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\[\^[^\]]+\]/g, '').replace(/^(?:[-*+>]|\d+[.)])\s+/gm, '').replace(/\*+|`+|~~|\\(?=[^\w\s])/g, '').replace(/\s+/g, ' ');
+  return words.length > 160 ? `${words.slice(0, 160).trimEnd()}…` : words;
+}, 3000);
+
+/** The posts in a folder below content/, in the order in which visitors see them: pinned ones first, then the newest. */
 export function postsOf(files: ProjectFiles, folder: string, language: Language): Post[] {
   const posts = listPosts(Object.keys(files.texts), folder).map(({ name, slug }): Post => {
     const original = read(files.texts[`content/${name}`] ?? '');
@@ -28,20 +43,48 @@ export function postsOf(files: ProjectFiles, folder: string, language: Language)
     const post = read(files.texts[file]);
     const settings = { ...(original.ok && original.settings), ...(post.ok && { title: undefined, ...post.settings }) };
     const title = textOf(settings.title) || (post.ok && firstHeading(post.body)?.text) || name.replace(/^.*\/(?=.)|\.md$/g, '');
-    return { name, slug, file, title, date: textOf(settings.date).slice(0, 10) || (/(\d{4}-\d{2}-\d{2})-/.exec(name)?.[1] ?? ''), tags: tagsOf(settings.tags), isDraft: isOn(settings.draft) };
+    const date = textOf(settings.date) || (/(\d{4}-\d{2}-\d{2})-/.exec(name)?.[1] ?? '');
+    return { name, slug, file, title, date, tags: tagsOf(settings.tags), isDraft: isOn(settings.draft), isPinned: isOn(settings.pinned), cover: textOf(settings.cover), opening: textOf(settings.description) || openingOf(files.texts[file]) };
   });
-  return posts.sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title));
+  const times = new Map(posts.map((post) => [post, `${readDate(post.date) ?? ''} ${post.date}`]));
+  return posts.sort((a, b) => Number(b.isPinned) - Number(a.isPinned) || (times.get(a)! < times.get(b)! ? 1 : times.get(a)! > times.get(b)! ? -1 : 0));
+}
+
+/** Folders of the languages in which visitors can read a post */
+export function publicIn(files: ProjectFiles, name: string): string[] {
+  const settings = (file: string) => readTable(files, file) ?? {};
+  const original = hasFile(files, `content/${name}`) ? settings(`content/${name}`).draft : undefined;
+  return versionsOf(files, name).filter((file) => !isOn(settings(file).draft ?? original)).map((file) => file.slice(0, file.indexOf('/')));
+}
+
+/** The post at an address such as "blog/hello" */
+export function postOn(files: ProjectFiles, address: string): string | undefined {
+  const page = address.slice(0, address.indexOf('/'));
+  if (!page || readTable(files, `content/${page}.toml`)?.type !== 'blog') return undefined;
+  return listPosts(Object.keys(files.texts), blogFolder(files, page)).find(({ slug }) => `${page}/${slug}` === address)?.name;
 }
 
 /** Changes the settings at the top of a post, or of any other text. */
 export const setSettings = (files: ProjectFiles, file: string, change: (data: Data) => Data) => writeTable(files, file, change(readTable(files, file) ?? {}));
 
-/** Hides or publishes a post in all languages. A translation that says nothing about it does as the original in content/. */
-export const setDraft = (files: ProjectFiles, { name }: Post, isDraft: boolean) =>
-  versionsOf(files, name).reduce((all, file) => setSettings(all, file, ({ draft, ...rest }) => {
-    const follows = draft === undefined && file !== `content/${name}` && hasFile(files, `content/${name}`);
-    return isDraft && !follows ? { ...rest, draft: isOn(draft) ? draft : true } : rest;
-  }), files);
+/**
+ * Hides a post in all languages, or publishes it: the whole post, or only this language if visitors have the post in
+ * another one. A translation that says nothing about it does as the original in content/, and one that is a draft of its
+ * own stays a draft, because it may not be finished.
+ */
+export function setDraft(files: ProjectFiles, { name, file }: Pick<Post, 'name' | 'file'>, isDraft: boolean): ProjectFiles {
+  const original = `content/${name}`;
+  const put = (all: ProjectFiles, each: string, value?: unknown) => setSettings(all, each, (data) => withValue(data, ['draft'], value));
+  if (isDraft) {
+    return versionsOf(files, name).reduce((all, each) => {
+      const own = readTable(files, each)?.draft;
+      return put(all, each, isOn(own) ? own : each === original || !hasFile(files, original) ? true : undefined);
+    }, files);
+  }
+  const isElsewhere = publicIn(files, name).length > 0;
+  const next = [...new Set(isElsewhere ? [file] : [original, file])].filter((each) => hasFile(files, each)).reduce((all, each) => put(all, each), files);
+  return publicIn(next, name).includes(file.slice(0, file.indexOf('/'))) ? next : put(next, file, false);
+}
 
 export function setTags(files: ProjectFiles, { file, tags }: Post, change: (tags: string[]) => string[]): ProjectFiles {
   const next = change(tags);
@@ -78,7 +121,7 @@ export function duplicatePost(files: ProjectFiles, name: string, titleOf: (title
     const copy = withFile(all, target, getFile(files, path));
     const post = read(files.texts[path]);
     const title = post.ok ? textOf(post.settings.title) : '';
-    return setSettings(copy, target, (data) => ({ ...data, ...(title && { title: titleOf(title, path.slice(0, path.indexOf('/'))) }), draft: true }));
+    return title ? setSettings(copy, target, (data) => ({ ...data, title: titleOf(title, path.slice(0, path.indexOf('/'))) })) : copy;
   }, files);
-  return { files: next, name: free };
+  return { files: setDraft(next, { name: free, file: `content/${free}` }, true), name: free };
 }

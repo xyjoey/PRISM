@@ -10,7 +10,7 @@ import { hasFile, moved, readTable } from '../model/toml.ts';
 import ActionsMenu from './ActionsMenu.tsx';
 import Dialog from './Dialog.tsx';
 import ExamplesNotice from './ExamplesNotice.tsx';
-import { Field, TextInput } from './controls.tsx';
+import { Field, More, TextInput } from './controls.tsx';
 import { AddressDialog } from './ManageDialogs.tsx';
 import NextSteps from './NextSteps.tsx';
 import { DeletePages } from './PagesPanel.tsx';
@@ -135,7 +135,18 @@ function PageContent({ page, file, head }: { page: Page; file: string; head: Rea
       {!hasSectionsFirst && sections}
     </>
   );
-  if (page.type === 'blog' && postSchema) return <PostsEditor schema={postSchema} page={page.name} folder={blogFolder(files, page.name)} head={head}>{fields}</PostsEditor>;
+  if (page.type === 'blog' && postSchema) {
+    return (
+      <PostsEditor schema={postSchema} page={page.name} folder={blogFolder(files, page.name)} head={head}>
+        <More label={t('pageSettings')}>
+          {name}
+          <SchemaForm schema={schema} file={file} skip={['sections', 'source', 'buttons']} />
+          <More><SchemaForm schema={schema} file={file} only={['source']} /></More>
+        </More>
+        {sections}
+      </PostsEditor>
+    );
+  }
   return (
     <>
       <ExamplesNotice file={file} />

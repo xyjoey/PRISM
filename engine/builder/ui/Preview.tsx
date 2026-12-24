@@ -4,10 +4,13 @@ import { describeIssue } from '../../schema/index.ts';
 import { CUSTOM_CSS } from '../../site/lib/theme/css.ts';
 import type { FromFrame, ToFrame } from '../frame/messages.ts';
 import { HINT_PHOTO, withHints } from '../model/hints.ts';
-import type { ProjectFiles } from '../model/project.ts';
-import { HOME } from '../model/site.ts';
+import type { ShownText } from '../model/blocks.ts';
+import { nameIn, type ProjectFiles } from '../model/project.ts';
+import { HOME, type Language } from '../model/site.ts';
+import { hasFile } from '../model/toml.ts';
 import { targetsOf, type Place, type Target } from '../model/targets.ts';
 import { Segments } from './controls.tsx';
+import OriginalText from './OriginalText.tsx';
 import { useStudio } from './studio.ts';
 
 /** Widths of the page inside, in pixels. A computer screen is drawn smaller where it does not fit. */
@@ -26,23 +29,34 @@ const filesFor = (assets: ProjectFiles['assets']): Record<string, string | Blob>
 const isWithin = (place: Place, wanted: Place) =>
   place.file === wanted.file && place.paper === wanted.paper && (wanted.field === undefined || place.field === wanted.field) && (wanted.path ?? []).every((part, index) => place.path?.[index] === part);
 
+/** Where the user works, and whether something is being typed there */
+export interface Revealed extends Place {
+  isTyping?: boolean;
+}
+
 interface PreviewProps {
   pages?: Record<string, string>;
+  /** The texts of the page, with the lines of their paragraphs. Missing until they are read. */
+  texts?: ShownText[];
   failed: boolean;
   /** Page on display, such as "about" */
   page: string;
-  onPage: (page: string) => void;
+  /** A click has led to another page in one of the languages. */
+  onPage: (page: string, language: Language) => void;
   onSearch: () => void;
   /** Where the user works in the editor */
-  revealed?: Place;
+  revealed?: Revealed;
+  /** The text of the open post. The page has the width that is there, so that its letters are as large as on the website. */
+  post?: string;
 }
 
-export default function Preview({ pages, failed, page, onPage, onSearch, revealed }: PreviewProps) {
+export default function Preview({ pages, texts, failed, page, onPage, onSearch, revealed, post }: PreviewProps) {
   const { files, language, languages, setLanguage, issues, locale, t, goTo } = useStudio();
   const frame = useRef<HTMLIFrameElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const [isReady, setIsReady] = useState(false);
-  const [device, setDevice] = useState<'desktop' | 'phone'>(window.innerWidth < 600 ? 'phone' : 'desktop');
+  const [chosen, setDevice] = useState<'desktop' | 'phone' | null>(window.innerWidth < 600 ? 'phone' : null);
+  const [isOriginal, setOriginal] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [size, setSize] = useState({ width: 0, height: 0 });
 
@@ -52,17 +66,19 @@ export default function Preview({ pages, failed, page, onPage, onSearch, reveale
   const html = pages?.[page === HOME ? `${folder}index.html` : `${folder}${page}/index.html`] ?? pages?.[`${folder}index.html`];
   const css = pages?.[CUSTOM_CSS];
   const isDrawn = html !== undefined;
+  const original = post && [`content/${nameIn(post)}`, ...languages.map((other) => `${other.folder}/${nameIn(post)}`)].find((file) => file !== post && hasFile(files, file));
+  const canCompare = post !== undefined && original !== undefined && !post.startsWith('content/') && hasFile(files, post);
 
   useEffect(() => {
     const listen = ({ data, source }: MessageEvent<FromFrame>) => {
       if (source !== frame.current?.contentWindow) return;
       if (data.type === 'ready') setIsReady(true);
-      if (data.type === 'pick') goTo(data.target.place);
+      if (data.type === 'pick') goTo(data.place);
       if (data.type === 'go') {
         const address = data.path.replace(/^\/|\/$/g, '');
-        const { code } = languages.slice(1).find((other) => `${address}/`.startsWith(`${other.code}/`)) ?? languages[0];
-        setLanguage(code);
-        onPage((code === languages[0].code ? address : address.slice(code.length + 1)) || HOME);
+        const other = languages.slice(1).find(({ code }) => `${address}/`.startsWith(`${code}/`));
+        setLanguage((other ?? languages[0]).code);
+        onPage(decodeURIComponent(other ? address.slice(other.code.length + 1) : address) || HOME, other ?? languages[0]);
       }
       if (data.type === 'search') onSearch();
       if (data.type === 'theme') setTheme(data.theme);
@@ -92,7 +108,12 @@ export default function Preview({ pages, failed, page, onPage, onSearch, reveale
   }, [isReady, html, css, page, language.code, send]);
 
   useEffect(() => {
+    if (isReady) send({ type: 'texts', texts });
+  }, [isReady, texts, send]);
+
+  useEffect(() => {
     if (!isReady || !isDrawn || !revealed) return;
+    if (revealed.line !== undefined) return send({ type: 'follow', file: revealed.file, line: revealed.line, isTyping: revealed.isTyping ?? false });
     const targets = findTargets.current();
     const target = targets.find(({ place }) => isWithin(place, revealed)) ?? targets.find(({ place }) => place.field === 'title' && isWithin(place, { ...revealed, field: 'title' }));
     if (target) send({ type: 'reveal', target });
@@ -104,15 +125,18 @@ export default function Preview({ pages, failed, page, onPage, onSearch, reveale
     return () => observer.disconnect();
   }, []);
 
-  const width = device === 'phone' ? WIDTHS.phone : Math.max(WIDTHS.desktop, size.width);
+  // Next to a post, the page has the letters of the website until somebody asks for the whole page
+  const device = chosen ?? 'desktop';
+  const width = device === 'phone' ? WIDTHS.phone : post && !chosen ? Math.max(WIDTHS.phone, size.width) : Math.max(WIDTHS.desktop, size.width);
   const scale = size.width > 0 ? Math.min(1, size.width / width) : 1;
   const errors = issues.filter(({ severity }) => severity === 'error');
 
   return (
     <section className="preview" aria-label={t('preview')}>
       <div className="preview-bar">
-        <span className="hint"><MousePointerClick size={15} />{t('clickHint')}</span>
-        {languages.length > 1 && <Segments label={t('editingIn')} value={language.code} onChange={setLanguage} choices={languages.map(({ code, name }) => ({ value: code, name }))} />}
+        {!(canCompare && isOriginal) && <span className="hint"><MousePointerClick size={15} />{t('clickHint')}</span>}
+        {canCompare && <Segments label={t('preview')} value={isOriginal ? 'original' : 'preview'} onChange={(value) => setOriginal(value === 'original')} choices={[{ value: 'preview', name: t('preview') }, { value: 'original', name: t('original') }]} />}
+        {!post && languages.length > 1 && <Segments label={t('editingIn')} value={language.code} onChange={setLanguage} choices={languages.map(({ code, name }) => ({ value: code, name }))} />}
         <button type="button" className="quiet square" title={t(theme === 'light' ? 'dark' : 'light')} aria-label={t(theme === 'light' ? 'dark' : 'light')} onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}</button>
         <button type="button" className="quiet square" title={t(device === 'desktop' ? 'phone' : 'desktop')} aria-label={t(device === 'desktop' ? 'phone' : 'desktop')} onClick={() => setDevice(device === 'desktop' ? 'phone' : 'desktop')}>{device === 'desktop' ? <Smartphone size={16} /> : <Monitor size={16} />}</button>
       </div>
@@ -122,14 +146,15 @@ export default function Preview({ pages, failed, page, onPage, onSearch, reveale
           {errors.slice(0, 3).map((issue, index) => <p key={index}><strong>{issue.file}</strong> {describeIssue(issue, locale)}</p>)}
         </div>
       )}
-      <div className="stage" ref={stage} data-device={device}>
+      {canCompare && isOriginal && <OriginalText file={original} translation={post} line={revealed?.file === post ? revealed.line : undefined} />}
+      <div className="stage" ref={stage} data-device={device} hidden={canCompare && isOriginal}>
         <iframe
           ref={frame}
           title={t('preview')}
           src="./frame.html"
           // Without "allow-same-origin", code in the content cannot reach the Builder
           sandbox="allow-scripts"
-          style={{ width, height: size.height / scale, transform: `scale(${scale})` }}
+          style={{ width, height: size.height / scale, transform: scale < 1 ? `scale(${scale})` : undefined }}
         />
       </div>
     </section>

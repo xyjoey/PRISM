@@ -1,0 +1,212 @@
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import fc from 'fast-check';
+import { isInCode, readLines, readTokens } from '../../engine/builder/model/highlight.ts';
+import { changeBetween, placeAfter, withLineEnds } from '../../engine/builder/model/text-change.ts';
+import { addFootnote, addLink, addSource, changeIndent, continueBlock, insertBlock, insertFormatted, lengthOf, linkTo, pictureAt, toggleBlock, toggleMark, writePicture, type Writing } from '../../engine/builder/model/writing.ts';
+
+/** Square brackets in the examples show the selection, and one bar shows the cursor. */
+function read(marked: string): Writing {
+  const start = marked.search(/[⟦|]/);
+  const text = marked.replace(/[⟦⟧|]/g, '');
+  return marked[start] === '|' ? { text, start, end: start } : { text, start, end: marked.indexOf('⟧') - 1 };
+}
+
+const show = (writing: Writing | undefined) => writing && (writing.start === writing.end
+  ? `${writing.text.slice(0, writing.start)}|${writing.text.slice(writing.start)}`
+  : `${writing.text.slice(0, writing.start)}⟦${writing.text.slice(writing.start, writing.end)}⟧${writing.text.slice(writing.end)}`);
+
+const bold = (marked: string) => show(toggleMark(read(marked), '**', 'words'));
+const italic = (marked: string) => show(toggleMark(read(marked), '*', 'words'));
+const block = (mark: string) => (marked: string) => show(toggleBlock(read(marked), mark));
+const enter = (marked: string) => show(continueBlock(read(marked)));
+const tab = (marked: string) => show(changeIndent(read(marked), true));
+const back = (marked: string) => show(changeIndent(read(marked), false));
+
+describe('bold and italic', () => {
+  test('keep each other', () => {
+    assert.equal(italic('**⟦bold⟧**'), '***⟦bold⟧***');
+    assert.equal(italic('***⟦bold⟧***'), '**⟦bold⟧**');
+    assert.equal(bold('***⟦bold⟧***'), '*⟦bold⟧*');
+  });
+
+  test('go away again, also when their signs are selected', () => {
+    assert.equal(bold('**⟦bold⟧**'), '⟦bold⟧');
+    assert.equal(bold('⟦**bold**⟧'), '⟦bold⟧');
+  });
+
+  test('leave spaces and the signs of lists outside', () => {
+    assert.equal(bold('a⟦ word ⟧here'), 'a **⟦word⟧** here');
+    assert.equal(bold('⟦- one\n- two⟧'), '- **⟦one**\n- **two⟧**');
+    assert.equal(bold('⟦one two\n\nthree four⟧'), '**⟦one two**\n\n**three four⟧**');
+    assert.equal(bold('⟦## Title⟧'), '## **⟦Title⟧**');
+  });
+
+  test('start with an example, and end where the words end', () => {
+    assert.equal(bold('a |'), 'a **⟦words⟧**');
+    assert.equal(bold('a **⟦words⟧**'), 'a |');
+    assert.equal(bold('**Bold words|** and'), '**Bold words**| and');
+  });
+});
+
+describe('headings, lists and quotes', () => {
+  test('take the place of each other', () => {
+    assert.equal(block('## ')('### Sma|ll'), '## Sma|ll');
+    assert.equal(block('## ')('- it|em'), '## it|em');
+    assert.equal(block('- ')('## Ti|tle'), '- Ti|tle');
+    assert.equal(block('1. ')('⟦- one\n- two⟧'), '⟦1. one\n2. two⟧');
+  });
+
+  test('go away from all lines', () => {
+    const three = '⟦one\ntwo\nthree⟧';
+    assert.equal(block('- ')(three), '⟦- one\n- two\n- three⟧');
+    assert.equal(block('- ')('⟦- one\n- two\n- three⟧'), three);
+    assert.equal(block('> ')('> wi|se'), 'wi|se');
+  });
+
+  test('do not run into the text around them', () => {
+    assert.equal(block('- ')('Text.\non|e\nMore.'), 'Text.\n\n- on|e\n\nMore.');
+  });
+});
+
+describe('Enter and Tab', () => {
+  test('go on with a list', () => {
+    assert.equal(enter('- one|'), '- one\n- |');
+    assert.equal(enter('9. nine|'), '9. nine\n10. |');
+    assert.equal(enter('- [x] done|'), '- [x] done\n- [ ] |');
+    assert.equal(enter('> wise|'), '> wise\n> |');
+    assert.equal(enter('- 雪|落'), '- 雪\n- |落');
+  });
+
+  test('end a list at an empty point', () => {
+    assert.equal(enter('- one\n- |'), '- one\n|');
+    assert.equal(enter('- one\n  - |'), '- one\n- |');
+  });
+
+  test('do nothing special elsewhere', () => {
+    assert.equal(enter('Text|'), undefined);
+    assert.equal(enter('```\n- one|\n```'), undefined);
+    assert.equal(tab('Text|'), undefined);
+  });
+
+  test('move a point in and out, and count again', () => {
+    assert.equal(tab('1. one\n2. two|'), '1. one\n   1. two|');
+    assert.equal(back('1. one\n   1. two|'), '1. one\n2. two|');
+    assert.equal(back('- one|'), '- one|');
+  });
+});
+
+describe('links, blocks and notes', () => {
+  test('an address on words makes a link', () => {
+    assert.equal(show(linkTo(read('see ⟦the notes ⟧now'), 'https://example.org')), 'see [the notes](https://example.org) |now');
+    assert.equal(linkTo(read('see| it'), 'https://example.org'), undefined);
+    assert.equal(linkTo(read('⟦see⟧ it'), 'no address'), undefined);
+    assert.equal(show(addLink(read('⟦https://example.org⟧'), 'words')), '[⟦words⟧](https://example.org)');
+    assert.equal(show(linkTo(read('⟦it⟧'), 'https://example.org/a_(b)')), '[it](https://example.org/a_(b))|');
+    assert.equal(show(linkTo(read('⟦it⟧'), 'https://example.org/a)b')), '[it](https://example.org/a%29b)|');
+    // The usual way to a link: the button first, and then the address
+    assert.equal(linkTo(addLink(read('see ⟦it⟧'), 'words'), 'https://example.org'), undefined);
+    assert.equal(linkTo(read('[it](⟦old⟧)'), 'https://example.org'), undefined);
+  });
+
+  test('a picture never cuts a sentence', () => {
+    assert.equal(show(insertBlock(read('One sen|tence.\n\nMore.'), '![](/a.png)')), 'One sentence.\n\n![](/a.png)\n\n|More.');
+    assert.equal(show(insertBlock(read('|'), '![](/a.png)')), '![](/a.png)\n\n|');
+    assert.equal(show(insertBlock(read('One\n\n|- two'), '---')), 'One\n\n---\n\n|- two');
+  });
+
+  test('a table or a line takes nothing away', () => {
+    assert.equal(show(insertBlock(read('One ⟦or two⟧ words.'), '---')), 'One or two words.\n\n---\n\n|');
+    assert.equal(show(insertBlock(read('```\na⟦b⟧\nc\n```\nMore.'), '---')), '```\nab\nc\n```\n\n---\n\n|More.');
+  });
+
+  test('selected words become code or a formula', () => {
+    const [code, formula] = [(marked: string) => show(addSource(read(marked), 'code', 'x')), (marked: string) => show(addSource(read(marked), 'formula', 'x'))];
+    assert.equal(code('|'), '```python\n⟦x⟧\n```\n\n');
+    assert.equal(code('Text.\n⟦for a in b:\n  print(a)\n⟧More.'), 'Text.\n\n```\nfor a in b:\n  print(a)|\n```\n\nMore.');
+    assert.equal(code('Run ⟦`a + b`⟧ first'), 'Run\n\n```\na + b|\n```\n\nfirst');
+    assert.equal(code('⟦a ``` b⟧'), '````\na ``` b|\n````\n\n');
+    assert.equal(formula('- ⟦$x^2$⟧'), '$$\nx^2|\n$$\n\n');
+  });
+
+  test('no word gets lost on the way into a block', () => {
+    const text = fc.string({ unit: fc.constantFrom('a', '雪', ' ', '\n', '- ', '> ', '1. ', '`', '```', '$', '$$'), maxLength: 14 });
+    const lettersOf = (words: string) => words.replace(/[^a雪]/g, '');
+    fc.assert(fc.property(text, fc.nat(), fc.nat(), (words, a, b) => {
+      const [start, end] = [a % (words.length + 1), b % (words.length + 1)].sort((x, y) => x - y);
+      for (const next of [insertBlock({ text: words, start, end }, 'X'), addSource({ text: words, start, end }, 'code', 'X'), addSource({ text: words, start, end }, 'formula', 'X')]) {
+        assert.equal(lettersOf(next.text), lettersOf(words));
+        assert.ok(next.start >= 0 && next.start <= next.end && next.end <= next.text.length);
+      }
+    }), { numRuns: 1000 });
+  });
+
+  test('a pasted list does not start in the middle of a sentence', () => {
+    assert.equal(show(insertFormatted(read('One| two'), '- a\n- b\n')), 'One\n\n- a\n- b|\n\ntwo');
+    assert.equal(show(insertFormatted(read('One | two'), '**bold**')), 'One **bold**| two');
+    assert.equal(show(insertFormatted(read('|'), '## Title\n\nText.')), '## Title\n\nText.|');
+  });
+
+  test('a note gets the next number', () => {
+    assert.equal(show(addFootnote(read('One[^1] two|.\n\n[^1]: First.\n'), 'Note')), 'One[^1] two[^2].\n\n[^1]: First.\n[^2]: ⟦Note⟧\n');
+  });
+
+  test('a picture keeps every sign of its description and caption', () => {
+    fc.assert(fc.property(fc.string(), fc.string(), (alt, caption) => {
+      const flat = (text: string) => text.replace(/\s*\n\s*/g, ' ');
+      const line = writePicture({ alt, caption, address: '/a b.png' });
+      const found = pictureAt(`Text\n\n${line}\n`, 8);
+      assert.deepEqual([found?.alt, found?.caption, found?.address], [flat(alt), flat(caption), '/a b.png']);
+    }), { numRuns: 300 });
+  });
+
+  test('the length counts words and Chinese characters', () => {
+    assert.deepEqual(lengthOf('Two words, 三个字 and [a link](https://example.org/not/this).'), { words: 5, letters: 3, minutes: 1 });
+  });
+});
+
+describe('the drawn copy', () => {
+  const signs = fc.stringMatching(/^(?:[-*_`#>|$[\]()!\\~ \n]|[a-z雪]|\d\. |\*\*|```|\$\$){0,60}$/);
+
+  test('has every letter of the text', () => {
+    fc.assert(fc.property(signs, (text) => {
+      const lines = readLines(text);
+      assert.equal(lines.map((line) => line.text).join('\n'), text);
+      for (const line of lines) assert.equal(readTokens(line).map((token) => token.text).join(''), line.text);
+    }), { numRuns: 1000 });
+  });
+
+  test('knows code', () => {
+    const text = 'a\n```js\n- b\n```\nc';
+    assert.deepEqual(readLines(text).map(({ kind }) => kind), ['text', 'fence', 'code', 'fence', 'text']);
+    assert.equal(isInCode(text, text.indexOf('b')), true);
+    assert.equal(isInCode(text, text.indexOf('c')), false);
+  });
+});
+
+describe('the cursor after a change from outside', () => {
+  const after = (before: string, now: string) => {
+    const change = changeBetween(before, now);
+    return change.start + change.added.length;
+  };
+
+  test('is where something has changed', () => {
+    assert.equal(after('one again two', 'one two'), 4);
+    assert.equal(after('one two', 'one more two'), 9);
+  });
+
+  test('stays at its letter', () => {
+    fc.assert(fc.property(fc.string(), fc.string(), fc.string(), fc.string(), (start, removed, added, end) => {
+      const [before, now] = [start + removed + end, start + added + end];
+      const change = changeBetween(before, now);
+      assert.equal(now, before.slice(0, change.start) + change.added + before.slice(change.start + change.removed));
+      const at = before.length - Math.floor(end.length / 2);
+      if (at > change.start + change.removed) assert.equal(now.slice(placeAfter(change, at)), before.slice(at));
+    }), { numRuns: 500 });
+  });
+
+  test('and the line ends of the file stay', () => {
+    assert.equal(withLineEnds('a\nb', 'x\r\ny'), 'a\r\nb');
+    assert.equal(withLineEnds('a\nb', 'x\ny'), 'a\nb');
+  });
+});

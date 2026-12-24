@@ -1,5 +1,5 @@
 import { getRuntimeI18nConfig } from '../../site/lib/i18n/config.ts';
-import { folderOf as folderOfPosts, isOn, listPosts } from '../../site/lib/postFiles.ts';
+import { folderOf as folderOfPosts, listPosts } from '../../site/lib/postFiles.ts';
 import { pageSchemas, type Path } from '../../schema/index.ts';
 import { nameIn, withFile, withoutFiles, type ProjectFiles } from './project.ts';
 import { arrangeList, hasFile, readTable, setValue, valueAt, without, writeTable, type Data } from './toml.ts';
@@ -321,6 +321,9 @@ export function addSection(files: ProjectFiles, page: string, folder: string, ty
   return languagesOf(files).reduce((all, language) => withFile(all, `${language.folder}/${source}`, type === 'list' ? 'news = []\n' : ''), next);
 }
 
+/** What a post says. Its date, its picture and whether it is a draft follow the original. */
+const TRANSLATED = ['title', 'description', 'tags', 'links'];
+
 /** Starts a translation with copies of files in content/ or another language, and of the texts that they name. */
 export function translateFiles(files: ProjectFiles, names: string[], folder: string, from = 'content'): ProjectFiles {
   const sources = names.flatMap((name) => (name.endsWith('.toml') ? sourcesOf(readTable(files, `${from}/${name}`)) : [])).filter((source) => !source.endsWith('.bib'));
@@ -328,8 +331,8 @@ export function translateFiles(files: ProjectFiles, names: string[], folder: str
     const [original, translation] = [`${from}/${name}`, `${folder}/${name}`];
     if (!hasFile(all, original) || hasFile(all, translation)) return all;
     const next = withFile(all, translation, all.texts[original]);
-    // The translation of a draft is published together with the original
-    return from === 'content' && name.endsWith('.md') && isOn(readTable(files, original)?.draft) ? setValue(next, translation, ['draft'], undefined) : next;
+    const shared = from === 'content' && name.endsWith('.md') ? Object.keys(readTable(files, original) ?? {}).filter((field) => !TRANSLATED.includes(field)) : [];
+    return shared.reduce((texts, field) => setValue(texts, translation, [field], undefined), next);
   }, files);
 }
 

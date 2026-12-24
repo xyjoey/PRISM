@@ -1,35 +1,74 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ChangeEvent, type CompositionEvent, type ReactNode, type RefObject } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ChangeEvent, type CompositionEvent, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { ChevronDown, CircleHelp } from 'lucide-react';
 import type { Issue } from '../../schema/index.ts';
 import { advice } from '../model/advice.ts';
+import { changeBetween } from '../model/text-change.ts';
 import { placeId, useStudio } from './studio.ts';
+
+/** Texts whose cursor is remembered, as many as there are steps to take back */
+const REMEMBERED = 200;
 
 /**
  * What stands in an input: exactly what was typed, even if the content keeps it without the space at its end, or cannot
  * take it yet. Changes from elsewhere replace it, such as undo.
  */
-export function useDraft(value: string, commit: (value: string) => void) {
+export function useDraft<Extra extends unknown[]>(element: RefObject<HTMLInputElement | HTMLTextAreaElement | null>, given: string, commit: (value: string, ...extra: Extra | []) => void) {
   const { round } = useStudio();
+  // Inputs know only one kind of line end, and would lose the cursor over the other one
+  const value = given.includes('\r') ? given.replace(/\r\n?/g, '\n') : given;
   const [state, setState] = useState({ draft: value, value, round, isTyped: false });
   if (state.isTyped || state.value !== value || state.round !== round) {
     setState({ draft: state.isTyped && state.round === round ? state.draft : value, value, round, isTyped: false });
   }
 
-  const take = (draft: string) => {
+  /** Where the cursor was in each text before it was changed */
+  const places = useRef(new Map<string, [number, number]>());
+  const remember = () => {
+    const { value: text, selectionStart, selectionEnd } = element.current!;
+    places.current.delete(text);
+    places.current.set(text, [selectionStart ?? 0, selectionEnd ?? 0]);
+    if (places.current.size > REMEMBERED) places.current.delete(places.current.keys().next().value!);
+  };
+  useEffect(() => {
+    const input = element.current;
+    input?.addEventListener('beforeinput', remember);
+    return () => input?.removeEventListener('beforeinput', remember);
+  });
+
+  const own = useRef(state.draft);
+  const shown = useRef(state.draft);
+  useLayoutEffect(() => {
+    const before = shown.current;
+    shown.current = state.draft;
+    const input = element.current;
+    if (!input || before === state.draft || own.current === state.draft) return;
+    // The browser moves the cursor to the end when a text changes from elsewhere, such as undo. It belongs to the place of the change.
+    own.current = state.draft;
+    if (input.type !== 'text' && !(input instanceof HTMLTextAreaElement)) return;
+    const { start, added } = changeBetween(before, state.draft);
+    const [from, to] = places.current.get(state.draft) ?? [start + added.length, start + added.length];
+    if (document.activeElement === input || input instanceof HTMLTextAreaElement) input.setSelectionRange(from, to);
+  }, [element, state.draft]);
+
+  const take = (draft: string, ...extra: Extra | []) => {
+    own.current = draft;
     // The next value is the answer to this change
     setState({ draft, value, round, isTyped: true });
-    commit(draft);
+    commit(draft, ...extra);
   };
 
   return {
     draft: state.draft,
     take,
+    remember,
     bind: {
       value: state.draft,
       onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         // Chinese characters are made of several letters, and count when they are complete
-        if ((event.nativeEvent as InputEvent).isComposing) setState({ ...state, draft: event.target.value });
-        else take(event.target.value);
+        if ((event.nativeEvent as InputEvent).isComposing) {
+          own.current = event.target.value;
+          setState({ ...state, draft: event.target.value });
+        } else take(event.target.value);
       },
       onCompositionEnd: (event: CompositionEvent<HTMLInputElement | HTMLTextAreaElement>) => take(event.currentTarget.value),
     },
@@ -107,6 +146,7 @@ interface TextProps {
   value: string;
   onChange: (value: string) => void;
   onFocus?: () => void;
+  onKeyDown?: (event: KeyboardEvent) => void;
   placeholder?: string;
   type?: 'text' | 'email' | 'url' | 'number';
   list?: string;
@@ -117,24 +157,29 @@ export function TextInput({ id = '', value, onChange, label, ...rest }: TextProp
   const element = useRef<HTMLInputElement>(null);
   useWanted(id, element);
   // "url" and "email" bring the right keyboard on phones, and the check tells what is wrong
-  return <input ref={element} id={id || undefined} aria-label={label} autoComplete="off" {...rest} {...useDraft(value, onChange).bind} />;
+  return <input ref={element} id={id || undefined} aria-label={label} autoComplete="off" {...rest} {...useDraft(element, value, onChange).bind} />;
 }
 
 /** Grows with its text. */
 export function LongText({ id = '', value, onChange, rows = 2, label, className, ...rest }: Omit<TextProps, 'type' | 'list'> & { rows?: number; className?: string }) {
   const element = useRef<HTMLTextAreaElement>(null);
-  const { draft, bind } = useDraft(value, onChange);
+  const { draft, bind } = useDraft(element, value, onChange);
   useWanted(id, element);
   useGrowing(element, draft);
-  return <textarea ref={element} id={id || undefined} aria-label={label} className={className} rows={rows} {...rest} {...bind} />;
+  return <textarea ref={element} id={id || undefined} aria-label={label} className={className} rows={rows} style={{ '--rows': rows } as CSSProperties} {...rest} {...bind} />;
 }
 
-export function useGrowing(element: RefObject<HTMLTextAreaElement | null>, text: string) {
+/** Most browsers do this by themselves, with "field-sizing" in the styles. */
+function useGrowing(element: RefObject<HTMLTextAreaElement | null>, text: string) {
   useLayoutEffect(() => {
     const area = element.current;
-    if (!area) return;
+    if (!area || CSS.supports('field-sizing', 'content')) return;
+    // Without its height for a moment, the area would pull everything around it to another place
+    const panel = area.closest('.panel, .dialog');
+    const top = panel?.scrollTop ?? 0;
     area.style.height = 'auto';
     area.style.height = `${area.scrollHeight + 2}px`;
+    if (panel) panel.scrollTop = top;
   }, [element, text]);
 }
 

@@ -9,12 +9,20 @@ import { useThemeStore } from '@/lib/stores/themeStore';
 import { HINT_MARK } from '../model/hints.ts';
 import { compact, findTarget, type Spot, type Target } from '../model/targets.ts';
 import { setFiles, setPosts, SITE, withFiles } from './files';
+import { blockAt, follow, markTexts, placeAt } from './lines';
+import type { ShownText } from '../model/blocks.ts';
 import type { FromFrame, ToFrame } from './messages';
 
 const root = createRoot(document.getElementById('root')!);
 const send = (message: FromFrame) => window.parent.postMessage(message, '*');
 
 let targets: Target[] = [];
+/** The line that is being written, which stays in sight when the page changes */
+let written: { file: string; line: number } | null = null;
+/** Unknown for a moment after another page has opened */
+let texts: ShownText[] | undefined;
+/** A click on a text in this moment */
+let early: (() => void) | undefined;
 /** Another page starts at its top. The same page stays where it is. */
 let shownPath = '';
 
@@ -70,7 +78,8 @@ function spotsAround(element: Element): Spot[] {
   return spots;
 }
 
-const targetAt = (element: Element) => findTarget(targets, spotsAround(element), Boolean(element.closest('nav, header')));
+// A post and a paper have a header of their own, which is not the menu
+const targetAt = (element: Element) => findTarget(targets, spotsAround(element), Boolean(element.closest('nav, header')) && !element.closest('main'));
 
 let marked: Element | null = null;
 function mark(element: Element | null) {
@@ -82,23 +91,41 @@ function mark(element: Element | null) {
 
 document.addEventListener('pointerover', ({ target }) => {
   const element = target as Element;
+  const block = blockAt(element);
+  if (block) return mark(block);
   const spots = spotsAround(element);
   const found = targetAt(element);
   // The innermost element that shows the whole piece
   const own = found && spots.findIndex(({ text, address }) => text.includes(found.text) || address?.includes(found.text));
   let marks: Element | null = own === undefined || own < 0 ? null : element;
   for (let i = 0; marks && i < own!; i++) marks = marks.parentElement;
-  mark(marks);
+  // A frame around everything says nothing
+  mark(marks?.matches('article, main, .markdown') ? null : marks);
 });
 document.documentElement.addEventListener('pointerleave', () => mark(null));
 
+const placeOf = (element: Element, x: number, y: number) => placeAt(element, x, y) ?? targetAt(element)?.place;
+
 document.addEventListener('click', (event) => {
   const element = event.target as Element;
-  const found = targetAt(element);
-  if (found) send({ type: 'pick', target: found });
   const link = element.closest('a');
   // Only the pages of the website open here
-  if (link && !(link.href.startsWith(SITE) && link.pathname.endsWith('/'))) event.preventDefault();
+  const isPage = link !== null && link.href.startsWith(SITE) && link.pathname.endsWith('/') && !link.getAttribute('href')!.startsWith('#');
+  const { clientX: x, clientY: y } = event;
+  if (!texts && !isPage && element.closest('main .markdown')) {
+    event.preventDefault();
+    early = () => {
+      const place = element.isConnected ? placeOf(element, x, y) : undefined;
+      if (place) send({ type: 'pick', place });
+    };
+    return;
+  }
+  const found = isPage ? targetAt(element)?.place : placeOf(element, x, y);
+  // The tags of the open post are edited, and other links are followed
+  const isEdited = found !== undefined && (!isPage || found.path?.[0] === 'tags');
+  if (isEdited) send({ type: 'pick', place: found });
+  if (link && (!isPage || isEdited)) event.preventDefault();
+  if (isPage && isEdited) event.stopPropagation();
 }, true);
 document.addEventListener('submit', (event) => event.preventDefault(), true);
 
@@ -107,6 +134,12 @@ document.addEventListener('keydown', (event) => {
   event.preventDefault();
   send({ type: 'search' });
 });
+
+/** Every new drawing of a text loses the signs of its lines. */
+function connectTexts() {
+  markTexts(texts ?? []);
+  if (written) follow(written.file, written.line, true);
+}
 
 function reveal(target: Target) {
   if (target.text.length < 2) return;
@@ -122,9 +155,21 @@ window.addEventListener('message', ({ data, source }: MessageEvent<ToFrame>) => 
   if (data.type === 'files') setFiles(data.files);
   if (data.type === 'posts') setPosts(data.text);
   if (data.type === 'reveal') reveal(data.target);
+  if (data.type === 'follow') {
+    written = data.isTyping ? data : null;
+    follow(data.file, data.line, data.isTyping);
+  }
   if (data.type === 'page') {
     targets = data.targets;
+    if (written) mark(null);
     showPage(data.html, data.css);
+    connectTexts();
+  }
+  if (data.type === 'texts') {
+    texts = data.texts;
+    connectTexts();
+    if (texts) early?.();
+    early = undefined;
   }
   if (data.type === 'look') useThemeStore.getState().setTheme(data.theme);
 });
