@@ -171,11 +171,10 @@ export default function Navigation({ items, siteTitle, titleOrigin, onePage }: N
   const nav = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    const handleScroll = () => {
-      const isScrolled = window.scrollY > 20;
-      setScrolled(isScrolled);
-    };
+    const handleScroll = () => setScrolled(window.scrollY > 20);
 
+    // The browser can have scrolled already
+    handleScroll();
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);

@@ -319,6 +319,19 @@ for (const { name, root, base } of sites) {
       }, { viewport: { width: 1280, height: 500 } });
     });
 
+    test('the menu bar has a background wherever the text begins behind it', async () => {
+      await visit('blog/', async (page) => {
+        const isOpaque = () => page.waitForFunction(() => getComputedStyle(document.querySelector('nav > div')!).backgroundColor !== 'rgba(0, 0, 0, 0)');
+        await scrollPage(page, 300);
+        await isOpaque();
+        for (const again of [() => page.reload(), () => page.goto('about:blank').then(() => page.goBack())]) {
+          await again();
+          await themeButton(page).waitFor();
+          await isOpaque();
+        }
+      }, { viewport: { width: 1280, height: 500 } });
+    });
+
     test('the headings of a blog and of its search go down one level at a time', async () => {
       await visit('blog/', async (page) => {
         const levels = () => page.locator('main :is(h1, h2, h3, h4)').evaluateAll((headings) => headings.map(({ tagName }) => tagName).slice(0, 3).join());
