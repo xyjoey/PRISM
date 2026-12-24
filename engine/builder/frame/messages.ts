@@ -1,6 +1,6 @@
+import { z } from 'zod';
 import type { ShownText } from '../model/blocks.ts';
 import type { Origin } from '../../site/lib/origin.ts';
-import type { Place } from '../model/places.ts';
 
 /** From the Builder to the preview */
 export type ToFrame =
@@ -17,13 +17,19 @@ export type ToFrame =
   /** Scrolls along with the cursor in a text */
   | { type: 'follow'; name: string; line: number; isTyping: boolean };
 
-/** From the preview to the Builder */
-export type FromFrame =
-  | { type: 'ready' }
+/** From the preview to the Builder. Code in the content can send messages as well, so only this form is accepted. */
+export const fromFrame = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('ready') }),
   /** A click on something that is edited: where it comes from, and the word or the line */
-  | { type: 'pick'; origin: Origin; at: Pick<Place, 'line' | 'word' | 'before'> }
+  z.object({
+    type: z.literal('pick'),
+    origin: z.tuple([z.string()], z.union([z.string(), z.number()])),
+    at: z.object({ line: z.number(), word: z.string(), before: z.number() }).partial(),
+  }),
   /** A click on a link to another page, such as "/publications/", or to one in another language, such as "/zh/publications/" */
-  | { type: 'go'; path: string }
+  z.object({ type: z.literal('go'), path: z.string() }),
   /** The keys that open the search were pressed in the page */
-  | { type: 'search' }
-  | { type: 'theme'; theme: 'light' | 'dark' };
+  z.object({ type: z.literal('search') }),
+  z.object({ type: z.literal('theme'), theme: z.enum(['light', 'dark']) }),
+]);
+export type FromFrame = z.infer<typeof fromFrame>;

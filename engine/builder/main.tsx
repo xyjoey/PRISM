@@ -7,7 +7,8 @@ import { serverStorage, type ServerStorage } from './model/server-storage.ts';
 import { createSession, type Session } from './model/session.ts';
 import { DisconnectedError, type Storage } from './model/storage.ts';
 import Builder from './ui/Builder.tsx';
-import { translator } from './ui/words.ts';
+import Rescue from './ui/Rescue.tsx';
+import { firstLocale, translator } from './ui/words.ts';
 
 const KEY = 'prism-builder-key';
 
@@ -29,7 +30,7 @@ async function fetchTemplate(): Promise<Record<string, string | Blob>> {
 }
 
 const root = createRoot(document.getElementById('builder')!);
-const t = translator(navigator.language.startsWith('zh') ? 'zh' : 'en');
+const t = translator(firstLocale());
 const say = (title: string, text = '') => root.render(<div className="message"><h1>{title}</h1><p>{text}</p></div>);
 
 async function start() {
@@ -46,7 +47,7 @@ async function start() {
   try {
     const session = createSession(storage, await storage.open());
     if (folder) onNewKey(() => void goOn(folder, session));
-    root.render(<Builder session={session} inBrowser={storage.inBrowser} />);
+    root.render(<Rescue session={session}><Builder session={session} inBrowser={storage.inBrowser} /></Rescue>);
   } catch (error) {
     if (error instanceof DisconnectedError) return say(t('noKeyTitle'), t('noKeyText'));
     say(t('openFailedTitle'), t('openFailedText'));

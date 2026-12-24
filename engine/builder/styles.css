@@ -578,6 +578,7 @@ select:focus {
 
 .segments {
   display: inline-flex;
+  flex-wrap: wrap;
   align-self: flex-start;
   border: 1px solid var(--line);
   border-radius: var(--round);
@@ -2296,6 +2297,10 @@ li[data-selected] .item {
 /* The rest is about the page, but the switch keeps its place */
 .preview-bar[data-original] > :not(.segments) {
   visibility: hidden;
+}
+
+.preview-bar .segments {
+  flex: none;
 }
 
 .preview-bar .hint {

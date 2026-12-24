@@ -4,7 +4,7 @@ import { freePath, withFile, type Asset, type ProjectFiles } from '../model/proj
 import Dialog from './Dialog.tsx';
 import { TextInput } from './controls.tsx';
 import CropDialog from './CropDialog.tsx';
-import { BadPicture, isPicture, MAX_FILE_SIZE, pictureName, preparePicture } from './pictures.ts';
+import { BadPicture, isPicture, MAX_FILE_SIZE, preparePicture } from './pictures.ts';
 import { assetAddress, useStudio } from './studio.ts';
 
 /** Address on the website: "public/pdf/a.pdf" is "/pdf/a.pdf" */
@@ -18,9 +18,8 @@ export function useUpload() {
   const { t, tell } = useStudio();
   return async (file: File): Promise<{ name: string; asset: Asset } | undefined> => {
     try {
-      const asset = isPicture(file.name) || file.type.startsWith('image/') ? await preparePicture(file) : { size: file.size, blob: file };
-      if (asset.size > MAX_FILE_SIZE) return void tell(t('tooLarge'));
-      return { name: isPicture(file.name) || file.type.startsWith('image/') ? pictureName(file.name) : file.name, asset };
+      const ready = isPicture(file.name) || file.type.startsWith('image/') ? await preparePicture(file) : { name: file.name, asset: { size: file.size, blob: file } };
+      return ready.asset.size > MAX_FILE_SIZE ? void tell(t('tooLarge')) : ready;
     } catch (error) {
       if (!(error instanceof BadPicture)) throw error;
       tell(t('badPicture'));

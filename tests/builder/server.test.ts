@@ -90,6 +90,14 @@ describe('files outside of the content', () => {
   });
 });
 
+test('the browser is started with an address that gives the key only once', async () => {
+  const { pathname } = new URL(server.startUrl);
+  assert.ok(!server.startUrl.includes(key));
+  const places = [];
+  for (const address of [`/start/${'x'.repeat(32)}`, '/start', pathname, pathname]) places.push((await ask(address, { headers: { authorization: '' } })).headers.location);
+  assert.deepEqual(places, ['/', '/', `/#key=${key}`, '/']);
+});
+
 test('the page comes with strict rules, and the preview is cut off', async () => {
   const page = await ask('/', { headers: { authorization: '' } });
   assert.match(page.text, /content="folder"/);

@@ -54,6 +54,8 @@ async function readBody(request: IncomingMessage): Promise<Buffer | undefined> {
 export interface BuilderServer {
   /** Address to open, with the key in it */
   url: string;
+  /** Leads there once. Everybody on this computer can see with which address the browser is started. */
+  startUrl: string;
   close: () => Promise<void>;
 }
 
@@ -62,6 +64,7 @@ export async function serveBuilder({ root, app, port }: { root: string; app: str
   const key = makeKey();
   // Pictures cannot send a key along, so it is part of their address. It opens nothing else.
   const filesKey = makeKey();
+  let ticket: string | undefined = makeKey();
   let origins: string[] = [];
 
   const sendJson = (response: ServerResponse, status: number, data: unknown) =>
@@ -130,6 +133,11 @@ export async function serveBuilder({ root, app, port }: { root: string; app: str
 
       response.setHeader('x-content-type-options', 'nosniff');
       const [folder, given, ...rest] = address.split('/');
+      if (folder === 'start') {
+        const isRight = ticket !== undefined && isKey(given, ticket);
+        if (isRight) ticket = undefined;
+        return void response.writeHead(303, { location: isRight ? `/#key=${key}` : '/', 'cache-control': 'no-store' }).end();
+      }
       if (folder === 'files') {
         if (!isKey(given, filesKey) || !readOne(root, `public/${rest.join('/')}`)) return refuse(response, 404, 'missing');
         // A picture or page with scripts in it must not act as the Builder. PDF viewers need no such limit, and do not work with it.
@@ -163,6 +171,7 @@ export async function serveBuilder({ root, app, port }: { root: string; app: str
 
   return {
     url: `http://${HOST}:${used}/#key=${key}`,
+    startUrl: `http://${HOST}:${used}/start/${ticket}`,
     close: async () => {
       server.closeAllConnections();
       server.close();
@@ -179,6 +188,6 @@ function openInBrowser(url: string) {
 
 export async function startBuilder({ root, port, open }: { root: string; port: number; open: boolean }): Promise<BuilderServer> {
   const server = await serveBuilder({ root, app: await buildBuilder(), port });
-  if (open) openInBrowser(server.url);
+  if (open) openInBrowser(server.startUrl);
   return server;
 }

@@ -82,8 +82,8 @@ export default function FindPapers({ id, papers, found, onFound, collect }: Prop
             setInput(text);
             setState('ready');
             if (!collect) onFound([]);
-            // Whoever pastes a whole reference wants to see it
-            if (text.length - input.length > 6 && readReference(text)) void look(text);
+            // Whoever pastes a whole reference wants to see it. The field has to show the text before it can be emptied.
+            if (text.length - input.length > 6 && readReference(text)) setTimeout(() => void look(text));
           }}
         />
         <button type="button" className="main" disabled={state === 'looking' || !input.trim()} onClick={() => void look()}>{t('find')}</button>

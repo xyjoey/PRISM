@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Globe, Redo2, Search, Undo2 } from 'lucide-react';
 import { useStore } from 'zustand';
-import type { Locale } from '../../schema/index.ts';
 import { followPaper } from '../model/papers.ts';
 import { changedPaths, getFile, nameIn, type ProjectFiles } from '../model/project.ts';
 import type { Session } from '../model/session.ts';
@@ -34,15 +33,9 @@ import { StudioContext, useTop, type Studio, type View } from './studio.ts';
 import TransferButtons, { type Opener } from './TransferButtons.tsx';
 import { ClashDialog, RefusedDialog } from './Trouble.tsx';
 import { useRender } from './useRender.ts';
-import { translator, type WordKey } from './words.ts';
+import { firstLocale, LOCALE_KEY, translator, type WordKey } from './words.ts';
 
-const LOCALE_KEY = 'prism-builder-language';
 const PREVIEW_KEY = 'prism-builder-preview';
-
-function firstLocale(): Locale {
-  const chosen = localStorage.getItem(LOCALE_KEY) ?? navigator.language;
-  return chosen.startsWith('zh') ? 'zh' : 'en';
-}
 
 interface OpenPlace {
   view: View;

@@ -30,21 +30,30 @@ export async function drawPicture(source: ImageBitmap, [x, y, width, height]: nu
 }
 
 const MAX_WIDTH = 1600;
+const ENDINGS: Record<string, string> = { 'image/png': '.png', 'image/webp': '.webp', 'image/jpeg': '.jpg' };
+
+/** What a WebP file says about itself in its first bytes */
+const MOVES = 2;
+const HAS_HIDDEN_DATA = 4 | 8;
+async function readFlags(file: Blob): Promise<number> {
+  const head = new Uint8Array(await file.slice(0, 21).arrayBuffer());
+  return String.fromCharCode(...head.subarray(12, 16)) === 'VP8X' ? head[20] : 0;
+}
 
 /**
- * A picture for the website. Photos are drawn again, which makes them smaller and takes out hidden data such as the
- * place where they were taken. Drawings and animations stay as they are.
+ * A picture for the website, and its name. Photos are drawn again, which makes them smaller and takes out hidden data
+ * such as the place where they were taken. Drawings and animations stay as they are.
  */
-export async function preparePicture(file: File): Promise<Asset> {
-  if (/\.(svg|gif)$/i.test(file.name)) return { size: file.size, blob: file };
+export async function preparePicture(file: File): Promise<{ name: string; asset: Asset }> {
+  const original = { name: file.name, asset: { size: file.size, blob: file } };
+  const type = /\.png$/i.test(file.name) ? 'image/png' : /\.webp$/i.test(file.name) ? 'image/webp' : 'image/jpeg';
+  const flags = type === 'image/webp' ? await readFlags(file) : 0;
+  if (/\.(svg|gif)$/i.test(file.name) || flags & MOVES) return original;
 
   const source = await openPicture(file);
   const scale = Math.min(1, MAX_WIDTH / Math.max(source.width, source.height));
-  const type = /\.(png|webp)$/i.test(file.name) ? 'image/png' : 'image/jpeg';
   const drawn = await drawPicture(source, [0, 0, source.width, source.height], { width: Math.round(source.width * scale), height: Math.round(source.height * scale) }, type);
-  // A small drawing can grow when it is drawn again, and it carries no hidden data worth the size
-  return type === 'image/png' && scale === 1 && file.size < drawn.size && /\.png$/i.test(file.name) ? { size: file.size, blob: file } : drawn;
+  // A drawing can grow when it is drawn again. So does WebP in Safari, which can only write PNG instead.
+  if (type !== 'image/jpeg' && !(flags & HAS_HIDDEN_DATA) && file.size < drawn.size) return original;
+  return { name: file.name.replace(/\.[^.]*$/, '') + ENDINGS[drawn.blob!.type], asset: drawn };
 }
-
-/** The name for a prepared picture, whose format may have changed */
-export const pictureName = (name: string) => (/\.(svg|gif|png)$/i.test(name) ? name : `${name.replace(/\.[^.]*$/, '')}${/\.webp$/i.test(name) ? '.png' : '.jpg'}`);

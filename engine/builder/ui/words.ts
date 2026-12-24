@@ -491,6 +491,9 @@ const pairs = {
   showPaperPage: ['Show its page', '查看论文页面'],
 
   // Trouble
+  stopped: ['PRISM Builder has stopped', 'PRISM Builder 已停止运行'],
+  stoppedText: ['Something in your content or on this page could not be shown. Your content is still there. If it does not help to try again, undo the last change, or save a copy and open another zip file.', '内容或页面中存在无法显示的部分，已有内容不受影响。如重试无效，请撤销上一步修改，或保存副本后打开其他 zip 文件。'],
+  tryAgain: ['Try again', '重试'],
   refusedTitle: ['This change needs a fresh file', '需要重写文件'],
   refusedText: ['{file} is written in a way that PRISM cannot change in one place only. It can write the whole file again. Your content stays, but notes behind a # are lost. The old file is kept as {file}.bak.', '{file} 的写法不支持局部修改，但可以重写整个文件。内容保持不变，# 后的注释会丢失，原文件保存为 {file}.bak。'],
   rewrite: ['Write it again', '重写文件'],
@@ -504,6 +507,14 @@ const pairs = {
   fileDeleted: ['(deleted)', '（已删除）'],
   updatedOutside: ['Updated by another program: {what}', '已载入其他程序的修改：{what}'],
 } satisfies Record<string, [string, string]>;
+
+export const LOCALE_KEY = 'prism-builder-language';
+
+/** The language that was chosen, or that of the browser */
+export function firstLocale(): Locale {
+  const chosen = localStorage.getItem(LOCALE_KEY) ?? navigator.language;
+  return chosen.startsWith('zh') ? 'zh' : 'en';
+}
 
 export type WordKey = keyof typeof pairs;
 export type Translate = (key: WordKey, values?: Record<string, string | number>) => string;
