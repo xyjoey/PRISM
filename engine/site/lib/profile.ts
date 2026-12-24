@@ -39,7 +39,7 @@ function loadProfileLinks(locale?: string): ProfileLink[] {
   function linkOf(field: string, content: unknown): ProfileLink[] {
     const lines = textsOf(content).map((line) => line.trim());
     const [value] = lines;
-    if (field === 'email') return value ? [emailLink(value)] : [];
+    if (field === 'email') return value ? [emailLink(value.replace(/^mailto:\s*/i, ''))] : [];
     if (field.startsWith('location')) {
       const isFirst = field === Object.keys(social).find((name) => name.startsWith('location'));
       return isFirst && (textOf(location) || addressLines.length > 0) ? [locationLink()] : [];

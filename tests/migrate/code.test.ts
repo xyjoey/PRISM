@@ -65,6 +65,9 @@ test('only the words of PRISM are cut out of the bottom line', () => {
   const footer = (text: string) => config(move({ 'src/components/layout/Footer.tsx': `export default function Footer() {\n  return <footer><p>${text}</p></footer>;\n}\n` }).files).footer.text;
   assert.equal(footer('© 2025 Ada · ICP 12345678 · Built with <a href="https://github.com/xyjoey/PRISM">PRISM</a>'), '© 2025 Ada · ICP 12345678');
   assert.equal(footer('最后更新：2025-01-02 京ICP备12345678号 | 由 PRISM 构建'), '京ICP备12345678号');
+  assert.equal(footer('<a href="https://github.com/xyjoey/PRISM">Built with PRISM</a><span className="ml-2">🚀</span><span>京ICP备12345678号</span>'), '京ICP备12345678号');
+  assert.equal(footer('© 2026 Ada Lovelace ·&nbsp;<a href="https://github.com/xyjoey/PRISM">Built with PRISM</a> <span>🚀</span>'), '© 2026 Ada Lovelace');
+  assert.equal(footer('Built with PRISM and 🚀 fuel'), 'and 🚀 fuel');
   assert.equal(footer('PRISM Lab, University of London'), 'PRISM Lab, University of London');
   assert.equal(footer('Last updated: Loading...'), undefined);
 });

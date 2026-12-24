@@ -32,6 +32,13 @@ describe('links under the photo', () => {
     assert.equal(links('whatsapp = "https://chat.whatsapp.com/Ab12345"')[0].url, 'https://chat.whatsapp.com/Ab12345');
   });
 
+  it('write to an e-mail address, with or without "mailto:"', () => {
+    const expected = { url: 'mailto:ada@example.org', detail: ['ada (at) example.org'] };
+    for (const address of ['ada@example.org', 'mailto:ada@example.org', 'MAILTO: ada@example.org']) {
+      assert.deepEqual(links(`email = "${address}"`).map(({ url, detail }) => ({ url, detail })), [expected]);
+    }
+  });
+
   it('tell names with a dot from websites', () => {
     const shown = (fields: string) => links(fields).map(({ url, detail }) => url ?? detail)[0];
     assert.deepEqual(shown('wechat = "zhang.san"'), ['zhang.san']);
