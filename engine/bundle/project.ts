@@ -11,7 +11,7 @@ export interface Project {
 
 const USER_FILE = /^(content(_[\w-]+)?|public|custom)\/./;
 const CONTENT_FILE = /^content(_[\w-]+)?\/./;
-const CONTENT_TEXT = /^content(_[\w-]+)?\/.*\.(toml|md|bib)$/;
+const CONTENT_TEXT = /^content(_[\w-]+)?\/.*\.(toml|md|bib|html|css)$/;
 
 export const isUserFile = (path: string) => USER_FILE.test(path);
 export const isContentFile = (path: string) => CONTENT_FILE.test(path);

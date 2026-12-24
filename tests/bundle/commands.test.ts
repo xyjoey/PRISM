@@ -9,10 +9,17 @@ import { makeFolder, makeProject, prism, read, replace, write } from '../node/pr
 
 test('pack and open take a website there and back', async () => {
   const root = makeProject();
+  write(root, 'content/custom.css', '.own { color: red; }');
+  write(root, 'content/map.html', '<p>My map</p>');
+  write(root, 'content/cv.toml', `${read(root, 'content/cv.toml')}\n[[sections]]\ntype = "embed"\nsource = "map.html"\n`);
   const packed = await prism(root, ['pack']);
   assert.equal(packed.code, 0, packed.output);
   const zip = path.join(root, 'my-website.zip');
-  const files = listZip(fs.readFileSync(zip)).map((file) => file.path);
+  const entries = listZip(fs.readFileSync(zip));
+  const files = entries.map((file) => file.path);
+  const page = async (name: string) => new TextDecoder().decode(await entries.find((file) => file.path === name)!.read());
+  assert.match(await page('custom.css'), /\.own/);
+  assert.match(await page('cv/index.html'), /My map/);
   for (const file of ['index.html', 'cv/index.html', '404.html', 'ada.svg', 'AGENTS.md', 'prism/source.zip']) assert.ok(files.includes(file), file);
 
   const other = makeProject();

@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { isContentText } from '../bundle/project.ts';
 
 const CONTENT_FOLDER = /^content(_[\w-]+)?$/;
-const TEXT_FILE = /\.(toml|md|bib|html|css)$/;
 
 /** Paths of all files below a folder, links followed. */
 export function listFiles(folder: string): string[] {
@@ -38,8 +38,8 @@ export function readContent(root: string): Record<string, string> {
   const files: Record<string, string> = {};
 
   for (const folder of contentFolders(root)) {
-    for (const file of listFiles(path.join(root, folder))) {
-      if (TEXT_FILE.test(file)) files[`${folder}/${file}`] = fs.readFileSync(path.join(root, folder, file), 'utf8');
+    for (const file of listFiles(path.join(root, folder)).map((name) => `${folder}/${name}`)) {
+      if (isContentText(file)) files[file] = fs.readFileSync(path.join(root, file), 'utf8');
     }
   }
 
