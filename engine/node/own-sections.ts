@@ -120,7 +120,11 @@ export function explainOwnError(root: string, error: unknown, drawn?: string): O
   const frame = (error as Error).stack?.split('\n').map(find).find((place) => place);
   if (!frame && !drawn && SUSPENDED.test((error as Error).message)) return { text: `${[...ownSections(root).values()].join(' or ')}: ${explain((error as Error).message)}` };
   if (!frame && !drawn) return undefined;
-  return describe(frame ?? { file: ownSections(root).get(drawn!) ?? `custom/sections/${drawn}.tsx` }, (error as Error).message, drawn);
+  const { name, message } = error as Error;
+  if (frame) return describe(frame, message, drawn);
+  // React draws the parts of a component after the component itself, so the line is not known
+  const text = name === 'TypeError' ? `Icon, Link or another part in it got something else than it needs, and "npm run typecheck" shows the line. (${message})` : message;
+  return describe({ file: ownSections(root).get(drawn!) ?? `custom/sections/${drawn}.tsx` }, text, drawn);
 }
 
 const describe = ({ file, line }: { file: string; line?: number }, message: string, drawn?: string): OwnProblem =>

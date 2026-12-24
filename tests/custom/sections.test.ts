@@ -7,7 +7,7 @@ import { describeNote, openBundle, packSite } from '../../engine/bundle/index.ts
 import { buildEngine } from '../../engine/node/build.ts';
 import { readProject } from '../../engine/node/bundle.ts';
 import { drawPage } from '../blocks/pages.ts';
-import { makeProject, prism, read, replace, write } from '../node/project.ts';
+import { makeProject, prism, read, replace, repository, write } from '../node/project.ts';
 import { makeCopy } from './copy.ts';
 
 const component = `import { lazy, memo, useState } from 'react';
@@ -92,7 +92,7 @@ describe('own components in the finished website', () => {
   for (const [what, from, to, message] of [
     ['a typing mistake', '<div className', '<div <className', /custom\/sections\/PaperMap\.tsx, line 14: /],
     ['a mistake while drawing', "shout(item.title!)", 'item.tags[5].name', /custom\/sections\/PaperMap\.tsx, line 17: .*undefined/],
-    ['a mistake inside of another component', 'content={content}', 'content={"text" as never}', /custom\/sections\/PaperMap\.tsx: .*undefined/],
+    ['a mistake inside of another component', 'content={content}', 'content={"text" as never}', /custom\/sections\/PaperMap\.tsx: Icon, Link or another part in it got something else than it needs, and "npm run typecheck" shows the line\. \(.*undefined/],
     ['code for browsers', 'useState(props.zoom)', 'useState(window.innerWidth)', /PaperMap\.tsx, line 11: window is not defined\. .* inside useEffect/],
     ['a missing file', '../lib/shout', '../lib/shuot', /PaperMap\.tsx, line 3: There is no file "\.\.\/lib\/shuot"/],
     ['a missing package', "import './PaperMap.css'", "import 'leaflet-nothing/dist/all.css'", /PaperMap\.tsx.*npm install leaflet-nothing\n/],
@@ -112,6 +112,24 @@ describe('own components in the finished website', () => {
       assert.equal(read(root, 'out/index.html'), before, 'the last website stays');
     });
   }
+
+  test('can use every part as the manual shows it', async () => {
+    const examples = [...read(repository, 'docs/wiki/Own-components.md').matchAll(/^\| `(\w+)` \| `([^`]+)` \|/gm)];
+    const parts = examples.filter(([, , code]) => /^[<{]/.test(code)).map(([, , code]) => code);
+    assert.equal(parts.length, examples.length - 1, 'useLocale is a line of its own');
+    write(root, 'custom/sections/PaperMap.tsx', `import { ${examples.map(([, name]) => name).join(', ')}, type SectionProps } from '@/custom';
+
+export default function PaperMap({ content, items, links }: SectionProps) {
+  const locale = useLocale();
+  const [item] = items;
+  return <div lang={locale}>${parts.map((code) => code.replace('content={content}', 'content={content!}')).join('\n')}</div>;
+}
+`);
+    const { code, output } = await prism(root, ['build'], {}, cli(root));
+    write(root, 'custom/sections/PaperMap.tsx', component);
+    assert.equal(code, 0, output);
+    assert.match(read(root, 'out/index.html'), /<div lang="en">.*Turin.*>Home<.*<svg.*class="h-5 w-5".*alt="The engine".*>My CV<.*All places.*<\/div>/);
+  });
 
   test('have to exist', async () => {
     replace(root, 'content/about.toml', '"PaperMap"', '"Papermaps"');
