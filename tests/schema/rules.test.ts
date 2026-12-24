@@ -309,6 +309,7 @@ const examples: Record<IssueCode, Example | Example[]> = {
     { wrong: config('"en", "zh"', '"en", "中文"'), right: withFile('content/config.toml', files[CONFIG].replaceAll('"zh"', '"zh_CN"').replace('zh =', 'zh-cn =')), at: CONFIG, line: 'locales = ["en", "中文"]' },
     { wrong: config('"en", "zh"', '"English", "zh"'), at: CONFIG, line: 'locales = ["English", "zh"]' },
   ],
+  'locale-country': { wrong: config('"en", "zh"', '"en", "cn"'), at: CONFIG, line: 'locales = ["en", "cn"]' },
   'locale-default': { wrong: config('default_locale = "en"', 'default_locale = "fr"'), at: CONFIG, line: 'default_locale = "fr"' },
   'locale-folder': { wrong: config('"en", "zh"', '"en", "zh", "fr"'), right: { ...config('default_locale = "en"', 'default_locale = "zh"') }, at: CONFIG, line: 'locales = ["en", "zh", "fr"]' },
 

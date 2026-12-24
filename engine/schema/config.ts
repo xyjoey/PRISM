@@ -96,7 +96,13 @@ const textGroups: Record<string, [string, string]> = {
   profile: ['Under the photo', '头像下方'],
   home: ['Home page', '首页'],
   publications: ['Papers', '论文'],
+  buttons: ['Buttons', '按钮'],
+  status: ['Status', '状态'],
+  types: ['Kinds', '类型'],
+  markdown: ['Texts', '正文'],
+  blog: ['Blog', '博客'],
   footer: ['Bottom of the page', '页脚'],
+  notFound: ['Page that does not exist', '页面不存在时'],
 };
 
 /** One field for every text of the interface, so that new ones need no work here. */

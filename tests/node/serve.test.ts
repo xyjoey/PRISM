@@ -13,6 +13,8 @@ write(parent, 'secret.txt', 'secret');
 write(parent, 'out-of-reach/secret.txt', 'secret');
 write(folder, 'index.html', 'home');
 write(folder, '404.html', 'no such page');
+write(folder, 'zh/404.html', '没有此页');
+write(parent, '404.html', 'secret');
 write(folder, 'cv/index.html', 'cv');
 write(folder, 'about.html', 'about');
 write(folder, 'papers/论文 1.pdf', '0123456789');
@@ -68,6 +70,11 @@ describe('static server', () => {
 
     const twoSlashes = await getRaw(server, '//cv');
     assert.equal(twoSlashes.status, 301);
+  });
+
+  test('answers with 404.html in the language of the address', async () => {
+    for (const address of ['/zh/nothing', '/zh/a/b/']) assert.equal((await getRaw(server, address)).body, '没有此页');
+    for (const address of ['/zh-cn/nothing', '/%00/a', '/../nothing', '/%2e%2e/nothing']) assert.notEqual((await getRaw(server, address)).body, 'secret', address);
   });
 
   test('answers with 404.html, also for folders without a page and for a wrong upper or lower case', async () => {

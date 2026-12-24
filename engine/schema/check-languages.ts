@@ -11,6 +11,9 @@ function isLanguageCode(locale: string): boolean {
   }
 }
 
+/** Codes of countries that people take for the code of the language */
+const COUNTRIES: Record<string, string> = { cn: 'zh', cz: 'cs', dk: 'da', gb: 'en', gr: 'el', jp: 'ja', kr: 'ko', ua: 'uk', us: 'en', vn: 'vi' };
+
 /** The languages in [i18n] and the folders with their translations. */
 export function checkLanguages({ files, config, i18n, translations, report }: Site) {
   const settings = tableOf(config.data.i18n);
@@ -20,6 +23,11 @@ export function checkLanguages({ files, config, i18n, translations, report }: Si
   for (const locale of wrong) report('locale-code', { ...at(i18n.enabled ? 'locales' : 'default_locale'), params: { locale } });
   // The folders are named after the codes
   if (wrong.length > 0) return;
+
+  for (const locale of i18n.enabled ? i18n.locales : []) {
+    const suggestion = COUNTRIES[locale];
+    if (suggestion) report('locale-country', { ...at('locales'), params: { locale, suggestion } });
+  }
 
   for (const key of ['default_locale', 'fixed_locale'] as const) {
     const value = textOf(settings[key]);

@@ -417,6 +417,11 @@ const siteRules = {
     en: '“{locale}” is not the code of a language, so write one such as en, zh or pt-br, and put its name below [i18n.labels].',
     zh: '“{locale}”不是有效的语言代码，请使用 en、zh、pt-br 等代码，语言名称在 [i18n.labels] 中设置。',
   },
+  'locale-country': {
+    severity: 'warning',
+    en: '“{locale}” is a country and not a language, so browsers and search engines do not understand it. Write “{suggestion}” instead, and call the folder content_{suggestion}/.',
+    zh: '“{locale}”是国家代码而非语言代码，浏览器和搜索引擎无法识别，请改为“{suggestion}”，并将文件夹重命名为 content_{suggestion}/。',
+  },
   'locale-default': {
     severity: 'warning',
     en: '{field} is “{value}”, which is not in the list of locales, so PRISM uses “{used}” until you add it or correct it.',

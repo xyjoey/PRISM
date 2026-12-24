@@ -107,7 +107,7 @@ function connect(server: ViteDevServer, root: string, own: ReturnType<typeof pre
       const page = pages[address.endsWith('/') ? `${name}index.html` : name];
       if (page !== undefined) sendPage(200, page);
       else if (pages[`${name}/index.html`]) redirect(response, withSlash);
-      else if (!sendPublicFile()) sendPage(404, pages['404.html']);
+      else if (!sendPublicFile()) sendPage(404, pages[`${name.split('/')[0]}/404.html`] ?? pages['404.html']);
     } catch (error) {
       failed = true;
       server.ssrFixStacktrace(error as Error);

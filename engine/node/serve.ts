@@ -147,8 +147,10 @@ export async function serve({ folder, base = '/', port = 3000 }: ServeOptions): 
     if (!address.startsWith(base)) return sendText(response, 404, `The website starts at ${base}`);
     if (sendStatic(request, response, folder, address.slice(base.length), withSlash)) return;
 
-    const notFound = path.join(folder, '404.html');
-    if (isFile(notFound)) sendFile(request, response, notFound, 404);
+    // Below "/zh/", it is the Chinese one, as on most hosts
+    const language = address.slice(base.length).match(/^[a-z-]+(?=\/)/)?.[0] ?? '';
+    const notFound = [language, ''].map((place) => path.join(folder, place, '404.html')).find(isFile);
+    if (notFound) sendFile(request, response, notFound, 404);
     else sendText(response, 404, 'There is no such page.');
   });
 

@@ -5,6 +5,8 @@ import { fieldMeta, unwrap, walkFields, type Path } from './fields.ts';
 import type { Issue, Report } from './issue.ts';
 import type { TomlFile } from './toml.ts';
 
+/** Names from HTML and other templates */
+const SAME: Record<string, string> = { href: 'url', link: 'url', text: 'label' };
 const MONTH_DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
 /** Dates are shown as they are written, so only impossible ones and numbers without a year count as unclear. */
@@ -95,7 +97,8 @@ function reportUnknown(schema: z.ZodObject, path: Path, keys: string[], values: 
   for (const key of keys) {
     const value = values[key];
     const expected = isListOfBlocks(value) && listFor(value);
-    const suggestion = closest(key, missing.filter((name) => !fieldMeta(known.shape[name] as z.ZodType)?.movedTo));
+    const free = missing.filter((name) => !fieldMeta(known.shape[name] as z.ZodType)?.movedTo);
+    const suggestion = free.includes(SAME[key]) ? SAME[key] : closest(key, free);
     if (path[0] === 'author' && contactFields.includes(key)) add('moved-field', [...path, key], { place: '[social]' });
     else if (path.length === 0 && defaultOnly.includes(key)) add('default-only', [...path, key]);
     else if (expected) add('list-name', [...path, key], { found: key, expected });
