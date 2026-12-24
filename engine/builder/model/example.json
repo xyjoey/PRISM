@@ -1,0 +1,93 @@
+{
+  "texts": {
+    "content/about.toml": "686-lox0mq",
+    "content/awards.toml": "534-ms44b8",
+    "content/bio.md": "376-iqe93y",
+    "content/blog/hello-world.md": "926-5dmvn",
+    "content/blog.toml": "97-19bj9c7",
+    "content/collaborators.toml": "834-19f06y7",
+    "content/config.toml": "3406-1x4on7o",
+    "content/cv.md": "714-1y0cfkj",
+    "content/cv.toml": "44-1mrq57d",
+    "content/news.toml": "177-u8ft9z",
+    "content/publications.bib": "8929-1e6ik5j",
+    "content/publications.toml": "1838-1jqrvx1",
+    "content/services.toml": "203-11fkagz",
+    "content/teaching.toml": "327-1uk8j3",
+    "content_zh/about.toml": "355-z541j2",
+    "content_zh/awards.toml": "358-19uobv",
+    "content_zh/bio.md": "129-1lcbuy3",
+    "content_zh/blog/hello-world.md": "590-175vht4",
+    "content_zh/blog.toml": "73-7xdhw9",
+    "content_zh/config.toml": "822-117fhfz",
+    "content_zh/cv.md": "326-12wxve",
+    "content_zh/cv.toml": "44-1x118j0",
+    "content_zh/news.toml": "106-1ciupuu",
+    "content_zh/publications.toml": "243-33vixz",
+    "content_zh/services.toml": "132-uf14bj",
+    "content_zh/teaching.toml": "158-1ka6iat"
+  },
+  "assets": {
+    "public/bio.jpg": 86490,
+    "public/favicon.svg": 193,
+    "public/papers/example.png": 255281,
+    "public/pdf/example.pdf": 736,
+    "public/poster/example.pdf": 738,
+    "public/slides/example.pdf": 738
+  },
+  "papers": {
+    "liu2024stability": "Numerical Stability Analysis of High-Order Runge-Kutta Methods in Quantum Dynamics",
+    "smith2024constructive": "A Constructive Proof of the Generalized Riemann Hypothesis for Function Fields over Finite Constants",
+    "brown2023monte": "Monte Carlo Simulations of Phase Transitions in 2D Ising Models on Non-Euclidean Lattices",
+    "doe2025existence": "On the Existence and Uniqueness of Solutions to Non-Linear Stochastic Partial Differential Equations",
+    "liu2025algorithmic": "Algorithmic Complexity of Tensor Network Contractions in Many-Body Localization",
+    "liu2026lowrank": "Low-Rank Approximations for the Dynamics of Open Quantum Systems"
+  },
+  "settings": {
+    "content/config.toml": {
+      "site": {
+        "title": "Jiale Liu",
+        "description": "PhD student at the University of Example.",
+        "last_updated": "November 18, 2025"
+      },
+      "author": {
+        "name": "Jiale Liu",
+        "title": "PhD Student",
+        "institution": "University of Example",
+        "avatar": "/bio.jpg"
+      },
+      "social": {
+        "email": "john.doe@example.com",
+        "location": "City, Country",
+        "location_url": "https://maps.google.com",
+        "location_details": [
+          "Room 123, Science Building,",
+          "University Avenue, City, Country"
+        ],
+        "google_scholar": "https://scholar.google.com",
+        "orcid": "https://orcid.org",
+        "github": "https://github.com",
+        "linkedin": "https://linkedin.com"
+      }
+    },
+    "content_zh/config.toml": {
+      "site": {
+        "title": "刘嘉乐",
+        "description": "某某大学博士生个人主页。",
+        "last_updated": "2025年11月18日"
+      },
+      "author": {
+        "name": "刘嘉乐",
+        "title": "博士生",
+        "institution": "某某大学"
+      },
+      "social": {
+        "location": "城市，国家",
+        "location_details": [
+          "理科楼 123 室，",
+          "大学路，城市，国家"
+        ]
+      }
+    }
+  }
+}

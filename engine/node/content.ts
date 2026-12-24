@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { decodeText } from '../bundle/encoding.ts';
 import { isContentText } from '../bundle/project.ts';
 
 const CONTENT_FOLDER = /^content(_[\w-]+)?$/;
@@ -39,7 +40,7 @@ export function readContent(root: string): Record<string, string> {
 
   for (const folder of contentFolders(root)) {
     for (const file of listFiles(path.join(root, folder)).map((name) => `${folder}/${name}`)) {
-      if (isContentText(file)) files[file] = fs.readFileSync(path.join(root, file), 'utf8');
+      if (isContentText(file)) files[file] = decodeText(fs.readFileSync(path.join(root, file))).text;
     }
   }
 

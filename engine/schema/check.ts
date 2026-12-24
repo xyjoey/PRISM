@@ -20,7 +20,7 @@ export interface CheckOptions {
 const MAX_FILE_SIZE = 25 * 1024 * 1024;
 
 /** Pieces of the example content, most telling first. */
-const templateTexts = [
+export const templateTexts = [
   'john.doe@example.com', 'University of Example', '某某大学', 'City, Country', '城市，国家',
   'Example Award', '示例奖项', 'Example Course', '示例课程', 'Reviewed papers for...', '参与审阅论文。',
   'A sample post that shows what you can write.', '一篇示例文章，展示可以写哪些内容。', 'liu2024stability', 'smith2024constructive', 'brown2023monte', 'doe2025existence', 'liu2025algorithmic',

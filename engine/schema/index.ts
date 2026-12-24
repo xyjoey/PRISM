@@ -1,4 +1,4 @@
-export { checkContent, type CheckOptions } from './check.ts';
+export { checkContent, templateTexts, type CheckOptions } from './check.ts';
 export { describeIssue, formatIssue, type Issue, type Locale } from './issue.ts';
 export type { IssueCode, Severity } from './rules.ts';
 export { configSchema, translatedConfigSchema, type SiteConfig, type TranslatedConfig } from './config.ts';

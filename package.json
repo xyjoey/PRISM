@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "builder": "node engine/cli.mjs builder",
     "dev": "node engine/cli.mjs dev",
     "check": "node engine/cli.mjs check",
     "build": "node engine/cli.mjs build",

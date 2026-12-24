@@ -1,0 +1,180 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { after, before, describe, test } from 'node:test';
+import { serverStorage } from '../../engine/builder/model/server-storage.ts';
+import { DisconnectedError, OutdatedError } from '../../engine/builder/model/storage.ts';
+import { serveBuilder, type BuilderServer } from '../../engine/builder/server/server.ts';
+import { makeFolder, makeProject, read, write } from '../node/project.ts';
+
+const root = makeProject();
+const outside = makeFolder();
+const app = makeFolder();
+let server: BuilderServer;
+let origin: string;
+let key: string;
+
+before(async () => {
+  write(app, 'index.html', '<meta name="prism-storage" content="browser">');
+  write(app, 'frame.html', 'preview');
+  write(app, 'assets/main.js', 'script');
+  write(outside, 'secret.txt', 'secret');
+  fs.symlinkSync(outside, path.join(root, 'public/elsewhere'));
+  server = await serveBuilder({ root, app, port: 0 });
+  const url = new URL(server.url);
+  origin = url.origin;
+  key = url.hash.slice('#key='.length);
+});
+after(() => server.close());
+
+/** fetch() cleans addresses up and sets the host itself. This does not. */
+function ask(address: string, { method = 'GET', headers = {}, body = '' }: { method?: string; headers?: Record<string, string>; body?: string } = {}): Promise<{ status: number; headers: http.IncomingHttpHeaders; text: string }> {
+  return new Promise((resolve, reject) => {
+    const { hostname, port } = new URL(origin);
+    const request = http.request({ hostname, port, path: address, method, headers: { authorization: `Bearer ${key}`, ...headers } }, (response) => {
+      let text = '';
+      response.on('data', (part) => (text += part));
+      response.on('end', () => resolve({ status: response.statusCode!, headers: response.headers, text }));
+    });
+    request.on('error', reject);
+    request.end(body);
+  });
+}
+
+describe('strangers', () => {
+  const cases: Array<[string, Record<string, string>, number]> = [
+    ['without the key', { authorization: '' }, 401],
+    ['with a wrong key', { authorization: `Bearer ${'x'.repeat(32)}` }, 401],
+    ['on another website', { origin: 'https://evil.example' }, 403],
+    ['in a page without an origin', { origin: 'null' }, 403],
+    ['with a name of their own for this computer', { host: 'evil.example' }, 403],
+  ];
+  for (const [name, headers, status] of cases) {
+    test(`${name} read and write nothing`, async () => {
+      const before = read(root, 'content/bio.md');
+      assert.equal((await ask('/api/project', { headers })).status, status);
+      assert.equal((await ask('/api/files/content/bio.md', { method: 'PUT', headers, body: 'changed' })).status, status);
+      assert.equal(read(root, 'content/bio.md'), before);
+    });
+  }
+
+  test('see no pictures', async () => {
+    assert.equal((await ask(`/files/${'x'.repeat(32)}/ada.svg`)).status, 404);
+  });
+});
+
+describe('files outside of the content', () => {
+  const names = ['package.json', 'content/../package.json', '../secret.txt', '/etc/hosts', 'content/.env', 'content/run.js', 'public/../../secret.txt', 'content_zh/../engine/cli.mjs', 'public/a\\..\\b', 'public/con'];
+  for (const name of names) {
+    test(`${name} cannot be read or written`, async () => {
+      for (const method of ['GET', 'PUT', 'DELETE']) {
+        const { status } = await ask(`/api/files/${encodeURIComponent(name)}`, { method, body: method === 'PUT' ? 'x' : '' });
+        assert.ok([403, 404].includes(status), `${method}: ${status}`);
+      }
+    });
+  }
+
+  test('are not changed through a link', async () => {
+    const name = '/api/files/public/elsewhere/secret.txt';
+    const { status, headers } = await ask(name);
+    assert.equal(status, 200);
+    assert.equal((await ask(name, { method: 'PUT', body: 'x', headers: { 'if-match': headers.etag! } })).status, 403);
+    assert.equal((await ask(name, { method: 'DELETE', headers: { 'if-match': headers.etag! } })).status, 403);
+    assert.equal((await ask('/api/files/public/elsewhere/new.txt', { method: 'PUT', body: 'x' })).status, 403);
+  });
+
+  test('stay as they are', () => {
+    assert.equal(read(outside, 'secret.txt'), 'secret');
+    assert.deepEqual(fs.readdirSync(outside), ['secret.txt']);
+  });
+});
+
+test('the page comes with strict rules, and the preview is cut off', async () => {
+  const page = await ask('/', { headers: { authorization: '' } });
+  assert.match(page.text, /content="folder"/);
+  assert.match(String(page.headers['content-security-policy']), /default-src 'none'.*frame-ancestors 'none'/);
+  assert.ok(!page.text.includes(key));
+  const frame = await ask('/frame.html');
+  assert.match(String(frame.headers['content-security-policy']), /sandbox allow-scripts;.*connect-src 'none'/);
+});
+
+describe('the storage', () => {
+  const open = () => serverStorage(key, origin);
+
+  test('opens the whole project', async () => {
+    const { files, versions } = await open().open();
+    assert.equal(files.texts['content/bio.md'], read(root, 'content/bio.md'));
+    const picture = files.assets['public/ada.svg'];
+    assert.equal(picture.size, read(root, 'public/ada.svg').length);
+    assert.equal((await ask(new URL(picture.url!, origin).pathname)).status, 200);
+    assert.ok(versions['content/bio.md'] && versions['public/ada.svg']);
+  });
+
+  test('writes and removes files', async () => {
+    const storage = open();
+    const { versions } = await storage.open();
+    const version = await storage.write('content/bio.md', 'Neu – 新\n', versions['content/bio.md']);
+    assert.equal(read(root, 'content/bio.md'), 'Neu – 新\n');
+    assert.equal((await storage.versions())['content/bio.md'], version);
+
+    const added = await storage.write('public/new/photo.png', { size: 3, blob: new Blob([new Uint8Array([1, 2, 3])]) });
+    assert.deepEqual([...fs.readFileSync(path.join(root, 'public/new/photo.png'))], [1, 2, 3]);
+    await storage.remove('public/new/photo.png', added);
+    assert.ok(!fs.existsSync(path.join(root, 'public/new')));
+    assert.ok(!fs.readdirSync(path.join(root, 'content')).some((name) => name.endsWith('.tmp')));
+  });
+
+  test('never overwrites what another program wrote', async () => {
+    const storage = open();
+    const { versions } = await storage.open();
+    write(root, 'content/bio.md', 'from my editor');
+    await assert.rejects(storage.write('content/bio.md', 'from the Builder', versions['content/bio.md']), OutdatedError);
+    await assert.rejects(storage.write('content/cv.md', 'as if it were new'), OutdatedError);
+    await assert.rejects(storage.remove('content/bio.md', versions['content/bio.md']), OutdatedError);
+    assert.equal(read(root, 'content/bio.md'), 'from my editor');
+  });
+
+  test('goes on with the key of the next start', async () => {
+    const storage = serverStorage('old', origin);
+    await assert.rejects(storage.open(), DisconnectedError);
+    storage.setKey(key);
+    assert.ok((await storage.open()).files.texts['content/config.toml']);
+  });
+
+  test('notices that the program has stopped, also behind a proxy', async (context) => {
+    context.mock.method(globalThis, 'fetch', async () => new Response('', { status: 502 }));
+    await assert.rejects(open().versions(), DisconnectedError);
+  });
+
+  test('says which files are links to other folders', async () => {
+    fs.symlinkSync(path.join(outside, 'secret.txt'), path.join(root, 'content/linked.md'));
+    const { readOnly, files } = await open().open();
+    assert.deepEqual(readOnly?.sort(), ['content/linked.md', 'public/elsewhere/secret.txt']);
+    assert.equal(files.texts['content/linked.md'], 'secret');
+    fs.rmSync(path.join(root, 'content/linked.md'));
+  });
+
+  const encodings: Array<[string, string, Buffer]> = [
+    ['Western', 'Müller und André', Buffer.from('Müller und André', 'latin1')],
+    ['Chinese', '林小雨的论文', Buffer.from('c1d6d0a1d3eab5c4c2dbcec4', 'hex')],
+  ];
+  for (const [name, text, bytes] of encodings) {
+    test(`reads an old ${name} text, writes it as UTF-8 and keeps the old file`, async () => {
+      const file = path.join(root, 'content/old.md');
+      fs.writeFileSync(file, bytes);
+      const storage = open();
+      const { files, versions, legacy } = await storage.open();
+      assert.equal(files.texts['content/old.md'], text);
+      assert.equal(await storage.read('content/old.md'), text);
+      assert.deepEqual(legacy, ['content/old.md']);
+
+      await storage.write('content/old.md', `${text}!`, versions['content/old.md']);
+      assert.equal(read(root, 'content/old.md'), `${text}!`);
+      assert.ok(fs.readFileSync(`${file}.old`).equals(bytes));
+      assert.deepEqual((await storage.open()).legacy, []);
+      fs.rmSync(`${file}.old`);
+      fs.rmSync(file);
+    });
+  }
+});

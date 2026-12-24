@@ -1,7 +1,7 @@
 // Takes the website of the Builder out as a zip file, and back in. Failures are a BundleError with a note for the user.
 import { BundleError, openBundle, packProject, type Manifest, type Note, type Project } from '../bundle/index.ts';
 import { isContentText } from '../bundle/project.ts';
-import type { PackRequest, PackResult } from './pack.worker.ts';
+import type { PackRequest, PackResult, Packed } from './pack.worker.ts';
 
 /** The files as the Builder keeps them */
 export interface StoredFiles {
@@ -49,10 +49,10 @@ export async function openZip(zip: Blob): Promise<OpenedFiles> {
 }
 
 /** The finished website, or only what is different from the one that is online. */
-export async function packWebsite(files: StoredFiles, online?: Manifest): Promise<{ zip: Uint8Array; notes: Note[] }> {
+export async function packWebsite(files: StoredFiles, options: Pick<PackRequest, 'online' | 'inParts'> = {}): Promise<Packed> {
   const worker = new Worker(new URL('./pack.worker.ts', import.meta.url), { type: 'module' });
   try {
-    const request: PackRequest = { project: await toProject(files), online, page: document.baseURI };
+    const request: PackRequest = { project: await toProject(files), ...options, page: document.baseURI };
     const result = await new Promise<PackResult>((resolve, reject) => {
       worker.onmessage = ({ data }: MessageEvent<PackResult>) => resolve(data);
       worker.onerror = ({ message }) => reject(message ? new Error(message) : new BundleError('engine-missing'));
@@ -70,14 +70,14 @@ export async function downloadProject(files: StoredFiles, online?: Manifest): Pr
   save('my-project.zip', packProject(await toProject(files), online));
 }
 
-export async function downloadWebsite(files: StoredFiles): Promise<Note[]> {
-  const { zip, notes } = await packWebsite(files);
-  save('my-website.zip', zip);
-  return notes;
+export async function downloadWebsite(files: StoredFiles, inParts = false): Promise<Omit<Packed, 'zip'>> {
+  const { zip, ...about } = await packWebsite(files, { inParts });
+  save(inParts ? 'my-website-in-parts.zip' : 'my-website.zip', zip);
+  return about;
 }
 
 export async function downloadUpdate(files: StoredFiles, online: Manifest): Promise<Note[]> {
-  const { zip, notes } = await packWebsite(files, online);
+  const { zip, notes } = await packWebsite(files, { online });
   save('my-update.zip', zip);
   return notes;
 }

@@ -8,6 +8,7 @@ if (major < 22 || (major === 22 && minor < 18)) {
 }
 
 const usage = `Commands:
+  npm run builder  Edit the website in your browser, without code
   npm run dev      Preview the website while you edit it
   npm run check    Look for problems in the content
   npm run build    Write the finished website to out/
@@ -16,11 +17,12 @@ const usage = `Commands:
   node engine/cli.mjs open my.zip   Take the content out of such a zip file or folder
 
 Options, after two dashes, as in "npm run build -- --base my-repo":
-  --port 4000      dev, start: use another port
+  --port 4000      builder, dev, start: use another port
   --out my-site    build, start: use another folder. pack: another file, such as my-site.zip
   --base my-repo   build, start: the website is in a subfolder, as on https://me.github.io/my-repo/
   --update my.zip  pack: only what is different from that website, with the steps to upload it
   --no-check       build, pack: do not look for problems first
+  --no-open        builder: only show the address
   --format json    check: print the problems for other programs`;
 
 const { UserError } = await import('./node/user-error.ts');
@@ -30,6 +32,13 @@ const root = process.cwd();
 const defaultFormat = process.env.GITHUB_ACTIONS === 'true' ? 'github' : 'text';
 
 const commands = {
+  async builder({ port, 'no-open': noOpen }) {
+    console.log('Preparing Prism Builder ...');
+    const { startBuilder } = await import('./builder/server/server.ts');
+    const { url } = await startBuilder({ root, port, open: !noOpen });
+    console.log(`\nPrism Builder: ${url}\nIt changes the files in content/ and public/. Press Ctrl+C to stop.\n`);
+  },
+
   async dev({ port }) {
     const { startDevServer } = await import('./node/dev.ts');
     const { url } = await startDevServer({ root, port });
@@ -112,6 +121,7 @@ try {
       update: { type: 'string' },
       format: { type: 'string', default: defaultFormat },
       'no-check': { type: 'boolean' },
+      'no-open': { type: 'boolean' },
     },
   });
   const [name, file] = positionals;

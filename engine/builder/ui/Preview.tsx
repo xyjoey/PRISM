@@ -1,0 +1,125 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Monitor, Moon, MousePointerClick, Smartphone, Sun } from 'lucide-react';
+import { describeIssue } from '../../schema/index.ts';
+import { CUSTOM_CSS } from '../../site/lib/theme/css.ts';
+import type { FromFrame, ToFrame } from '../frame/messages.ts';
+import { HINT_PHOTO, withHints } from '../model/hints.ts';
+import type { ProjectFiles } from '../model/project.ts';
+import { HOME } from '../model/site.ts';
+import { targetsOf, type Place, type Target } from '../model/targets.ts';
+import { Segments } from './controls.tsx';
+import { useStudio } from './studio.ts';
+
+/** Widths of the page inside, in pixels. A computer screen is drawn smaller where it does not fit. */
+const WIDTHS = { desktop: 1240, phone: 390 };
+
+const hintPhoto = new Blob(
+  ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path fill="#dbe2ea" d="M0 0h64v64H0z"/><path fill="#aebccb" d="M32 34a11 11 0 1 0 0-22 11 11 0 0 0 0 22Zm0 4c-12 0-21 7-21 17v9h42v-9c0-10-9-17-21-17Z"/></svg>'],
+  { type: 'image/svg+xml' },
+);
+
+const filesFor = (assets: ProjectFiles['assets']): Record<string, string | Blob> => ({
+  [HINT_PHOTO]: hintPhoto,
+  ...Object.fromEntries(Object.entries(assets).map(([path, { blob, url }]) => [path.slice('public'.length), blob ?? new URL(url!, window.location.href).href])),
+});
+
+const isWithin = (place: Place, wanted: Place) =>
+  place.file === wanted.file && place.paper === wanted.paper && (wanted.field === undefined || place.field === wanted.field) && (wanted.path ?? []).every((part, index) => place.path?.[index] === part);
+
+interface PreviewProps {
+  pages?: Record<string, string>;
+  failed: boolean;
+  /** Page on display, such as "about" */
+  page: string;
+  onPage: (page: string) => void;
+  /** Where the user works in the editor */
+  revealed?: Place;
+}
+
+export default function Preview({ pages, failed, page, onPage, revealed }: PreviewProps) {
+  const { files, language, languages, setLanguage, issues, locale, t, goTo } = useStudio();
+  const frame = useRef<HTMLIFrameElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const [isReady, setIsReady] = useState(false);
+  const [device, setDevice] = useState<'desktop' | 'phone'>(window.innerWidth < 600 ? 'phone' : 'desktop');
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
+  const [size, setSize] = useState({ width: 0, height: 0 });
+
+  const send = useCallback((message: ToFrame) => frame.current?.contentWindow?.postMessage(message, '*'), []);
+  const html = pages?.[page === HOME ? 'index.html' : `${page}/index.html`] ?? pages?.['index.html'];
+  const css = pages?.[CUSTOM_CSS];
+  const isDrawn = html !== undefined;
+
+  useEffect(() => {
+    const listen = ({ data, source }: MessageEvent<FromFrame>) => {
+      if (source !== frame.current?.contentWindow) return;
+      if (data.type === 'ready') setIsReady(true);
+      if (data.type === 'pick') goTo(data.target.place);
+      if (data.type === 'go') onPage(data.path.replace(/^\/|\/$/g, '') || HOME);
+      if (data.type === 'locale') setLanguage(data.locale);
+      if (data.type === 'theme') setTheme(data.theme);
+    };
+    window.addEventListener('message', listen);
+    return () => window.removeEventListener('message', listen);
+  }, [goTo, onPage, setLanguage]);
+
+  useEffect(() => {
+    if (isReady) send({ type: 'files', files: filesFor(files.assets) });
+  }, [isReady, files.assets, send]);
+  useEffect(() => {
+    if (isReady) send({ type: 'look', theme, locale: language.code });
+  }, [isReady, theme, language.code, send]);
+  // Read by the effects below, which must not run again with every letter that is typed
+  const findTargets = useRef<() => Target[]>(() => []);
+  useLayoutEffect(() => {
+    findTargets.current = () => targetsOf({ ...files, texts: withHints(files, languages) }, page, language);
+  });
+
+  useEffect(() => {
+    if (isReady && html) send({ type: 'page', html, css, targets: findTargets.current() });
+  }, [isReady, html, css, page, language.code, send]);
+
+  useEffect(() => {
+    if (!isReady || !isDrawn || !revealed) return;
+    const targets = findTargets.current();
+    const target = targets.find(({ place }) => isWithin(place, revealed)) ?? targets.find(({ place }) => place.field === 'title' && isWithin(place, { ...revealed, field: 'title' }));
+    if (target) send({ type: 'reveal', target });
+  }, [isReady, isDrawn, revealed, page, send]);
+
+  useLayoutEffect(() => {
+    const observer = new ResizeObserver(([{ contentRect }]) => setSize({ width: contentRect.width, height: contentRect.height }));
+    observer.observe(stage.current!);
+    return () => observer.disconnect();
+  }, []);
+
+  const width = device === 'phone' ? WIDTHS.phone : Math.max(WIDTHS.desktop, size.width);
+  const scale = size.width > 0 ? Math.min(1, size.width / width) : 1;
+  const errors = issues.filter(({ severity }) => severity === 'error');
+
+  return (
+    <section className="preview" aria-label={t('preview')}>
+      <div className="preview-bar">
+        <span className="hint"><MousePointerClick size={15} />{t('clickHint')}</span>
+        {languages.length > 1 && <Segments label={t('editingIn')} value={language.code} onChange={setLanguage} choices={languages.map(({ code, name }) => ({ value: code, name }))} />}
+        <button type="button" className="quiet square" title={t(theme === 'light' ? 'dark' : 'light')} aria-label={t(theme === 'light' ? 'dark' : 'light')} onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}</button>
+        <button type="button" className="quiet square" title={t(device === 'desktop' ? 'phone' : 'desktop')} aria-label={t(device === 'desktop' ? 'phone' : 'desktop')} onClick={() => setDevice(device === 'desktop' ? 'phone' : 'desktop')}>{device === 'desktop' ? <Smartphone size={16} /> : <Monitor size={16} />}</button>
+      </div>
+      {failed && (
+        <div className="notice">
+          <p>{errors.length > 0 ? t('previewFailed') : t('previewStopped')}</p>
+          {errors.slice(0, 3).map((issue, index) => <p key={index}><strong>{issue.file}</strong> {describeIssue(issue, locale)}</p>)}
+        </div>
+      )}
+      <div className="stage" ref={stage} data-device={device}>
+        <iframe
+          ref={frame}
+          title={t('preview')}
+          src="./frame.html"
+          // Without "allow-same-origin", code in the content cannot reach the Builder
+          sandbox="allow-scripts"
+          style={{ width, height: size.height / scale, transform: `scale(${scale})` }}
+        />
+      </div>
+    </section>
+  );
+}

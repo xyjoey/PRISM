@@ -1,0 +1,150 @@
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import { addLanguage, addMenuLink, addPage, addSection, arrangeSections, createPage, languagesOf, listOf, listPage, movePage, pagesOf, removeLanguage, removePage, removeSection, renamePage, setField, translateFiles, unlistedPages } from '../../engine/builder/model/site.ts';
+import { arrangeList, EditRefused, moved, readTable, rewriteFile } from '../../engine/builder/model/toml.ts';
+import type { ProjectFiles } from '../../engine/builder/model/project.ts';
+import { example, problemsIn } from './files.ts';
+
+const [english, chinese] = languagesOf(example);
+const menu = (files: ProjectFiles, language = english) => pagesOf(files, language).map(({ title }) => title);
+const sectionsOf = (files: ProjectFiles, file = 'content/about.toml') => listOf(readTable(files, file)?.sections).map(({ id }) => id);
+
+test('the example has two languages', () => {
+  assert.deepEqual(languagesOf(example).map(({ code, folder, isDefault }) => [code, folder, isDefault]), [['en', 'content', true], ['zh', 'content_zh', false]]);
+});
+
+describe('pages', () => {
+  test('move together with everything that is in their block', () => {
+    const next = movePage(example, 3, 1);
+    assert.deepEqual(menu(next), ['About', 'CV', 'Papers', 'Awards', 'Slides']);
+    assert.deepEqual(problemsIn(next), []);
+  });
+
+  test('have a name for each language', () => {
+    const next = renamePage(example, 1, chinese, '我的论文');
+    assert.equal(menu(next)[1], 'Papers');
+    assert.ok(menu(next, chinese).includes('我的论文'));
+  });
+
+  test('can be made for a menu entry that leads nowhere', () => {
+    const broken = { ...example, texts: { ...example.texts } };
+    delete broken.texts['content/awards.toml'];
+    assert.notDeepEqual(problemsIn(broken), []);
+    const next = createPage(broken, { name: 'awards', type: 'card', titles: { en: 'Awards', zh: '奖项' } });
+    assert.deepEqual(menu(next), menu(example));
+    assert.deepEqual(problemsIn(next), []);
+  });
+
+  test('never take a file that another page uses', () => {
+    const bio = ['content/bio.md', 'content_zh/bio.md'].map((file) => example.texts[file]);
+    const next = addPage(example, { name: 'Bio', type: 'text', titles: { en: 'Bio', zh: '详细简介' } });
+    assert.deepEqual(['content/bio.md', 'content_zh/bio.md'].map((file) => next.texts[file]), bio);
+    assert.equal(readTable(next, 'content/bio-2.toml')?.source, 'bio-2.md');
+    assert.equal(next.texts['content_zh/bio-2.md'], '');
+  });
+
+  test('can be added in all languages', () => {
+    const next = addPage(example, { name: 'Teaching & more', type: 'card', titles: { en: 'Teaching', zh: '教学' } });
+    assert.equal(readTable(next, 'content/teaching-more.toml')?.title, 'Teaching');
+    assert.equal(readTable(next, 'content_zh/teaching-more.toml')?.title, '教学');
+    assert.equal(menu(next).at(-1), 'Teaching');
+    assert.equal(menu(next, chinese).at(-1), '教学');
+    assert.deepEqual(problemsIn(next), []);
+  });
+
+  test('never take the address of another page', () => {
+    const titles = { en: 'CV', zh: '简历' };
+    const next = addPage(example, { name: 'cv', type: 'text', titles });
+    assert.ok(next.texts['content/cv-2.toml']);
+    assert.equal(next.texts['content/cv.toml'], example.texts['content/cv.toml']);
+  });
+
+  test('take the files along that only they use', () => {
+    const next = removePage(example, 3);
+    assert.deepEqual(menu(next), ['About', 'Papers', 'Awards', 'Slides']);
+    assert.equal(next.texts['content/cv.toml'], undefined);
+    assert.equal(next.texts['content/cv.md'], undefined);
+    assert.deepEqual(problemsIn(next), []);
+  });
+
+  test('leave the papers, which the home page shows too', () => {
+    const next = removePage(example, 1);
+    assert.equal(next.texts['content/publications.bib'], example.texts['content/publications.bib']);
+  });
+
+  test('without a menu entry can be put back', () => {
+    const files = { ...example, texts: { ...example.texts, 'content/talks.toml': 'type = "card"\ntitle = "Talks"\nitems = []\n' } };
+    const [found] = unlistedPages(files);
+    assert.equal(found.name, 'talks');
+    const next = listPage(files, found.name, found.titles);
+    assert.equal(menu(next).at(-1), 'Talks');
+    assert.deepEqual(unlistedPages(next), []);
+  });
+
+  test('links are entries without a page', () => {
+    const next = addMenuLink(example, 'https://lab.example.org', { en: 'Lab', zh: '实验室' });
+    assert.equal(pagesOf(next, english).at(-1)?.link, 'https://lab.example.org');
+    assert.deepEqual(problemsIn(next), []);
+  });
+});
+
+describe('sections', () => {
+  const translated = translateFiles(example, ['about.toml'], 'content_zh');
+
+  test('keep their order in all languages', () => {
+    const next = arrangeSections(translated, 'about', 'content', moved(3, 2, 0));
+    assert.deepEqual(sectionsOf(next), ['news', 'about', 'papers']);
+    assert.deepEqual(sectionsOf(next, 'content_zh/about.toml'), ['news', 'about', 'papers']);
+  });
+
+  test('come with an empty file', () => {
+    const next = addSection(translated, 'about', 'content', 'markdown');
+    const added = listOf(readTable(next, 'content/about.toml')?.sections).at(-1)!;
+    assert.equal(next.texts[`content/${added.source}`], '');
+    assert.equal(sectionsOf(next, 'content_zh/about.toml').length, 4);
+  });
+
+  test('leave nothing behind', () => {
+    const next = removeSection(translated, 'about', 'content', 2);
+    assert.deepEqual(sectionsOf(next), ['about', 'papers']);
+    assert.deepEqual(sectionsOf(next, 'content_zh/about.toml'), ['about', 'papers']);
+    assert.equal(next.texts['content/news.toml'], undefined);
+    assert.deepEqual(problemsIn(next), []);
+  });
+});
+
+test('languages can be added and removed', () => {
+  const next = addLanguage(example, 'de');
+  assert.deepEqual(languagesOf(next).map(({ code }) => code), ['en', 'zh', 'de']);
+  assert.deepEqual(problemsIn(next), []);
+  const back = removeLanguage(next, 'de');
+  assert.deepEqual(languagesOf(back).map(({ code }) => code), ['en', 'zh']);
+  assert.ok(!Object.keys(back.texts).some((file) => file.startsWith('content_de/')));
+});
+
+test('the title of the website follows the name of its owner while both are the same', () => {
+  const titleOf = (files: ProjectFiles) => (readTable(files, 'content/config.toml')?.site as { title: string }).title;
+  const same = setField(example, 'content/config.toml', ['site', 'title'], 'Ada Lovelace');
+  assert.equal(titleOf(setField(same, 'content/config.toml', ['author', 'name'], 'Ada King')), 'Ada King');
+  // Also when the old name is deleted before the new one is typed
+  const emptied = setField(same, 'content/config.toml', ['author', 'name'], undefined);
+  assert.equal(titleOf(setField(emptied, 'content/config.toml', ['author', 'name'], 'Ada King')), 'Ada King');
+  const own = setField(example, 'content/config.toml', ['site', 'title'], 'The Lovelace Lab');
+  assert.equal(titleOf(setField(own, 'content/config.toml', ['author', 'name'], 'Ada King')), 'The Lovelace Lab');
+});
+
+test('a file that cannot be edited in one place is written anew, with a copy of the old one', () => {
+  const file = 'content/awards.toml';
+  const text = 'type = "card"\n\n[[items]]\ntitle = "A"\n\n[other]\nnote = "in between"\n\n[items.more]\nnote = "belongs to A"\n\n[[items]]\ntitle = "B"\n';
+  const files = { ...example, texts: { ...example.texts, [file]: text } };
+  let refusal: unknown;
+  try {
+    arrangeList(files, file, ['items'], [1, 0]);
+  } catch (error) {
+    refusal = error;
+  }
+  assert.ok(refusal instanceof EditRefused && refusal.next);
+  const next = rewriteFile(files, file, refusal.next);
+  assert.equal(next.texts[`${file}.bak`], text);
+  assert.deepEqual(listOf(readTable(next, file)?.items).map(({ title }) => title), ['B', 'A']);
+});

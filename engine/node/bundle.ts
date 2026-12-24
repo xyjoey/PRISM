@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { BundleError, describeNote, openBundle, openFolder, packSite, packUpdate, type Note, type Opened, type PackOptions, type Project } from '../bundle/index.ts';
 import { SOURCE } from '../bundle/manifest.ts';
+import { decodeText } from '../bundle/encoding.ts';
 import { isContentText } from '../bundle/project.ts';
 import { listZip } from '../bundle/unzip.ts';
 import type { Engine } from './build.ts';
@@ -16,7 +17,7 @@ export function readProject(root: string): Project {
   const read = (file: string) => fs.readFileSync(path.join(root, file));
 
   return {
-    files: Object.fromEntries(paths.filter(isContentText).map((file) => [file, read(file).toString('utf8')])),
+    files: Object.fromEntries(paths.filter(isContentText).map((file) => [file, decodeText(read(file)).text])),
     binaries: Object.fromEntries(paths.filter((file) => !isContentText(file)).map((file) => [file, read(file)])),
   };
 }

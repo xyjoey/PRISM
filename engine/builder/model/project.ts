@@ -1,0 +1,62 @@
+import { isContentText } from '../../bundle/project.ts';
+
+/** A picture, PDF or other file in public/. It has an address if it is stored already, or its data if it was just added. */
+export interface Asset {
+  size: number;
+  url?: string;
+  blob?: Blob;
+}
+
+/** All files of a website, by path from the project folder. They are never changed, only replaced by a new object. */
+export interface ProjectFiles {
+  /** What is written in content/ and its translations */
+  texts: Record<string, string>;
+  /** Files in public/ */
+  assets: Record<string, Asset>;
+}
+
+export type FileContent = string | Asset;
+
+/** Files that were rewritten leave their old text in a copy that ends with .bak. */
+export const isText = (path: string) => isContentText(path.replace(/\.bak$/, ''));
+
+export function getFile(files: ProjectFiles, path: string): FileContent | undefined {
+  const folder: Record<string, FileContent> = isText(path) ? files.texts : files.assets;
+  return Object.hasOwn(folder, path) ? folder[path] : undefined;
+}
+
+/** The project with one file added, replaced, or removed if there is no content. */
+export function withFile(files: ProjectFiles, path: string, content: FileContent | undefined): ProjectFiles {
+  const change = <Content>(folder: Record<string, Content>, next: Content | undefined) => {
+    const copy = { ...folder };
+    if (next === undefined) delete copy[path];
+    else copy[path] = next;
+    return copy;
+  };
+
+  return isText(path)
+    ? { ...files, texts: change(files.texts, content as string | undefined) }
+    : { ...files, assets: change(files.assets, content as Asset | undefined) };
+}
+
+export const withoutFiles = (files: ProjectFiles, paths: string[]) => paths.reduce((all, path) => withFile(all, path, undefined), files);
+
+/** Paths that differ. New files come first and removed ones last, so that a half-saved project has no missing pages. */
+export function changedPaths(before: ProjectFiles, after: ProjectFiles): string[] {
+  if (before === after) return [];
+  const paths = [before.texts, after.texts, before.assets, after.assets].flatMap(Object.keys);
+  const changed = [...new Set(paths)].filter((path) => getFile(before, path) !== getFile(after, path));
+  const rank = (path: string) => (getFile(before, path) === undefined ? 0 : getFile(after, path) === undefined ? 2 : 1);
+
+  return changed.sort((a, b) => rank(a) - rank(b));
+}
+
+/** A path in public/ that no other file has. */
+export function freePath(files: ProjectFiles, folder: string, name: string): string {
+  const [, stem, ending] = name.toLowerCase().normalize('NFC').replace(/[^\p{L}\p{N}._-]+/gu, '-').match(/^(.*?)((?:\.[a-z0-9]+)?)$/u)!;
+  const base = stem.replace(/^[-.]+|[-.]+$/g, '') || 'file';
+  for (let number = 1; ; number++) {
+    const path = `${folder}/${base}${number > 1 ? `-${number}` : ''}${ending}`;
+    if (!getFile(files, path)) return path;
+  }
+}

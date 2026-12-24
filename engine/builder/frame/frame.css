@@ -1,0 +1,19 @@
+[data-pointed] {
+  outline: 2px solid #0a84b8;
+  outline-offset: 3px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+[data-hint] {
+  opacity: 0.45;
+}
+
+/* Every letter that is typed draws the page again, so nothing fades in here */
+*,
+::before,
+::after {
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
+  transition: none !important;
+}

@@ -1,0 +1,300 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Redo2, Undo2 } from 'lucide-react';
+import { useStore } from 'zustand';
+import type { Locale } from '../../schema/index.ts';
+import { changedPaths, getFile } from '../model/project.ts';
+import type { Session } from '../model/session.ts';
+import { HOME, languagesOf, listOf, pagesOf, textOf } from '../model/site.ts';
+import { isTemplate } from '../model/starter.ts';
+import type { Place } from '../model/targets.ts';
+import { EditRefused, readTable, rewriteFile } from '../model/toml.ts';
+import { FilesPanel, LanguagesPanel, ProblemsPanel, ProfilePanel, SettingsPanel } from './OtherPanels.tsx';
+import PagePanel, { LinkPanel } from './PagePanel.tsx';
+import PapersPanel, { bibFileOf } from './PapersPanel.tsx';
+import PeoplePanel from './PeoplePanel.tsx';
+import LookPanel from './LookPanel.tsx';
+import Preview from './Preview.tsx';
+import Rail from './Rail.tsx';
+import { StudioContext, type Studio, type View } from './studio.ts';
+import TransferButtons from './TransferButtons.tsx';
+import { ClashDialog, RefusedDialog } from './Trouble.tsx';
+import { useRender } from './useRender.ts';
+import Welcome from './Welcome.tsx';
+import { translator, type WordKey } from './words.ts';
+
+const LOCALE_KEY = 'prism-builder-language';
+
+function firstLocale(): Locale {
+  const chosen = localStorage.getItem(LOCALE_KEY) ?? navigator.language;
+  return chosen.startsWith('zh') ? 'zh' : 'en';
+}
+
+interface BuilderProps {
+  session: Session;
+  /** The project is kept in the browser and not in a folder */
+  inBrowser: boolean;
+}
+
+export default function Builder({ session, inBrowser }: BuilderProps) {
+  const { files, past, future, status, clashes, updated, failed: unsaved, legacy } = useStore(session.store);
+  const [locale, setLocale] = useState(firstLocale);
+  const [code, setCode] = useState('');
+  const [view, setView] = useState<View>({ kind: 'page', page: HOME });
+  const [shownPage, setShownPage] = useState(HOME);
+  const [wanted, setWanted] = useState<Place>();
+  const [revealed, setRevealed] = useState<Place>();
+  const [refusal, setRefusal] = useState<{ error: EditRefused; label: string; merge?: string } | null>(null);
+  const [refused, setRefused] = useState<Record<string, string>>({});
+  const [round, setRound] = useState(0);
+  const [message, setMessage] = useState<{ text: string; key: number } | null>(null);
+  const [pane, setPane] = useState<'contents' | 'edit' | 'preview'>('edit');
+  const [welcome, setWelcome] = useState(() => isTemplate(files));
+
+  const t = useMemo(() => translator(locale), [locale]);
+  const languages = useMemo(() => languagesOf(files), [files]);
+  const language = languages.find((other) => other.code === code) ?? languages.find((other) => other.code === locale && !code) ?? languages[0];
+  const { pages, issues, failed } = useRender(files, languages);
+  const menu = pagesOf(files, language);
+  const tell = useCallback((text: string) => setMessage({ text, key: Date.now() }), []);
+
+  useEffect(() => {
+    if (!message) return;
+    const timer = setTimeout(() => setMessage(null), 4500);
+    return () => clearTimeout(timer);
+  }, [message]);
+
+  useEffect(() => {
+    document.documentElement.lang = locale === 'zh' ? 'zh-CN' : 'en';
+    localStorage.setItem(LOCALE_KEY, locale);
+  }, [locale]);
+
+  const show = useCallback((next: View) => {
+    setView(next);
+    setRefused({});
+    setWanted(undefined);
+    setPane('edit');
+    if (next.kind === 'page') setShownPage(next.page);
+    if (next.kind === 'profile') setShownPage(HOME);
+  }, []);
+
+  const goTo = useCallback((place: Place) => {
+    const { file, path, paper } = place;
+    const name = file.slice(file.indexOf('/') + 1);
+    const current = session.store.getState().files;
+    const all = pagesOf(current, languagesOf(current)[0]);
+    const usesFile = (page: string) => {
+      const table = readTable(current, `content/${page}.toml`);
+      return name.startsWith(`${textOf(table?.source) || page}/`) || [table, ...listOf(table?.sections)].some((part) => textOf(part?.source) === name);
+    };
+
+    if (file.endsWith('.bib')) {
+      const page = all.find((other) => other.type === 'publication' && bibFileOf(current, other.name, 'content').endsWith(`/${name}`)) ?? all.find((other) => other.type === 'publication');
+      if (page) setView({ kind: 'page', page: page.name, paper });
+    } else if (name === 'config.toml') {
+      const [part, index] = path ?? [];
+      const entry = part === 'navigation' && typeof index === 'number' ? all[index] : undefined;
+      if (entry) setView(entry.link === undefined ? { kind: 'page', page: entry.name } : { kind: 'link', index: entry.index });
+      else setView({ kind: ['author', 'social', 'links'].includes(String(part)) ? 'profile' : part === 'i18n' ? 'languages' : part === 'theme' ? 'look' : 'settings' });
+    } else if (name === 'collaborators.toml') {
+      setView({ kind: 'people' });
+    } else if (name === `${HOME}.toml` && path?.[0] === 'profile') {
+      setView({ kind: 'profile' });
+    } else {
+      const page = all.find((other) => `${other.name}.toml` === name) ?? all.find((other) => other.link === undefined && usesFile(other.name));
+      setView(page ? { kind: 'page', page: page.name } : { kind: 'problems' });
+    }
+    setRefused({});
+    setWanted(place);
+    setPane('edit');
+  }, [session]);
+
+  const edit = useCallback<Studio['edit']>((label, change, merge) => {
+    const refuse = (text: string) => {
+      if (merge) setRefused((before) => ({ ...before, [merge]: text }));
+      return false;
+    };
+    const current = session.store.getState().files;
+    try {
+      const next = change(current);
+      const locked = changedPaths(current, next).find((path) => session.readOnly.includes(path));
+      if (locked) {
+        const reason = t('readOnly', { file: locked });
+        tell(reason);
+        return refuse(reason);
+      }
+      session.change(label, next, merge);
+    } catch (error) {
+      if (!(error instanceof EditRefused)) throw error;
+      const reasons: Partial<Record<string, WordKey>> = { 'unbalanced-value': 'bracesBroken', 'incomplete-entry': 'bibtexBroken' };
+      const reason = reasons[error.reason];
+      if (error.next) setRefusal({ error, label, merge });
+      // What is only unfinished needs no message at every letter
+      else if (!reason || !merge) tell(t(reason ?? 'refusedPlain', { file: error.file }));
+      return refuse(t(reason ?? 'notSaved'));
+    }
+    if (merge) setRefused((before) => (merge in before ? Object.fromEntries(Object.entries(before).filter(([place]) => place !== merge)) : before));
+    return true;
+  }, [session, t, tell]);
+
+  const undo = useCallback(() => {
+    // The last thing that was typed is not part of the content yet
+    if (Object.keys(refused).length > 0) {
+      setRefused({});
+      setRound((before) => before + 1);
+      return;
+    }
+    const what = session.undo();
+    if (what) tell(t('undone', { what }));
+  }, [session, t, tell, refused]);
+  const redo = useCallback(() => {
+    const what = session.redo();
+    if (what) tell(t('redone', { what }));
+  }, [session, t, tell]);
+
+  useEffect(() => {
+    const press = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey) || event.altKey || event.isComposing) return;
+      const key = event.key.toLowerCase();
+      if (key === 's') void session.save();
+      else if (key === 'z') (event.shiftKey ? redo : undo)();
+      else if (key === 'y' && !event.metaKey) redo();
+      else return;
+      event.preventDefault();
+    };
+    const leave = (event: BeforeUnloadEvent) => {
+      if (!session.hasUnsaved()) return;
+      void session.save();
+      event.preventDefault();
+    };
+    window.addEventListener('keydown', press, true);
+    window.addEventListener('beforeunload', leave);
+    return () => {
+      window.removeEventListener('keydown', press, true);
+      window.removeEventListener('beforeunload', leave);
+    };
+  }, [session, undo, redo]);
+
+  useEffect(() => {
+    const look = () => void session.refresh().catch(() => {});
+    const timer = setInterval(look, 2000);
+    window.addEventListener('focus', look);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', look);
+    };
+  }, [session]);
+
+  useEffect(() => {
+    if (updated.length > 0) tell(t('updatedOutside', { what: updated.join(', ') }));
+  }, [updated, t, tell]);
+
+  const switchLocale = () => setLocale(locale === 'zh' ? 'en' : 'zh');
+  const studio: Studio = { files, languages, language, setLanguage: setCode, locale, t, view, show, edit, refused, round, readOnly: session.readOnly, issues, wanted, goTo, reveal: setRevealed, preview: setShownPage, tell };
+  const page = view.kind === 'page' ? menu.find((other) => other.name === view.page && other.link === undefined) ?? menu.find(({ isHome }) => isHome) : undefined;
+  const readOnlyHere = session.readOnly.find((path) => path === (page?.type === 'publication' ? bibFileOf(files, page.name, language.folder) : `${language.folder}/${page ? `${page.name}.toml` : 'config.toml'}`));
+  // A file that has to be decided on is not saved
+  const shownStatus = status === 'saved' && clashes.length > 0 ? 'waiting' : status;
+  const statusWord: WordKey = shownStatus === 'saved' && inBrowser ? 'savedBrowser' : shownStatus;
+  const hasLanguages = languages.length > 1 && !['files', 'look', 'people', 'problems', 'languages'].includes(view.kind) && !(view.kind === 'page' && view.paper !== undefined);
+
+  return (
+    <StudioContext.Provider value={studio}>
+      <div className="builder" data-pane={pane}>
+        <header className="top">
+          <Prism status={shownStatus} />
+          <span className="status" role="status">{t(statusWord)}</span>
+          <div className="row">
+            <button type="button" className="quiet square" disabled={past.length === 0} title={t('undo')} aria-label={t('undo')} onClick={undo}><Undo2 size={18} /></button>
+            <button type="button" className="quiet square" disabled={future.length === 0} title={t('redo')} aria-label={t('redo')} onClick={redo}><Redo2 size={18} /></button>
+          </div>
+          <div className="row end">
+            <button type="button" className="quiet" lang={locale === 'zh' ? 'en' : 'zh'} onClick={switchLocale}>{t('interfaceLanguage')}</button>
+            <TransferButtons onOpen={(opened) => session.change(t('openProject'), opened)} />
+          </div>
+        </header>
+        <Rail />
+        <main className="panel">
+          {isTemplate(files) && !welcome && (
+            <div className="notice">
+              <p>{t('exampleBanner')}</p>
+              <button type="button" className="main" onClick={() => setWelcome(true)}>{t('startOwn')}</button>
+            </div>
+          )}
+          {status === 'disconnected' && <div className="notice" data-severity="error"><p><strong>{t('disconnected')}</strong> {t('disconnectedText')}</p></div>}
+          {unsaved.length > 0 && <div className="notice" data-severity="error"><p>{t('failedFiles', { files: unsaved.join(', ') })}</p></div>}
+          {legacy.length > 0 && (
+            <div className="notice">
+              <p>{t('legacyFiles', { files: legacy.join(', ') })}</p>
+              <button type="button" onClick={session.convert}>{t('convert')}</button>
+            </div>
+          )}
+          {readOnlyHere && <div className="notice"><p>{t('readOnly', { file: readOnlyHere })}</p></div>}
+          {hasLanguages && <LanguageTabs studio={studio} />}
+          <Panel key={`${view.kind}-${page?.name ?? ''}-${language.code}`} view={view} page={page} />
+        </main>
+        <Preview pages={pages} failed={failed} page={shownPage} revealed={revealed} onPage={(name) => (menu.some((other) => other.name === name) ? show({ kind: 'page', page: name }) : setShownPage(name))} />
+        <nav className="panes" aria-label={t('contents')}>
+          {(['contents', 'edit', 'preview'] as const).map((name) => <button type="button" key={name} aria-pressed={pane === name} onClick={() => setPane(name)}>{t(name)}</button>)}
+        </nav>
+
+        {welcome && <Welcome onClose={() => setWelcome(false)} onLocale={switchLocale} />}
+        {clashes.length > 0 && <ClashDialog key={clashes[0].path} clash={clashes[0]} mine={getFile(files, clashes[0].path)} onChoose={(choice) => session.resolve(clashes[0].path, choice)} />}
+        {refusal && (
+          <RefusedDialog
+            refusal={refusal.error}
+            onAnswer={(rewrite) => {
+              setRefusal(null);
+              if (rewrite) edit(refusal.label, (all) => rewriteFile(all, refusal.error.file, refusal.error.next!), refusal.merge);
+            }}
+          />
+        )}
+        <div className="toast" role="status">{message && <span key={message.key}>{message.text}</span>}</div>
+      </div>
+    </StudioContext.Provider>
+  );
+}
+
+function Panel({ view, page }: { view: View; page?: ReturnType<typeof pagesOf>[number] }) {
+  switch (view.kind) {
+    case 'profile':
+      return <ProfilePanel />;
+    case 'people':
+      return <PeoplePanel />;
+    case 'files':
+      return <FilesPanel />;
+    case 'look':
+      return <LookPanel />;
+    case 'settings':
+      return <SettingsPanel />;
+    case 'languages':
+      return <LanguagesPanel />;
+    case 'problems':
+      return <ProblemsPanel />;
+    case 'link':
+      return <LinkPanel index={view.index} />;
+    case 'page':
+      if (!page) return <ProblemsPanel />;
+      return page.type === 'publication' ? <PapersPanel page={page} paper={view.paper} /> : <PagePanel page={page} />;
+  }
+}
+
+function LanguageTabs({ studio: { languages, language, setLanguage, t } }: { studio: Studio }) {
+  return (
+    <div className="tabs" role="group" aria-label={t('editingIn')}>
+      {languages.map(({ code, name }) => <button type="button" key={code} aria-pressed={code === language.code} onClick={() => setLanguage(code)}>{name}</button>)}
+    </div>
+  );
+}
+
+/** The sign of PRISM. Its light is split into colours while there is something to save, and white again afterwards. */
+function Prism({ status }: { status: string }) {
+  return (
+    <svg className="prism" data-busy={status === 'saved' ? undefined : ''} viewBox="0 0 64 32" width={58} height={29} aria-label="Prism Builder" role="img">
+      <path className="ray in" d="M0 20 26 15" />
+      <path className="ray c1" d="M36 14 64 17" />
+      <path className="ray c2" d="M36 14 64 17" />
+      <path className="ray c3" d="M36 14 64 17" />
+      <path className="glass" d="M31 3 46 28H16z" />
+    </svg>
+  );
+}

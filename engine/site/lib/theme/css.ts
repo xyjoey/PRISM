@@ -127,10 +127,11 @@ export function themeCss(config: ThemeConfig = {}): string {
 }
 
 /** What a form needs to offer the themes. */
-export const themeList = themes.map(({ name, title, description, light, dark }) => ({
+export const themeList = themes.map(({ name, title, description, font, light, dark }) => ({
   name,
   title,
   description,
+  font,
   /** Background, card, text and accent colour */
   sample: { light: sampleOf(light), dark: sampleOf(dark) },
 }));

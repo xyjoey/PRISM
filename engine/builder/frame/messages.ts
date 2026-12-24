@@ -1,0 +1,19 @@
+import type { Target } from '../model/targets.ts';
+
+/** From the Builder to the preview */
+export type ToFrame =
+  | { type: 'page'; html: string; css?: string; targets: Target[] }
+  /** Where the files in public/ are, by address. The frame cannot open addresses made from data by the Builder, so it gets the data. */
+  | { type: 'files'; files: Record<string, string | Blob> }
+  | { type: 'look'; theme: 'light' | 'dark'; locale: string }
+  /** Scrolls to the place that is being edited */
+  | { type: 'reveal'; target: Target };
+
+/** From the preview to the Builder */
+export type FromFrame =
+  | { type: 'ready' }
+  | { type: 'pick'; target: Target }
+  /** A click on a link to another page, such as "/publications/" */
+  | { type: 'go'; path: string }
+  | { type: 'locale'; locale: string }
+  | { type: 'theme'; theme: 'light' | 'dark' };
