@@ -111,6 +111,12 @@ test('code has its language, a title and a button to copy it', () => {
 
 test('Chinese emphasis is upright, and only a few characters in a post have dots', () => {
   assert.match(drawPost('*重点* *BERT 模型* *2021 - 2025* *The word 道 is hard to translate*'), /<em class="dotted">重点<\/em> <em class="upright">BERT 模型<\/em> <em class="number">2021 - 2025<\/em> <em>The word/);
+  // Also in the title, the headings next to the text, and the captions
+  const { pages } = drawSite({ 'content/posts/a.md': '---\ntitle: 为什么*重要*\n---\n## 很*重要*\n\n![图](/a.jpg "这很*重要*")\n\n## 二\n\n## 三' });
+  const post = pages['notes/a/index.html'].split('<script id="prism-data"')[0];
+  assert.match(post, /<h1[^]*?为什么<em class="dotted">重要<\/em>[^]*?<\/h1>/);
+  assert.equal(post.match(/<em/g)?.length, post.match(/<em class="dotted">重要<\/em>/g)?.length);
+  assert.ok(post.match(/<em/g)!.length >= 5);
   assert.equal(draw('*重点* *2025 - 至今*'), '<p><em class="upright">重点</em> <em class="upright">2025 - 至今</em></p>');
 });
 

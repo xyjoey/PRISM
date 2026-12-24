@@ -168,12 +168,12 @@
   }
 
   /* Chinese and Japanese characters are never slanted, and dates in such a text go along with them */
-  .markdown em:is(.upright, .dotted, .number:lang(zh), .number:lang(ja)) {
+  em:is(.upright, .dotted, .number:lang(zh), .number:lang(ja)) {
     font-style: normal;
   }
 
   /* Emphasis as in Chinese and Japanese books */
-  .markdown .dotted {
+  em.dotted {
     text-emphasis: filled dot;
     text-emphasis-position: under right;
   }
