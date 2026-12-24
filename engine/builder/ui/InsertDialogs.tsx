@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { getMessages } from '../../site/lib/i18n/messages.ts';
-import { isVideoFile } from '../../site/lib/videos.ts';
-import { isAddress } from '../model/writing.ts';
+import { isVideoFile, videoAddress } from '../../site/lib/videos.ts';
 import { Field, Select, Switch, TextInput } from './controls.tsx';
 import Dialog from './Dialog.tsx';
 import { useStudio } from './studio.ts';
@@ -35,22 +34,35 @@ export function BoxDialog({ onClose, onAdd }: { onClose: () => void; onAdd: (hea
   );
 }
 
-export function VideoDialog({ onClose, onAdd }: { onClose: () => void; onAdd: (address: string) => void }) {
-  const { t, tell } = useStudio();
+/** Asks for the address of a video. A file on another website is written like a picture, because its address alone would be a link. */
+export function VideoDialog({ onClose, onAdd }: { onClose: () => void; onAdd: (text: string) => void }) {
+  const { t } = useStudio();
   const [typed, setTyped] = useState('');
-  const address = typed.trim();
+  const [isWrong, setWrong] = useState(false);
   return (
     <Dialog title={t('video')} onClose={onClose}>
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          if (isAddress(address) || (address.startsWith('/') && isVideoFile(address))) onAdd(address);
-          else tell(t('noAddress'));
+          const address = videoAddress(typed);
+          if (address) onAdd(/^https?:/i.test(address) && isVideoFile(address) ? `![](${address})` : address);
+          else setWrong(true);
         }}
       >
-        <input type="text" inputMode="url" aria-label={t('linkAddress')} placeholder="https://" value={typed} onChange={(event) => setTyped(event.target.value)} />
+        <input
+          type="text"
+          inputMode="url"
+          aria-label={t('linkAddress')}
+          placeholder="https://"
+          value={typed}
+          onChange={(event) => {
+            setTyped(event.target.value);
+            setWrong(false);
+          }}
+        />
+        {isWrong && <p className="problem" role="alert">{t('noVideo')}</p>}
         <p className="note">{t('videoHelp')}</p>
-        <footer><button type="submit" className="main" disabled={!address}>{t('add')}</button></footer>
+        <footer><button type="submit" className="main" disabled={!typed.trim()}>{t('add')}</button></footer>
       </form>
     </Dialog>
   );

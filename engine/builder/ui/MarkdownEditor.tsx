@@ -147,6 +147,8 @@ export default function MarkdownEditor({ id, label, value, onChange, onFocus, on
       return [{ path, asset: file.asset, text: isPicture(path) ? `![](${address})` : isVideoFile(address) ? address : `[${file.name.replace(/\.[^.]*$/, '')}](${address})` }];
     });
     if (blocks.length === 0) return;
+    const other = added.find((file) => file.type.startsWith('video/') && !isVideoFile(file.name));
+    if (other) tell(t('videoAsLink', { what: other.name }));
 
     // Whoever went on writing in the meantime stays where they are
     const now = writing();
@@ -317,9 +319,9 @@ export default function MarkdownEditor({ id, label, value, onChange, onFocus, on
       {asking === 'video' && (
         <VideoDialog
           onClose={() => setAsking(null)}
-          onAdd={(address) => {
+          onAdd={(text) => {
             setAsking(null);
-            apply(insertBlock(writing(), address));
+            apply(insertBlock(writing(), text));
           }}
         />
       )}

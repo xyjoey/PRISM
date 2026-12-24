@@ -1,3 +1,5 @@
+import { toLinkAddress } from './address.ts';
+
 /** A video on another website. */
 export interface Video {
   site: string;
@@ -22,7 +24,8 @@ const SITES: Record<string, (url: URL) => Video | undefined> = {
     return id ? { site: 'Vimeo', player: `https://player.vimeo.com/video/${id}?${key ? `h=${key}&` : ''}autoplay=1&dnt=1` } : undefined;
   },
   'bilibili.com': ({ pathname, searchParams }) => {
-    const [, kind, id] = pathname.match(/^\/video\/(BV|av)(\w+)/i) ?? [];
+    // Its player and its lists name the video behind the "?"
+    const [, kind, id] = pathname.match(/^\/video\/(BV|av)(\w+)/i) ?? (searchParams.get('bvid') ?? `av${searchParams.get('aid') ?? ''}`).match(/^(BV|av)(\w+)/i) ?? [];
     if (!id) return undefined;
     const video = kind.toLowerCase() === 'av' ? `aid=${id}` : `bvid=BV${id}`;
     const time = secondsOf(searchParams.get('t'));
@@ -45,3 +48,10 @@ export function findVideo(address: string): Video | undefined {
 }
 
 export const isVideoFile = (address: string) => /\.(?:mp4|webm)(?:[?#]|$)/i.test(address);
+
+/** The address of a video in what somebody has pasted: a web address, also without https://, a file in public/, or the code that embeds a video. */
+export function videoAddress(pasted: string): string | undefined {
+  const [, source] = /<iframe[^>]*?\ssrc\s*=\s*["']([^"']+)/i.exec(pasted) ?? [];
+  const address = toLinkAddress((source ?? pasted).trim().replaceAll('&amp;', '&'));
+  return address && (findVideo(address) || isVideoFile(address)) ? address : undefined;
+}
