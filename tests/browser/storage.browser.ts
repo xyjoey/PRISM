@@ -39,10 +39,10 @@ async function visit(steps: (page: playwright.Page) => Promise<void>) {
 
 test('without room for a change, it is not called saved and stays in the open project', { skip: engineName !== 'chromium' && 'only Chromium can pretend to have no room' }, () => visit(async (page) => {
   const tools = await page.context().newCDPSession(page);
-  await tools.send('Storage.overrideQuotaForOrigin', { origin: SITE, quotaSize: 1_000_000 });
+  await tools.send('Storage.overrideQuotaForOrigin', { origin: SITE, quotaSize: 1_600_000 });
 
   const seen = await page.evaluate(async () => {
-    const picture = new Blob(Array.from({ length: 10 }, () => crypto.getRandomValues(new Uint8Array(60_000))));
+    const picture = new Blob(Array.from({ length: 15 }, () => crypto.getRandomValues(new Uint8Array(60_000))));
     const storage = model.browserStorage(async () => ({ 'content/bio.md': 'old', 'public/a.png': picture }));
     const session = model.createSession(storage, await storage.open(), { delay: 1e6 });
     const { getState } = session.store;
