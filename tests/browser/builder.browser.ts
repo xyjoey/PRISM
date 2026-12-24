@@ -513,6 +513,45 @@ describe('in a folder', () => {
     }
   });
 
+  test('a language shows what is not translated yet, and a translation can start there', async () => {
+    const site = copyTemplate();
+    fs.rmSync(path.join(site, 'content_zh/bio.md'));
+    write(site, 'content_zh/awards.toml', 'type = "card"\ntitle = "奖项"\nitems = []\n');
+    const own = await serveBuilder({ root: site, app, port: 0 });
+    try {
+      await visit(own.url, async (page) => {
+        const note = page.getByText('In English until you translate it');
+        await page.getByRole('button', { name: '中文', exact: true }).first().click();
+        await page.locator('.panel .item-title').first().click();
+        await note.waitFor();
+        const text = page.locator('[id="content_zh/bio.md"]');
+        assert.equal(await text.inputValue(), read(site, 'content/bio.md'));
+        await text.fill('');
+        await text.pressSequentially('我研究潮汐。');
+        await preview(page).getByText('我研究潮汐。').waitFor();
+        assert.equal(await note.count(), 0);
+        await saved(page);
+        assert.equal(read(site, 'content_zh/bio.md'), '我研究潮汐。');
+
+        await page.getByRole('button', { name: '奖项' }).first().click();
+        await page.getByText('There is no Chinese version of this yet. Visitors see it in English.').first().waitFor();
+        await page.getByRole('button', { name: 'Start with a copy of the English text' }).first().click();
+        await page.locator('.panel .item').first().waitFor();
+        await saved(page);
+        assert.match(read(site, 'content_zh/awards.toml'), /^type = "card"\ntitle = "奖项"\n[^]*\[\[items\]\]/);
+
+        await page.getByRole('button', { name: 'Site settings' }).click();
+        await page.getByText('The same in all languages').first().waitFor();
+        await page.getByLabel('Site address', { exact: true }).fill('https://lin.example');
+        await saved(page);
+        assert.match(read(site, 'content/config.toml'), /url = "https:\/\/lin\.example"/);
+        assert.doesNotMatch(read(site, 'content_zh/config.toml'), /lin\.example/);
+      });
+    } finally {
+      await own.close();
+    }
+  });
+
   test('changes from another program appear, and nothing is overwritten', () => visit(server.url, async (page) => {
     await preview(page).getByText('I teach computers English.').click();
     write(root, 'content/bio.md', 'Written in my editor.\n');

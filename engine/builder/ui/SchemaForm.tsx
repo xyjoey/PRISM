@@ -6,7 +6,7 @@ import { fontList } from '../../schema/theme.ts';
 import { fieldMeta, isShared, itemsSchema, newsSchema, unusedContent, unwrap, type FieldMeta, type Path } from '../../schema/index.ts';
 import { nameIn, type ProjectFiles } from '../model/project.ts';
 import { translatePost } from '../model/posts.ts';
-import { CONFIG, fileOfSetting, listOf, setField, tableOf, textOf, translateFiles, type Language } from '../model/site.ts';
+import { CONFIG, fileOfSetting, listOf, setField, tableOf, textOf, translateFiles } from '../model/site.ts';
 import type { Place } from '../model/places.ts';
 import { duplicateItem } from '../model/duplicate.ts';
 import { withLineEnds } from '../model/text-change.ts';
@@ -286,7 +286,7 @@ function PairInput({ file, path, label, value }: { file: string; path: Path; lab
 
 /** Instead of the name of a file, its content: a text, or a list such as the news. */
 function SourceField({ file, source, issues }: { file: string; source: string; issues: React.ReactNode }) {
-  const { files, t, edit, reveal, show, wanted } = useStudio();
+  const { files, languages, locale, t, edit, reveal, show, wanted } = useStudio();
   const folder = file.slice(0, file.indexOf('/'));
   const own = `${folder}/${source}`;
 
@@ -296,7 +296,7 @@ function SourceField({ file, source, issues }: { file: string; source: string; i
 
   const text = files.texts[shownFile(files, folder, source)] ?? '';
   return (
-    <Field label={t('text')} htmlFor={placeId({ file: own })}>
+    <Field label={t('text')} htmlFor={placeId({ file: own })} extra={isBorrowed(files, own) && <small className="note">{t('untilTranslated', { main: languageIn(languages[0], locale) })}</small>}>
       <MarkdownEditor
         id={placeId({ file: own })}
         label={t('text')}
@@ -305,22 +305,17 @@ function SourceField({ file, source, issues }: { file: string; source: string; i
         onLine={(line, isTyping) => reveal({ file: own, line }, isTyping)}
         onChange={(next, withPicture) => edit(t('text'), (all) => writeText(withPicture ? withPicture(all) : all, own, withLineEnds(next, text)), own)}
       />
-      {isBorrowed(files, own) && <p className="note"><ShownIn /></p>}
       {issues}
     </Field>
   );
 }
 
-/** Says that visitors get the main language, or the one in which a post has started. */
-function ShownIn({ main, isPost }: { main?: Language; isPost?: boolean }) {
-  const { t, language, languages, locale } = useStudio();
-  return t(isPost ? 'postNotTranslated' : 'notTranslated', { language: languageIn(language, locale), main: languageIn(main ?? languages[0], locale) });
-}
-
 /** Offers a copy of files, or of one list in a file, as the start of a translation. */
 export function NotTranslated({ names, list, isPost }: { names: string[]; list?: string; isPost?: boolean }) {
   const { files, t, edit, language, languages, locale } = useStudio();
+  // A post can have started in any language
   const source = languages.find(({ folder }) => folder !== language.folder && hasFile(files, `${folder}/${names[0]}`)) ?? languages[0];
+  const main = languageIn(source, locale);
   const from = hasFile(files, `${source.folder}/${names[0]}`) ? source.folder : 'content';
   const start = (all: ProjectFiles) => {
     if (list) return setValue(all, `${language.folder}/${names[0]}`, [list], readTable(all, `content/${names[0]}`)?.[list]);
@@ -328,8 +323,8 @@ export function NotTranslated({ names, list, isPost }: { names: string[]; list?:
   };
   return (
     <div className="empty-state">
-      <p><ShownIn main={source} isPost={isPost} /></p>
-      <button type="button" className="main" onClick={() => edit(t('translated'), start)}>{t('translate', { main: languageIn(source, locale) })}</button>
+      <p>{t(isPost ? 'postNotTranslated' : 'notTranslated', { language: languageIn(language, locale), main })}</p>
+      <button type="button" className="main" onClick={() => edit(t('translated'), start)}>{t('translate', { main })}</button>
     </div>
   );
 }
