@@ -35,7 +35,7 @@ The files in `content/` are:
 ```toml content/config.toml
 [footer]
 text = "© Ada Lovelace"
-show_prism = false
+show_date = false
 
 [[links]]
 label = "Our lab"

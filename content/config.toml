@@ -144,7 +144,6 @@ href = "/cv"
 # [footer]
 # text = "© Jiale Liu"
 # show_date = true      # last_updated from above
-# show_prism = true     # "Built with PRISM"
 
 # Other words for the interface
 # [text]

@@ -84,9 +84,6 @@ const footer = z.strictObject({
   show_date: z.boolean().optional().meta(label(
     'Show the date', 'When the site was last updated. On if left empty.',
     '显示更新日期', '网站的更新日期。不写就显示。')),
-  show_prism: z.boolean().optional().meta(label(
-    'Show “Built with PRISM”', 'A link to PRISM. On if left empty.',
-    '显示“由 PRISM 构建”', '到 PRISM 的链接。不写就显示。')),
   links: z.array(z.strictObject(linkFields)).optional().meta(label(
     'Links', 'Such as a privacy note or your group.',
     '链接', '例如隐私说明或课题组主页。')),

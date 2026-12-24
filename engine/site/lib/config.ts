@@ -57,7 +57,6 @@ export interface SiteConfig {
     text?: string;
     links?: LinkConfig[];
     show_date?: boolean;
-    show_prism?: boolean;
   };
   /** Own words for the texts of the interface */
   text?: Partly<LocaleMessages>;

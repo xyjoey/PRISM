@@ -107,5 +107,4 @@ export interface FooterData {
   text: MarkdownHtml[];
   links: LinkData[];
   lastUpdated?: string;
-  showPrism: boolean;
 }

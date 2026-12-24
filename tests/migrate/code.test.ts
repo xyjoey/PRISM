@@ -51,12 +51,13 @@ test('code that is only known when it runs is left for the owner', () => {
 });
 
 test('own words of the interface and the footer become settings', () => {
-  const { files } = move({
+  const moved = move({
     'src/lib/i18n/messages.ts': "const en = {\n  profile: {\n    like: 'Say hello',\n  },\n  mine: { a: 'Only mine' },\n};\n",
     'src/components/layout/Footer.tsx': 'export default function Footer() {\n  return <footer><p>Made with tea in London</p></footer>;\n}\n',
   });
-  assert.deepEqual(config(files).text, { profile: { like: 'Say hello' } });
-  assert.deepEqual(config(files).footer, { show_date: false, show_prism: false, text: 'Made with tea in London' });
+  assert.deepEqual(config(moved.files).text, { profile: { like: 'Say hello' } });
+  assert.deepEqual(config(moved.files).footer, { show_date: false, text: 'Made with tea in London' });
+  assert.ok(find(moved, 'footer-prism'));
 });
 
 test('only the words of PRISM are cut out of the bottom line', () => {

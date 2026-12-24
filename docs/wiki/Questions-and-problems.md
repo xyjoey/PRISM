@@ -54,6 +54,6 @@ If your question is not here, ask in the [discussions](https://github.com/xyjoey
 
 **What does it cost?** Nothing. PRISM is free software under the [MIT licence](https://github.com/xyjoey/PRISM/blob/main/LICENSE). You may use and change it for any purpose, also for a research group or a company.
 
-**Do I have to keep "Built with PRISM" at the bottom?** No, write `show_prism = false` below `[footer]`. If you leave it there, others can find PRISM.
+**Do I have to keep "Built with PRISM" at the bottom?** Yes, every website shows this small link, so that others can find PRISM. Your own text and links go next to it, see [Menu, footer and wording](Menu-footer-and-wording#the-bottom-of-the-page).
 
 **How can I help?** Tell us what was hard to understand. Corrections of these pages, translations and code are welcome as pull requests. Please do not send your own homepage as a pull request to PRISM.

@@ -83,7 +83,6 @@ export interface LocaleMessages {
   };
   footer: {
     lastUpdated: string;
-    builtWithPrism: string;
   };
   notFound: {
     text: string;
@@ -192,7 +191,6 @@ const en: LocaleMessages = {
   },
   footer: {
     lastUpdated: 'Last updated',
-    builtWithPrism: 'Built with PRISM',
   },
   notFound: {
     text: 'This page could not be found.',
@@ -301,7 +299,6 @@ const zh: LocaleMessages = {
   },
   footer: {
     lastUpdated: '最近更新',
-    builtWithPrism: '由 PRISM 构建',
   },
   notFound: {
     text: '找不到这个页面。',

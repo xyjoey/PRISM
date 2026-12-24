@@ -133,7 +133,6 @@ Your own text and links.
 | --- | --- | --- |
 | `text` | **Text**. Such as a copyright note. Links such as `[text](https://example.com)` work here. | text |
 | `show_date` | **Show the date**. When the site was last updated. On if left empty. | `true` or `false` |
-| `show_prism` | **Show “Built with PRISM”**. A link to PRISM. On if left empty. | `true` or `false` |
 | `links` | **Links**. Such as a privacy note or your group. | [Links](#links) |
 
 ### Code for every page `[head]`
@@ -506,6 +505,5 @@ Put your own words below `[text]`, for example `profile.like = "Say hi"`: in `co
 | `blog.onlyIn` | This post is only available in {language}. | 这篇文章还没有中文版，下面是 {language} 原文。 |
 | `blog.feed` | RSS feed | RSS 订阅 |
 | `footer.lastUpdated` | Last updated | 最近更新 |
-| `footer.builtWithPrism` | Built with PRISM | 由 PRISM 构建 |
 | `notFound.text` | This page could not be found. | 找不到这个页面。 |
 | `notFound.home` | Go to the home page | 回到首页 |

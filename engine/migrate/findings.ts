@@ -31,7 +31,8 @@ const texts = {
   // Words
   'words': { kind: 'done', en: 'Your words of the interface ({count}) are in [text] of config.toml: {words}.', zh: '{count} 处界面文字写进了 config.toml 的 [text]：{words}。' },
   'footer-text': { kind: 'look', en: 'The text at the bottom of the pages is in [footer] of content/config.toml: “{text}”.', zh: '页脚文字在 content/config.toml 的 [footer] 里：“{text}”。' },
-  'footer-parts': { kind: 'done', en: 'What you removed at the bottom of the pages stays away: {parts}.', zh: '你在页脚去掉的内容仍然不显示：{parts}。' },
+  'footer-date': { kind: 'done', en: 'The date that you removed at the bottom of the pages stays away: show_date = false.', zh: '你在页脚去掉的更新日期仍然不显示：show_date = false。' },
+  'footer-prism': { kind: 'look', en: 'You had removed “Built with PRISM” at the bottom of the pages. PRISM 2 always shows this line.', zh: '你在页脚去掉了“由 PRISM 构建”。PRISM 2 的页脚固定显示这一行。' },
 
   // Settings
   'contacts': { kind: 'done', en: '{names} moved from [author] to [social].', zh: '{names} 从 [author] 移到了 [social]。' },

@@ -76,7 +76,6 @@ function loadFooter(locale: string): FooterData {
     text: textsOf(footer.text).flatMap(renderLines),
     links: resolveLinks(footer.links),
     lastUpdated: footer.show_date === false ? undefined : textOf(site.last_updated) ?? today(),
-    showPrism: footer.show_prism !== false,
   };
 }
 

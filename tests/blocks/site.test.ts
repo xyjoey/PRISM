@@ -82,9 +82,9 @@ describe('the footer', () => {
     assert.equal(linksIn(footer())[0], './publications/');
   });
 
-  it('can leave out the date and the name of PRISM', () => {
-    const { footer } = withConfig(`${config}\n[footer]\nshow_date = false\nshow_prism = false\n`);
-    assert.equal(textIn(footer()), '');
+  it('can leave out the date, but always names PRISM', () => {
+    const { footer } = withConfig(`${config}\n[footer]\nshow_date = false\n`);
+    assert.match(textIn(footer()), /^Built with PRISM/);
   });
 });
 

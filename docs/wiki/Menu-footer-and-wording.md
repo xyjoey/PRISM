@@ -43,14 +43,13 @@ At the end of `content/config.toml`:
 [footer]
 text = "© Ada Lovelace. Photo by [Mary Somerville](https://example.com)."
 show_date = true
-show_prism = true
 
 [[footer.links]]
 label = "Privacy"
 url = "https://example.com/privacy"
 ```
 
-`show_date = false` takes away the date, and `show_prism = false` the line “Built with PRISM”. The date is the text in `last_updated` below `[site]`, such as `last_updated = "November 2026"`. Without this line, it is the day on which the website was built.
+`show_date = false` takes away the date. The date is the text in `last_updated` below `[site]`, such as `last_updated = "November 2026"`. Without this line, it is the day on which the website was built.
 
 ## Title, description and icon of the website
 

@@ -67,7 +67,6 @@ export function moveFooter(site: Migration) {
   const { main, others } = site.languages;
   const settings: TomlData = {};
   if (text === undefined || !/last_?updated|BUILD_|build(Date|Time)/i.test(text)) settings.show_date = false;
-  if (text === undefined || !/PRISM/i.test(text)) settings.show_prism = false;
 
   // Counters say "Loading..." until their code has run, and a picture alone is no text
   const isRunning = (line: string) => /loading\s*(\.\.|…)/i.test(line) || !/[\p{L}\p{N}]/u.test(line.replace(/!\[[^\]]*\]\([^)]*\)/g, ''));
@@ -86,7 +85,8 @@ export function moveFooter(site: Migration) {
   const [{ lines }] = texts;
   const place = text === undefined ? { file: 'src/app/layout.tsx' } : { file: FOOTER, line: site.changed.get(FOOTER)?.[0]?.number };
   if (lines.length > 0) site.note('footer-text', place, { text: lines.join(' / ').slice(0, 80) });
-  if (Object.keys(settings).length > 0) site.note('footer-parts', place, { parts: Object.keys(settings).map((name) => `${name} = false`).join(', ') });
+  if (settings.show_date === false) site.note('footer-date', place);
+  if (text === undefined || !/PRISM/i.test(text)) site.note('footer-prism', place);
   // Code that fetches a number or draws a map is left for the report
   if (!hasCode) site.explain(FOOTER);
 }
