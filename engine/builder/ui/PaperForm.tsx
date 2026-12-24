@@ -3,7 +3,7 @@ import { Link2, Plus, Trash2, X } from 'lucide-react';
 import { linkFields } from '../../schema/bibtex.ts';
 import { entrySchema, fieldMeta, type EntryField } from '../../schema/index.ts';
 import {
-  addButton, findPerson, joinAuthors, monthNames, monthOf, plain, readButtons, readNames, readPeople, removePaper, sameName, setHomepage, setPaperField, setPaperSource, setPaperType, sourceOf, splitAuthors,
+  addButton, findPerson, joinAuthors, monthNames, monthOf, plain, readButtons, readNames, readPeople, removePapers, sameName, setHomepage, setPaperField, setPaperSource, setPaperType, sourceOf, splitAuthors,
   type Author, type Paper,
 } from '../model/papers.ts';
 import { joinBadges, splitBadges } from '../model/badges.ts';
@@ -126,7 +126,7 @@ export default function PaperForm({ page, file, paper }: PaperFormProps) {
           action={t('deletePaper')}
           onAnswer={(yes) => {
             setDeleting(false);
-            if (yes && edit(t('deleted', { what: plain(fields.title) }), (all) => removePaper(all, file, paper.index))) show({ kind: 'page', page });
+            if (yes && edit(t('deleted', { what: plain(fields.title) }), (all) => removePapers(all, file, [paper.index]))) show({ kind: 'page', page });
           }}
         />
       )}

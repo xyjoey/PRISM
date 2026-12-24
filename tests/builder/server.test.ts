@@ -114,15 +114,42 @@ describe('the storage', () => {
   test('writes and removes files', async () => {
     const storage = open();
     const { versions } = await storage.open();
-    const version = await storage.write('content/bio.md', 'Neu – 新\n', versions['content/bio.md']);
+    const { version } = await storage.write('content/bio.md', 'Neu – 新\n', versions['content/bio.md']);
     assert.equal(read(root, 'content/bio.md'), 'Neu – 新\n');
     assert.equal((await storage.versions())['content/bio.md'], version);
 
-    const added = await storage.write('public/new/photo.png', { size: 3, blob: new Blob([new Uint8Array([1, 2, 3])]) });
+    const { version: added } = await storage.write('public/new/photo.png', { size: 3, blob: new Blob([new Uint8Array([1, 2, 3])]) });
     assert.deepEqual([...fs.readFileSync(path.join(root, 'public/new/photo.png'))], [1, 2, 3]);
     await storage.remove('public/new/photo.png', added);
     assert.ok(!fs.existsSync(path.join(root, 'public/new')));
     assert.ok(!fs.readdirSync(path.join(root, 'content')).some((name) => name.endsWith('.tmp')));
+  });
+
+  test('moves a file, also to a name that differs in capital letters only', async () => {
+    const storage = open();
+    const names = () => fs.readdirSync(path.join(root, 'public/moves'));
+    await storage.write('public/moves/Photo.PNG', { size: 3, blob: new Blob(['abc']) });
+    const { files } = await storage.open();
+    const { asset, version } = await storage.move('public/moves/Photo.PNG', 'public/moves/photo.PNG', files.assets['public/moves/Photo.PNG']);
+    assert.deepEqual(names(), ['photo.PNG']);
+    assert.equal((await ask(new URL(asset!.url!, origin).pathname)).text, 'abc');
+    assert.equal((await storage.versions())['public/moves/photo.PNG'], version);
+
+    await storage.write('public/moves/other.PNG', { size: 1, blob: new Blob(['x']) });
+    await assert.rejects(storage.move('public/moves/photo.PNG', 'public/moves/other.PNG', asset!), OutdatedError);
+    assert.deepEqual(names().sort(), ['other.PNG', 'photo.PNG']);
+    assert.equal((await ask('/api/files/public/moves/photo.PNG', { method: 'MOVE', headers: { destination: '../secret.txt' } })).status, 403);
+    fs.rmSync(path.join(root, 'public/moves'), { recursive: true });
+  });
+
+  test('brings a deleted file back, with an address that is not remembered as missing', async () => {
+    const storage = open();
+    const { files, versions } = await storage.open();
+    const picture = files.assets['public/ada.svg'];
+    await storage.remove('public/ada.svg', versions['public/ada.svg']);
+    const { asset } = await storage.write('public/ada.svg', picture);
+    assert.ok(asset!.url && asset!.url !== picture.url);
+    assert.equal((await ask(new URL(asset!.url!, origin).pathname)).text, read(root, 'public/ada.svg'));
   });
 
   test('never overwrites what another program wrote', async () => {

@@ -12,14 +12,22 @@ export interface Snapshot {
   legacy?: string[];
 }
 
+export interface Stored {
+  version: string;
+  /** Where a picture or other file can be seen from now on, if that has changed */
+  asset?: Asset;
+}
+
 /** Where the files of a project are kept: in a folder on this computer, or in the browser. */
 export interface Storage {
   /** Stays in this browser, so the user has to download the work to keep it. */
   inBrowser: boolean;
   open(): Promise<Snapshot>;
   read(path: string): Promise<string | Asset>;
-  /** Writes one file and returns its new version. Without `expected`, the file must not exist yet. */
-  write(path: string, content: string | Asset, expected?: string): Promise<string>;
+  /** Writes one file. Without `expected`, the file must not exist yet. */
+  write(path: string, content: string | Asset, expected?: string): Promise<Stored>;
+  /** Gives a file in public/ another name in one go, so that it is never missing. `expected` belongs to the new name. */
+  move(from: string, to: string, asset: Asset, expected?: string): Promise<Stored>;
   remove(path: string, expected: string): Promise<void>;
   versions(): Promise<Versions>;
 }

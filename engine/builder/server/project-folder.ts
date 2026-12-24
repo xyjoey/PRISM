@@ -126,6 +126,20 @@ export function writeOne(root: string, name: string, content: Uint8Array, expect
   return versionOf(name, file);
 }
 
+/** Whether two names lead to one file, as Photo.png and photo.png do on many disks */
+function isOneFile(a: string, b: string): boolean {
+  const [first, second] = [a, b].map((file) => fs.lstatSync(file, { bigint: true, throwIfNoEntry: false }));
+  return first !== undefined && second !== undefined && first.ino === second.ino && first.dev === second.dev;
+}
+
+/** Gives a file another name in its folder. Returns the version, or nothing if another file has that name and is not the expected one. */
+export function moveOne(root: string, from: string, to: string, expected: string | undefined): string | undefined {
+  const [file, target] = [locateOwn(root, from), locateOwn(root, to)];
+  if (!isOneFile(file, target) && versionOf(to, target) !== expected) return undefined;
+  fs.renameSync(file, target);
+  return versionOf(to, target);
+}
+
 /** Deletes a file and the folders that are empty without it. Returns false if it is not the expected one any more. */
 export function removeOne(root: string, name: string, expected: string): boolean {
   const file = locateOwn(root, name);

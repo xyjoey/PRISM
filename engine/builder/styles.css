@@ -276,6 +276,7 @@ select:focus {
 }
 
 .rail-head h2 {
+  margin-right: auto;
   color: var(--soft);
   font-size: 13px;
   font-weight: 600;
@@ -380,6 +381,11 @@ select:focus {
   flex: none;
 }
 
+/* Has the focus only so that the keyboard goes on inside of it */
+.panel:focus {
+  outline: none;
+}
+
 .panel-head {
   display: flex;
   align-items: center;
@@ -425,6 +431,10 @@ select:focus {
   display: flex;
   flex-direction: column;
   gap: 18px;
+}
+
+.schema-field {
+  display: contents;
 }
 
 .field {
@@ -717,7 +727,20 @@ select:focus {
   max-height: 82px;
 }
 
+.tile-open {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.tile-open .thumb {
+  margin-bottom: 5px;
+}
+
 .tile-name {
+  display: block;
   overflow: hidden;
   font-size: 12.5px;
   text-align: left;
@@ -1184,10 +1207,370 @@ li[data-dragged] > * {
   padding-left: 34px !important;
 }
 
-.papers li {
+/* Long lists: search, filters and what can be done to the selected entries */
+
+.collection,
+.collection-head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.collection-head .row {
+  flex-wrap: nowrap;
+}
+
+.collection-head .row > .select {
+  min-width: 0;
+}
+
+.collection > ul[aria-busy="true"] {
+  opacity: 0.6;
+}
+
+.collection li {
+  position: relative;
+}
+
+.collection-item {
+  flex: 1;
+  min-width: 0;
+}
+
+[data-selecting] li:not(.collection-end) {
   display: flex;
   align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  user-select: none;
+}
+
+li[data-selected] {
+  background: var(--f-pale);
+}
+
+.library li[data-selected],
+.posts li[data-selected] {
+  background: none;
+}
+
+li[data-selected] .tile,
+li[data-selected] .item {
+  border-color: var(--f);
+}
+
+.pick {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  align-self: stretch;
+  cursor: pointer;
+}
+
+.pick input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: var(--f);
+}
+
+.library .pick {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  width: 34px;
+  height: 34px;
+}
+
+.collection-end {
+  height: 1px;
+  border: 0 !important;
+}
+
+.bulk {
+  position: sticky;
+  z-index: 3;
+  bottom: -64px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 8px 8px 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+  background: var(--sheet);
+  box-shadow: 0 5px 20px rgb(24 34 51 / 18%);
+  font-size: 14px;
+}
+
+/* Hides the list that shows through below the bar */
+.bulk::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  height: 17px;
+  background: var(--sheet);
+}
+
+.bulk > .square {
+  margin-left: auto;
+}
+
+.bulk .row {
+  width: 100%;
+}
+
+.papers li {
   border-bottom: 1px solid var(--line);
+}
+
+.papers .collection-item {
+  display: flex;
+  align-items: center;
+}
+
+.posts .item-title {
+  width: 100%;
+  min-height: 42px;
+  padding: 5px 12px;
+}
+
+.posts .item-title small {
+  margin-left: auto;
+  flex: none;
+}
+
+.items-head small {
+  margin-left: 10px;
+  color: var(--soft);
+  font-size: 13.5px;
+  font-weight: 400;
+}
+
+.name-row {
+  justify-content: space-between;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 4px;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.name-row > span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.name-row > small {
+  flex: none;
+}
+
+.name-row:hover > span {
+  color: var(--f);
+}
+
+.name-row > svg {
+  color: var(--faint);
+}
+
+.name-choice {
+  max-height: 46vh;
+  margin: 0 -8px 12px;
+  overflow-y: auto;
+}
+
+.name-choice button {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 36px;
+  border: 0;
+  background: none;
+  padding: 5px 8px;
+}
+
+.name-choice button:hover {
+  background: var(--side);
+}
+
+.name-choice small {
+  margin-left: auto;
+  color: var(--soft);
+}
+
+.box {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-right: 5px;
+  border: 1px solid var(--faint);
+  border-radius: 4px;
+}
+
+[aria-pressed="true"] > .box,
+[aria-pressed="mixed"] > .box {
+  border-color: var(--f);
+  background: var(--f);
+  color: #fff;
+}
+
+.places {
+  margin: 6px 0;
+}
+
+.places li {
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.places small {
+  display: block;
+  color: var(--soft);
+}
+
+.place-link {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.place-link:hover span {
+  color: var(--f);
+}
+
+.dialog section h3 {
+  font-size: 14px;
+}
+
+.dialog footer > .danger.quiet:first-child {
+  margin-right: auto;
+}
+
+.file-picture {
+  max-width: 100%;
+  max-height: 240px;
+  margin: 0 auto;
+  border-radius: var(--round);
+  background: var(--side);
+}
+
+.address-field {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.address-field > span {
+  color: var(--soft);
+}
+
+/* A menu behind a small button */
+
+.menu {
+  position: relative;
+}
+
+.menu [role="menu"] {
+  position: absolute;
+  z-index: 6;
+  top: 100%;
+  right: 0;
+  width: max-content;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+  background: var(--sheet);
+  box-shadow: 0 10px 30px rgb(24 34 51 / 18%);
+}
+
+.menu [role="menuitem"] {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 38px;
+  border: 0;
+  background: none;
+}
+
+.menu [role="menuitem"]:hover {
+  background: var(--side);
+}
+
+.copy {
+  margin: 14px 0 0 -13px;
+}
+
+/* The search for everything */
+
+.find-all {
+  color: var(--soft);
+}
+
+.find-all kbd {
+  margin-left: 12px;
+  color: var(--faint);
+  font: inherit;
+  font-size: 12.5px;
+}
+
+.dialog.find {
+  width: min(620px, calc(100vw - 24px));
+  margin-top: 9vh;
+}
+
+.finds {
+  height: min(52vh, 480px);
+  margin: 10px -10px 6px;
+  overflow-y: auto;
+}
+
+.finds li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 10px;
+  border-radius: var(--round);
+  cursor: pointer;
+}
+
+.finds li[aria-selected="true"] {
+  background: var(--f-pale);
+}
+
+.finds svg {
+  flex: none;
+  color: var(--faint);
+}
+
+.finds li > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.finds strong,
+.finds span > small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.finds strong {
+  font-weight: 600;
+}
+
+.finds small {
+  color: var(--soft);
 }
 
 .paper {
@@ -1352,8 +1735,8 @@ li[data-dragged] > * {
   padding: 3px 11px;
 }
 
-.people li,
-.rows li {
+.people .collection-item,
+.rows:not(.names) li {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
   align-items: center;
@@ -1362,7 +1745,11 @@ li[data-dragged] > * {
   border-bottom: 1px solid var(--line);
 }
 
-.rows li {
+.rows.names li {
+  border-bottom: 1px solid var(--line);
+}
+
+.rows:not(.names) li {
   grid-template-columns: auto 1fr auto;
   min-height: 50px;
 }
@@ -1428,7 +1815,8 @@ li[data-dragged] > * {
   justify-content: center;
   flex: 1;
   min-height: 0;
-  overflow: hidden;
+  /* Not even the page inside can move its frame when it scrolls to what is edited */
+  overflow: clip;
 }
 
 .stage iframe {
@@ -1689,6 +2077,11 @@ li[data-dragged] > * {
   transform: translateX(-50%);
 }
 
+/* What can be done to the selected entries is at the bottom, too */
+body:has(.bulk) .toast {
+  bottom: 136px;
+}
+
 .toast span {
   display: block;
   max-width: min(560px, calc(100vw - 32px));
@@ -1757,6 +2150,19 @@ li[data-dragged] > * {
     flex-wrap: wrap;
     gap: 4px 8px;
     padding: 4px 10px;
+  }
+
+  .find-all {
+    min-width: 40px;
+  }
+
+  .find-all span,
+  .find-all kbd {
+    display: none;
+  }
+
+  .bulk {
+    bottom: -30px;
   }
 
   .top .end {

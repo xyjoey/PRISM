@@ -176,7 +176,7 @@ describe('in a folder', () => {
     assert.deepEqual(await page.locator('.rail li .place').allInnerTexts(), ['About', 'Teaching', 'Publications']);
 
     await page.getByRole('button', { name: 'Delete page' }).click();
-    await page.locator('.dialog').getByRole('button', { name: 'Delete page' }).click();
+    await page.locator('.dialog').getByRole('button', { name: 'Delete', exact: true }).click();
     await saved(page);
     assert.ok(!fs.existsSync(path.join(root, 'content/teaching.toml')));
     await page.getByRole('button', { name: 'Undo' }).click();
@@ -184,6 +184,57 @@ describe('in a folder', () => {
     await saved(page);
     assert.match(read(root, 'content/teaching.toml'), /Compilers for beginners/);
   }));
+
+  test('many posts are found, selected and changed at once', async () => {
+    for (let number = 10; number < 24; number++) write(root, `content/blog/post-${number}.md`, `---\ntitle: Post ${number}\ndate: 2025-01-${number}\ntags: [Old]\n---\n\nSee [another](/blog/post-10/).\n`);
+    write(root, 'content/blog.toml', 'type = "blog"\ntitle = "Blog"\n');
+    write(root, 'content/config.toml', `${read(root, 'content/config.toml')}\n[[navigation]]\ntitle = "Blog"\ntype = "page"\ntarget = "blog"\nhref = "/blog"\n`);
+    await visit(server.url, async (page) => {
+      await preview(page).getByRole('heading', { name: 'Grace Hopper' }).waitFor();
+      await page.keyboard.press('ControlOrMeta+k');
+      await page.getByRole('combobox', { name: 'Search' }).fill('post 23');
+      await page.getByRole('option', { name: /Post 23/ }).waitFor();
+      await page.keyboard.press('Enter');
+      await page.getByRole('button', { name: 'More actions' }).click();
+      await page.getByRole('menuitem', { name: 'Change address' }).click();
+      await page.getByRole('textbox', { name: 'Address' }).fill('The last one');
+      await page.keyboard.press('Enter');
+      await page.getByText('New address: /blog/the-last-one').waitFor();
+      await page.getByRole('button', { name: 'Posts' }).click();
+
+      await page.getByRole('button', { name: 'Select', exact: true }).click();
+      await page.getByRole('checkbox', { name: 'Select “Post 23”' }).click();
+      await page.getByRole('checkbox', { name: 'Select “Post 14”' }).click({ modifiers: ['Shift'] });
+      await page.getByRole('button', { name: 'Make drafts' }).click();
+      await page.getByText('Drafts: 10').waitFor();
+      await page.getByRole('button', { name: 'Tags', exact: true }).click();
+      await page.getByRole('button', { name: /^Old/ }).click();
+      await page.getByRole('button', { name: 'Done', exact: true }).click();
+      await saved(page);
+      assert.equal(read(root, 'content/blog/post-14.md'), '---\ntitle: Post 14\ndate: 2025-01-14\ndraft: true\n---\n\nSee [another](/blog/post-10/).\n');
+      assert.match(read(root, 'content/blog/post-13.md'), /tags: \[Old\]/);
+      assert.ok(fs.existsSync(path.join(root, 'content/blog/the-last-one.md')) && !fs.existsSync(path.join(root, 'content/blog/post-23.md')));
+
+      // One step back for all of them
+      await page.getByRole('button', { name: 'Undo' }).click();
+      await saved(page);
+      assert.match(read(root, 'content/blog/post-14.md'), /tags: \[Old\]\ndraft: true/);
+
+      // A file moves under its new name, and back
+      await page.locator('.rail').getByText('Pictures and files').click();
+      await page.getByRole('button', { name: /favicon\.svg/ }).first().click();
+      await page.getByLabel('Name', { exact: true }).fill('Favicon');
+      await page.keyboard.press('Enter');
+      await page.getByText('New name: Favicon.svg').waitFor();
+      await saved(page);
+      assert.ok(fs.readdirSync(path.join(root, 'public')).includes('Favicon.svg'));
+      assert.match(read(root, 'content/config.toml'), /favicon = "\/Favicon\.svg"/);
+      await page.keyboard.press('Escape');
+      await page.getByRole('button', { name: 'Undo' }).click();
+      await saved(page);
+      assert.ok(fs.readdirSync(path.join(root, 'public')).includes('favicon.svg'));
+    });
+  });
 
   test('changes from another program appear, and nothing is overwritten', () => visit(server.url, async (page) => {
     await preview(page).getByText('I teach computers English.').click();
@@ -249,6 +300,17 @@ test('without a folder, the work stays in the browser', async () => {
       await page.reload();
       await preview(page).getByRole('heading', { name: 'Alan Turing' }).waitFor();
       assert.equal(await page.locator('.dialog').count(), 0);
+
+      await page.locator('.rail').getByText('Pictures and files').click();
+      await page.getByRole('button', { name: /favicon\.svg/ }).first().click();
+      await page.getByLabel('Name', { exact: true }).fill('my-icon');
+      await page.keyboard.press('Enter');
+      await page.getByText('New name: my-icon.svg').waitFor();
+      await saved(page);
+      await page.reload();
+      await page.locator('.rail').getByText('Pictures and files').click();
+      await page.getByRole('button', { name: /my-icon\.svg/ }).first().waitFor();
+      assert.equal(await page.getByRole('button', { name: /favicon\.svg/ }).count(), 0);
     });
   } finally {
     server.closeAllConnections();

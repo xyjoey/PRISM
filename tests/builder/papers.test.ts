@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, test } from 'node:test';
 import { lookUp, LookupError, readReference } from '../../engine/builder/model/lookup.ts';
-import { addButton, addPapers, findPerson, isSamePaper, joinAuthors, readButtons, readCoauthors, readNames, readPapers, readPeople, removePaper, setHomepage, setPaperField, setPaperSource, setPaperType, sourceOf, splitAuthors } from '../../engine/builder/model/papers.ts';
+import { addButton, addPapers, findPerson, isSamePaper, joinAuthors, readButtons, readCoauthors, readNames, readPapers, readPeople, removePapers, setHomepage, setPaperField, setPaperSource, setPaperType, sourceOf, splitAuthors } from '../../engine/builder/model/papers.ts';
 import type { ProjectFiles } from '../../engine/builder/model/project.ts';
 import { EditRefused } from '../../engine/builder/model/toml.ts';
 import { example, problemsIn } from './files.ts';
@@ -53,7 +53,7 @@ describe('a paper', () => {
   });
 
   test('can be deleted', () => {
-    assert.deepEqual(papersOf(removePaper(example, BIB, 0)).map(({ key }) => key), ['ada1844music']);
+    assert.deepEqual(papersOf(removePapers(example, BIB, [0])).map(({ key }) => key), ['ada1844music']);
   });
 });
 
@@ -197,4 +197,10 @@ test('a paper is recognised by its DOI or title', () => {
   assert.ok(isSamePaper({ doi: 'https://doi.org/10.1000/ABC', title: 'One' }, { doi: '10.1000/abc', title: 'Two' }));
   assert.ok(isSamePaper({ title: 'The {COBOL} Language' }, { title: 'The COBOL language' }));
   assert.ok(!isSamePaper({ doi: '10.1000/abc', title: 'One' }, { doi: '10.1000/abcd', title: 'Two' }));
+});
+
+test('a paper is listed with the full name of its venue', () => {
+  const text = '@string{nips = "Advances in Neural Information Processing Systems"}\n@inproceedings{a, title={A}, booktitle = nips}\n@inproceedings{b, title={B}, crossref={v}}\n@proceedings{v, title={The Volume}}\n';
+  const [a, b] = readPapers(text);
+  assert.deepEqual([a.venue, a.fields.booktitle, b.venue], ['Advances in Neural Information Processing Systems', 'nips', 'The Volume']);
 });

@@ -1,7 +1,8 @@
 import { splitOutsideBraces } from '../../schema/bibtex-names.ts';
-import { plain, readPapers } from './papers.ts';
+import { nameKey, namesIn } from './names.ts';
+import { plain } from './papers.ts';
 import type { ProjectFiles } from './project.ts';
-import { CONFIG, listOf, tableOf, textOf } from './site.ts';
+import { CONFIG, listOf, textOf } from './site.ts';
 import { arrangeList, readTable, setValue } from './toml.ts';
 
 export interface KnownBadge {
@@ -13,7 +14,7 @@ export interface KnownBadge {
   place?: { file: string; index: number };
 }
 
-const keyOf = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
+const keyOf = (name: string) => nameKey('badge', name);
 
 /** Papers have their badges in one text, separated by commas. */
 export const splitBadges = (text = '') => splitOutsideBraces(text, /[,;，；]/).map(plain).filter(Boolean);
@@ -22,27 +23,18 @@ export const joinBadges = (names: string[]) => names.map((name) => (/[,;，；]/
 export const toggleBadge = (names: string[], name: string) => (names.some((other) => keyOf(other) === keyOf(name)) ? names.filter((other) => keyOf(other) !== keyOf(name)) : [...names, name]);
 export const hasBadge = (names: string[], name: string) => names.some((other) => keyOf(other) === keyOf(name));
 
-/** Names in any list that is called "badges", however deep it lies. */
-function namesIn(value: unknown): string[] {
-  if (Array.isArray(value)) return value.flatMap(namesIn);
-  return Object.entries(tableOf(value)).flatMap(([key, item]) =>
-    key === 'badges' && Array.isArray(item) ? item.filter((name) => typeof name !== 'object').map(textOf) : namesIn(item));
-}
-
 /** All badges of the website: first those with a colour of their own, then those that are only used somewhere. */
 export function knownBadges(files: ProjectFiles): KnownBadge[] {
   const known = new Map<string, KnownBadge>();
-  const paths = Object.keys(files.texts).filter((path) => path.startsWith('content/')).sort((a, b) => Number(b === CONFIG) - Number(a === CONFIG));
+  const paths = Object.keys(files.texts).filter((path) => /^content\/.*\.toml$/.test(path)).sort((a, b) => Number(b === CONFIG) - Number(a === CONFIG));
 
-  for (const file of paths.filter((path) => path.endsWith('.toml'))) {
+  for (const file of paths) {
     listOf(readTable(files, file)?.badges).forEach((badge, index) => {
       const name = textOf(badge.name);
       if (name) known.set(keyOf(name), { name, label: textOf(badge.label) || undefined, colour: textOf(badge.color) || undefined, place: { file, index } });
     });
   }
-  const used = paths.flatMap((path) => (path.endsWith('.bib') ? readPapers(files.texts[path]).flatMap(({ fields }) => splitBadges(fields.badges)) : namesIn(readTable(files, path))));
-  for (const name of used) if (name.trim() && !known.has(keyOf(name))) known.set(keyOf(name), { name: name.trim() });
-
+  for (const { kind, name } of namesIn(files)) if (kind === 'badge' && !known.has(keyOf(name))) known.set(keyOf(name), { name });
   return [...known.values()];
 }
 

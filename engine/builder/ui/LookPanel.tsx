@@ -24,8 +24,8 @@ export default function LookPanel() {
       <SchemaForm {...form} skip={[...colours, 'css']} />
       <More label={t('moreColours')}><SchemaForm {...form} only={colours} /></More>
       <More label={t('ownStyles')} open={Boolean(files.texts[styles])}>
-        <Field label="CSS" help={t('ownStylesHelp')} htmlFor="own-styles">
-          <LongText id="own-styles" className="source" rows={6} value={files.texts[styles] ?? ''} onChange={(text) => edit(t('ownStyles'), (all) => withFile(all, styles, text || undefined), styles)} />
+        <Field label="CSS" help={t('ownStylesHelp')} htmlFor={styles}>
+          <LongText id={styles} className="source" rows={6} value={files.texts[styles] ?? ''} onChange={(text) => edit(t('ownStyles'), (all) => withFile(all, styles, text || undefined), styles)} />
         </Field>
       </More>
     </>

@@ -1,18 +1,23 @@
-import { useState } from 'react';
-import { ChevronDown, Eye, EyeOff, Plus, Trash2 } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { ChevronDown, CopyPlus, Eye, EyeOff, Link2, Plus, Trash2 } from 'lucide-react';
 import { z } from 'zod';
 import * as schemas from '../../schema/index.ts';
 import { aboutSchema, configSchema, pageSchemas, pageTypes, unwrap, type PageType } from '../../schema/index.ts';
-import { addSection, arrangeSections, CONFIG, createPage, HOME, listOf, pagesOf, removePage, removeSection, renamePage, setHidden, textOf, type Page } from '../model/site.ts';
+import { canDuplicate, duplicatePage, duplicateSection } from '../model/duplicate.ts';
+import { newPageAddress, renamePageAddress } from '../model/rename.ts';
+import { addSection, arrangeSections, blogFolder, CONFIG, createPage, HOME, listOf, pagesOf, removePage, removeSection, renamePage, setHidden, textOf, type Page } from '../model/site.ts';
 import { hasFile, moved, readTable } from '../model/toml.ts';
-import Dialog, { Confirm } from './Dialog.tsx';
+import ActionsMenu from './ActionsMenu.tsx';
+import Dialog from './Dialog.tsx';
 import ExamplesNotice from './ExamplesNotice.tsx';
 import { Field, TextInput } from './controls.tsx';
+import { AddressDialog } from './ManageDialogs.tsx';
 import NextSteps from './NextSteps.tsx';
+import { DeletePages } from './PagesPanel.tsx';
 import SchemaForm, { NotTranslated, shapeOf, useOpenItem } from './SchemaForm.tsx';
 import Sortable from './Sortable.tsx';
 import SourceEditor from './SourceEditor.tsx';
-import { useStudio } from './studio.ts';
+import { copyName, useStudio } from './studio.ts';
 import PostsEditor from './PostsEditor.tsx';
 import { optionName } from './words.ts';
 
@@ -23,34 +28,61 @@ const canHide = 'hidden' in shapeOf((unwrap(configSchema.shape.navigation) as z.
 const { postSchema } = schemas as { postSchema?: z.ZodType };
 
 export default function PagePanel({ page }: { page: Page }) {
-  const { files, language, t, edit, show } = useStudio();
-  const [deleting, setDeleting] = useState(false);
+  const { files, language, readOnly, t, edit, editMany, show, tell } = useStudio();
+  const [asking, setAsking] = useState<'address' | 'delete' | null>(null);
   const file = `${language.folder}/${page.name}.toml`;
   const original = `content/${page.name}.toml`;
   const exists = hasFile(files, file) || hasFile(files, original);
 
+  const duplicate = () => {
+    let copy = '';
+    const isDone = edit(t('duplicated', { what: page.title }), (all) => {
+      const result = duplicatePage(all, page, copyName);
+      copy = result.name;
+      return result.files;
+    });
+    if (!isDone) return;
+    show({ kind: 'page', page: copy });
+    tell(t('duplicatedHidden'));
+  };
+  const changeAddress = (address: string) => {
+    if (editMany(t('changeAddress'), (all) => renamePageAddress(all, page.name, address, readOnly), t('newAddress', { address }))) show({ kind: 'page', page: address });
+  };
+  const actions = [
+    ...(canDuplicate(page) ? [{ name: t('duplicate'), icon: CopyPlus, run: duplicate }] : []),
+    ...(exists ? [{ name: t('changeAddress'), icon: Link2, run: () => setAsking('address') }] : []),
+  ];
+
+  const isReadable = hasFile(files, file) && readTable(files, file) !== null;
+  const isBlog = page.type === 'blog' && postSchema !== undefined && isReadable;
+  const head = (
+    <header className="panel-head">
+      <h2>{page.title}</h2>
+      {!page.isHome && (
+        <div className="row">
+          {canHide && <button type="button" className="quiet" onClick={() => edit(t(page.hidden ? 'showPage' : 'hidePage'), (all) => setHidden(all, page.index, !page.hidden))}>{page.hidden ? <Eye size={16} /> : <EyeOff size={16} />}{t(page.hidden ? 'showPage' : 'hidePage')}</button>}
+          <button type="button" className="quiet" onClick={() => setAsking('delete')}><Trash2 size={16} />{t('deletePage')}</button>
+          {actions.length > 0 && <ActionsMenu actions={actions} />}
+        </div>
+      )}
+    </header>
+  );
+
   return (
     <>
-      <header className="panel-head">
-        <h2>{page.title}</h2>
-        {!page.isHome && (
-          <div className="row">
-            {canHide && <button type="button" className="quiet" onClick={() => edit(t(page.hidden ? 'showPage' : 'hidePage'), (all) => setHidden(all, page.index, !page.hidden))}>{page.hidden ? <Eye size={16} /> : <EyeOff size={16} />}{t(page.hidden ? 'showPage' : 'hidePage')}</button>}
-            <button type="button" className="quiet" onClick={() => setDeleting(true)}><Trash2 size={16} />{t('deletePage')}</button>
-          </div>
-        )}
-      </header>
+      {!isBlog && head}
+      {!exists ? <MissingPage page={page} /> : !hasFile(files, file) ? <NotTranslated names={[`${page.name}.toml`]} /> : !isReadable ? <SourceEditor file={file} /> : <PageContent page={page} file={file} head={head} />}
 
-      {!exists ? <MissingPage page={page} /> : !hasFile(files, file) ? <NotTranslated names={[`${page.name}.toml`]} /> : readTable(files, file) === null ? <SourceEditor file={file} /> : <PageContent page={page} file={file} />}
-
-      {deleting && (
-        <Confirm
-          title={t('deletePage')}
-          text={t('deletePageText', { what: page.title })}
-          action={t('deletePage')}
+      {asking === 'address' && <AddressDialog address={page.name} addressFor={(typed) => newPageAddress(files, page.name, typed)} onSave={changeAddress} onClose={() => setAsking(null)} />}
+      {asking === 'delete' && (
+        <DeletePages
+          pages={[page]}
           onAnswer={(yes) => {
-            setDeleting(false);
-            if (yes && edit(t('deleted', { what: page.title }), (all) => removePage(all, page.index))) show({ kind: 'page', page: HOME });
+            setAsking(null);
+            const message = t('deleted', { what: page.title });
+            if (!yes || !edit(message, (all) => removePage(all, page.index))) return;
+            show({ kind: 'page', page: HOME });
+            tell(message);
           }}
         />
       )}
@@ -77,7 +109,8 @@ function MissingPage({ page }: { page: Page }) {
   );
 }
 
-function PageContent({ page, file }: { page: Page; file: string }) {
+/** `head` is left to a blog, because an open post has a head of its own. */
+function PageContent({ page, file, head }: { page: Page; file: string; head: ReactNode }) {
   const { files, language, t, edit } = useStudio();
   const schema = page.isHome ? aboutSchema : pageSchemas[page.type as PageType];
   const name = (
@@ -102,7 +135,7 @@ function PageContent({ page, file }: { page: Page; file: string }) {
       {!hasSectionsFirst && sections}
     </>
   );
-  if (page.type === 'blog' && postSchema) return <PostsEditor schema={postSchema} folder={textOf(readTable(files, file)?.source) || page.name}>{fields}</PostsEditor>;
+  if (page.type === 'blog' && postSchema) return <PostsEditor schema={postSchema} page={page.name} folder={blogFolder(files, page.name)} head={head}>{fields}</PostsEditor>;
   return (
     <>
       <ExamplesNotice file={file} />
@@ -158,7 +191,12 @@ function SectionsEditor({ page, file, schema }: { page: string; file: string; sc
                   <Trash2 size={16} />
                 </button>
               </div>
-              {isOpen && <div className="item-body"><SchemaForm schema={element} file={file} path={['sections', index]} skip={source && !content ? ['type', 'content'] : ['type']} /></div>}
+              {isOpen && (
+                <div className="item-body">
+                  <SchemaForm schema={element} file={file} path={['sections', index]} skip={source && !content ? ['type', 'content'] : ['type']} />
+                  <button type="button" className="quiet copy" onClick={() => edit(t('duplicated', { what: nameOf(index) }), (all) => duplicateSection(all, page, language.folder, index, copyName)) && setOpen(index + 1)}><CopyPlus size={16} />{t('duplicate')}</button>
+                </div>
+              )}
             </div>
           );
         }}

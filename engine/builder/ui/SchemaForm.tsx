@@ -1,15 +1,16 @@
 // Forms that are made from the schema, so that a new field of the website gets its input here by itself.
-import { useState } from 'react';
-import { ChevronDown, Plus, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ChevronDown, CopyPlus, Plus, Trash2 } from 'lucide-react';
 import { z } from 'zod';
 import { fontList } from '../../schema/theme.ts';
 import { fieldMeta, newsSchema, unwrap, type FieldMeta, type Path } from '../../schema/index.ts';
-import { withFile, type ProjectFiles } from '../model/project.ts';
+import { nameIn, withFile, type ProjectFiles } from '../model/project.ts';
 import { CONFIG, listOf, setField, tableOf, textOf, translateFiles } from '../model/site.ts';
 import type { Place } from '../model/targets.ts';
+import { duplicateItem } from '../model/duplicate.ts';
 import { arrangeList, hasFile, moved, readTable, setValue, valueAt, without, type Data } from '../model/toml.ts';
 import BadgesField from './BadgesField.tsx';
-import { Field, Lines, LongText, More, Problems, Select, Switch, TextInput } from './controls.tsx';
+import { Field, focusOn, Lines, LongText, More, Problems, Select, Switch, TextInput } from './controls.tsx';
 import { PictureField } from './files.tsx';
 import IconField from './IconField.tsx';
 import { AccentChoice, ThemeChoice, themeColour } from './LookPanel.tsx';
@@ -111,7 +112,29 @@ export default function SchemaForm({ schema, file, path = [], skip = [], only }:
   );
 }
 
-function SchemaField({ name, schema, file, path }: { name: string; schema: z.ZodType; file: string; path: Path }) {
+interface SchemaFieldProps {
+  name: string;
+  schema: z.ZodType;
+  file: string;
+  path: Path;
+}
+
+/** A field that can be asked for, also when it is a picture or a choice and not a text. */
+function SchemaField(props: SchemaFieldProps) {
+  const { wanted } = useStudio();
+  const box = useRef<HTMLDivElement>(null);
+  const isWanted = wanted !== undefined && placeId(wanted) === placeId(props);
+
+  useEffect(() => {
+    if (!isWanted || box.current!.contains(document.activeElement)) return;
+    const first = box.current!.querySelector<HTMLElement>('input:not([type="file"]), textarea, select, .row button');
+    if (first) focusOn(first);
+  }, [isWanted, wanted]);
+
+  return <div ref={box} className="schema-field"><SchemaControl {...props} /></div>;
+}
+
+function SchemaControl({ name, schema, file, path }: SchemaFieldProps) {
   const { files, locale, t, reveal } = useStudio();
   const { value, change, inherited, placeholder, issues } = useField(file, path);
   const meta = fieldMeta(schema);
@@ -119,8 +142,10 @@ function SchemaField({ name, schema, file, path }: { name: string; schema: z.Zod
   const inner = unwrap(schema);
   const id = placeId({ file, path });
   const shared = { id, onFocus: () => reveal({ file, path }) };
+  // A translation that says nothing about it does as the original
+  const original = path.length === 1 ? readTable(files, `content/${nameIn(file)}`)?.[name] : undefined;
 
-  if (inner instanceof z.ZodBoolean) return <Switch id={id} label={label} help={help} checked={value === true} onChange={(checked) => change(label, checked)} />;
+  if (inner instanceof z.ZodBoolean) return <Switch id={id} label={label} help={help} checked={(value ?? original) === true} onChange={(checked) => change(label, checked)} />;
   if (meta?.control === 'theme') return <Field label={label} help={help} issues={issues}><ThemeChoice value={textOf(value)} onChange={(next) => change(label, next)} /></Field>;
   if (inner instanceof z.ZodEnum) {
     const nameOf = (option: string) => (meta?.control === 'font' && fontList.find(({ name: font }) => font === option)?.title[locale]) || optionName(option, locale);
@@ -237,12 +262,14 @@ function SourceField({ file, source, issues }: { file: string; source: string; i
 
 /** Offers a copy of the files as the start of a translation. */
 export function NotTranslated({ names }: { names: string[] }) {
-  const { t, edit, language, languages } = useStudio();
-  const main = languages[0].name;
+  const { files, t, edit, language, languages } = useStudio();
+  // A post can have started in any language
+  const source = languages.find(({ folder }) => hasFile(files, `${folder}/${names[0]}`));
+  const main = source?.name ?? languages[0].name;
   return (
     <div className="empty-state">
       <p>{t('notTranslated', { language: language.name, main })}</p>
-      <button type="button" className="main" onClick={() => edit(t('translated'), (all) => translateFiles(all, names, language.folder))}>{t('translate', { main })}</button>
+      <button type="button" className="main" onClick={() => edit(t('translated'), (all) => translateFiles(all, names, language.folder, source?.folder))}>{t('translate', { main })}</button>
     </div>
   );
 }
@@ -321,7 +348,12 @@ export function ItemsEditor({ schema, file, path, label }: ItemsEditorProps) {
                   <Trash2 size={16} />
                 </button>
               </div>
-              {isOpen && <div className="item-body"><SchemaForm schema={schema} file={file} path={[...path, index]} /></div>}
+              {isOpen && (
+                <div className="item-body">
+                  <SchemaForm schema={schema} file={file} path={[...path, index]} />
+                  <button type="button" className="quiet copy" onClick={() => edit(t('duplicated', { what: title || t('untitled') }), (all) => duplicateItem(all, file, path, index, items)) && setOpen(index + 1)}><CopyPlus size={16} />{t('duplicate')}</button>
+                </div>
+              )}
             </div>
           );
         }}

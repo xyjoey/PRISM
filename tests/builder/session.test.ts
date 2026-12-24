@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { withFile } from '../../engine/builder/model/project.ts';
+import { withFile, type Asset } from '../../engine/builder/model/project.ts';
 import { createSession } from '../../engine/builder/model/session.ts';
 import { DisconnectedError, OutdatedError, type Storage } from '../../engine/builder/model/storage.ts';
 
@@ -8,24 +8,36 @@ const A = 'content/a.md';
 const B = 'content/b.md';
 
 /** A folder in memory that other programs can change, too. */
-function memory(texts: Record<string, string>) {
-  const files = new Map(Object.entries(texts).map(([path, text]) => [path, { text, version: 1 }]));
+function memory(texts: Record<string, string>, assets: Record<string, Asset> = {}) {
+  const files = new Map<string, { content: string | Asset; version: number }>(Object.entries({ ...texts, ...assets }).map(([path, content]) => [path, { content, version: 1 }]));
   const written: string[] = [];
   const versionOf = (path: string) => (files.has(path) ? String(files.get(path)!.version) : undefined);
-  const put = (path: string, text: string) => files.set(path, { text, version: (files.get(path)?.version ?? 0) + 1 });
+  const put = (path: string, content: string | Asset) => files.set(path, { content, version: (files.get(path)?.version ?? 0) + 1 });
   const state = { isDown: false, locked: '' };
+  const check = (path: string, expected: string | undefined) => {
+    if (state.isDown) throw new DisconnectedError();
+    if (path === state.locked) throw new Error('403');
+    if (versionOf(path) !== expected) throw new OutdatedError(path);
+  };
 
   const storage: Storage = {
     inBrowser: false,
-    open: async () => ({ files: { texts: Object.fromEntries([...files].map(([path, { text }]) => [path, text])), assets: {} }, versions: await storage.versions() }),
-    read: async (path) => files.get(path)!.text,
+    open: async () => ({ files: { texts, assets }, versions: await storage.versions() }),
+    read: async (path) => files.get(path)!.content,
     async write(path, content, expected) {
-      if (state.isDown) throw new DisconnectedError();
-      if (path === state.locked) throw new Error('403');
-      if (versionOf(path) !== expected) throw new OutdatedError(path);
-      put(path, content as string);
+      check(path, expected);
+      // As on a server, a file without its data can only be found at its old address
+      if (typeof content !== 'string' && !content.blob) throw new Error('gone');
+      put(path, content);
       written.push(path);
-      return versionOf(path)!;
+      return { version: versionOf(path)! };
+    },
+    async move(from, to, asset, expected) {
+      check(to, expected);
+      files.delete(from);
+      const moved = { ...asset, url: `/files/${to}` };
+      put(to, moved);
+      return { version: versionOf(to)!, asset: moved };
     },
     async remove(path, expected) {
       if (versionOf(path) !== expected) throw new OutdatedError(path);
@@ -33,7 +45,7 @@ function memory(texts: Record<string, string>) {
     },
     versions: async () => Object.fromEntries([...files.keys()].map((path) => [path, versionOf(path)!])),
   };
-  return { storage, put, written, state, textOf: (path: string) => files.get(path)?.text };
+  return { storage, put, written, state, names: () => [...files.keys()].sort(), textOf: (path: string) => files.get(path)?.content };
 }
 
 async function open(texts: Record<string, string> = { [A]: 'one', [B]: 'two' }) {
@@ -161,4 +173,74 @@ describe('changes by another program', () => {
       assert.deepEqual(state().clashes, []);
     });
   }
+});
+
+describe('a file with another name', () => {
+  const [OLD, NEW] = ['public/talk.mp4', 'public/my-talk.mp4'];
+  const start = async () => {
+    const disk = memory({ [A]: `[talk](/talk.mp4)` }, { [OLD]: { size: 9, url: `/files/${OLD}` } });
+    const session = createSession(disk.storage, await disk.storage.open(), { delay: 1e6 });
+    const { files } = session.store.getState();
+    session.change('Rename', withFile(withFile(withFile(files, NEW, files.assets[OLD]), OLD, undefined), A, '[talk](/my-talk.mp4)'));
+    return { disk, session, assets: () => session.store.getState().files.assets };
+  };
+
+  test('is moved, can be seen at its new address, and moves back with undo', async () => {
+    const { disk, session, assets } = await start();
+    await session.save();
+    assert.deepEqual(disk.names(), [A, NEW]);
+    assert.equal(assets()[NEW].url, `/files/${NEW}`);
+    session.undo();
+    await session.save();
+    assert.deepEqual(disk.names(), [A, OLD]);
+    assert.equal(assets()[OLD].url, `/files/${OLD}`);
+    session.redo();
+    await session.save();
+    assert.deepEqual(disk.names(), [A, NEW]);
+    assert.equal(session.hasUnsaved(), false);
+  });
+
+  test('stays under its old name as long as it cannot be moved', async () => {
+    const { disk, session } = await start();
+    disk.state.locked = NEW;
+    await session.save();
+    assert.deepEqual(disk.names(), [A, OLD]);
+    assert.deepEqual(session.store.getState().failed, [NEW]);
+    session.undo();
+    await session.save();
+    assert.deepEqual([disk.names(), disk.textOf(A), session.hasUnsaved()], [[A, OLD], '[talk](/talk.mp4)', false]);
+  });
+
+  test('makes room for another file before that one is written', async () => {
+    const { disk, session } = await start();
+    session.change('Upload', withFile(session.store.getState().files, OLD, { size: 1, blob: new Blob(['x']) }));
+    await session.save();
+    assert.deepEqual(disk.names(), [A, NEW, OLD].sort());
+    assert.equal((disk.textOf(NEW) as Asset).size, 9);
+  });
+});
+
+test('a text is only deleted when what it has become is on the disk', async () => {
+  const { disk, session, write, state } = await open();
+  const next = 'content/new.md';
+  disk.state.locked = next;
+  write(next, 'one');
+  write(A, undefined);
+  await session.save();
+  assert.deepEqual(disk.names(), [A, B]);
+  assert.deepEqual(state().failed, [next]);
+  disk.state.locked = '';
+  await session.save();
+  assert.deepEqual(disk.names(), [B, next]);
+
+  // Another program took the next name in the meantime
+  disk.put(A, 'theirs');
+  write(A, 'mine');
+  write(next, undefined);
+  await session.save();
+  assert.deepEqual(disk.names(), [A, B, next]);
+  session.resolve(A, 'theirs');
+  await session.save();
+  assert.deepEqual(disk.names(), [A, B]);
+  assert.equal(session.hasUnsaved(), false);
 });

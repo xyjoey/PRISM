@@ -15,4 +15,6 @@ export type FromFrame =
   | { type: 'pick'; target: Target }
   /** A click on a link to another page, such as "/publications/", or to one in another language, such as "/zh/publications/" */
   | { type: 'go'; path: string }
+  /** The keys that open the search were pressed in the page */
+  | { type: 'search' }
   | { type: 'theme'; theme: 'light' | 'dark' };

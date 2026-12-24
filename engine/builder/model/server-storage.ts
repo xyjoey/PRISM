@@ -54,7 +54,14 @@ export function serverStorage(firstKey: string, origin = ''): ServerStorage {
       const body = typeof content === 'string' ? content : content.blob ?? deleted.get(content.url!);
       if (body === undefined) throw new Error(`${path} is gone`);
       const response = await ask(`files/${encodePath(path)}`, { method: 'PUT', body, headers: expected ? { 'if-match': expected } : {} }, path);
-      return (await response.json()).version;
+      const { version } = await response.json();
+      return { version, ...(typeof content !== 'string' && !content.blob && { asset: assetFrom(path, content.size, version) }) };
+    },
+
+    async move(from, to, asset, expected) {
+      const response = await ask(`files/${encodePath(from)}`, { method: 'MOVE', headers: { destination: encodePath(to), ...(expected && { 'if-match': expected }) } }, to);
+      const { version } = await response.json();
+      return { version, ...(!asset.blob && { asset: assetFrom(to, asset.size, version) }) };
     },
 
     async remove(path, expected) {

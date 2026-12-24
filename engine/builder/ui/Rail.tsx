@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { BookUser, CircleAlert, ExternalLink, EyeOff, FileText, House, Images, Languages, Palette, Plus, ScrollText, Settings, StickyNote, UserRound } from 'lucide-react';
+import { BookUser, CircleAlert, ExternalLink, EyeOff, FileText, House, Images, Languages, ListChecks, Palette, Plus, ScrollText, Settings, StickyNote, Tag, UserRound } from 'lucide-react';
+import { isLarge } from '../model/search.ts';
 import { CONFIG, listOf, movePage, pagesOf, type Page } from '../model/site.ts';
 import { readTable } from '../model/toml.ts';
 import AddPage from './AddPage.tsx';
+import { MANY } from './Collection.tsx';
 import Sortable from './Sortable.tsx';
 import { useStudio, type View } from './studio.ts';
 
@@ -32,6 +34,7 @@ export default function Rail() {
 
       <div className="rail-head">
         <h2>{t('pages')}</h2>
+        {pages.length > MANY && <button type="button" className="quiet square" aria-label={t('managePages')} title={t('managePages')} onClick={() => show({ kind: 'pages' })}><ListChecks size={17} /></button>}
         <button type="button" className="quiet square" aria-label={t('addPage')} title={t('addPage')} onClick={() => setAdding(true)}><Plus size={17} /></button>
       </div>
       {listOf(readTable(files, CONFIG)?.navigation).length > 0 && (
@@ -52,6 +55,7 @@ export default function Rail() {
       <div className="rail-foot">
         {entry({ kind: 'look' }, Palette, t('look'))}
         {entry({ kind: 'people' }, BookUser, t('coauthors'))}
+        {(isLarge(files) || view.kind === 'names') && entry({ kind: 'names' }, Tag, t('names'))}
         {entry({ kind: 'files' }, Images, t('library'))}
         {entry({ kind: 'languages' }, Languages, t('languages'))}
         {entry({ kind: 'settings' }, Settings, t('settings'))}

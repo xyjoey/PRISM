@@ -39,6 +39,12 @@ export function withFile(files: ProjectFiles, path: string, content: FileContent
     : { ...files, assets: change(files.assets, content as Asset | undefined) };
 }
 
+/** Name of a text without its content folder. All languages of a text have the same one. */
+export const nameIn = (path: string) => path.slice(path.indexOf('/') + 1);
+
+/** The text with another name in the content folder of this one */
+export const beside = (path: string, name: string) => path.slice(0, path.indexOf('/') + 1) + name;
+
 export const withoutFiles = (files: ProjectFiles, paths: string[]) => paths.reduce((all, path) => withFile(all, path, undefined), files);
 
 /** Paths that differ. New files come first and removed ones last, so that a half-saved project has no missing pages. */

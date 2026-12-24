@@ -1,13 +1,19 @@
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useLayoutEffect } from 'react';
 import type { Issue, Locale } from '../../schema/index.ts';
+import type { NameKind } from '../model/names.ts';
+import type { Outcome } from '../model/outcome.ts';
 import type { Asset, ProjectFiles } from '../model/project.ts';
 import type { Language } from '../model/site.ts';
 import type { Place } from '../model/targets.ts';
-import type { Translate } from './words.ts';
+import { translator, type Translate } from './words.ts';
 
 /** What the editor shows. */
 export type View =
-  | { kind: 'profile' | 'people' | 'files' | 'look' | 'settings' | 'languages' | 'problems' }
+  | { kind: 'profile' | 'pages' | 'look' | 'settings' | 'languages' | 'problems' }
+  /** Co-authors, files, or tags and badges, with the one that was asked for */
+  | { kind: 'people'; person?: string }
+  | { kind: 'files'; file?: string }
+  | { kind: 'names'; name?: { kind: NameKind; name: string } }
   /** A page by its file name. With `paper`, the form of that paper is open. */
   | { kind: 'page'; page: string; paper?: number }
   /** A menu entry that is no page */
@@ -29,6 +35,8 @@ export interface Studio {
    * Those of a field have its id there, so that the field can say why something was refused.
    */
   edit: (label: string, change: (files: ProjectFiles) => ProjectFiles, merge?: string) => boolean;
+  /** Changes many things in one step. Those that cannot be changed safely are named afterwards, and otherwise `message` says what was done. */
+  editMany: (label: string, change: (files: ProjectFiles) => Outcome, message?: string | (() => string)) => boolean;
   /** Why the text in a field is not part of the content yet, by the id of the field */
   refused: Record<string, string>;
   /** Counts how often such texts were given up */
@@ -38,8 +46,8 @@ export interface Studio {
   issues: Issue[];
   /** The place that the preview or the list of problems asked for */
   wanted?: Place;
-  /** Opens the editor of a place and puts the cursor there. */
-  goTo: (place: Place) => void;
+  /** Opens the editor of a place and puts the cursor there. With `follows`, the preview and the language go there, too. */
+  goTo: (place: Place, follows?: boolean) => void;
   /** Shows in the preview what is being edited. */
   reveal: (place: Place) => void;
   /** Shows a page in the preview that has no place in the menu, such as a post. */
@@ -53,6 +61,19 @@ export function useStudio(): Studio {
   const studio = useContext(StudioContext);
   if (!studio) throw new Error('There is no StudioContext');
   return studio;
+}
+
+/** The name of a copy, in the language of its folder */
+export const copyName = (title: string, folder: string) => translator(folder.startsWith('content_zh') ? 'zh' : folder === 'content' && /\p{Script=Han}/u.test(title) ? 'zh' : 'en')('copyOf', { what: title });
+
+/** Names one thing, or says how many there are */
+export const nameAll = (names: string[], t: Translate, word: 'papersMany' | 'postsCount' | 'pagesCount' | 'filesCount') => (names.length === 1 ? t('quoted', { what: names[0] }) : t(word, { count: names.length }));
+
+/** Shows the top of what has just been opened, and not the place where the last list was scrolled to. */
+export function useTop() {
+  useLayoutEffect(() => {
+    document.querySelector('.panel')!.scrollTop = 0;
+  }, []);
 }
 
 /** Id of the element where a place is edited */

@@ -102,6 +102,12 @@ document.addEventListener('click', (event) => {
 }, true);
 document.addEventListener('submit', (event) => event.preventDefault(), true);
 
+document.addEventListener('keydown', (event) => {
+  if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'k') return;
+  event.preventDefault();
+  send({ type: 'search' });
+});
+
 function reveal(target: Target) {
   if (target.text.length < 2) return;
   const elements = [...document.querySelectorAll('main *, nav *, footer *')].filter((element) => compact(element.textContent ?? '').includes(target.text) || element.getAttribute('data-site-address')?.includes(target.text));

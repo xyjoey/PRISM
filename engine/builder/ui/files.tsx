@@ -183,10 +183,16 @@ export function LibraryDialog({ title, filter, onClose, onChoose }: { title: str
   );
 }
 
+/** A picture that came back with undo is stored a moment later. */
+function Thumbnail({ src }: { src?: string }) {
+  const [tries, setTries] = useState(0);
+  return <img key={tries} src={src} alt="" loading="lazy" onError={() => tries < 4 && setTimeout(() => setTries(tries + 1), 1500)} />;
+}
+
 export function FileTile({ path, asset }: { path: string; asset: Asset }) {
   return (
     <>
-      <span className="thumb">{isPicture(path) ? <img src={assetAddress(asset)} alt="" loading="lazy" /> : <FileText size={28} />}</span>
+      <span className="thumb">{isPicture(path) ? <Thumbnail src={assetAddress(asset)} /> : <FileText size={28} />}</span>
       <span className="tile-name">{path.slice(path.lastIndexOf('/') + 1)}</span>
     </>
   );

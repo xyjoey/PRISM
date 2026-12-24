@@ -32,11 +32,12 @@ interface PreviewProps {
   /** Page on display, such as "about" */
   page: string;
   onPage: (page: string) => void;
+  onSearch: () => void;
   /** Where the user works in the editor */
   revealed?: Place;
 }
 
-export default function Preview({ pages, failed, page, onPage, revealed }: PreviewProps) {
+export default function Preview({ pages, failed, page, onPage, onSearch, revealed }: PreviewProps) {
   const { files, language, languages, setLanguage, issues, locale, t, goTo } = useStudio();
   const frame = useRef<HTMLIFrameElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -63,11 +64,12 @@ export default function Preview({ pages, failed, page, onPage, revealed }: Previ
         setLanguage(code);
         onPage((code === languages[0].code ? address : address.slice(code.length + 1)) || HOME);
       }
+      if (data.type === 'search') onSearch();
       if (data.type === 'theme') setTheme(data.theme);
     };
     window.addEventListener('message', listen);
     return () => window.removeEventListener('message', listen);
-  }, [goTo, onPage, setLanguage, languages]);
+  }, [goTo, onPage, onSearch, setLanguage, languages]);
 
   useEffect(() => {
     if (isReady) send({ type: 'files', files: filesFor(files.assets) });

@@ -1,5 +1,5 @@
 import type { Asset } from './project.ts';
-import { OutdatedError, type Snapshot, type Storage, type Versions } from './storage.ts';
+import { OutdatedError, type Snapshot, type Storage, type Stored, type Versions } from './storage.ts';
 
 interface StoredRecord {
   path: string;
@@ -40,13 +40,13 @@ export function browserStorage(template: () => Promise<Record<string, string | B
   };
   const store = async (mode: IDBTransactionMode) => (await connect()).transaction('files', mode).objectStore('files');
 
-  const replace = async (path: string, content: string | Blob | undefined, expected: string | undefined): Promise<string> => {
+  const replace = async (path: string, content: string | Blob | undefined, expected: string | undefined): Promise<Stored> => {
     const record = await toRecord(path, content ?? '');
     const files = await store('readwrite');
     const found = (await finished(files.get(path))) as StoredRecord | undefined;
     if (found?.version !== expected) throw new OutdatedError(path);
     await (content === undefined ? finished(files.delete(path)) : finished(files.put(record)));
-    return record.version;
+    return { version: record.version };
   };
 
   const readAll = async () => (await finished((await store('readonly')).getAll())) as StoredRecord[];
@@ -80,6 +80,16 @@ export function browserStorage(template: () => Promise<Record<string, string | B
     },
 
     write: (path, content, expected) => replace(path, typeof content === 'string' ? content : content.blob!, expected),
+    async move(from, to, _asset, expected) {
+      const files = await store('readwrite');
+      const record = (await finished(files.get(from))) as StoredRecord | undefined;
+      const found = (await finished(files.get(to))) as StoredRecord | undefined;
+      if (!record) throw new Error(`${from} is gone`);
+      if (found?.version !== expected) throw new OutdatedError(to);
+      await finished(files.put({ ...record, path: to }));
+      await finished(files.delete(from));
+      return { version: record.version };
+    },
     remove: async (path, expected) => void (await replace(path, undefined, expected)),
     versions: async (): Promise<Versions> => Object.fromEntries((await readAll()).map(({ path, version }) => [path, version])),
   };

@@ -1,9 +1,12 @@
-import { editBibtex, scanBibtex, type BibEntry, type NewBibEntry } from '../../edit/index.ts';
+import { readBibtex, valuesOf } from '../../schema/bibtex-reader.ts';
+import { editBibtex, removeBibtexEntries, scanBibtex, type NewBibEntry } from '../../edit/index.ts';
 import { parseBibTeXInline } from '../../site/lib/bibtexInline.ts';
 import { firstNameFirst, nameKeys } from '../../site/lib/names.ts';
+import type { Outcome } from './outcome.ts';
 import { withFile, type ProjectFiles } from './project.ts';
 import { listOf, textOf } from './site.ts';
 import { arrangeList, done, EditRefused, readTable, setValue, type Data } from './toml.ts';
+import { remembered } from './words.ts';
 
 export interface Paper {
   /** Position in the file */
@@ -12,17 +15,38 @@ export interface Paper {
   type: string;
   /** Field names are in lower case. Values have no outer braces. */
   fields: Record<string, string>;
+  /** Where it appeared, as visitors read it */
+  venue: string;
 }
 
 /** Programs break long texts into lines. Only an empty line starts a new paragraph. */
 const withoutBreaks = (text: string) => text.trim().split(/\n\s*\n/).map((paragraph) => paragraph.replace(/\s+/g, ' ').trim()).join('\n\n');
 
-const toPaper = ({ key, type, fields }: BibEntry, index: number): Paper => ({
-  index,
-  key,
-  type: type.toLowerCase(),
-  fields: Object.fromEntries(fields.map((field) => [field.name.toLowerCase(), withoutBreaks(field.text ?? field.raw)])),
-});
+const VENUES = ['journal', 'booktitle', 'publisher', 'school', 'institution'];
+const venueIn = (fields: Record<string, string>) => plain(VENUES.map((name) => fields[name]).find(Boolean));
+
+/** Reads the venue of the first entry in a text as the website does, with the abbreviations of its file. Most papers share a few. */
+const venueReader = remembered((definitions) => remembered((text) => {
+  const [paper] = readBibtex(`${text}\n${definitions}`).entries;
+  return paper ? venueIn(valuesOf(paper)) : '';
+}, 2000), 5);
+
+function toPapers(text: string): Paper[] {
+  const { entries, parts } = scanBibtex(text);
+  const partOf = ({ start, end }: { start: number; end: number }) => text.slice(start, end);
+  const readVenue = venueReader(parts.filter(({ kind }) => kind === 'string').map(partOf).join('\n'));
+
+  return entries.map((entry, index) => {
+    const { key, type } = entry;
+    const fields = Object.fromEntries(entry.fields.map((field) => [field.name.toLowerCase(), withoutBreaks(field.text ?? field.raw)]));
+    const venues = entry.fields.filter(({ name }) => VENUES.includes(name.toLowerCase()));
+    // A paper can name the entry of the volume that it is in, and a value without braces is an abbreviation
+    const volume = fields.crossref && entries.find((other) => other.key.toLowerCase() === fields.crossref.toLowerCase());
+    const isShort = venues.some((field) => (field.text ?? field.raw) === field.raw);
+    const venue = volume ? readVenue(`${partOf(entry)}\n${partOf(volume)}`) : isShort ? readVenue(`@misc{key, ${venues.map(partOf).join(',\n')}}`) : venueIn(fields);
+    return { index, key, type: type.toLowerCase(), fields, venue };
+  });
+}
 
 const known = new Map<string, Paper[]>();
 
@@ -30,7 +54,7 @@ const known = new Map<string, Paper[]>();
 export function readPapers(text = ''): Paper[] {
   if (!known.has(text)) {
     if (known.size > 20) known.clear();
-    known.set(text, scanBibtex(text).entries.map(toPaper));
+    known.set(text, toPapers(text));
   }
   return known.get(text)!;
 }
@@ -40,12 +64,12 @@ export const monthOf = (value = '') => MONTHS.indexOf(value.toLowerCase().slice(
 export const monthNames = MONTHS;
 
 /** Newest first, as on the website. */
-export const byDate = (a: Paper, b: Paper) => (parseInt(b.fields.year) || 9999) - (parseInt(a.fields.year) || 9999) || monthOf(b.fields.month) - monthOf(a.fields.month);
+export const byDate = (a: Pick<Paper, 'fields'>, b: Pick<Paper, 'fields'>) => (parseInt(b.fields.year) || 9999) - (parseInt(a.fields.year) || 9999) || monthOf(b.fields.month) - monthOf(a.fields.month);
+
+const toPlain = remembered((text) => parseBibTeXInline(text).plainText.replace(/\s+/g, ' ').trim(), 50_000);
 
 /** Text without LaTeX, for lists and for comparing. */
-export const plain = (text = '') => parseBibTeXInline(text).plainText.replace(/\s+/g, ' ').trim();
-
-export const venueOf = ({ fields }: Paper) => plain(fields.journal || fields.booktitle || fields.publisher || fields.school || fields.institution);
+export const plain = (text = '') => toPlain(text);
 
 function change(files: ProjectFiles, file: string, edit: Parameters<typeof editBibtex>[1]): ProjectFiles {
   return withFile(files, file, done(file, editBibtex(files.texts[file] ?? '', edit)));
@@ -57,7 +81,45 @@ export function setPaperField(files: ProjectFiles, file: string, paper: Paper, f
 }
 
 export const setPaperType = (files: ProjectFiles, file: string, paper: Paper, type: string) => change(files, file, { action: 'setType', entry: paper.index, type });
-export const removePaper = (files: ProjectFiles, file: string, index: number) => change(files, file, { action: 'remove', entry: index });
+export const removePapers = (files: ProjectFiles, file: string, indexes: number[]) => withFile(files, file, done(file, removeBibtexEntries(files.texts[file] ?? '', indexes)));
+
+export const isSelected = ({ fields }: Paper) => ['true', 'yes'].includes(fields.selected);
+
+export interface PaperChange {
+  paper: Paper;
+  field: string;
+  /** Without text, the field is taken out */
+  value: string;
+}
+
+/** Changes fields of many papers in one go. Each entry is edited by itself, and stays as it is if that is not possible. */
+export function changePapers(files: ProjectFiles, file: string, changes: PaperChange[]): Outcome {
+  if (changes.length === 0) return { files, skipped: [] };
+  const text = files.texts[file];
+  const { entries } = scanBibtex(text);
+  const skipped: string[] = [];
+  let result = '';
+  let last = 0;
+
+  for (const paper of [...new Set(changes.map((each) => each.paper))].sort((a, b) => a.index - b.index)) {
+    const { start, end } = entries[paper.index];
+    const entry = text.slice(start, end);
+    let next: string | undefined = entry;
+    for (const { field, value } of changes.filter((each) => each.paper === paper)) {
+      if (next === undefined || (!value.trim() && !Object.hasOwn(paper.fields, field))) continue;
+      const edited = editBibtex(next, value.trim() ? { action: 'setField', entry: 0, field, value } : { action: 'removeField', entry: 0, field });
+      next = edited.ok ? edited.text : undefined;
+    }
+    if (next === undefined) skipped.push(plain(paper.fields.title) || paper.key);
+    result += text.slice(last, start) + (next ?? entry);
+    last = end;
+  }
+  result += text.slice(last);
+
+  const after = scanBibtex(result).entries;
+  if (after.length !== entries.length || after.some(({ key }, index) => key !== entries[index].key)) throw new EditRefused(file, 'check-failed');
+  return { files: withFile(files, file, result), skipped };
+}
 
 /** The entry as it stands in the file */
 export function sourceOf(text: string, index: number): string {
@@ -109,6 +171,24 @@ export function withHomePapers(present: number, papers: NewBibEntry[]): NewBibEn
   if (papers.some(({ fields }) => fields.selected)) return papers;
   const newest = papers.map((entry, index) => ({ ...entry, index })).sort(byDate).slice(0, Math.max(ON_HOME - present, 0)).map(({ index }) => index);
   return papers.map((entry, index) => (newest.includes(index) ? { ...entry, fields: { ...entry.fields, selected: 'true' } } : entry));
+}
+
+/** Puts a copy of a paper behind it, with a key of its own. */
+export function duplicatePaper(files: ProjectFiles, file: string, index: number): ProjectFiles {
+  const text = files.texts[file];
+  const { entries } = scanBibtex(text);
+  const { key, start, end } = entries[index];
+  const keys = new Set(entries.map((entry) => entry.key));
+  let number = 2;
+  while (keys.has(`${key}-${number}`)) number++;
+
+  const copy = done(file, editBibtex(text.slice(start, end), { action: 'setKey', entry: 0, key: `${key}-${number}` }));
+  const newline = text.includes('\r\n') ? '\r\n' : '\n';
+  // A comment behind the entry stays with it
+  const at = end + (/^[ \t]*(%[^\r\n]*)?(?=[\r\n]|$)/.exec(text.slice(end))?.[0].length ?? 0);
+  const next = text.slice(0, at) + newline + newline + copy + text.slice(at);
+  if (scanBibtex(next).entries.map((entry) => entry.key).join() !== entries.map((entry) => entry.key).toSpliced(index + 1, 0, `${key}-${number}`).join()) throw new EditRefused(file, 'check-failed');
+  return withFile(files, file, next);
 }
 
 const latin = (text: string) => text.normalize('NFKD').replace(/[^a-zA-Z0-9 ]/g, '').toLowerCase();

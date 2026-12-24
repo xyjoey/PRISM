@@ -1,6 +1,6 @@
 import { createStore } from 'zustand/vanilla';
-import { changedPaths, getFile, withFile, withoutFiles, type FileContent, type ProjectFiles } from './project.ts';
-import { DisconnectedError, OutdatedError, type Snapshot, type Storage } from './storage.ts';
+import { changedPaths, getFile, isText, withFile, withoutFiles, type Asset, type FileContent, type ProjectFiles } from './project.ts';
+import { DisconnectedError, OutdatedError, type Snapshot, type Storage, type Stored } from './storage.ts';
 
 /** A file that was changed here and by another program at the same time. */
 export interface Clash {
@@ -105,6 +105,15 @@ export function createSession(storage: Storage, first: Snapshot, { delay = 700, 
     setState({ files: update(files), past: updateSteps(past), future: updateSteps(future), clashes: clashes.filter((clash) => clash.path !== path), legacy: legacy.filter((other) => other !== path) });
   };
 
+  /** A file that can be seen at another address now, in all steps too. */
+  const replaceAsset = (before: Asset, after: Asset) => {
+    const update = (files: ProjectFiles) => Object.keys(files.assets).filter((path) => files.assets[path] === before).reduce((all, path) => withFile(all, path, after), files);
+    const updateSteps = (steps: Step[]) => steps.map((step) => ({ ...step, files: update(step.files) }));
+    const { files, past, future } = getState();
+    stored = update(stored);
+    setState({ files: update(files), past: updateSteps(past), future: updateSteps(future) });
+  };
+
   const findClash = async (path: string) => {
     const version = (await storage.versions())[path];
     const theirs = version ? await storage.read(path) : undefined;
@@ -113,17 +122,26 @@ export function createSession(storage: Storage, first: Snapshot, { delay = 700, 
     setState({ clashes: [...others, { path, theirs, version }] });
   };
 
+  /** The name that a picture or other file has on the disk, if it got another one here */
+  const oldNameOf = (content: FileContent | undefined) =>
+    Object.keys(stored.assets).find((path) => stored.assets[path] === content && getState().files.assets[path] !== content);
+
   const saveOne = async (path: string) => {
     const content = getFile(getState().files, path);
+    const from = oldNameOf(content);
     try {
+      let saved: Stored | undefined;
+      if (content === undefined) await storage.remove(path, versions[path]);
+      else if (from) saved = await storage.move(from, path, content as Asset, versions[path]);
+      else saved = await storage.write(path, content, versions[path]);
+
       const next = { ...versions };
-      if (content !== undefined) next[path] = await storage.write(path, content, versions[path]);
-      else {
-        await storage.remove(path, versions[path]);
-        delete next[path];
-      }
+      if (from) delete next[from];
+      if (saved) next[path] = saved.version;
+      else delete next[path];
       versions = next;
-      stored = withFile(stored, path, content);
+      stored = withFile(from ? withFile(stored, from, undefined) : stored, path, content);
+      if (saved?.asset) replaceAsset(content as Asset, saved.asset);
       setState({ legacy: getState().legacy.filter((other) => other !== path) });
     } catch (error) {
       if (!(error instanceof OutdatedError)) throw error;
@@ -135,8 +153,14 @@ export function createSession(storage: Storage, first: Snapshot, { delay = 700, 
     setState({ status: 'saving' });
     const failed: string[] = [];
     let isConnected = true;
-    const waiting = () => unsaved().filter((path) => !failed.includes(path));
-    for (let [path] = waiting(); isConnected && path !== undefined; [path] = waiting()) {
+    /** Whether a deleted file has to wait, because what was in it is not yet on the disk under its new name */
+    const isHeld = (path: string) => {
+      const { files, clashes } = getState();
+      if (getFile(files, path) !== undefined) return false;
+      return isText(path) ? failed.some(isText) || clashes.length > 0 : Object.values(files.assets).includes(stored.assets[path]);
+    };
+    const next = () => unsaved().find((path) => !failed.includes(path) && !isHeld(path));
+    for (let path = next(); isConnected && path !== undefined; path = next()) {
       try {
         await saveOne(path);
       } catch (error) {
@@ -185,7 +209,10 @@ export function createSession(storage: Storage, first: Snapshot, { delay = 700, 
   const resolve = (path: string, choice: 'mine' | 'theirs') => {
     const clash = getState().clashes.find((other) => other.path === path);
     if (!clash) return;
-    if (choice === 'theirs') return takeOver(path, clash.theirs, clash.version);
+    if (choice === 'theirs') {
+      takeOver(path, clash.theirs, clash.version);
+      return saveSoon();
+    }
 
     versions = { ...versions };
     if (clash.version) versions[path] = clash.version;

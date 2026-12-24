@@ -1,0 +1,119 @@
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import { labelsOf, namesIn, renameInLabel, renameName } from '../../engine/builder/model/names.ts';
+import { changeEach } from '../../engine/builder/model/outcome.ts';
+import { duplicatePost, newPostName, postsOf, removePost, setDraft, setTags } from '../../engine/builder/model/posts.ts';
+import { languagesOf, pagesOf, removePage, translateFiles } from '../../engine/builder/model/site.ts';
+import { readTable } from '../../engine/builder/model/toml.ts';
+import { blogSite, withTexts } from './big-changes.ts';
+import { example, problemsIn } from './files.ts';
+
+const [english] = languagesOf(blogSite);
+const posts = postsOf(blogSite, 'blog', english);
+const named = (name: string) => posts.find((post) => post.name === `blog/${name}.md`)!;
+
+const badges = withTexts({
+  'content/config.toml': `${example.texts['content/config.toml']}\n# My labels\n[[badges]]\nname = "Oral"\nlabel = "🎤 Oral"\ncolor = "#aa0000" # red\n`,
+  'content/publications.bib': example.texts['content/publications.bib'].replace('selected  = {true}', '').replace('preview = {engine.png}', 'preview = {engine.png},\n  badges = {Best Paper, oral}').replace("note = {Invited}", 'badges = {Oral; Spotlight},\n  note = {Invited}'),
+});
+
+describe('names', () => {
+  test('are counted without looking at capital letters', () => {
+    assert.deepEqual(namesIn(blogSite).filter(({ kind }) => kind === 'tag').map(({ name, count }) => [name, count]), [['History', 3], ['Machines', 1], ['Programs', 1]]);
+    assert.deepEqual(namesIn(example).filter(({ kind }) => kind === 'keyword').map(({ name }) => name), ['engines', 'programs']);
+  });
+
+  test('of tags change in posts, cards and translations', () => {
+    const { files, skipped } = renameName(blogSite, 'tag', 'History', 'Past');
+    assert.deepEqual(skipped, []);
+    assert.equal(files.texts['content/blog/engine.md'], blogSite.texts['content/blog/engine.md'].replace('[History,', '[Past,'));
+    assert.match(files.texts['content_zh/blog/engine.md'], /tags: \[Past\]|tags:\n\s*- Past/);
+    assert.match(files.texts['content/awards.toml'], /tags = \["Past", "Programs"\]/);
+    // A title that YAML could not read got its quotes on the way
+    assert.match(files.texts['content/blog/notes.md'], /title: "Notes: a primer"/);
+    assert.equal(namesIn(files).some(({ name }) => name.toLowerCase() === 'history'), false);
+  });
+
+  test('become one with a name that is there already', () => {
+    const { files } = renameName(blogSite, 'tag', 'Machines', 'History');
+    assert.deepEqual(readTable(files, 'content/blog/engine.md')?.tags, ['History']);
+  });
+
+  test('of badges change in papers and where they have their colour', () => {
+    const { files } = renameName(badges, 'badge', 'Oral', 'Oral talk');
+    assert.match(files.texts['content/publications.bib'], /badges = \{Best Paper, Oral talk\}/);
+    assert.match(files.texts['content/publications.bib'], /badges = \{Oral talk; Spotlight\}/);
+    assert.match(files.texts['content/config.toml'], /# My labels\n\[\[badges\]\]\nname = "Oral talk"\nlabel = "🎤 Oral talk"\ncolor = "#aa0000" # red/);
+    assert.deepEqual(problemsIn(files), problemsIn(badges));
+    assert.deepEqual(labelsOf(files, 'oral TALK').map(({ label }) => label), ['🎤 Oral talk']);
+    assert.deepEqual([renameInLabel('Moral', 'Oral', 'Talk'), renameInLabel('ORAL (5%)', 'oral', 'Talk $&')], ['Moral', 'Talk $& (5%)']);
+  });
+
+  test('in a file that nobody can read stay, and the file is named', () => {
+    const files = withTexts({ ...blogSite.texts, 'content/blog/broken.md': '---\ntitle: "Open\ntags: [History]\n---\n' });
+    assert.deepEqual(renameName(files, 'tag', 'History', 'Past').skipped, ['content/blog/broken.md']);
+    assert.deepEqual(renameName(files, 'tag', 'Machines', 'Engines').skipped, []);
+  });
+
+  test('can be taken out everywhere', () => {
+    const { files } = renameName(badges, 'badge', 'Oral', undefined);
+    assert.match(files.texts['content/publications.bib'], /badges = \{Best Paper\}/);
+    assert.match(files.texts['content/publications.bib'], /badges = \{Spotlight\}/);
+    assert.doesNotMatch(files.texts['content/config.toml'], /badges|Talk/);
+  });
+});
+
+describe('many posts at once', () => {
+  test('are read as the website reads them, newest first', () => {
+    assert.deepEqual(posts.map(({ title, isDraft }) => [title, isDraft]), [['More notes', false], ['Notes: a primer', true], ['The engine', false], ['broken', false]]);
+  });
+
+  test('become drafts, and what cannot be changed is named and stays', () => {
+    const { files, skipped } = changeEach(blogSite, posts, ({ title }) => title, (all, post) => setDraft(all, post, true), ['content/blog/notes-2.md']);
+    assert.deepEqual(skipped.sort(), ['More notes', 'broken']);
+    assert.equal(files.texts['content/blog/broken.md'], blogSite.texts['content/blog/broken.md']);
+    assert.equal(files.texts['content/blog/notes-2.md'], blogSite.texts['content/blog/notes-2.md']);
+    assert.equal(files.texts['content/blog/engine.md'], blogSite.texts['content/blog/engine.md'].replace('Machines]\n', 'Machines]\ndraft: true\n'));
+  });
+
+  test('become drafts and are published in all languages', () => {
+    const files = withTexts({ ...blogSite.texts, 'content_zh/blog/notes.md': '---\ntitle: 笔记\ndraft: true\n---\n\n正文。\n' });
+    const published = setDraft(files, named('notes'), false);
+    assert.deepEqual(['content', 'content_zh'].map((folder) => /draft/.test(published.texts[`${folder}/blog/notes.md`])), [false, false]);
+    // A translation without a setting of its own does as the original
+    const hidden = setDraft(files, named('engine'), true);
+    assert.match(hidden.texts['content/blog/engine.md'], /draft: true/);
+    assert.equal(hidden.texts['content_zh/blog/engine.md'], files.texts['content_zh/blog/engine.md']);
+  });
+
+  test('are published, get tags and lose them', () => {
+    assert.equal(postsOf(setDraft(blogSite, named('notes'), false), 'blog', english).some(({ isDraft }) => isDraft), false);
+    const tagged = setTags(blogSite, named('notes-2'), (tags) => [...tags, 'New']);
+    assert.match(tagged.texts['content/blog/notes-2.md'], /tags: \[New\]|tags:\n\s*- New/);
+    assert.doesNotMatch(setTags(blogSite, named('notes'), () => []).texts['content/blog/notes.md'], /tags/);
+  });
+
+  test('start in one language, and a translation of a draft is published with it', () => {
+    assert.equal(newPostName(blogSite, 'blog', 'Engine'), 'blog/engine-2.md');
+    assert.equal(newPostName(blogSite, 'blog', 'Readme'), 'blog/readme-2.md');
+    const { texts } = translateFiles(blogSite, ['blog/notes.md'], 'content_zh');
+    assert.equal(texts['content_zh/blog/notes.md'], '---\ntitle: "Notes: a primer"\ndate: 2025-04-01\ntags: [history]\n---\n\nText.\n');
+    const back = translateFiles(withTexts({ ...blogSite.texts, 'content_zh/blog/new.md': '---\ntitle: 新\ndraft: true\n---\n' }), ['blog/new.md'], 'content', 'content_zh');
+    assert.match(back.texts['content/blog/new.md'], /draft: true/);
+  });
+
+  test('go with their page', () => {
+    const { index } = pagesOf(blogSite, english).find(({ name }) => name === 'blog')!;
+    assert.deepEqual(Object.keys(removePage(blogSite, index).texts).filter((file) => file.includes('blog')), []);
+    const shared = withTexts({ ...blogSite.texts, 'content/config.toml': blogSite.texts['content/config.toml'].replace('[theme]', '[[navigation]]\ntitle = "Log"\ntype = "page"\ntarget = "log"\nhref = "/log"\n\n[theme]'), 'content/log.toml': 'type = "blog"\nsource = "blog"\n' });
+    assert.equal(postsOf(removePage(shared, index), 'blog', english).length, 4);
+  });
+
+  test('are deleted and copied in all languages', () => {
+    assert.deepEqual(Object.keys(removePost(blogSite, 'blog/engine.md').texts).filter((file) => file.includes('engine.md')), []);
+    const { files, name } = duplicatePost(blogSite, 'blog/engine.md', (title) => `${title} (copy)`);
+    assert.equal(name, 'blog/engine-2.md');
+    assert.deepEqual([files.texts['content/blog/engine-2.md'], files.texts['content_zh/blog/engine-2.md']].map((text) => /title: (.*)/.exec(text)![1]), ['The engine (copy) # as it was', '分析机 (copy)']);
+    assert.ok(postsOf(files, 'blog', english).find((post) => post.name === name)!.isDraft);
+  });
+});

@@ -9,11 +9,11 @@ import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import { sendStatic } from '../../node/serve.ts';
 import { buildBuilder } from './build.ts';
-import { ForbiddenPath, readContent, readOne, readProject, readVersions, removeOne, writeOne } from './project-folder.ts';
+import { ForbiddenPath, moveOne, readContent, readOne, readProject, readVersions, removeOne, writeOne } from './project-folder.ts';
 
 const HOST = '127.0.0.1';
-/** GitHub takes no larger files. */
-const MAX_SIZE = 100 * 1024 * 1024;
+/** New files are much smaller. A large one that was there already comes back this way when its deletion is undone. */
+const MAX_SIZE = 1024 ** 3;
 
 const makeKey = () => randomBytes(24).toString('base64url');
 
@@ -88,6 +88,11 @@ export async function serveBuilder({ root, app, port }: { root: string; app: str
       const content = await readBody(request);
       if (!content) return refuse(response, 413, 'size');
       const version = writeOne(root, name, content, expected);
+      return version ? sendJson(response, 200, { version }) : refuse(response, 412, 'changed');
+    }
+    if (method === 'MOVE') {
+      if (!readOne(root, name)) return refuse(response, 404, 'missing');
+      const version = moveOne(root, name, decodeURIComponent(String(headers.destination)), expected);
       return version ? sendJson(response, 200, { version }) : refuse(response, 412, 'changed');
     }
     if (method === 'DELETE') return removeOne(root, name, expected ?? '') ? sendJson(response, 200, {}) : refuse(response, 412, 'changed');

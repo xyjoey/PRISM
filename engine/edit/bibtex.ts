@@ -257,17 +257,13 @@ function changeField(doc: Doc, model: Model, change: FieldChange): TextEdit | nu
   return { ...body, text: `${comma}${newline}  ${added}${isBlank(rest) ? newline : `,${rest}`}` };
 }
 
-/** Changes one thing in a BibTeX text. All other entries, comments and definitions stay as they are, byte for byte. */
-export function editBibtex(source: string, change: BibChange): EditResult {
+/** Makes one edit, which also changes the model, and checks that nothing else has changed. */
+function editChecked(source: string, makeEdit: (doc: Doc, model: Model) => TextEdit | null): EditResult {
   return attempt(() => {
     const { text, newline, close } = openText(source);
     const doc: Doc = { text, newline, file: scanBibtex(text) };
     const model = modelOf(doc);
-
-    let edit: TextEdit | null;
-    if (change.action === 'add') edit = addEntry(doc, model, change.entry, change.at ?? doc.file.entries.length);
-    else if (change.action === 'setField' || change.action === 'removeField') edit = changeField(doc, model, change);
-    else edit = changeEntry(doc, model, change);
+    const edit = makeEdit(doc, model);
     if (!edit) return source;
 
     const result = applyEdits(text, [edit]);
@@ -275,5 +271,24 @@ export function editBibtex(source: string, change: BibChange): EditResult {
     if (found.tooLate > model.tooLate) throw new Refusal('string-order');
     if (JSON.stringify([found.entries, found.others]) !== JSON.stringify([model.entries, model.others])) throw new Refusal('check-failed');
     return close(result);
+  });
+}
+
+/** Changes one thing in a BibTeX text. All other entries, comments and definitions stay as they are, byte for byte. */
+export function editBibtex(source: string, change: BibChange): EditResult {
+  return editChecked(source, (doc, model) => {
+    if (change.action === 'add') return addEntry(doc, model, change.entry, change.at ?? doc.file.entries.length);
+    if (change.action === 'setField' || change.action === 'removeField') return changeField(doc, model, change);
+    return changeEntry(doc, model, change);
+  });
+}
+
+/** Removes any number of entries in one go. */
+export function removeBibtexEntries(source: string, targets: BibTarget[]): EditResult {
+  return editChecked(source, (doc, model) => {
+    const removed = new Set(targets.map((target) => findEntry(doc.file, target)));
+    if (removed.size === 0) return null;
+    model.entries = model.entries.filter((_, i) => !removed.has(i));
+    return arrangeEntries(doc, doc.file.entries.map((_, i) => i).filter((i) => !removed.has(i)));
   });
 }

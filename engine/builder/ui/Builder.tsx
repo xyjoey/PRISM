@@ -1,24 +1,31 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Redo2, Undo2 } from 'lucide-react';
+import { Redo2, Search, Undo2 } from 'lucide-react';
 import { useStore } from 'zustand';
 import type { Locale } from '../../schema/index.ts';
 import { changedPaths, getFile } from '../model/project.ts';
 import type { Session } from '../model/session.ts';
-import { HOME, languagesOf, listOf, pagesOf, textOf } from '../model/site.ts';
+import { CONFIG, HOME, languagesOf, listOf, pagesOf, textOf } from '../model/site.ts';
+import { postAddress } from '../model/rename.ts';
+import { isLarge } from '../model/search.ts';
 import { isTemplate } from '../model/starter.ts';
 import type { Place } from '../model/targets.ts';
 import { EditRefused, readTable, rewriteFile } from '../model/toml.ts';
 import icon from '../icon.svg';
 import logo from '../logo.svg';
-import { FilesPanel, LanguagesPanel, ProblemsPanel, ProfilePanel, SettingsPanel } from './OtherPanels.tsx';
+import FilesPanel from './FilesPanel.tsx';
+import { LanguagesPanel, ProblemsPanel, ProfilePanel, SettingsPanel } from './OtherPanels.tsx';
+import { SkippedDialog } from './ManageDialogs.tsx';
+import NamesPanel from './NamesPanel.tsx';
 import PagePanel, { LinkPanel } from './PagePanel.tsx';
+import PagesPanel from './PagesPanel.tsx';
 import PapersPanel, { bibFileOf } from './PapersPanel.tsx';
 import PeoplePanel from './PeoplePanel.tsx';
 import LookPanel from './LookPanel.tsx';
 import Preview from './Preview.tsx';
 import QuickStart from './QuickStart.tsx';
 import Rail from './Rail.tsx';
-import { StudioContext, type Studio, type View } from './studio.ts';
+import SearchDialog from './SearchDialog.tsx';
+import { StudioContext, useTop, type Studio, type View } from './studio.ts';
 import TransferButtons, { type Opener } from './TransferButtons.tsx';
 import { ClashDialog, RefusedDialog } from './Trouble.tsx';
 import { useRender } from './useRender.ts';
@@ -50,6 +57,8 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
   const [round, setRound] = useState(0);
   const [message, setMessage] = useState<{ text: string; key: number } | null>(null);
   const [pane, setPane] = useState<'contents' | 'edit' | 'preview'>('edit');
+  const [skipped, setSkipped] = useState<string[]>([]);
+  const [searching, setSearching] = useState(false);
   const [welcome, setWelcome] = useState(() => isTemplate(files));
   const opener = useRef<Opener>(null);
 
@@ -80,7 +89,7 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
     if (next.kind === 'profile') setShownPage(HOME);
   }, []);
 
-  const goTo = useCallback((place: Place) => {
+  const goTo = useCallback<Studio['goTo']>((place, follows) => {
     const { file, path, paper } = place;
     const name = file.slice(file.indexOf('/') + 1);
     const current = session.store.getState().files;
@@ -92,7 +101,10 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
 
     if (file.endsWith('.bib')) {
       const page = all.find((other) => other.type === 'publication' && bibFileOf(current, other.name, 'content').endsWith(`/${name}`)) ?? all.find((other) => other.type === 'publication');
-      if (page) setView({ kind: 'page', page: page.name, paper });
+      if (page) {
+        setView({ kind: 'page', page: page.name, paper });
+        if (follows) setShownPage(page.name);
+      }
     } else if (name === 'config.toml') {
       const [part, index] = path ?? [];
       const entry = part === 'navigation' && typeof index === 'number' ? all[index] : undefined;
@@ -100,12 +112,18 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
       else setView({ kind: ['author', 'social', 'links'].includes(String(part)) ? 'profile' : part === 'i18n' ? 'languages' : part === 'theme' ? 'look' : 'settings' });
     } else if (name === 'collaborators.toml') {
       setView({ kind: 'people' });
+    } else if (name.endsWith('.css')) {
+      setView({ kind: 'look' });
     } else if (name === `${HOME}.toml` && path?.[0] === 'profile') {
       setView({ kind: 'profile' });
     } else {
       const page = all.find((other) => `${other.name}.toml` === name) ?? all.find((other) => other.link === undefined && usesFile(other.name));
       setView(page ? { kind: 'page', page: page.name } : { kind: 'problems' });
+      if (follows && page) setShownPage(postAddress(current, name) ?? page.name);
     }
+    const language = languagesOf(current).find(({ folder }) => file.startsWith(`${folder}/`));
+    // Some settings are in content/config.toml for all languages
+    if (follows && language && !file.endsWith('.bib') && file !== CONFIG) setCode(language.code);
     setRefused({});
     setWanted(place);
     setPane('edit');
@@ -139,6 +157,19 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
     return true;
   }, [session, t, tell]);
 
+  const editMany = useCallback<Studio['editMany']>((label, change, done) => {
+    let left: string[] = [];
+    const isDone = edit(label, (all) => {
+      const outcome = change(all);
+      left = outcome.skipped;
+      return outcome.files;
+    });
+    if (!isDone) return false;
+    if (left.length > 0) setSkipped(left);
+    else if (done) tell(typeof done === 'string' ? done : done());
+    return true;
+  }, [edit, tell]);
+
   const undo = useCallback(() => {
     // The last thing that was typed is not part of the content yet
     if (Object.keys(refused).length > 0) {
@@ -158,7 +189,13 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
     const press = (event: KeyboardEvent) => {
       if (!(event.metaKey || event.ctrlKey) || event.altKey || event.isComposing) return;
       const key = event.key.toLowerCase();
-      if (key === 's') void session.save();
+      if (key === 'k') {
+        // With a selected text, the same keys make a link out of it
+        const area = event.target instanceof HTMLTextAreaElement ? event.target : undefined;
+        if (area && area.selectionStart !== area.selectionEnd) return;
+        event.stopPropagation();
+        setSearching((before) => !before && !document.querySelector('dialog[open]'));
+      } else if (key === 's') void session.save();
       else if (key === 'z') (event.shiftKey ? redo : undo)();
       else if (key === 'y' && !event.metaKey) redo();
       else return;
@@ -192,13 +229,13 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
   }, [updated, t, tell]);
 
   const switchLocale = () => setLocale(locale === 'zh' ? 'en' : 'zh');
-  const studio: Studio = { files, languages, language, setLanguage: setCode, locale, t, view, show, edit, refused, round, readOnly: session.readOnly, issues, wanted, goTo, reveal: setRevealed, preview: setShownPage, tell };
+  const studio: Studio = { files, languages, language, setLanguage: setCode, locale, t, view, show, edit, editMany, refused, round, readOnly: session.readOnly, issues, wanted, goTo, reveal: setRevealed, preview: setShownPage, tell };
   const page = view.kind === 'page' ? menu.find((other) => other.name === view.page && other.link === undefined) ?? menu.find(({ isHome }) => isHome) : undefined;
   const readOnlyHere = session.readOnly.find((path) => path === (page?.type === 'publication' ? bibFileOf(files, page.name, language.folder) : `${language.folder}/${page ? `${page.name}.toml` : 'config.toml'}`));
   // A file that has to be decided on is not saved
   const shownStatus = status === 'saved' && clashes.length > 0 ? 'waiting' : status;
   const statusWord: WordKey = shownStatus === 'saved' && inBrowser ? 'savedBrowser' : shownStatus;
-  const hasLanguages = languages.length > 1 && !['files', 'look', 'people', 'problems', 'languages'].includes(view.kind) && !(view.kind === 'page' && view.paper !== undefined);
+  const hasLanguages = languages.length > 1 && !['files', 'look', 'people', 'names', 'problems', 'languages'].includes(view.kind) && !(view.kind === 'page' && view.paper !== undefined);
 
   return (
     <StudioContext.Provider value={studio}>
@@ -213,13 +250,14 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
             <button type="button" className="quiet square" disabled={past.length === 0} title={t('undo')} aria-label={t('undo')} onClick={undo}><Undo2 size={18} /></button>
             <button type="button" className="quiet square" disabled={future.length === 0} title={t('redo')} aria-label={t('redo')} onClick={redo}><Redo2 size={18} /></button>
           </div>
+          {isLarge(files) && <button type="button" className="find-all" onClick={() => setSearching(true)}><Search size={16} /><span>{t('searchAll')}</span><kbd>{/Mac|iP/.test(navigator.platform) ? '⌘K' : 'Ctrl K'}</kbd></button>}
           <div className="row end">
             <button type="button" className="quiet" lang={locale === 'zh' ? 'en' : 'zh'} onClick={switchLocale}>{t('interfaceLanguage')}</button>
             <TransferButtons ref={opener} onOpen={(opened) => session.change(t('openProject'), opened)} />
           </div>
         </header>
         <Rail />
-        <main className="panel">
+        <main className="panel" tabIndex={-1}>
           {isTemplate(files) && !welcome && (
             <div className="notice">
               <p>{t('exampleBanner')}</p>
@@ -236,9 +274,9 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
           )}
           {readOnlyHere && <div className="notice"><p>{t('readOnly', { file: readOnlyHere })}</p></div>}
           {hasLanguages && <LanguageTabs studio={studio} />}
-          <Panel key={`${view.kind}-${page?.name ?? ''}-${language.code}`} view={view} page={page} />
+          <Panel key={`${view.kind === 'page' ? 'page' : JSON.stringify(view)}-${page?.name ?? ''}-${language.code}`} view={view} page={page} />
         </main>
-        <Preview pages={pages} failed={failed} page={shownPage} revealed={revealed} onPage={(name) => (menu.some((other) => other.name === name) ? show({ kind: 'page', page: name }) : setShownPage(name))} />
+        <Preview pages={pages} failed={failed} page={shownPage} revealed={revealed} onPage={(name) => (menu.some((other) => other.name === name) ? show({ kind: 'page', page: name }) : setShownPage(name))} onSearch={() => setSearching(true)} />
         <nav className="panes" aria-label={t('contents')}>
           {(['contents', 'edit', 'preview'] as const).map((name) => <button type="button" key={name} aria-pressed={pane === name} onClick={() => setPane(name)}>{t(name)}</button>)}
         </nav>
@@ -263,6 +301,8 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
             }}
           />
         )}
+        {searching && <SearchDialog onClose={() => setSearching(false)} />}
+        {skipped.length > 0 && <SkippedDialog names={skipped} onClose={() => setSkipped([])} />}
         <div className="toast" role="status">{message && <span key={message.key}>{message.text}</span>}</div>
       </div>
     </StudioContext.Provider>
@@ -270,13 +310,18 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
 }
 
 function Panel({ view, page }: { view: View; page?: ReturnType<typeof pagesOf>[number] }) {
+  useTop();
   switch (view.kind) {
     case 'profile':
       return <ProfilePanel />;
     case 'people':
-      return <PeoplePanel />;
+      return <PeoplePanel person={view.person} />;
     case 'files':
-      return <FilesPanel />;
+      return <FilesPanel file={view.file} />;
+    case 'names':
+      return <NamesPanel wanted={view.name} />;
+    case 'pages':
+      return <PagesPanel />;
     case 'look':
       return <LookPanel />;
     case 'settings':

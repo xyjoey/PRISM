@@ -2,7 +2,7 @@ import type { NewBibEntry } from '../../edit/index.ts';
 import { templateTexts, translatedConfigSchema } from '../../schema/index.ts';
 import example from './example.json' with { type: 'json' };
 import { withFile, withoutFiles, type Asset, type ProjectFiles } from './project.ts';
-import { addPapers, plain, readPapers, removePaper, withHomePapers } from './papers.ts';
+import { addPapers, plain, readPapers, removePapers, withHomePapers } from './papers.ts';
 import { addPage, CONFIG, HOME, languageNames, listOf, pagesOf, languagesOf, removePage, tableOf, textOf, usualPages } from './site.ts';
 import { arrangeList, hasFile, readTable, withValue, writeTable, type Data } from './toml.ts';
 
@@ -55,7 +55,7 @@ export function examplesIn(files: ProjectFiles, file: string): Array<{ index: nu
 
 export function removeExamples(files: ProjectFiles, file: string): ProjectFiles {
   const examples = examplesIn(files, file).map(({ index }) => index);
-  if (file.endsWith('.bib')) return examples.toReversed().reduce((all, index) => removePaper(all, file, index), files);
+  if (file.endsWith('.bib')) return removePapers(files, file, examples);
   const count = listOf(readTable(files, file)?.items).length;
   return arrangeList(files, file, ['items'], Array.from({ length: count }, (_, i) => i).filter((i) => !examples.includes(i)));
 }

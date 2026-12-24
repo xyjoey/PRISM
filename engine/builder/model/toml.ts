@@ -1,7 +1,9 @@
 import { parse } from 'smol-toml';
 import { editFrontMatter, editToml, readFrontMatter, rewriteToml, type EditRefusal, type EditResult, type Origins } from '../../edit/index.ts';
 import type { Path } from '../../schema/index.ts';
+import { readPostFile } from '../../site/lib/postFiles.ts';
 import { withFile, type ProjectFiles } from './project.ts';
+import { remembered } from './words.ts';
 
 export type Data = Record<string, unknown>;
 
@@ -27,20 +29,28 @@ export function done(file: string, result: EditResult, next?: Data): string {
   return result.text;
 }
 
-const cache = new Map<string, Data | null>();
-
 /** Content of a TOML text, or null if it cannot be read. */
-export function parseToml(text: string): Data | null {
-  if (!cache.has(text)) {
-    if (cache.size > 300) cache.clear();
-    try {
-      cache.set(text, parse(text));
-    } catch {
-      cache.set(text, null);
-    }
+export const parseToml = remembered((text): Data | null => {
+  try {
+    return parse(text);
+  } catch {
+    return null;
   }
-  return cache.get(text)!;
+}, 300);
+
+/** Puts quotes around a title such as "Causal inference: a primer". The website can do without them, but an edit cannot. */
+function withQuotes(text: string): string {
+  const post = readFrontMatter(text).ok ? undefined : readPostFile(text);
+  if (!post?.ok) return text;
+  return text.replace(/^\s*---[^]*?\n---/, (settings) =>
+    settings.replace(/^(title|description)([ \t]*:[ \t]+)(?!["'|>]).+$/gm, (_, field: 'title' | 'description', sign: string) => `${field}${sign}${JSON.stringify(String(post.settings[field]))}`));
 }
+
+/** The settings at the top of a post */
+const parseSettings = remembered((text) => {
+  const settings = readFrontMatter(withQuotes(text));
+  return settings.ok ? settings.data : null;
+}, 3000);
 
 export const hasFile = (files: ProjectFiles, file: string) => Object.hasOwn(files.texts, file);
 
@@ -48,13 +58,12 @@ export const hasFile = (files: ProjectFiles, file: string) => Object.hasOwn(file
 export function readTable(files: ProjectFiles, file: string): Data | null {
   if (!hasFile(files, file)) return {};
   if (!file.endsWith('.md')) return parseToml(files.texts[file]);
-  const settings = readFrontMatter(files.texts[file]);
-  return settings.ok ? settings.data : null;
+  return parseSettings(files.texts[file]);
 }
 
 export function writeTable(files: ProjectFiles, file: string, next: Data, origins?: Origins): ProjectFiles {
   const text = files.texts[file] ?? '';
-  if (file.endsWith('.md')) return withFile(files, file, done(file, editFrontMatter(text, next)));
+  if (file.endsWith('.md')) return withFile(files, file, done(file, editFrontMatter(withQuotes(text), next)));
   return withFile(files, file, done(file, text.trim() ? editToml(text, next, origins) : rewriteToml(next), next));
 }
 

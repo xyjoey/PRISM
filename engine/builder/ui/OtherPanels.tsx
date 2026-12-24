@@ -1,17 +1,14 @@
 // The panels for everything that belongs to the whole website.
 import { useState } from 'react';
 import type { z } from 'zod';
-import { Copy, Languages as LanguagesIcon, Trash2, Upload } from 'lucide-react';
+import { Languages as LanguagesIcon, Trash2 } from 'lucide-react';
 import { translatedConfigSchema } from '../../schema/config.ts';
 import { aboutSchema, configSchema, describeIssue, fieldMeta, unwrap } from '../../schema/index.ts';
 import { readPapers } from '../model/papers.ts';
-import { freePath, withFile } from '../model/project.ts';
 import { addLanguage, CONFIG, languageNames, removeLanguage } from '../model/site.ts';
 import { hasFile, readTable } from '../model/toml.ts';
-import { Field, More, Segments, Select } from './controls.tsx';
+import { Field, More, Select } from './controls.tsx';
 import { Confirm } from './Dialog.tsx';
-import { DropZone, FileButton, FileTile, toSiteAddress, useUpload } from './files.tsx';
-import { isDocument, isPicture } from './pictures.ts';
 import SchemaForm, { NotTranslated } from './SchemaForm.tsx';
 import SourceEditor from './SourceEditor.tsx';
 import { useStudio } from './studio.ts';
@@ -111,70 +108,15 @@ export function LanguagesPanel() {
   );
 }
 
-const nameOf = (path: string) => path.slice(path.lastIndexOf('/') + 1);
-
-export function FilesPanel() {
-  const { files, t, edit, tell } = useStudio();
-  const [kind, setKind] = useState('all');
-  const [deleting, setDeleting] = useState<string | null>(null);
-  const prepare = useUpload();
-
-  const everything = Object.values(files.texts).join('\n');
-  // Content names some files without their folder, such as the PDF of a paper
-  const isUsed = (path: string) => everything.includes(nameOf(path));
-  // Others can be there for a service outside of the website, such as CNAME for a domain
-  const isUnused = (path: string) => (isPicture(path) || isDocument(path)) && !isUsed(path);
-  const paths = Object.keys(files.assets).filter((path) => (kind === 'pictures' ? isPicture(path) : kind === 'documents' ? !isPicture(path) : kind === 'unused' ? isUnused(path) : true)).sort();
-
-  const take = async (file: File) => {
-    const ready = await prepare(file);
-    if (!ready) return;
-    edit(t('uploaded', { what: ready.name }), (all) => withFile(all, freePath(all, isPicture(ready.name) ? 'public/images' : 'public/files', ready.name), ready.asset));
-    tell(t('uploaded', { what: ready.name }));
-  };
-  const remove = (path: string) => edit(t('deleted', { what: nameOf(path) }), (all) => withFile(all, path, undefined));
-
-  return (
-    <DropZone onFile={take}>
-      <header className="panel-head">
-        <h2>{t('library')}</h2>
-        <FileButton className="main" multiple onFile={take}><Upload size={16} />{t('upload')}</FileButton>
-      </header>
-      <Segments label={t('library')} value={kind} onChange={setKind} choices={(['all', 'pictures', 'documents', 'unused'] as const).map((value) => ({ value, name: t(value === 'all' ? 'allFiles' : value) }))} />
-      {paths.length === 0 && <p className="note">{t('noFiles')}</p>}
-      <ul className="library">
-        {paths.map((path) => (
-          <li key={path} className="tile" title={path}>
-            <FileTile path={path} asset={files.assets[path]} />
-            <div className="row">
-              <button type="button" className="quiet square" title={t('copyAddress')} aria-label={`${t('copyAddress')}: ${path}`} onClick={() => navigator.clipboard.writeText(toSiteAddress(path)).then(() => tell(t('copied')))}><Copy size={15} /></button>
-              <button type="button" className="quiet square" aria-label={`${t('delete')}: ${path}`} onClick={() => (isUnused(path) ? remove(path) : setDeleting(path))}><Trash2 size={15} /></button>
-            </div>
-          </li>
-        ))}
-      </ul>
-      {deleting && (
-        <Confirm
-          title={t('delete')}
-          text={t(isUsed(deleting) ? 'deleteUsed' : 'deleteOther', { what: nameOf(deleting) })}
-          action={t('delete')}
-          onAnswer={(yes) => {
-            setDeleting(null);
-            if (yes) remove(deleting);
-          }}
-        />
-      )}
-    </DropZone>
-  );
-}
-
 export function ProblemsPanel() {
-  const { files, issues, locale, t, goTo } = useStudio();
+  const { files, issues, locale, t, goTo, wanted } = useStudio();
   const order = { error: 0, warning: 1, hint: 2 };
   const shown = [...issues].sort((a, b) => order[a.severity] - order[b.severity]);
-  const [source, setSource] = useState<string | null>(null);
+  const [chosen, setSource] = useState<string>();
+  // Files that no page shows have no form either
+  const source = chosen ?? wanted?.file;
 
-  if (source !== null && hasFile(files, source)) return <SourceEditor file={source} />;
+  if (source !== undefined && hasFile(files, source)) return <SourceEditor file={source} />;
   return (
     <>
       <header className="panel-head"><h2>{t('problems')}</h2></header>

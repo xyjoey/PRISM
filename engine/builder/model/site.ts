@@ -1,6 +1,7 @@
 import { getRuntimeI18nConfig } from '../../site/lib/i18n/config.ts';
+import { folderOf as folderOfPosts, isOn, listPosts } from '../../site/lib/postFiles.ts';
 import { pageSchemas, type Path } from '../../schema/index.ts';
-import { withFile, withoutFiles, type ProjectFiles } from './project.ts';
+import { nameIn, withFile, withoutFiles, type ProjectFiles } from './project.ts';
 import { arrangeList, hasFile, readTable, setValue, valueAt, without, writeTable, type Data } from './toml.ts';
 
 export const CONFIG = 'content/config.toml';
@@ -71,7 +72,7 @@ export function pagesOf(files: ProjectFiles, language: Language): Page[] {
 const sameEntry = (a: Data, b: Data) => (a.type === 'page' ? b.type === 'page' && a.target === b.target : b.type !== 'page' && a.href === b.href);
 
 /** Every config.toml that has a menu, because each translation lists the whole menu again. */
-const menuFiles = (files: ProjectFiles) =>
+export const menuFiles = (files: ProjectFiles) =>
   Object.keys(files.texts).filter((path) => /^content(_[\w-]+)?\/config\.toml$/.test(path) && listOf(readTable(files, path)?.navigation).length > 0);
 
 function changeMenus(files: ProjectFiles, edit: (files: ProjectFiles, file: string, position: number, count: number) => ProjectFiles, entry: Data): ProjectFiles {
@@ -117,30 +118,42 @@ export const setHidden = (files: ProjectFiles, index: number, hidden: boolean): 
   changeMenus(files, (all, file, position) => setValue(all, file, ['navigation', position, 'hidden'], hidden || undefined), menuEntry(files, index));
 
 /** Files that a page names, in one language or all. */
-const sourcesOf = (data: Data | null) => [data, ...listOf(data?.sections)].map((part) => textOf(part?.source)).filter(Boolean);
+export const sourcesOf = (data: Data | null) => [data, ...listOf(data?.sections)].map((part) => textOf(part?.source)).filter(Boolean);
 
-/** Takes a page out of the menu and deletes its files, unless another page uses them too. */
+/** Folder with the posts of a blog, below content/ */
+export const blogFolder = (files: ProjectFiles, page: string) => folderOfPosts(readTable(files, `content/${page}.toml`)?.source, page);
+
+/** The posts that only this page shows, by name. They go with it. */
+export function postsOnlyOn(files: ProjectFiles, page: string): string[] {
+  if (readTable(files, `content/${page}.toml`)?.type !== 'blog') return [];
+  const folder = blogFolder(files, page);
+  const others = pagesOf(files, languagesOf(files)[0]).filter(({ name, type }) => type === 'blog' && name !== page && blogFolder(files, name) === folder);
+  return others.length > 0 ? [] : listPosts(Object.keys(files.texts), folder).map(({ name }) => name);
+}
+
+/** Takes a page out of the menu and deletes its files and posts, unless another page uses them too. */
 export function removePage(files: ProjectFiles, index: number): ProjectFiles {
   const entry = menuEntry(files, index);
   const fromMenu = changeMenus(files, (all, file, position, count) => arrangeList(all, file, ['navigation'], without(count, position)), entry);
   if (entry.type !== 'page') return fromMenu;
 
   const name = textOf(entry.target);
-  const isPageFile = (path: string) => /^content(_[\w-]+)?\//.test(path) && path.slice(path.indexOf('/') + 1) === `${name}.toml`;
+  const isPageFile = (path: string) => /^content(_[\w-]+)?\//.test(path) && nameIn(path) === `${name}.toml`;
   const pageFiles = Object.keys(files.texts).filter(isPageFile);
   const own = new Set(pageFiles.flatMap((path) => sourcesOf(readTable(files, path))));
   const others = new Set(Object.keys(files.texts).filter((path) => path.endsWith('.toml') && !isPageFile(path)).flatMap((path) => sourcesOf(readTable(files, path))));
+  const posts = new Set(postsOnlyOn(files, name));
   const doomed = Object.keys(files.texts).filter((path) => {
-    const source = path.slice(path.indexOf('/') + 1);
+    const source = nameIn(path);
     // The home page reads the papers without naming their file
-    return isPageFile(path) || (own.has(source) && !others.has(source) && source !== 'publications.bib');
+    return isPageFile(path) || posts.has(source) || (own.has(source) && !others.has(source) && source !== 'publications.bib');
   });
 
   return withoutFiles(fromMenu, doomed);
 }
 
 export type Named = Record<string, string>;
-const nameIn = (names: Named, code: string) => names[code] ?? names.en ?? Object.values(names)[0];
+const nameFor = (names: Named, code: string) => names[code] ?? names.en ?? Object.values(names)[0];
 
 export interface NewPage {
   /** File name and address */
@@ -176,7 +189,7 @@ export function createPage(files: ProjectFiles, { name, type, titles }: NewPage)
   let next = files;
   for (const { code, folder } of [{ code: languages[0].code, folder: 'content' }, ...languages.slice(1)]) {
     const [page, text] = [`${folder}/${name}.toml`, `${folder}/${source}`];
-    if (!hasFile(next, page)) next = writeTable(next, page, pageFile(nameIn(titles, code)));
+    if (!hasFile(next, page)) next = writeTable(next, page, pageFile(nameFor(titles, code)));
     // Papers have no translations
     if (source && !hasFile(next, text) && (type === 'text' || folder === 'content')) next = withFile(next, text, '');
   }
@@ -212,7 +225,7 @@ function addToMenus(files: ProjectFiles, entry: Data, titles: Named): ProjectFil
   return menus.reduce((all, file) => {
     const code = languages.find(({ folder }) => file === `${folder}/config.toml`)?.code ?? languages[0].code;
     const count = listOf(readTable(all, file)?.navigation).length;
-    return arrangeList(all, file, ['navigation'], [...Array.from({ length: count }, (_, i) => i), { title: nameIn(titles, code), ...entry }]);
+    return arrangeList(all, file, ['navigation'], [...Array.from({ length: count }, (_, i) => i), { title: nameFor(titles, code), ...entry }]);
   }, files);
 }
 
@@ -222,10 +235,12 @@ const usedNames = (files: ProjectFiles) =>
 
 const RESERVED = ['config', 'about', 'news', 'collaborators', '404', 'prism', 'index'];
 
+/** A name in Latin letters, for files and addresses. Nothing is left of other letters. */
+export const toAddressName = (title: string) => title.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
 /** A file name for a page, made from its title. Titles without Latin letters get a number. */
-export function pageAddress(files: ProjectFiles, title: string): string {
-  const base = title.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'page';
-  const used = usedNames(files);
+export function pageAddress(files: ProjectFiles, title: string, used = usedNames(files)): string {
+  const base = toAddressName(title) || 'page';
   const languages = languagesOf(files).map(({ code }) => code);
   const taken = (name: string) => RESERVED.includes(name) || languages.includes(name) || used.has(name);
   for (let number = 1; ; number++) {
@@ -239,23 +254,29 @@ export interface NewSection {
   data: Data;
 }
 
+/** Where a section stands in a translation, or -1. Sections without an id are the same by their order, if both lists are alike. */
+export function findSection(own: Data[], theirs: Data[], index: number): number {
+  const { id } = own[index];
+  if (id !== undefined) return theirs.findIndex((section) => section.id === id);
+  return own.length === theirs.length && own.every(({ type, source }, i) => theirs[i].type === type && theirs[i].source === source) ? index : -1;
+}
+
 /** Adds, moves or removes the sections of a page in all languages, so that the translations stay alike. */
 export function arrangeSections(files: ProjectFiles, page: string, folder: string, order: Array<number | NewSection>): ProjectFiles {
   const languages = languagesOf(files);
   const own = `${folder}/${page}.toml`;
   const sections = listOf(readTable(files, own)?.sections);
-  const ids = order.map((item) => (typeof item === 'number' ? sections[item]?.id : undefined));
   const others = languages.map((language) => `${language.folder}/${page}.toml`).filter((file) => file !== own && hasFile(files, file));
-  const newEntry = ({ titles, data }: NewSection, code: string) => ({ ...data, title: nameIn(titles, code) });
+  const newEntry = ({ titles, data }: NewSection, code: string) => ({ ...data, title: nameFor(titles, code) });
   const codeOf = (file: string) => languages.find((language) => file.startsWith(`${language.folder}/`))?.code ?? 'en';
 
   const inOwn = arrangeList(files, own, ['sections'], order.map((item) => (typeof item === 'number' ? item : newEntry(item, codeOf(own)))));
   return others.reduce((all, file) => {
     const theirs = listOf(readTable(all, file)?.sections);
-    const known = theirs.map((section) => section.id);
+    const places = sections.map((_, index) => findSection(sections, theirs, index));
     // Sections that only this translation has stay at the end
-    const extra = theirs.map((_, i) => i).filter((i) => !sections.some((section) => section.id === known[i]));
-    const wanted = order.flatMap((item, i) => (typeof item === 'number' ? known.indexOf(ids[i]) : newEntry(item, codeOf(file)))).filter((item) => typeof item !== 'number' || item >= 0);
+    const extra = theirs.map((_, i) => i).filter((i) => !places.includes(i));
+    const wanted = order.flatMap((item) => (typeof item === 'number' ? places[item] : newEntry(item, codeOf(file)))).filter((item) => typeof item !== 'number' || item >= 0);
     return arrangeList(all, file, ['sections'], [...wanted, ...extra]);
   }, inOwn);
 }
@@ -297,12 +318,15 @@ export function addSection(files: ProjectFiles, page: string, folder: string, ty
   return languagesOf(files).reduce((all, language) => withFile(all, `${language.folder}/${source}`, type === 'list' ? 'news = []\n' : ''), next);
 }
 
-/** Starts a translation with copies of files in content/, and of the texts that they name. */
-export function translateFiles(files: ProjectFiles, names: string[], folder: string): ProjectFiles {
-  const sources = names.flatMap((name) => (name.endsWith('.toml') ? sourcesOf(readTable(files, `content/${name}`)) : [])).filter((source) => !source.endsWith('.bib'));
+/** Starts a translation with copies of files in content/ or another language, and of the texts that they name. */
+export function translateFiles(files: ProjectFiles, names: string[], folder: string, from = 'content'): ProjectFiles {
+  const sources = names.flatMap((name) => (name.endsWith('.toml') ? sourcesOf(readTable(files, `${from}/${name}`)) : [])).filter((source) => !source.endsWith('.bib'));
   return [...names, ...sources].reduce((all, name) => {
-    const [original, translation] = [`content/${name}`, `${folder}/${name}`];
-    return hasFile(all, original) && !hasFile(all, translation) ? withFile(all, translation, all.texts[original]) : all;
+    const [original, translation] = [`${from}/${name}`, `${folder}/${name}`];
+    if (!hasFile(all, original) || hasFile(all, translation)) return all;
+    const next = withFile(all, translation, all.texts[original]);
+    // The translation of a draft is published together with the original
+    return from === 'content' && name.endsWith('.md') && isOn(readTable(files, original)?.draft) ? setValue(next, translation, ['draft'], undefined) : next;
   }, files);
 }
 

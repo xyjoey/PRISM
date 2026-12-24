@@ -36,15 +36,20 @@ export function useDraft(value: string, commit: (value: string) => void) {
   };
 }
 
+/** Puts the cursor into an element, and opens what is folded around it. */
+export function focusOn(element: HTMLElement) {
+  for (let part = element.closest('details'); part; part = part.parentElement!.closest('details')) part.open = true;
+  element.scrollIntoView({ block: 'center' });
+  element.focus({ preventScroll: true });
+}
+
 /** Puts the cursor into the field that was asked for. */
 export function useWanted(id: string, element: RefObject<HTMLElement | null>) {
   const { wanted } = useStudio();
   const isWanted = wanted !== undefined && placeId(wanted) === id;
 
   useEffect(() => {
-    if (!isWanted || !element.current) return;
-    element.current.scrollIntoView({ block: 'center' });
-    element.current.focus({ preventScroll: true });
+    if (isWanted && element.current) focusOn(element.current);
   }, [isWanted, wanted, element]);
 }
 
@@ -159,15 +164,17 @@ export interface Choice {
   name: string;
 }
 
-export function Select({ id = '', value, choices, onChange, label, onFocus }: { id?: string; value: string; choices: Choice[]; onChange: (value: string) => void; label?: string; onFocus?: () => void }) {
+export function Select({ id = '', value, choices, groups = [], onChange, label, onFocus }: { id?: string; value: string; choices: Choice[]; groups?: Array<{ name?: string; choices: Choice[] }>; onChange: (value: string) => void; label?: string; onFocus?: () => void }) {
   const element = useRef<HTMLSelectElement>(null);
   useWanted(id, element);
-  const known = choices.some((choice) => choice.value === value);
+  const known = [...choices, ...groups.flatMap((group) => group.choices)].some((choice) => choice.value === value);
+  const draw = (all: Choice[]) => all.map((choice) => <option key={choice.value} value={choice.value}>{choice.name}</option>);
   return (
     <span className="select">
       <select ref={element} id={id || undefined} aria-label={label} value={value} onFocus={onFocus} onChange={(event) => onChange(event.target.value)}>
         {!known && <option value={value}>{value}</option>}
-        {choices.map((choice) => <option key={choice.value} value={choice.value}>{choice.name}</option>)}
+        {draw(choices)}
+        {groups.map((group) => (group.name ? <optgroup key={group.name} label={group.name}>{draw(group.choices)}</optgroup> : draw(group.choices)))}
       </select>
       <ChevronDown size={16} />
     </span>
