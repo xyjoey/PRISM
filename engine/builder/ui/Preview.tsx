@@ -54,6 +54,7 @@ export default function Preview({ pages, texts, failed, page, onPage, onSearch, 
   const [isReady, setIsReady] = useState(false);
   const [chosen, setDevice] = useState<'desktop' | 'phone' | null>(window.innerWidth < 600 ? 'phone' : null);
   const [isOriginal, setOriginal] = useState(false);
+  const [isLate, setIsLate] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [size, setSize] = useState({ width: 0, height: 0 });
 
@@ -118,6 +119,13 @@ export default function Preview({ pages, texts, failed, page, onPage, onSearch, 
     send({ type: 'reveal', origin: originOf(latest.current, revealed) });
   }, [isReady, isDrawn, revealed, page, send]);
 
+  // Its files can be missing while a new version is published
+  const hasLoaded = isReady && isDrawn;
+  useEffect(() => {
+    const timer = hasLoaded ? undefined : setTimeout(() => setIsLate(true), 15_000);
+    return () => clearTimeout(timer);
+  }, [hasLoaded]);
+
   useLayoutEffect(() => {
     const observer = new ResizeObserver(([{ contentRect }]) => setSize({ width: contentRect.width, height: contentRect.height }));
     observer.observe(stage.current!);
@@ -145,6 +153,7 @@ export default function Preview({ pages, texts, failed, page, onPage, onSearch, 
           {errors.slice(0, 3).map((issue, index) => <p key={index}><strong>{issue.file}</strong> {describeIssue(issue, locale)}</p>)}
         </div>
       )}
+      {isLate && !hasLoaded && !failed && <div className="notice"><p>{t('previewMissing')}</p></div>}
       {canCompare && isOriginal && <OriginalText file={original} translation={post} line={revealed?.file === post ? revealed.line : undefined} />}
       <div className="stage" ref={stage} data-device={device} hidden={canCompare && isOriginal}>
         <iframe

@@ -34,8 +34,9 @@ export default function TransferButtons({ ref, session, inBrowser }: { ref: Ref<
       const notes = await task();
       if (notes) setMessage({ title, notes, about: [] });
     } catch (error) {
-      if (!(error instanceof BundleError)) throw error;
-      setMessage({ title, notes: [error.note], about: [] });
+      if (error instanceof BundleError) return setMessage({ title, notes: [error.note], about: [] });
+      setMessage({ title, notes: [], about: [t('notDone')] });
+      throw error;
     } finally {
       setBusy(false);
     }

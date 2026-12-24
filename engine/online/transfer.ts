@@ -72,7 +72,9 @@ export function onlineOf({ manifest = '' }: Pick<StoredFiles, 'manifest'>): Mani
 
 async function moveRepository(repository: NonNullable<Opened['repository']>): Promise<{ project: Project; moved: Moved }> {
   // Large, and few people need it
-  const { describeReport, isMade, migrate } = await import('../migrate/index.ts');
+  const { describeReport, isMade, migrate } = await import('../migrate/index.ts').catch((cause) => {
+    throw new BundleError('engine-missing', undefined, { cause });
+  });
   const list = [...repository].filter(([path]) => !isMade(path));
   limit(list.map(([, file]) => file));
   const { files, publicFiles, report } = migrate(Object.fromEntries(await Promise.all(list.map(async ([path, file]) => [path, await file.read()] as const))));
@@ -96,9 +98,10 @@ export async function openZip(zip: Blob): Promise<OpenedFiles> {
 
 /** The finished website, or only what is different from the one that is online. */
 export async function packWebsite(files: StoredFiles, options: Pick<PackRequest, 'online' | 'inParts'> = {}): Promise<Packed> {
+  const request: PackRequest = { project: await toProject(files), ...options, page: document.baseURI };
+  // Only now, because nobody would hear before that it could not start
   const worker = new Worker(new URL('./pack.worker.ts', import.meta.url), { type: 'module' });
   try {
-    const request: PackRequest = { project: await toProject(files), ...options, page: document.baseURI };
     const result = await new Promise<PackResult>((resolve, reject) => {
       worker.onmessage = ({ data }: MessageEvent<PackResult>) => resolve(data);
       worker.onerror = ({ message }) => reject(message ? new Error(message) : new BundleError('engine-missing'));

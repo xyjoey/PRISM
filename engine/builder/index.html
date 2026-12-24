@@ -8,9 +8,16 @@
     <meta name="prism-storage" content="browser" />
     <title>PRISM Builder</title>
     <link rel="icon" href="./icon.svg" />
+    <style>
+      /* The program takes the place of this text. Whoever opens the page while a new version is published may have to load it again. */
+      #late { margin: 20vh auto; max-width: 32rem; padding: 0 1rem; font: 1rem/1.7 system-ui, sans-serif; text-align: center; animation: late 0s 6s both; }
+      @keyframes late { from { visibility: hidden; } }
+    </style>
   </head>
   <body>
-    <div id="builder"></div>
+    <div id="builder">
+      <p id="late">PRISM Builder has not loaded yet. Check your connection, and reload the page.<br />PRISM Builder 尚未加载，请检查网络并刷新页面。</p>
+    </div>
     <script type="module" src="./main.tsx"></script>
   </body>
 </html>

@@ -826,8 +826,9 @@ test('without a folder, the work stays in the browser', async () => {
   // The preview counts as another website, so the host has to allow it to load the scripts
   const server = http.createServer((request, response) => sendStatic(request, response.setHeader('access-control-allow-origin', '*'), folder, request.url!.slice(1).replace(/\?.*/, ''), ''));
   await once(server.listen(0, '127.0.0.1'), 'listening');
+  const address = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
   try {
-    await visit(`http://127.0.0.1:${(server.address() as AddressInfo).port}/`, async (page) => {
+    await visit(address, async (page) => {
       await page.getByText('None of your data is uploaded').waitFor();
       await page.locator('.dialog .segments').nth(1).getByText('Both').click();
       await page.getByRole('button', { name: 'Next' }).click();
@@ -863,6 +864,23 @@ test('without a folder, the work stays in the browser', async () => {
       await page.getByRole('button', { name: /my-icon\.svg/ }).first().waitFor();
       assert.equal(await page.getByRole('button', { name: /favicon\.svg/ }).count(), 0);
     });
+
+    // A new version is published while this one is open
+    const page = await browser.newPage({ locale: 'en-US' });
+    const lose = (files: RegExp) => page.route(files, (route) => route.fulfill({ status: 404 }));
+    await page.goto(address);
+    await page.getByRole('button', { name: 'Look at the example first' }).click();
+    await preview(page).locator('h1').first().waitFor();
+    await lose(/\/assets\/.*worker/);
+    await page.getByRole('button', { name: 'Download website' }).click();
+    await page.getByText('there may be a new version').waitFor();
+    await page.keyboard.press('Escape');
+    const [copy] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save a copy' }).click()]);
+    assert.equal(copy.suggestedFilename(), 'my-project.zip');
+    await lose(/\/assets\/index.*js/);
+    await page.reload();
+    await page.getByText('has not loaded yet').waitFor();
+    await page.close();
   } finally {
     server.closeAllConnections();
     server.close();
