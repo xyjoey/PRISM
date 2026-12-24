@@ -62,8 +62,11 @@ describe('formulas', () => {
     assert.deepEqual(boxes('Let $x$, or ($y$) be real, and $z$ not.'), [['', ','], ['(', ')']]);
     assert.deepEqual(boxes('设“$x$”，且 $y$。'), [['“', '”，'], ['', '。']]);
     assert.doesNotMatch(draw('Let $x$ be'), /with-formula/);
-    // A long one can still go on in the next line
-    assert.match(draw('$a = b = c$.'), /<span class="formula-break"> <\/span><span class="katex-base">/);
+    // A long one can still go on in the next line, so only its ends are held
+    const long = draw('Let ($a = b = c$).');
+    assert.deepEqual(long.split(/<span class="with-formula">/).map((part) => part.match(/katex-base/g)?.length ?? 0), [0, 2, 1]);
+    assert.match(long, /^<p>Let <span class="with-formula">\(<span class="katex"><span class="katex-mathml">.*<\/span>\)\.<\/span><\/p>$/);
+    assert.equal(long.match(/<span/g)!.length, long.match(/<\/span>/g)!.length);
   });
 
   test('with a mistake leave the rest of the page alone', () => {

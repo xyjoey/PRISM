@@ -679,16 +679,17 @@
     white-space: nowrap;
   }
 
-  /* A space without a width, where a long formula can go on in the next line */
-  .formula-break {
-    font-size: 0;
-    white-space: normal;
-  }
-
   .markdown .katex-display {
     padding: 0.5rem 0;
     overflow-x: auto;
     overflow-y: hidden;
+  }
+
+  /* The number of a formula stands at the right edge, so a long formula needs room for it */
+  .markdown .katex-html:has(> .katex-tag) {
+    width: max-content;
+    min-width: 100%;
+    padding-right: 3em;
   }
 
   .markdown sup a[data-footnote-ref] {
@@ -909,6 +910,13 @@
   .markdown-article > :is(.table-box, .katex-display),
   .markdown-article > .table-figure > .table-box {
     margin-inline: calc(-1 * max(var(--beyond), var(--spacing) * 4)) !important;
+  }
+
+  /* The number is in line with the text */
+  @media (width >= 40rem) {
+    .markdown-article > .katex-display:has(.katex-tag) {
+      margin-inline: 0 !important;
+    }
   }
 
   @media (width < 40rem) {

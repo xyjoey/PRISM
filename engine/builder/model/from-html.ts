@@ -44,6 +44,8 @@ function inline(node: Node, marks: Marks = { isBold: false, isItalic: false }): 
   // Formulas bring their source along
   const formula = element.matches('.katex, math, mjx-container') ? element.querySelector('annotation[encoding="application/x-tex"]')?.textContent?.trim() : undefined;
   if (formula) return `$${formula}$`;
+  // Websites made with PRISM draw a long formula in parts, and the first one has the source
+  if (element.matches('.katex-part')) return '';
   if (/^(CODE|KBD|SAMP|TT)$/.test(name)) return element.textContent!.trim() ? `\`${element.textContent!.trim().replace(/\s+/g, ' ')}\`` : '';
 
   const { isBold, isItalic } = marksOf(element);
