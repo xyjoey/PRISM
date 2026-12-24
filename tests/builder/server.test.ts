@@ -3,7 +3,9 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
+import { withFile, type Asset } from '../../engine/builder/model/project.ts';
 import { serverStorage } from '../../engine/builder/model/server-storage.ts';
+import { createSession } from '../../engine/builder/model/session.ts';
 import { DisconnectedError, OutdatedError } from '../../engine/builder/model/storage.ts';
 import { serveBuilder, type BuilderServer } from '../../engine/builder/server/server.ts';
 import { makeFolder, makeProject, read, write } from '../node/project.ts';
@@ -158,6 +160,40 @@ describe('the storage', () => {
     const { asset } = await storage.write('public/ada.svg', picture);
     assert.ok(asset!.url && asset!.url !== picture.url);
     assert.equal((await ask(new URL(asset!.url!, origin).pathname)).text, read(root, 'public/ada.svg'));
+  });
+
+  test('has every file of before again when another website is opened and that is undone, more than once', async () => {
+    const storage = open();
+    const session = createSession(storage, await storage.open(), { delay: 1e6 });
+    const { getState } = session.store;
+    const { files } = getState();
+    const onDisk = () => Object.fromEntries([...Object.keys(getState().files.texts), ...Object.keys(getState().files.assets)].map((name) => [name, read(root, name)]));
+    const before = onDisk();
+    const upload = (text: string): Asset => ({ size: text.length, blob: new Blob([text]) });
+    assert.ok(before['public/ada.svg'] && before['public/elsewhere/secret.txt']);
+
+    session.change('Open', { texts: { 'content/config.toml': 'title = "Other"\n' }, assets: { ...files.assets, 'public/ada.svg': upload('theirs'), 'public/new.svg': upload('new') } });
+    await session.save();
+    assert.equal(read(root, 'public/ada.svg'), 'theirs');
+    for (const step of ['undo', 'redo', 'undo'] as const) {
+      session[step]();
+      await session.save();
+      assert.deepEqual([step, getState().status, getState().failed], [step, 'saved', []]);
+    }
+    assert.deepEqual(onDisk(), before);
+    assert.ok(!fs.existsSync(path.join(root, 'public/new.svg')));
+
+    // A picture that takes the name of another one
+    session.change('Upload', withFile(getState().files, 'public/new.svg', upload('new')));
+    await session.save();
+    const { files: now } = getState();
+    session.change('Rename', withFile(withFile(now, 'public/ada.svg', now.assets['public/new.svg']), 'public/new.svg', undefined));
+    await session.save();
+    assert.equal(read(root, 'public/ada.svg'), 'new');
+    session.undo();
+    session.undo();
+    await session.save();
+    assert.deepEqual([getState().status, onDisk()], ['saved', before]);
   });
 
   test('never overwrites what another program wrote', async () => {

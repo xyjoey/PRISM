@@ -2,7 +2,7 @@ import { useImperativeHandle, useMemo, useState, type Ref } from 'react';
 import { Download, FolderOpen, Save } from 'lucide-react';
 import { BundleError, describeNote, type Note } from '../../bundle/index.ts';
 import { downloadProject, downloadUpdate, downloadWebsite, onlineOf, openZip, type Moved, type OpenedFiles } from '../../online/transfer.ts';
-import { withoutFiles } from '../model/project.ts';
+import { getFile, withFile, withoutFiles } from '../model/project.ts';
 import type { Session } from '../model/session.ts';
 import { isUntouched } from '../model/starter.ts';
 import Dialog from './Dialog.tsx';
@@ -44,7 +44,9 @@ export default function TransferButtons({ ref, session, inBrowser }: { ref: Ref<
     // Such as the code of own components, which nobody should get into a folder without knowing
     const leftOut = inBrowser ? [] : Object.keys(next.assets).filter((path) => !path.startsWith('public/'));
     if (leftOut.length > 0) about.push(t('leftOut', { files: leftOut.join(', ') }));
-    session.change(t('openProject'), withoutFiles(next, leftOut));
+    if (session.readOnly.length > 0) about.push(t('readOnly', { file: session.readOnly.join(', ') }));
+    const current = session.store.getState().files;
+    session.change(t('openProject'), session.readOnly.reduce((all, path) => withFile(all, path, getFile(current, path)), withoutFiles(next, leftOut)));
     if (report) setMoved({ moved: report, notes, about });
     else setMessage({ title: 'openProject', notes, about });
   };
