@@ -8,6 +8,7 @@ export interface PackageFile extends Record<string, unknown> {
   scripts?: Table;
   dependencies?: Table;
   devDependencies?: Table;
+  overrides?: Record<string, unknown>;
 }
 
 interface Options {
@@ -59,6 +60,8 @@ export function mergePackage(mine: PackageFile, next: PackageFile, { installed, 
     scripts,
     dependencies: mergePackages('dependencies'),
     devDependencies: mergePackages('devDependencies'),
+    // The lock file of PRISM fits only together with them
+    ...((mine.overrides ?? next.overrides) && { overrides: { ...mine.overrides, ...next.overrides } }),
     engines,
   };
   return { file, keptScripts, replacedPackages };

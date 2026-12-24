@@ -49,12 +49,13 @@ test('files have the ids that git gives them, whichever line ends they have', as
 });
 
 const known = { scripts: { build: ['next build', 'prism build'], export: ['next export'] }, dependencies: { react: ['^18.0.0', '^19.0.0'], motion: ['^1.0.0'], clsx: ['^2.0.0'] } };
-const next = { version: '2.1.0', type: 'module', scripts: { build: 'prism build --all', dev: 'prism dev' }, dependencies: { react: '^20.0.0' }, devDependencies: { vite: '^9.0.0' }, engines: { node: '>=24' } };
+const next = { version: '2.1.0', type: 'module', scripts: { build: 'prism build --all', dev: 'prism dev' }, dependencies: { react: '^20.0.0' }, devDependencies: { vite: '^9.0.0' }, overrides: { katex: '$katex' }, engines: { node: '>=24' } };
 const mine = {
   name: 'ada', version: '2.0.0', private: true,
   scripts: { build: 'prism build', dev: 'prism dev --port 4000', export: 'next export', publish: 'rsync out' },
   dependencies: { react: '19.0.1', motion: '^1.0.0', clsx: '^2.0.0', leaflet: '^1.9.0' },
   devDependencies: { vite: '^8.0.0' },
+  overrides: { katex: '0.16.0', leaflet: '$leaflet' },
 };
 
 test('package.json gets the packages of PRISM and keeps those of the owner', () => {
@@ -64,6 +65,7 @@ test('package.json gets the packages of PRISM and keeps those of the owner', () 
     scripts: { build: 'prism build --all', dev: 'prism dev --port 4000', publish: 'rsync out' },
     dependencies: { leaflet: '^1.9.0', motion: '^1.0.0', react: '^20.0.0' },
     devDependencies: { vite: '^9.0.0' },
+    overrides: { katex: '$katex', leaflet: '$leaflet' },
   });
   assert.deepEqual(keptScripts, ['dev']);
   assert.deepEqual(replacedPackages, ['react', 'vite']);
