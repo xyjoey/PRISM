@@ -138,7 +138,5 @@ test('says how the website is published and which other work for GitHub is left'
     '.github/workflows/nextjs.yml': workflow('  push:\n    branches: ["main", dev]'),
     '.github/workflows/count.yml': 'on:\n  schedule:\n    - cron: "0 0 * * *"\n',
   });
-  assert.deepEqual(moved.publishOnPush, ['main', 'dev']);
   assert.equal(find(moved, 'workflow')?.file, '.github/workflows/count.yml');
-  assert.equal(move({ '.github/workflows/deploy.yml': workflow('  # push:\n  #   branches: [main]\n  workflow_dispatch:') }).publishOnPush, undefined);
 });

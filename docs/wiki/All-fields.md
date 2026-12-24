@@ -77,8 +77,8 @@ For sites in more than one language.
 | --- | --- | --- |
 | `enabled` | **More than one language**. Uses the translations in folders such as content_zh/. | `true` or `false` |
 | `locales` | **Languages**. Language codes such as en and zh. | list |
-| `default_locale` | **Main language**. Shown when a visitor’s language is not available. | text |
-| `mode` | **First language**. “auto” follows the visitor’s browser, “fixed” always starts with one language. | `auto`, `fixed` |
+| `default_locale` | **Main language**. Its pages have the plain addresses, such as /cv/. Other languages are at addresses such as /zh/cv/. | text |
+| `mode` | **First language**. “auto” opens the homepage in the language of the visitor’s browser, “fixed” always starts with one language. | `auto`, `fixed` |
 | `fixed_locale` | **Fixed language**. The first language when the mode is “fixed”. | text |
 | `persist` | **Remember the choice**. Visitors see the language they chose last time. | `true` or `false` |
 | `switcher` | **Language switcher**. Shows a button to change the language. | `true` or `false` |
@@ -269,15 +269,15 @@ Parts of the page, in this order.
 | Field | What it is | Value |
 | --- | --- | --- |
 | `id` | **Name**. A short name that no other section has. Links reach the section with it: /#news on the home page, /cv#news on another one. | text |
-| `type` * | **Kind of section**. “markdown” for text, “publications” for papers, “list” for news, “cards” for projects, “timeline” for education and positions, “gallery” for pictures, “posts” for the newest posts of your blog, “links” for buttons, “embed” for a map, a video or other HTML. | `markdown`, `publications`, `list`, `cards`, `timeline`, `gallery`, `posts`, `links`, `embed` |
+| `type` * | **Kind of section**. “markdown” for text, “publications” for papers, “list” for news, “cards” for projects, “timeline” for education and positions, “gallery” for pictures, “posts” for the newest posts of your blog, “links” for buttons, “embed” for a map, a video or other HTML, “custom” for a component that you have written yourself. | `markdown`, `publications`, `list`, `cards`, `timeline`, `gallery`, `posts`, `links`, `embed`, `custom` |
 | `title` | **Heading**. Shown above the section. Without it, the section has no heading. | text |
 | `description` | **Description**. Shown below the title. Markdown works here. | text |
-| `source` | **File**. A file with the content of the section, such as bio.md, publications.bib or news.toml. It can also be the file of another page, such as awards.toml. Only for `markdown`, `publications`, `posts`, `embed`, `list`, `cards`, `timeline`, `gallery`. | text |
-| `content` | **Text**. The text itself, if you do not want a file for it. Markdown works here. Only for `markdown`. | text |
+| `source` | **File**. A file with the content of the section, such as bio.md, publications.bib or news.toml. It can also be the file of another page, such as awards.toml. Only for `markdown`, `publications`, `posts`, `embed`, `list`, `cards`, `timeline`, `gallery`, `custom`. | text |
+| `content` | **Text**. The text itself, if you do not want a file for it. Markdown works here. Only for `markdown`, `custom`. | text |
 | `html` | **HTML**. Code that another website gives you, for example for a map or a video. Only for `embed`. | text |
-| `items` | **Items**. Shown in this order. Only for `list`, `cards`, `timeline`, `gallery`. | [Items](#items) |
-| `links` | **Links**. A row of buttons. Only for `links`. | [Links](#links) |
-| `limit` | **How many**. Shows only the first ones. Without it, a short list of papers shows 5, posts show 3 and everything else shows all. Only for `publications`, `posts`, `list`, `cards`, `timeline`, `gallery`. | number |
+| `items` | **Items**. Shown in this order. Only for `list`, `cards`, `timeline`, `gallery`, `custom`. | [Items](#items) |
+| `links` | **Links**. A row of buttons. Only for `links`, `custom`. | [Links](#links) |
+| `limit` | **How many**. Shows only the first ones. Without it, a short list of papers shows 5, posts show 3 and everything else shows all. Only for `publications`, `posts`, `list`, `cards`, `timeline`, `gallery`, `custom`. | number |
 | `view` | **Size of the list**. “short” shows titles and authors, “full” adds pictures, buttons, search and filters. Only for `publications`. | `short`, `full` |
 | `filter` | **Which papers**. “selected” shows only papers with selected = {true} in the .bib file. Only for `publications`. | `selected`, `all` |
 | `keywords` | **Only with these keywords**. Papers that have one of them in their keywords field. Only for `publications`. | list |
@@ -293,6 +293,8 @@ Parts of the page, in this order.
 | `tag` | **Only with this tag**. Shows only posts that have this tag. Only for `posts`. | text |
 | `columns` | **Columns**. 1, 2 or 3 next to each other. Phones show fewer. Only for `cards`, `gallery`. | number |
 | `image_fit` | **Pictures**. “cover” fills the frame and cuts off the edges, “contain” shows the whole picture, which is good for logos. Only for `cards`, `gallery`. | `cover`, `contain` |
+| `component` | **Component**. Name of the file in custom/sections/ without its ending, such as Map for custom/sections/Map.tsx. Only for `custom`. | text |
+| `props` | **Values**. Settings for the component, with any names, such as zoom = 4 below a line [sections.props]. Only for `custom`. | block |
 
 ### Items
 
@@ -305,12 +307,12 @@ Shown in this order.
 | `date` | **Date**. Any form works, such as 2025, 2025-11 or 2021 – Present. | text |
 | `place` | **Place**. Such as a city. | text |
 | `content` | **Text**. Markdown works here, for example `[text](https://example.com)` for a link. | text |
-| `image` | **Picture**. Put it in public/ and write its path, such as /projects/robot.jpg. Only for `cards`, `timeline`, `gallery`. | text |
-| `icon` | **Icon**. A name from v0.lucide.dev/icons, a logo such as bluesky or zhihu, an emoji, or an image such as /icons/lab.svg. Only for `cards`, `timeline`. | text |
+| `image` | **Picture**. Put it in public/ and write its path, such as /projects/robot.jpg. Only for `cards`, `timeline`, `gallery`, `custom`. | text |
+| `icon` | **Icon**. A name from v0.lucide.dev/icons, a logo such as bluesky or zhihu, an emoji, or an image such as /icons/lab.svg. Only for `cards`, `timeline`, `custom`. | text |
 | `link` | **Link**. Where the title and the picture lead to: a web address, a page such as /cv, or a file such as /slides.pdf. | text |
-| `links` | **Buttons**. Links at the bottom, such as Code or Website. Only for `list`, `cards`, `timeline`. | [Links](#links) |
-| `tags` | **Tags**. Short words at the bottom. Only for `list`, `cards`, `timeline`. | list |
-| `badges` | **Badges**. Coloured words next to the title, such as Best Demo. `[[badges]]` in config.toml gives them a colour. Only for `list`, `cards`, `timeline`. | list |
+| `links` | **Buttons**. Links at the bottom, such as Code or Website. Only for `list`, `cards`, `timeline`, `custom`. | [Links](#links) |
+| `tags` | **Tags**. Short words at the bottom. Only for `list`, `cards`, `timeline`, `custom`. | list |
+| `badges` | **Badges**. Coloured words next to the title, such as Best Demo. `[[badges]]` in config.toml gives them a colour. Only for `list`, `cards`, `timeline`, `custom`. | list |
 
 ### Links
 

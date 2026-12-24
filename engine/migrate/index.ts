@@ -26,8 +26,6 @@ export interface Migrated {
   files: Record<string, string>;
   /** Files of public/ by path from there */
   publicFiles: Record<string, Uint8Array>;
-  /** Branches whose changes published the old website, for the workflow of the new one */
-  publishOnPush?: string[];
   report: Report;
 }
 
@@ -91,7 +89,7 @@ export function migrate(repository: Record<string, string | Uint8Array>): Migrat
   moveContentFiles(site, inContent);
   // The settings come first, because the rest looks into them
   for (const rule of [splitLanguages, moveSettings, moveLook, keepPhotoPosition, moveHead, moveWords, moveFooter, movePapers, movePosts, movePages, dropExamples, reportRest, dropDeadEntries]) site.attempt(() => rule(site));
-  const publishOnPush = moveWorkflows(site);
+  moveWorkflows(site);
   reportFiles(site, others);
   reportLost(site);
   reportNewCheck(site);
@@ -99,7 +97,7 @@ export function migrate(repository: Record<string, string | Uint8Array>): Migrat
   // Names of files come from the content as well, and none may lead out of the new folder
   const unsafe = Object.keys(site.files).find((path) => safePath(path) !== path);
   if (unsafe) throw new Error(`${unsafe} is no name for a file`);
-  return { files: site.files, publicFiles, publishOnPush, report: { from: findRelease(texts), findings: site.findings } };
+  return { files: site.files, publicFiles, report: { from: findRelease(texts), findings: site.findings } };
 }
 
 /** PRISM 1 showed no such files to visitors, so only pictures and PDFs that a text leads to may go online. */

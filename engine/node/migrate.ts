@@ -13,8 +13,7 @@ import { UserError } from './user-error.ts';
 const prism = fileURLToPath(new URL('../../', import.meta.url));
 
 /** What a website needs besides its content */
-const PRISM_FILES = ['.github', '.gitignore', '.nvmrc', 'AGENTS.md', 'CHANGELOG.md', 'CLAUDE.md', 'LICENSE', 'README.md', 'README_cn.md', 'engine', 'eslint.config.mjs', 'package-lock.json', 'package.json', 'tests', 'tsconfig.json'];
-const WORKFLOW = '.github/workflows/deploy.yml';
+const PRISM_FILES = ['.github', '.gitignore', '.nvmrc', 'AGENTS.md', 'CHANGELOG.md', 'CLAUDE.md', 'LICENSE', 'README.md', 'README_cn.md', 'docs', 'engine', 'eslint.config.mjs', 'package-lock.json', 'package.json', 'tests', 'tsconfig.json'];
 const REPORTS = { 'MIGRATION.md': 'en', 'MIGRATION_cn.md': 'zh' } as const;
 
 interface Repository {
@@ -79,13 +78,6 @@ const textIn = (files: Repository['files'], name: string) => {
   return found === undefined ? undefined : new TextDecoder().decode(files[found]);
 };
 
-/** A website that was published with every push stays so. */
-function publishOnPush(out: string, branches: string[]) {
-  const file = path.join(out, WORKFLOW);
-  const text = fs.readFileSync(file, 'utf8');
-  fs.writeFileSync(file, text.replace(/^on:\n(?:\s*#.*\n)*(?: {2}push:\n(?: {3,}.*\n)*)?/m, `on:\n  push:\n    branches: [${branches.map((branch) => JSON.stringify(branch)).join(', ')}]\n`));
-}
-
 export interface MoveResult {
   out: string;
   /** What to print */
@@ -111,7 +103,6 @@ export async function moveSite({ from, out }: { from: string; out?: string }): P
   for (const name of PRISM_FILES) {
     if (fs.existsSync(path.join(prism, name))) fs.cpSync(path.join(prism, name), path.join(target, name), { recursive: true });
   }
-  if (result.publishOnPush) publishOnPush(target, result.publishOnPush);
   if (old.left.length > 0) result.report.findings.push({ code: 'left-files', params: { files: old.left.join(', ') } });
   const readme = textIn(old.files, 'README.md');
   if (readme && !/^\W*PRISM\b/m.test(readme.slice(0, 600))) write(target, 'README.md', readme);
@@ -128,7 +119,7 @@ export async function moveSite({ from, out }: { from: string; out?: string }): P
       `Your website is in ${target}. The old one was not changed.`,
       `\nTaken over with a change: ${done}. By a rule, please look: ${look}. Not taken over, please decide: ${todo}.\nMIGRATION.md in the new folder says what and where (in Chinese: MIGRATION_cn.md).`,
       `\nCheck of the content:\n${check.text}`,
-      `\nNext:\n  cd ${JSON.stringify(target)}\n  npm ci\n  npm run dev`,
+      `\nNext:\n  cd ${JSON.stringify(target)}\n  npm ci\n  npm run dev\n\nLook at the website before you push it: if GitHub Pages is set to "GitHub Actions", every push publishes it.`,
     ].join('\n'),
   };
 }

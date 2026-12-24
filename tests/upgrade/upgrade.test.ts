@@ -31,7 +31,7 @@ describe('an upgrade', () => {
     write(root, 'content/about.toml', `${read(root, 'content/about.toml')}\n[[sections]]\ntype = "custom"\ncomponent = "Hello"\ncontent = "Hello from me"\n`);
     write(root, 'engine/site/NotFound.tsx', read(root, 'engine/site/NotFound.tsx').replace('404', 'Oh no'));
     write(root, 'engine/site/mine.ts', 'export const mine = 1;\n');
-    replace(root, '.github/workflows/deploy.yml', '  # push:', '  push:');
+    replace(root, '.github/workflows/deploy.yml', 'name: Deploy to GitHub Pages', 'name: My website');
     fs.rmSync(path.join(root, 'tests'), { recursive: true });
     // As git on Windows does it
     write(root, 'AGENTS.md', read(root, 'AGENTS.md').replaceAll('\n', '\r\n'));
@@ -83,12 +83,12 @@ describe('an upgrade', () => {
 
   test('only reports a file of the owner when PRISM has a new one', async () => {
     const root = makeSite();
-    replace(root, '.github/workflows/deploy.yml', '  # push:', '  push:');
+    replace(root, '.github/workflows/deploy.yml', 'name: Deploy to GitHub Pages', 'name: My website');
     assert.equal((await upgrade(root)).code, 0);
     const { code, output } = await upgrade(root);
     assert.equal(code, 0, output);
     assert.doesNotMatch(output, /deploy\.yml/);
-    assert.match(read(root, '.github/workflows/deploy.yml'), /^ {2}push:/m);
+    assert.match(read(root, '.github/workflows/deploy.yml'), /^name: My website/m);
   });
 
   test('leaves no damaged zip behind when a file cannot be saved', () => {

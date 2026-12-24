@@ -9,9 +9,6 @@ import { anchorOf, referencePages } from '../../docs/reference.ts';
 import { readContent } from '../../engine/node/content.ts';
 import { checkContent, formatIssue } from '../../engine/schema/index.ts';
 
-// Parts of PRISM 2.0 that are not in this branch yet. Delete this line and its two uses as soon as they are.
-const isMissing = (folder: string) => !fs.existsSync(path.resolve(import.meta.dirname, '../../engine', folder));
-
 const repository = path.resolve(import.meta.dirname, '../..');
 const wiki = path.join(repository, 'docs/wiki');
 const read = (file: string) => fs.readFileSync(path.join(repository, file), 'utf8');
@@ -82,7 +79,6 @@ test('every example passes the check', () => {
   let count = 0;
 
   for (const page of names) {
-    if (/^(Own-components|自己的组件)$/.test(page) && isMissing('schema/components.ts')) continue;
     const examples = examplesOf(page);
     for (const { language, file, text } of examples) {
       if (['toml', 'bibtex', 'markdown'].includes(language)) assert.match(file, /^content(_\w+)?\//, `${page}: say behind the three quotes which file this belongs to:\n${text}`);
@@ -165,7 +161,6 @@ test('all commands that the documentation names exist', () => {
   const usage = execFileSync(process.execPath, ['engine/cli.mjs'], { cwd: repository, encoding: 'utf8' });
 
   for (const [, name, option] of texts.matchAll(/npm run ([a-z:]+)(?:.* -- (?:\S+ )?(--[a-z-]+))?/g)) {
-    if (['builder', 'migrate', 'upgrade'].includes(name) && isMissing(name)) continue;
     assert.ok(Object.hasOwn(scripts, name), `npm run ${name}`);
     if (option) assert.ok(usage.includes(option), `npm run ${name} -- ${option}`);
   }

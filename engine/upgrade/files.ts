@@ -9,7 +9,7 @@ export const ENGINE = 'engine/';
 export const KNOWN = 'engine/upgrade/known.json';
 
 /** PRISM's files outside of its folder. Everything else, such as the README, stays as it is. */
-const BESIDE_ENGINE = /^(tests\/.+|\.github\/workflows\/[^/]+\.ya?ml|AGENTS\.md|CLAUDE\.md|CHANGELOG\.md|tsconfig\.json|eslint\.config\.mjs|\.nvmrc|\.gitignore)$/;
+const BESIDE_ENGINE = /^(tests\/.+|docs\/(wiki\/.+|reference\.ts)|\.github\/(workflows\/[^/]+\.ya?ml|publish-wiki\.sh)|AGENTS\.md|CLAUDE\.md|CHANGELOG\.md|tsconfig\.json|eslint\.config\.mjs|\.nvmrc|\.gitignore)$/;
 
 export const isFromPrism = (path: string) => path.startsWith(ENGINE) || BESIDE_ENGINE.test(path);
 

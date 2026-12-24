@@ -30,7 +30,7 @@ test('writes a complete website next to the old one and leaves the old one alone
   assert.equal(out, at('old-prism2'));
   assert.deepEqual(contents(at('old')), earlier);
   for (const name of ['package.json', 'engine/cli.mjs', 'content/bio.md', 'public/ada.jpg', 'MIGRATION.md', 'MIGRATION_cn.md']) assert.ok(fs.existsSync(path.join(out, name)), name);
-  assert.match(fs.readFileSync(path.join(out, '.github/workflows/deploy.yml'), 'utf8'), /\non:\n {2}push:\n {4}branches: \["main"\]\n {2}workflow_dispatch:/);
+  assert.ok(!fs.existsSync(path.join(out, '.github/workflows/nextjs.yml')), 'the website is not published twice');
   assert.deepEqual(list(path.join(out, 'public')), ['ada.jpg', 'papers/out/plan.pdf']);
   assert.match(text, /npm ci/);
   assert.match(text, /no errors/i);
