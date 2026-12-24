@@ -81,9 +81,9 @@ const footer = z.strictObject({
   text: z.string().optional().meta(label(
     'Text', 'Such as a copyright note. Links such as [text](https://example.com) work here.',
     '文字', '例如版权说明。支持链接：[文字](https://example.com)。', 'markdown')),
-  show_date: z.boolean().optional().meta(label(
-    'Show the date', 'When the site was last updated. On if left empty.',
-    '显示更新日期', '显示网站的更新日期，默认开启。')),
+  show_date: z.boolean().optional().meta({ ...label(
+    'Show the date', 'When the site was last updated.',
+    '显示更新日期', '显示网站的更新日期。'), usual: true }),
   links: z.array(z.strictObject(linkFields)).optional().meta(label(
     'Links', 'Such as a privacy note or your group.',
     '链接', '例如隐私说明或课题组主页。')),
@@ -173,12 +173,12 @@ const i18n = z.strictObject({
   fixed_locale: z.string().optional().meta(label(
     'Fixed language', 'The first language when the mode is “fixed”.',
     '固定语言', '初始语言为 fixed 时显示的语言。')),
-  persist: z.boolean().optional().meta(label(
+  persist: z.boolean().optional().meta({ ...label(
     'Remember the choice', 'Visitors see the language they chose last time.',
-    '记住选择', '再次访问时沿用上次选择的语言。')),
-  switcher: z.boolean().optional().meta(label(
+    '记住选择', '再次访问时沿用上次选择的语言。'), usual: true }),
+  switcher: z.boolean().optional().meta({ ...label(
     'Language switcher', 'Shows a button to change the language.',
-    '语言切换按钮', '显示语言切换按钮。')),
+    '语言切换按钮', '显示语言切换按钮。'), usual: true }),
   labels: z.record(z.string(), printed()).optional().meta(label(
     'Language names', 'Names in the language switcher, one per language code. A language without one shows its own name, such as Deutsch.',
     '语言名称', '切换按钮中显示的名称，每个语言代码对应一个。未填写时使用该语言自身的名称，例如 Deutsch。')),

@@ -24,7 +24,7 @@ export const fromFrame = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('pick'),
     origin: z.tuple([z.string()], z.union([z.string(), z.number()])),
-    at: z.object({ line: z.number(), end: z.number(), word: z.string(), before: z.number(), inFront: z.boolean() }).partial(),
+    at: z.object({ line: z.number(), end: z.number(), word: z.string(), before: z.number(), signs: z.string(), inFront: z.boolean() }).partial(),
   }),
   /** A click on a link to another page, such as "/publications/", or to one in another language, such as "/zh/publications/" */
   z.object({ type: z.literal('go'), path: z.string() }),

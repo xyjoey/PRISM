@@ -5,6 +5,7 @@ import { getConfig } from './config';
 import { getPageConfig } from './content';
 import { getI18n, languagesOf, originalOf } from './i18n/languages';
 import type { SitePage } from './pageData';
+import { pageName } from './pages';
 import { venueOf } from './paperList';
 import { getPaperPages, listOptionsOf, loadPapers } from './papers';
 
@@ -60,8 +61,8 @@ export function loadPaperPages(locale: string): SitePage[] {
     const languages = languagesOf((language) => [listIn(language).source]);
 
     for (const language of getI18n().locales) {
-      const { title = '', source, ...options } = listIn(language);
-      const list = { title: String(title), href: `/${slug}`, hasKeywords: listOptionsOf(options).filters?.includes('keywords') ?? false };
+      const { source, ...options } = listIn(language);
+      const list = { title: pageName(slug, language), href: `/${slug}`, hasKeywords: listOptionsOf(options).filters?.includes('keywords') ?? false };
 
       for (const paper of loadPapers(source, language, slug)) {
         if (!paper.page?.startsWith(`/${slug}/`)) continue;

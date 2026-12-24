@@ -103,7 +103,8 @@ export default function MarkdownEditor({ id, label, value, onChange, onFocus, on
     const line = Math.max(0, wanted.line - latest.current.linesAbove);
     const start = lines.slice(0, line).join('\n').length + (line > 0 ? 1 : 0);
     const block = lines.slice(line, (wanted.end ?? wanted.line) - latest.current.linesAbove + 1).join('\n');
-    const at = start + (findWord(block, wanted) ?? lines[line]?.length ?? 0);
+    // Without a word, such as in a formula, the cursor goes to the end, but not behind the signs that end the block
+    const at = start + (findWord(block, wanted) ?? block.replace(/\n[ \t>]*(?:\$\$|`{3,}|~{3,})\s*$/, '').length);
     area.current.focus({ preventScroll: true });
     area.current.setSelectionRange(at, at);
     show(at, true);

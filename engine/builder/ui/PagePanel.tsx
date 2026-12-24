@@ -185,7 +185,7 @@ function SectionsEditor({ page, file, schema }: { page: string; file: string; sc
         <h3>{t('sections')}</h3>
         <button type="button" onClick={() => setAdding(true)}><Plus size={16} />{t('addSection')}</button>
       </div>
-      {sections.length === 0 && <EmptyList file={file} path={['sections']} label={t('sections')} />}
+      {sections.length === 0 && <EmptyList file={file} path={['sections']} />}
       <Sortable
         names={sections.map((_, index) => nameOf(index))}
         keys={keys}

@@ -52,9 +52,9 @@ export const themeSchema = z.strictObject({
   mode: z.enum(['system', 'light', 'dark']).optional().meta(label(
     'Light or dark', 'What visitors see first. “system” follows their device.',
     '浅色或深色', '首次访问时的显示模式，system 跟随访客设备。')),
-  switcher: z.boolean().optional().meta(label(
+  switcher: z.boolean().optional().meta({ ...label(
     'Light and dark button', 'Shows a button to change between light and dark.',
-    '深浅色按钮', '显示浅色和深色模式的切换按钮。')),
+    '深浅色按钮', '显示浅色和深色模式的切换按钮。'), usual: true }),
   css: z.string().optional().meta(label(
     'Your own CSS', 'File in content/ with your own styles. custom.css is used without being named here.',
     '自定义 CSS', 'content/ 中的样式文件，文件名为 custom.css 时无需填写。', 'file')),

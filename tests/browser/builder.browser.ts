@@ -611,6 +611,49 @@ describe('in a folder', () => {
     }
   });
 
+  test('the forms show what the website does without a setting, and with `false` in a translation', async () => {
+    const site = copyTemplate();
+    write(site, 'content/config.toml', read(site, 'content/config.toml').replace(/^(?:switcher|persist) = .*\n/gm, '').replace('# last_updated', 'last_updated'));
+    write(site, 'content_zh/config.toml', 'social = false\nfooter = false\n\n[site]\ntitle = "刘嘉乐"\n');
+    write(site, 'content_zh/about.toml', 'profile = false\n');
+    const own = await serveBuilder({ root: site, app, port: 0 });
+    try {
+      await visit(own.url, async (page) => {
+        const isOn = (id: string) => page.locator(`[id="content/config.toml/${id}"]`).isChecked();
+        const open = () => page.locator('.panel summary').evaluateAll((all) => all.forEach((summary) => (summary.parentElement as HTMLDetailsElement).open = true));
+        await page.getByRole('button', { name: 'Site settings' }).click();
+        await open();
+        assert.deepEqual([await isOn('footer/show_date'), await isOn('features/enable_one_page_mode')], [true, false]);
+        await page.getByRole('button', { name: 'Look' }).click();
+        await open();
+        assert.equal(await isOn('theme/switcher'), true);
+
+        await page.getByRole('button', { name: 'Site settings' }).click();
+        await page.getByRole('button', { name: '中文', exact: true }).first().click();
+        await open();
+        await page.getByText('Left out in Chinese').waitFor();
+        await page.getByRole('button', { name: 'As in English' }).click();
+        assert.equal(await page.locator('[id="content_zh/config.toml/footer/text"]').getAttribute('placeholder'), '© Jiale Liu. The scientific pictures come from my own simulations.');
+        const date = page.locator('.schema-field', { has: page.getByLabel('Last updated') }).last();
+        assert.equal(await date.getByRole('button', { name: 'Leave out in Chinese' }).count(), 0);
+
+        await page.getByRole('button', { name: 'About you' }).click();
+        for (const name of ['Profile', 'Contact']) {
+          await page.locator('.panel :is(.items, fieldset)', { hasText: name }).last().getByText('Left out in Chinese').waitFor();
+          assert.equal(await page.locator('.panel').getByText(name, { exact: true }).count(), 1);
+        }
+        for (const left of [1, 0]) {
+          await page.getByRole('button', { name: 'As in English' }).first().click();
+          assert.equal(await page.getByText('Left out in Chinese').count(), left);
+        }
+        await saved(page);
+        assert.doesNotMatch(read(site, 'content_zh/config.toml') + read(site, 'content_zh/about.toml'), /= false/);
+      });
+    } finally {
+      await own.close();
+    }
+  });
+
   test('a section goes from one language or from all', async () => {
     const site = copyTemplate();
     write(site, 'content/bio.md', 'I study tides.\n');

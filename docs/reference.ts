@@ -24,7 +24,7 @@ const words = {
     language: '**English** · [中文](全部字段)',
     head: '| Field | What it is | Value |\n| --- | --- | --- |',
     profilesHead: '| Profiles | Value |\n| --- | --- |', linksNote: 'In `links = [...]` or in blocks such as `[[sections.links]]`.',
-    text: 'text', number: 'number', list: 'list', blocks: 'blocks', table: 'block', or: 'or',
+    text: 'text', number: 'number', list: 'list', blocks: 'blocks', table: 'block', or: 'or', isOn: '`true` (default) or `false`',
     settings: 'Settings of the site', home: 'Home page', pages: 'Pages', everywhere: 'Parts of pages', other: 'Other files', papers: 'Papers', posts: 'Posts',
     words: 'Words of the interface', wordsHead: '| Name | English | Chinese |\n| --- | --- | --- |',
     wordsIntro: 'Put your own words below `[text]`, for example `profile.like = "Say hi"`: in `content/config.toml` for the main language, and in `content_<locale>/config.toml` for each other one. Keep what is in braces, such as `{count}`.',
@@ -37,7 +37,7 @@ const words = {
     language: '[English](All-fields) · **中文**',
     head: '| 字段 | 作用 | 值 |\n| --- | --- | --- |',
     profilesHead: '| 个人主页 | 值 |\n| --- | --- |', linksNote: '写作 `links = [...]`，或使用单独的块，例如 `[[sections.links]]`。',
-    text: '文字', number: '数字', list: '列表', blocks: '多个块', table: '一个块', or: '或',
+    text: '文字', number: '数字', list: '列表', blocks: '多个块', table: '一个块', or: '或', isOn: '`true`（默认）或 `false`',
     settings: '网站设置', home: '首页', pages: '页面', everywhere: '页面内容', other: '其他文件', papers: '论文', posts: '文章',
     words: '界面文字', wordsHead: '| 名称 | 英文 | 中文 |\n| --- | --- | --- |',
     wordsIntro: '在 `[text]` 中填写自定义文字，例如 `profile.like = "打个招呼"`。默认语言填写在 `content/config.toml` 中，其他语言填写在相应的 `content_<locale>/config.toml` 中。请保留花括号中的内容，例如 `{count}`。',
@@ -67,7 +67,7 @@ function reference(locale: Locale): string {
     if (schema instanceof z.ZodObject) return word.table;
     if (schema instanceof z.ZodEnum) return codes(schema.options as string[]);
     if (schema instanceof z.ZodLiteral) return `\`${schema.value}\``;
-    if (schema instanceof z.ZodBoolean) return `\`true\` ${word.or} \`false\``;
+    if (schema instanceof z.ZodBoolean) return fieldMeta(field)?.usual ? word.isOn : `\`true\` ${word.or} \`false\``;
     if (schema instanceof z.ZodNumber) return word.number;
     if (schema instanceof z.ZodRecord) return word.table;
     return word.text;

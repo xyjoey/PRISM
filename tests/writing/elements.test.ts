@@ -29,7 +29,7 @@ describe('HTML in a text', () => {
     const names = 'a abbr article aside audio b big blockquote button center cite code dd del details div dl dt em embed figcaption figure font footer form h1 h6 header hr i iframe img ins kbd label li mark nav object ol p picture pre q s samp script section small span strike strong style sub sup svg table td tr tt u ul video';
     for (const name of names.split(' ')) {
       for (const text of [`Some <${name}>words</${name}> here`, `<${name}>words</${name}>`, `<${name} class="x">words</${name}>`]) {
-        assert.ok(isReported(text) || draw(text).includes(`<${{ b: 'strong', i: 'em' }[name] ?? name}>`), `${text} became ${draw(text)}`);
+        assert.ok(isReported(text) || draw(text).includes(`<${{ b: 'strong', i: 'em', s: 'del' }[name] ?? name}>`), `${text} became ${draw(text)}`);
       }
     }
     for (const text of ['<time datetime="2025">2025</time>', '<A HREF="x">x</A>', '<IMG src=x>', '<br/>x']) assert.ok(isReported(text) || draw(text).includes('<br>'), text);
@@ -111,6 +111,7 @@ test('code has its language, a title and a button to copy it', () => {
 
 test('Chinese emphasis is upright, and only a few characters in a post have dots', () => {
   assert.match(drawPost('*重点* *BERT 模型* *2021 - 2025* *The word 道 is hard to translate*'), /<em class="dotted">重点<\/em> <em class="upright">BERT 模型<\/em> <em class="number">2021 - 2025<\/em> <em>The word/);
+  assert.equal(drawPost('这*很重要。*看*[这里](https://a.org)！* *Really!*'), '<p>这<em class="dotted">很重要</em>。看<em class="dotted"><a href="https://a.org" target="_blank" rel="noopener noreferrer">这里</a></em>！ <em>Really!</em></p>');
   // Also in the title, the headings next to the text, and the captions
   const { pages } = drawSite({ 'content/posts/a.md': '---\ntitle: 为什么*重要*\n---\n## 很*重要*\n\n![图](/a.jpg "这很*重要*")\n\n## 二\n\n## 三' });
   const post = pages['notes/a/index.html'].split('<script id="prism-data"')[0];

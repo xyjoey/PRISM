@@ -12,8 +12,8 @@ export interface FieldMeta {
   movedTo?: string;
   /** Kinds of section that use the field. The others ignore it, and forms leave it out. */
   onlyFor?: string[];
-  /** What a list of fixed choices means when it is left out */
-  usual?: string[];
+  /** What a list of fixed choices means when it is left out, or that a switch is on then */
+  usual?: string[] | true;
 }
 
 /** Title and description of a field in English and in Chinese, for .meta(). */

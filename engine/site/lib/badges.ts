@@ -9,7 +9,7 @@ import { warnOnce } from './warnOnce';
 
 /** config.toml or the file of a page */
 interface BadgesFile {
-  badges?: BadgeConfig[];
+  badges?: BadgeConfig[] | false;
 }
 
 const DEFAULT_COLOR = 'var(--accent)';
@@ -22,17 +22,15 @@ const filledIn = (...values: unknown[]) => values.find((value) => !isBlank(value
 
 const keyOf = (name: unknown) => String(name ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
 
-/** The [[badges]] of config.toml and of all pages. A translation only has to name what it changes. */
+/** The [[badges]] of config.toml and of all pages. A translation only has to name what it changes. With `false`, it has none of that file. */
 function loadDefinitions(locale?: string): Map<string, BadgeConfig> {
   return remember(`badges ${locale}`, () => {
     const files = ['config.toml', ...getConfig().navigation.filter(({ type }) => type === 'page').map(({ target }) => `${target}.toml`)];
     const definitions = new Map<string, BadgeConfig>();
-    const add = (folder: string) => files.forEach((file) => {
-      for (const badge of [readToml<BadgesFile>(`${folder}/${file}`)?.badges ?? []].flat()) definitions.set(keyOf(badge.name), withOriginal(definitions.get(keyOf(badge.name)) ?? {}, badge) as BadgeConfig);
-    });
-
-    add('content');
-    if (locale) add(`content_${normalizeLocale(locale)}`);
+    const read = (folder: string) => files.map((file) => readToml<BadgesFile>(`${folder}/${file}`)?.badges);
+    const own = locale ? read(`content_${normalizeLocale(locale)}`) : [];
+    const original = read('content').filter((_, index) => own[index] !== false);
+    for (const badge of [...original, ...own].flatMap((badges) => badges || [])) definitions.set(keyOf(badge.name), withOriginal(definitions.get(keyOf(badge.name)) ?? {}, badge) as BadgeConfig);
     return definitions;
   });
 }

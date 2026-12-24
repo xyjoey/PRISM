@@ -13,7 +13,7 @@ import type { LocaleMessages } from './i18n/messages';
 import { resolveLinks, toIcon, toLinkAddress } from './links';
 import { plainText, renderLines, renderMarkdown } from './markdown';
 import { comesFrom, originAs, partOf, type HasOrigin } from './origin';
-import { getBlogPages, getHomeSlugs, getPageSlugs, HOME, pageAddress } from './pages';
+import { getBlogPages, getHomeSlugs, getPageSlugs, HOME, pageAddress, pageName } from './pages';
 import { loadBlogHints } from './postPages';
 import { loadProfile } from './profile';
 import { siteAddress } from './siteAddress';
@@ -77,7 +77,7 @@ function loadMenu(locale: string): MenuItem[] {
     const isPage = type === 'page';
     return {
       // Without a name, nobody would see the link
-      title: textOf(title) ?? (isPage ? textOf(getPageConfig<BasePageConfig>(target, locale)?.title) ?? target : textOf(href)) ?? '',
+      title: textOf(title) ?? (isPage ? pageName(target, locale) : textOf(href)) ?? '',
       href: isPage ? pageAddress(target) : toLinkAddress(href) ?? '/',
       icon: toIcon(icon),
       page: isPage && isOnePage() ? target : undefined,
@@ -170,14 +170,14 @@ export function loadSubPage(slug: string, locale: string): SitePage {
     const props = loadPage(slug, candidate);
     if (!props) continue;
 
-    const { title, description } = getPageConfig<BasePageConfig>(slug, candidate)!;
-    const pageTitle = textOf(title) === undefined ? '' : `${title} | ${getConfig(locale).site.title}`;
+    const { description } = getPageConfig<BasePageConfig>(slug, candidate)!;
+    const name = pageName(slug, candidate);
     return {
       path,
       view: 'page',
       props,
       languages: languagesOf((language) => filesOf(slug, language)),
-      meta: { title: pageTitle, headline: textOf(title), description: textsOf(description).map(plainText).join(' ') },
+      meta: { title: `${name} | ${getConfig(locale).site.title}`, headline: name, description: textsOf(description).map(plainText).join(' ') },
     };
   }
 

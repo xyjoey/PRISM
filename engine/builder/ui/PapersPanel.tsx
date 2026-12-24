@@ -69,7 +69,7 @@ function PaperList({ page, file }: { page: Page; file: string }) {
   const bad = new Set(about.filter(({ issue }) => issue.severity !== 'hint').map(({ paper }) => paper));
   const titleOf = (paper: Paper) => plain(paper.fields.title) || t('untitled');
   // Badges are in the settings of the website, unless somebody has put some here
-  const elsewhere = ['source', 'sections', ...(readTable(files, pageFile)?.badges ? [] : ['badges'])];
+  const elsewhere = ['source', 'sections', ...(readTable(files, pageFile)?.badges === undefined ? ['badges'] : [])];
 
   const years = [...new Set(papers.flatMap(({ year }) => year ?? []))].sort((a, b) => b - a);
   const badges = namesIn(files).filter(({ kind, places }) => kind === 'badge' && places.some((place) => place.file === file));

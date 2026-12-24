@@ -1,6 +1,7 @@
 // Turns formatted text from web pages, Word and Google Docs into Markdown when it is pasted.
+import { MARKS, without, writeRuns, type Mark, type Run } from './marks.ts';
 import { toLatex } from './mathml.ts';
-import { fenceFor, inBrackets } from './writing.ts';
+import { fenceFor, inBrackets, writePicture } from './writing.ts';
 
 const BLOCKS = new Set(['P', 'DIV', 'SECTION', 'ARTICLE', 'HEADER', 'FOOTER', 'MAIN', 'FIGURE', 'FIGCAPTION', 'DL', 'DT', 'DD', 'BODY', 'HTML', 'CENTER', 'ADDRESS', 'ASIDE', 'NAV']);
 const SKIPPED = new Set(['SCRIPT', 'STYLE', 'TITLE', 'HEAD', 'META', 'LINK', 'BUTTON', 'INPUT', 'SVG', 'NOSCRIPT', 'TEMPLATE']);
@@ -10,36 +11,20 @@ const BREAK = '\ue000';
 
 const styleOf = (element: Element, name: string) => new RegExp(`(?:^|;)\\s*${name}\\s*:\\s*([^;]+)`, 'i').exec(element.getAttribute('style') ?? '')?.[1].trim().toLowerCase();
 
-/** A formula in LaTeX, as abstracts have it, and not two prices */
-const FORMULA = /(\$\$?(?=\S)(?:[^$\n]*[\\^_{}=][^$\n]*|[a-z]\w?)(?<=\S)\$\$?(?!\d))/i;
-/** Letters that would mean something in Markdown */
-const escape = (text: string) => text.split(FORMULA).map((part, index) => (index % 2 ? part : part.replace(/[\\`*$]|(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])|<(?=[a-z/!])/giu, String.raw`\$&`))).join('');
-
-/** Marks stand right at the words, and the spaces outside. Each line has its own. */
-const wrap = (text: string, mark: string, end = mark) =>
-  text.split(BREAK).map((line) => line.replace(/^(\s*)([^]*?)(\s*)$/, (all, before: string, words: string, after: string) => (words ? `${before}${mark}${words}${end}${after}` : all))).join(BREAK);
-
-interface Marks {
-  isBold: boolean;
-  isItalic: boolean;
-  isDeleted: boolean;
-}
-const NONE: Marks = { isBold: false, isItalic: false, isDeleted: false };
-
-/** A style counts more than the name of the element: Google Docs puts everything into one <b> that is not bold. */
-function marksOf(element: Element): Marks {
+/** The marks of an element inside of others. A style counts more than the name of the element: Google Docs puts everything into one <b> that is not bold. */
+function marksOf(element: Element, outer: Mark[] = []): Mark[] {
   const [weight, slant, line] = [styleOf(element, 'font-weight'), styleOf(element, 'font-style'), styleOf(element, 'text-decoration(?:-line)?')];
-  return {
-    isBold: weight ? /^(bold|[6-9]00)/.test(weight) : /^(B|STRONG)$/i.test(element.nodeName),
-    isItalic: slant ? /italic|oblique/.test(slant) : /^(I|EM|CITE)$/i.test(element.nodeName),
-    isDeleted: line ? line.includes('line-through') : /^(DEL|S|STRIKE)$/i.test(element.nodeName),
+  const is = (names: RegExp) => names.test(element.nodeName);
+  const has: Record<Mark, boolean> = {
+    b: weight ? /^(bold|[6-9]00)/.test(weight) : is(/^(B|STRONG)$/i) || outer.includes('b'),
+    i: slant ? /italic|oblique/.test(slant) : is(/^(I|EM|CITE)$/i) || outer.includes('i'),
+    del: outer.includes('del') || (line ? line.includes('line-through') : is(/^(DEL|S|STRIKE)$/i)),
+    sup: is(/^SUP$/i) || outer.includes('sup'),
+    sub: is(/^SUB$/i) || outer.includes('sub'),
+    mark: is(/^MARK$/i) || outer.includes('mark'),
   };
-}
-
-/** Elements that Markdown has no signs for, but PRISM shows them */
-function tagOf(element: Element): string | undefined {
-  if (/^(SUP|SUB|MARK)$/i.test(element.nodeName)) return element.nodeName.toLowerCase();
-  return /^(sup|sub)(?:er)?$/.exec(styleOf(element, 'vertical-align') ?? '')?.[1];
+  const [, raised] = /^(sup|sub)(?:er)?$/.exec(styleOf(element, 'vertical-align') ?? '') ?? [];
+  return MARKS.filter((mark) => has[mark] || mark === raised);
 }
 
 const FORMULAS = '.katex, math, mjx-container, .MathJax, .mwe-math-element, .mwe-math-fallback-image-inline, .mwe-math-fallback-image-display';
@@ -57,46 +42,52 @@ function formulaOf(element: Element): string | undefined {
 
 const displayed = (formula: string) => `$$\n${formula}\n$$`;
 
-function inline(node: Node, marks = NONE): string {
-  if (node.nodeType === 3) return escape(node.nodeValue!.replace(/[\s\ue000]+/g, ' '));
-  if (node.nodeType !== 1) return '';
+/** The words of an element with their marks. BREAK stands in them where a line ends. */
+function runsOf(node: Node, marks: Mark[], address?: string): Run[] {
+  const run = (words = '', kind?: Run['kind']): Run[] => [{ words, marks, address, kind }];
+  if (node.nodeType === 3) return run(node.nodeValue!.replace(/[\s\ue000]+/g, ' '));
+  if (node.nodeType !== 1) return [];
   const element = node as Element;
   const name = element.nodeName.toUpperCase();
-  if (SKIPPED.has(name)) return '';
-  if (name === 'BR') return BREAK;
+  if (SKIPPED.has(name)) return [];
+  if (name === 'BR') return run(BREAK);
   const formula = formulaOf(element);
-  if (formula) return `$${formula}$`;
+  if (formula) return run(formula, 'formula');
   // Websites made with PRISM draw a long formula in parts, and the first one has the source
-  if (element.matches('.katex-part')) return '';
-  if (name === 'IMG') return pictureOf(element);
-  if (/^(CODE|KBD|SAMP|TT)$/.test(name)) return element.textContent!.trim() ? `\`${element.textContent!.trim().replace(/\s+/g, ' ')}\`` : '';
+  if (element.matches('.katex-part')) return [];
+  if (name === 'IMG') return run(pictureOf(element), 'markdown');
+  if (/^(CODE|KBD|SAMP|TT)$/.test(name)) return run(element.textContent!.trim().replace(/\s+/g, ' '), 'code');
 
-  const { isBold, isItalic, isDeleted } = marksOf(element);
-  const next = { isBold: marks.isBold || isBold, isItalic: marks.isItalic || isItalic, isDeleted: marks.isDeleted || isDeleted };
-  const words = [...element.childNodes].map((child) => inline(child, next)).join('');
-  const text = BLOCKS.has(name) || name === 'LI' ? BREAK + words + BREAK : words;
+  const target = name === 'A' ? element.getAttribute('href') ?? '' : '';
+  const own = marksOf(element, marks);
+  const inner = [...element.childNodes].flatMap((child) => runsOf(child, own, /^(https?:|mailto:)/i.test(target) ? target : address));
+  return BLOCKS.has(name) || name === 'LI' ? [...run(BREAK), ...inner, ...run(BREAK)] : inner;
+}
 
-  const address = name === 'A' ? element.getAttribute('href') : null;
-  const linked = address && /^(https?:|mailto:)/i.test(address) && text.trim() ? (text.trim() === escape(address) ? address : wrap(text, '\ue001').replace(/\ue001([^]*?)\ue001/g, (_, words: string) => `[${words}](${inBrackets(address)})`)) : text;
-  const mark = `${isBold && !marks.isBold ? '**' : ''}${isItalic && !marks.isItalic ? '*' : ''}`;
-  const marked = mark ? wrap(linked, mark) : linked;
-  const deleted = isDeleted && !marks.isDeleted ? wrap(marked, '~~') : marked;
-  const tag = tagOf(element);
-  return tag ? wrap(deleted, `<${tag}>`, `</${tag}>`) : deleted;
+/** The words as Markdown. Each line has its own marks. */
+function write(runs: Run[]): string {
+  const lines: Run[][] = [[]];
+  for (const run of runs) {
+    for (const [index, words] of run.words.split(BREAK).entries()) {
+      if (index) lines.push([]);
+      lines.at(-1)!.push({ ...run, words });
+    }
+  }
+  return lines.map(writeRuns).join(BREAK);
 }
 
 function pictureOf(element: Element): string {
   const address = element.getAttribute('src') ?? '';
-  return /^https?:/i.test(address) ? `![${escape(element.getAttribute('alt') ?? '').replace(/\s+/g, ' ')}](${inBrackets(address)})` : '';
+  return /^https?:/i.test(address) ? writePicture({ alt: element.getAttribute('alt') ?? '', address: inBrackets(address), caption: '' }) : '';
 }
 
 const tidy = (text: string) => text.replace(/\u00a0/g, ' ').replace(/ *\ue000 */g, BREAK).replace(/ {2,}/g, ' ').replace(/^[ \ue000]+|[ \ue000]+$/g, '');
 /** A line of words must not start like a heading or a list. */
-const line = (text: string) => tidy(text).split(BREAK).map((part) => part.replace(/^([#>+-]|\d+[.)])(?=\s)/, String.raw`\$&`)).join('  \n');
+const line = (text: string) => tidy(text).split(BREAK).map((part) => part.replace(/^(?:\d+(?=[.)](?!\S))|(?=>|#+(?!\S)|[+-](?!\S)|[-=]+$))/, '$&\\')).join('  \n');
 
 const indent = (text: string, by: string) => text.replace(/\n(?=[^\n])/g, `\n${by}`);
 
-function list(element: Element): string {
+function list(element: Element, marks: Mark[]): string {
   const start = Number(element.getAttribute('start') ?? 1) || 1;
   const lines: string[] = [];
   for (const child of element.children) {
@@ -104,11 +95,11 @@ function list(element: Element): string {
     if (/^(UL|OL)$/i.test(child.nodeName)) {
       // Google Docs puts inner lists next to their point and not into it
       const by = ' '.repeat(sign.length);
-      lines.push(by + indent(list(child), by));
+      lines.push(by + indent(list(child, marks), by));
     } else {
       const box = [...child.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].find((input) => input.closest('li') === child);
       const state = child.getAttribute('aria-checked') ?? (box && String(box.checked));
-      lines.push(sign + (state ? `[${state === 'true' ? 'x' : ' '}] ` : '') + indent(blocks(child).join('\n').trim(), ' '.repeat(sign.length)));
+      lines.push(sign + (state ? `[${state === 'true' ? 'x' : ' '}] ` : '') + indent(blocks(child, marksOf(child, marks)).join('\n').trim(), ' '.repeat(sign.length)));
     }
   }
   return lines.join('\n');
@@ -122,15 +113,16 @@ function table(element: HTMLTableElement): string {
       const x = free < 0 ? rows[y].length : free;
       // Markdown has no merged cells, so the text is in the first one and the others stay empty
       for (const covered of rows.slice(y, cell.rowSpan > 0 ? y + cell.rowSpan : undefined)) for (let place = x; place < x + cell.colSpan; place++) covered[place] = '';
-      const text = tidy(inline(cell)).replace(/[\s\ue000]+/g, ' ');
+      // The first row is bold by itself
+      const text = tidy(write(without(runsOf(cell, []), y === 0 ? ['b'] : []))).replace(/[\s\ue000]+/g, ' ');
       // A line would end the cell, and "\|" in a formula means a double one
       rows[y][x] = text.replace(/\$[^$]+\$/g, (formula) => formula.replaceAll('\\|', '\\Vert ').replaceAll('|', '\\vert ').replace(/ \$$/, '$')).replaceAll('|', String.raw`\|`);
     }
   });
   const width = Math.max(0, ...rows.map((row) => row.length));
   if (width < 2) return rows.flat().join('\n\n');
-  const write = (cells: string[]) => `| ${Array.from({ length: width }, (_, index) => cells[index] ?? '').join(' | ')} |`;
-  return [write(rows[0]), `|${' --- |'.repeat(width)}`, ...rows.slice(1).map(write)].join('\n');
+  const draw = (cells: string[]) => `| ${Array.from({ length: width }, (_, index) => cells[index] ?? '').join(' | ')} |`;
+  return [draw(rows[0]), `|${' --- |'.repeat(width)}`, ...rows.slice(1).map(draw)].join('\n');
 }
 
 /** The HTML pages of arXiv put displayed formulas into tables, with one part of a line in each cell. */
@@ -158,27 +150,27 @@ function wordPoint(element: Element): string | undefined {
     part.remove();
     return part.textContent!.trim();
   })[0] ?? '';
-  return `${'   '.repeat(Number(level) - 1)}${/^\d+[.)]/.test(sign) ? sign.replace(/[)]$/, '.') : '-'} ${tidy(inline(copy)).replaceAll(BREAK, ' ')}`;
+  return `${'   '.repeat(Number(level) - 1)}${/^\d+[.)]/.test(sign) ? sign.replace(/[)]$/, '.') : '-'} ${tidy(write(runsOf(copy, []))).replaceAll(BREAK, ' ')}`;
 }
 
-function blocks(parent: Node): string[] {
+function blocks(parent: Node, marks: Mark[] = []): string[] {
   const found: string[] = [];
-  let words = '';
+  let runs: Run[] = [];
   let isInList = false;
   const add = (text: string) => {
     isInList = false;
     if (text) found.push(text);
   };
   const flush = () => {
-    if (tidy(words)) add(line(words));
-    words = '';
+    add(line(write(runs)));
+    runs = [];
   };
 
   for (const node of parent.childNodes) {
     const name = node.nodeName.toUpperCase();
     const element = node as Element;
     if (node.nodeType !== 1 || SKIPPED.has(name)) {
-      words += inline(node);
+      runs.push(...runsOf(node, marks));
       continue;
     }
     if (element.matches('.code-head')) continue;
@@ -195,11 +187,11 @@ function blocks(parent: Node): string[] {
       isInList = true;
     } else if (/^H[1-6]$/.test(name)) {
       flush();
-      const heading = tidy([...element.childNodes].map((child) => inline(child, { ...NONE, isBold: true })).join('')).replaceAll(BREAK, ' ');
+      const heading = tidy(write(without(runsOf(element, []), ['b']))).replaceAll(BREAK, ' ');
       if (heading) add(`${'#'.repeat(Number(name[1]))} ${heading}`);
     } else if (name === 'UL' || name === 'OL') {
       flush();
-      add(list(element));
+      add(list(element, marks));
     } else if (name === 'BLOCKQUOTE') {
       flush();
       add(blocks(element).join('\n\n').replace(/^/gm, '> ').replace(/^> $/gm, '>'));
@@ -215,8 +207,8 @@ function blocks(parent: Node): string[] {
       add('---');
     } else if (BLOCKS.has(name) || isOuter || name === 'LI' || name === 'TD') {
       flush();
-      blocks(element).forEach(add);
-    } else words += inline(element);
+      blocks(element, marksOf(element, marks)).forEach(add);
+    } else runs.push(...runsOf(element, marks));
   }
   flush();
   return found;
@@ -236,7 +228,7 @@ export function fromHtml(html: string): string | undefined {
   const { body } = new DOMParser().parseFromString(html, 'text/html');
   const all = [...body.querySelectorAll('*')];
   // Browsers write the style of every letter along, also of plain ones
-  const isFormatted = body.querySelector(`h1, h2, h3, h4, h5, h6, a[href], ul, ol, blockquote, table, img, pre, code, hr, [style*="mso-list"], ${FORMULAS}`) || all.some((element) => Object.values(marksOf(element)).includes(true) || tagOf(element));
+  const isFormatted = body.querySelector(`h1, h2, h3, h4, h5, h6, a[href], ul, ol, blockquote, table, img, pre, code, hr, [style*="mso-list"], ${FORMULAS}`) || all.some((element) => marksOf(element).length > 0);
   if (!isFormatted || isPaintedCode(body, all)) return undefined;
   return blocks(body).join('\n\n').replace(/[ \t]+\n(?!\n)/g, (space) => (/^ {2}\n$/.test(space) ? space : '\n')).trim() || undefined;
 }
