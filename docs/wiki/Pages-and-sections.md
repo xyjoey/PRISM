@@ -122,7 +122,7 @@ limit = 3
 
 ## All pages on one
 
-In one-page mode, the home page shows all pages below each other, and the menu leads to the places on it. Change this line below `[features]` in `content/config.toml`:
+In one-page mode, the home page shows all pages below each other, and the menu leads to the places on it. The blog keeps its own page, and a section of the type `posts` shows its latest posts on the home page. Change this line below `[features]` in `content/config.toml`:
 
 ```toml content/config.toml [features]
 enable_one_page_mode = true
