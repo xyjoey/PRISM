@@ -2,17 +2,10 @@ import type { MouseEvent } from 'react';
 import { LanguageIcon, ChevronDownIcon } from '@heroicons/react/24/outline';
 import { opensElsewhere } from '@/Link';
 import { LOCALE_STORAGE_KEY } from '@/lib/i18n/config';
+import { remember } from '@/lib/storage';
 import { cn } from '@/lib/utils';
 import { toRelative, usePage } from '@/page-context';
 import { useMenu } from './useMenu';
-
-function remember(locale: string) {
-  try {
-    localStorage.setItem(LOCALE_STORAGE_KEY, locale);
-  } catch {
-    // Some browsers allow no storage in private windows
-  }
-}
 
 /** Links to the same page in the other languages. The menu opens without scripts, too. */
 export default function LanguageToggle() {
@@ -23,7 +16,7 @@ export default function LanguageToggle() {
 
   const open = (event: MouseEvent<HTMLAnchorElement>, locale: string) => {
     const link = event.currentTarget;
-    if (language.persist) remember(locale);
+    if (language.persist) remember(LOCALE_STORAGE_KEY, locale);
     // A place on the page, a search and filters stay as they are
     link.search = window.location.search;
     link.hash = window.location.hash;

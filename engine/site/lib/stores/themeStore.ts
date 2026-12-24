@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import { recall, remember } from '@/lib/storage';
 import type { ThemeMode } from '@/lib/theme/css';
 
 interface ThemeStore {
@@ -11,7 +12,7 @@ interface ThemeStore {
 export const useThemeStore = create<ThemeStore>()(
   persist((set) => ({ setTheme: (theme) => set({ theme }) }), {
     name: 'theme-storage',
-    storage: createJSONStorage(() => window.localStorage),
+    storage: createJSONStorage(() => ({ getItem: recall, setItem: remember, removeItem: remember })),
   }),
 );
 

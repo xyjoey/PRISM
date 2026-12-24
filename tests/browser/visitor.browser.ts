@@ -160,6 +160,21 @@ for (const { name, root, base } of sites) {
       });
     });
 
+    test('a browser that keeps nothing shows the pages, and the buttons work', async () => {
+      await visit('', async (page) => {
+        await page.addInitScript(() => {
+          for (const storage of ['localStorage', 'sessionStorage']) Object.defineProperty(window, storage, { get: () => { throw new DOMException('The operation is insecure.', 'SecurityError'); } });
+        });
+        await page.reload();
+        await page.getByRole('button', { name: 'Like' }).click();
+        await page.getByRole('button', { name: 'Liked' }).waitFor();
+        for (let clicks = 0; clicks < 3 && !(await page.locator('html.dark').count()); clicks += 1) await themeButton(page).click();
+        await page.locator('html.dark').waitFor();
+        await changeLanguage(page, 'English', '中文');
+        await page.locator('html.dark[lang="zh"]').waitFor();
+      });
+    });
+
     test('another language shows the same place of the same page', async () => {
       await visit('publications/?q=paper#top', async (page) => {
         const state = () => page.evaluate(() => [scrollY, document.querySelector<HTMLInputElement>('main input')!.value, document.querySelectorAll('main .card :is(h2, h3)').length]);
