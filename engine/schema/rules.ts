@@ -341,6 +341,11 @@ const siteRules = {
     en: '“{value}” does not lead to a file, so put the file into public/ and write its path from there with a slash in front, such as “{suggestion}”.',
     zh: '“{value}”没有对应的文件，请将文件放入 public/，并填写以斜杠开头的路径，例如“{suggestion}”。',
   },
+  'link-space': {
+    severity: 'warning',
+    en: 'The link to “{value}” shows up as text because of the space in it, so write “{suggestion}”.',
+    zh: '链接“{value}”包含空格，会显示为普通文字，请写作“{suggestion}”。',
+  },
 
   // Formulas
   'formula-open': {

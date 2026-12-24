@@ -1,4 +1,5 @@
-import type { Nodes } from 'mdast';
+import type { Nodes, PhrasingContent } from 'mdast';
+import { toString } from 'mdast-util-to-string';
 import { visit } from 'unist-util-visit';
 import { toAddress, toLinkAddress } from '../site/lib/address.ts';
 import { drawMath } from '../site/lib/markdownMath.ts';
@@ -23,6 +24,10 @@ function splitName(value: string) {
   return { name, tail };
 }
 const shorten = (text: string) => (text.length > 40 ? `${text.trim().slice(0, 40)}…` : text.trim()).replace(/\s+/g, ' ');
+
+/** Markdown makes no link of "[CV](/My CV.pdf)", because an address ends at a space. */
+const WITH_SPACES = /\]\(((?:\/|https?:)[^()\s]*(?: +[^()\s]+)+)\)/g;
+const wordsOf = (nodes: PhrasingContent[]) => nodes.map((node) => (node.type === 'inlineCode' ? '' : toString(node))).join('');
 
 /** An address on this site without the slashes around it and what follows ? or #. */
 const pathOf = (address: string) => decode(address.replace(/[?#].*$/, '')).replace(/^\/+|\/+$/g, '');
@@ -84,13 +89,19 @@ export class References {
   checkMarkdown(text: string, page: string, place: Place) {
     if (!/\]\(|\]:|\$|\.(?:mp4|webm)/i.test(text)) return;
 
-    const { tree, lineOf, openFormulas } = readTree(text);
+    const { tree, source, lineOf, openFormulas } = readTree(text);
     for (const line of openFormulas) this.#report('formula-open', { ...place, ...(!place.path && { line }) });
     visit(tree, (node: Nodes) => {
       const where = place.path ? place : { ...place, line: lineOf(node) };
       if ('url' in node) this.#checkMarkdownLink(node.url, page, where);
       else if ((node.type === 'math' || node.type === 'inlineMath') && drawMath(node.value, true) === undefined) {
         this.#report('formula-mistake', { ...where, params: { text: shorten(node.value) } });
+      }
+      if (node.type !== 'paragraph' && node.type !== 'heading' && node.type !== 'tableCell') return;
+      for (const [, value] of wordsOf(node.children).matchAll(WITH_SPACES)) {
+        const start = node.position?.start.offset ?? 0;
+        const above = source.slice(start, Math.max(source.indexOf(value, start), start)).split('\n').length - 1;
+        this.#report('link-space', { ...where, ...(where.line && { line: where.line + above }), params: { value, suggestion: value.replaceAll(' ', '%20') } });
       }
     });
   }

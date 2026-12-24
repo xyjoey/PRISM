@@ -270,6 +270,10 @@ const examples: Record<IssueCode, Example | Example[]> = {
     { wrong: bib('engine.png', 'engine.jpg'), right: bib('{engine.png}', '{{engine.png}}'), at: BIB, line: 'preview = {engine.jpg}' },
   ],
 
+  'link-space': [
+    { wrong: edit('content/cv.md', 'Taught at home', 'Taught at\nhome, see [my **CV**](/My CV 2025.pdf)'), right: edit('content/cv.md', 'Taught at home', '[CV](/slides.pdf "My CV"), [CV](/slides.pdf) (/a b), `[CV](/a b)`, [1](a b)'), at: 'content/cv.md', line: '[my **CV**](/My CV 2025.pdf)' },
+    { wrong: edit(AWARDS, '(/publications)', '(https://example.org/a b.pdf)'), at: AWARDS, line: 'content = "For the [notes](https://example.org/a b.pdf)."' },
+  ],
   'public-path': { wrong: blog({ 'hello.md': `${goodPost}![x](images/a.png)` }), right: blog({ 'hello.md': `${goodPost}![x](/ada.jpg) [y](../other)`, 'other.md': goodPost }), at: POST, line: '![x](images/a.png)' },
 
   // Formulas
