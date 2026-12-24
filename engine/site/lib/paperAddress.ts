@@ -9,6 +9,18 @@ function hash(text: string): string {
 const plainPart = (key: string) =>
   key.normalize('NFD').replace(/\p{M}/gu, '').replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '');
 
+/** A name of its own for each paper, from the citation keys in the order of the file. */
+export function paperIds(keys: Array<string | undefined>): string[] {
+  const taken = new Set<string>();
+  return keys.map((key, position) => {
+    const wanted = key || `paper-${position + 1}`;
+    let id = wanted;
+    for (let number = 2; taken.has(id); number++) id = `${wanted}-${number}`;
+    taken.add(id);
+    return id;
+  });
+}
+
 /**
  * The last part of the address of each paper's page, by citation key: "DBLP:conf/nips/Li24" becomes "DBLP-conf-nips-Li24".
  * If that is not clear enough, a number that belongs to the key follows, so the address stays when other papers come or go.

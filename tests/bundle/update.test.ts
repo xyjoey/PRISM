@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { openBundle, packProject, packSite, packUpdate } from '../../engine/bundle/index.ts';
+import { openBundle, packProject, packSite, packUpdate, type Engine } from '../../engine/bundle/index.ts';
 import { listZip } from '../../engine/bundle/unzip.ts';
 import { bytes, engine, makeProject } from './site.ts';
 
@@ -50,4 +50,20 @@ test('files that GitHub does not take are named', async () => {
   assert.deepEqual(next.notes.filter(({ code }) => code.endsWith('-files') && code !== 'unused-files'), [{ code: 'large-files', files: ['talk.mp4'] }, { code: 'huge-files', files: ['data.zip'] }]);
   assert.match(packUpdate(manifest, next).guide.en, /over 100 MB.*data\.zip/);
   assert.doesNotMatch(packUpdate(next.manifest, next).guide.en, /talk\.mp4/, 'but not when they are there already');
+});
+
+test('a new day alone changes the home pages only', async () => {
+  const on = (day: string, text = 'Text'): Engine => ({
+    ...engine,
+    generate: () => Object.fromEntries(['index.html', 'cv/index.html', 'news/index.html'].map((path) => [path,
+      `<p>${path === 'cv/index.html' ? text : day}</p><p>Last updated: <time data-made="true">${day}</time></p><script id="prism-data">{"view":"${path === 'index.html' ? 'home' : 'page'}","madeOn":"${day}"}</script>`])),
+  });
+  const project = makeProject();
+  const first = await packSite(project, on('December 24, 2026'));
+  const second = await packSite(project, on('December 25, 2026', 'New text'));
+  // "news" has a date of its own in the text, and that counts
+  assert.deepEqual(packUpdate(first.manifest, second).parts, [['cv/index.html', 'index.html', 'news/index.html', 'prism/source.zip']]);
+  const same = await packSite(project, { ...on('December 25, 2026'), generate: (...args) => ({ ...on('December 25, 2026').generate(...args), 'news/index.html': (on('December 24, 2026').generate(...args) as Record<string, string>)['news/index.html'] }) });
+  assert.deepEqual(packUpdate(first.manifest, same).parts, [['index.html', 'prism/source.zip']]);
+  assert.deepEqual((await openBundle(second.zip)).manifest?.site, second.manifest.site);
 });

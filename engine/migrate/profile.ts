@@ -139,10 +139,22 @@ function dropBasePath(site: Migration) {
   if (count > 0) site.note('base-links', { file: first }, { count, base });
 }
 
+/** Nearly every website kept the date of the template, which says nothing about the website. */
+function dropTemplateDate(site: Migration, file: string) {
+  const own = site.read(file)?.site;
+  if (!isTable(own) || !['November 18, 2025', '2025年11月18日'].includes(String(own.last_updated))) return;
+
+  const line = site.lineOf(file, /^\s*last_updated\s*=/);
+  site.change(file, (data) => {
+    delete tableIn(data, 'site').last_updated;
+  });
+  site.note('date-of-template', { file, line });
+}
+
 export function moveSettings(site: Migration) {
   dropBasePath(site);
   for (const file of configFiles(site)) {
-    for (const rule of [moveContacts, moveSocial, moveMenu]) site.attempt(() => rule(site, file), file);
+    for (const rule of [moveContacts, moveSocial, moveMenu, dropTemplateDate]) site.attempt(() => rule(site, file), file);
   }
   moveLinksInCode(site);
 }

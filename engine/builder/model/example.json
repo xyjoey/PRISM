@@ -6,7 +6,7 @@
     "content/blog/hello-world.md": "926-5dmvn",
     "content/blog.toml": "97-19bj9c7",
     "content/collaborators.toml": "834-19f06y7",
-    "content/config.toml": "4833-seh9r3",
+    "content/config.toml": "4839-1htc84w",
     "content/cv.md": "714-1y0cfkj",
     "content/cv.toml": "44-1mrq57d",
     "content/news.toml": "291-vcx3bq",
@@ -19,7 +19,7 @@
     "content_zh/bio.md": "129-1lcbuy3",
     "content_zh/blog/hello-world.md": "598-7zsqfe",
     "content_zh/blog.toml": "73-7xdhw9",
-    "content_zh/config.toml": "1468-1w3hw1k",
+    "content_zh/config.toml": "1470-aqlxhu",
     "content_zh/cv.md": "326-12wxve",
     "content_zh/cv.toml": "44-1x118j0",
     "content_zh/news.toml": "180-1mbc4q1",
@@ -47,8 +47,7 @@
     "content/config.toml": {
       "site": {
         "title": "Jiale Liu",
-        "description": "PhD student at the University of Example.",
-        "last_updated": "November 18, 2025"
+        "description": "PhD student at the University of Example."
       },
       "author": {
         "name": "Jiale Liu",
@@ -73,8 +72,7 @@
     "content_zh/config.toml": {
       "site": {
         "title": "刘嘉乐",
-        "description": "某某大学博士生个人主页。",
-        "last_updated": "2025年11月18日"
+        "description": "某某大学博士生个人主页。"
       },
       "author": {
         "name": "刘嘉乐",

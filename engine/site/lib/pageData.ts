@@ -70,12 +70,13 @@ function loadMenu(locale: string): MenuItem[] {
 
 function loadFooter(locale: string): FooterData {
   const { footer = {}, site } = getConfig(locale);
-  const today = () => new Date().toLocaleDateString(locale, { year: 'numeric', month: 'long', day: 'numeric' });
+  const lastUpdated = textOf(site.last_updated);
+  const today = new Date().toLocaleDateString(locale, { year: 'numeric', month: 'long', day: 'numeric' });
 
   return {
     text: textsOf(footer.text).flatMap(renderLines),
     links: resolveLinks(footer.links),
-    lastUpdated: footer.show_date === false ? undefined : textOf(site.last_updated) ?? today(),
+    ...(footer.show_date !== false && (lastUpdated ? { lastUpdated } : { madeOn: today })),
   };
 }
 

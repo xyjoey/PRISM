@@ -5,6 +5,8 @@ import type { Locale } from '../../bundle/index.ts';
 import type { Asset } from '../model/project.ts';
 import { CONFIG, HOME, languagesOf, tableOf, textOf, usualPages } from '../model/site.ts';
 import { ownSettings, startClean } from '../model/starter.ts';
+import { splitAuthors } from '../model/papers.ts';
+import { allNameKeys, nameKeys } from '../../site/lib/names.ts';
 import { Field, LongText, Segments } from './controls.tsx';
 import CropDialog from './CropDialog.tsx';
 import Dialog from './Dialog.tsx';
@@ -18,6 +20,16 @@ const steps = ['startLanguages', 'startAbout', 'startContact', 'startPages', 'st
 const accounts = ['google_scholar', 'github', 'orcid', 'linkedin'].map((field) => socialPresets.find((preset) => preset.field === field)!);
 
 type Texts = Record<string, string>;
+
+/** The authors of some papers, who wrote most of them first, if none of them has one of the given names. */
+function otherAuthors(papers: FoundPaper[], names: string[]): string[] {
+  const counts = new Map<string, number>();
+  for (const { entry } of papers) for (const { name } of splitAuthors(entry.fields.author)) counts.set(name, (counts.get(name) ?? 0) + 1);
+
+  const own = new Set(names.flatMap((name) => allNameKeys({ name })));
+  if ([...counts.keys()].some((name) => nameKeys(name).some((key) => own.has(key)))) return [];
+  return [...counts].sort(([, a], [, b]) => b - a).map(([name]) => name).slice(0, 12);
+}
 const isGiven = (texts: Texts, code: string) => Boolean(texts[code]?.trim());
 
 interface Props {
@@ -46,6 +58,7 @@ export default function QuickStart({ isOpen, inBrowser, onClose, onLocale, onOpe
   const [cropping, setCropping] = useState<File | null>(null);
   const [pages, setPages] = useState(['publications']);
   const [found, setFound] = useState<FoundPaper[]>([]);
+  const [alias, setAlias] = useState<string>();
   const [theme, setTheme] = useState<{ name?: string; accent?: string }>({});
 
   const form = useRef<HTMLFormElement>(null);
@@ -58,6 +71,8 @@ export default function QuickStart({ isOpen, inBrowser, onClose, onLocale, onOpe
   const main = mode === 'both' ? first ?? locale : mode;
   const codes = mode === 'both' ? [main, main === 'zh' ? 'en' : 'zh'] : [mode];
   const isComplete = codes.every((code) => isGiven(texts.names, code));
+  const wanted = pages.includes('publications') ? found.filter(({ isWanted }) => isWanted) : [];
+  const authors = otherAuthors(wanted, codes.map((code) => texts.names[code] ?? ''));
   const isLast = step === steps.length - 1;
 
   /** The same field for each language of the website */
@@ -78,7 +93,8 @@ export default function QuickStart({ isOpen, inBrowser, onClose, onLocale, onOpe
       social,
       photo,
       pages,
-      papers: found.filter(({ isWanted }) => isWanted).map(({ entry }) => entry),
+      papers: wanted.map(({ entry }) => entry),
+      aliases: alias && authors.includes(alias) ? [alias] : [],
       theme,
     };
     if (!edit(t('createdSite'), (all) => startClean(all, answers))) return;
@@ -173,6 +189,18 @@ export default function QuickStart({ isOpen, inBrowser, onClose, onLocale, onOpe
               <Field label={t('yourPapers')} htmlFor="start-papers">
                 <FindPapers id="start-papers" papers={[]} found={found} onFound={setFound} collect />
                 <p className="note">{t('papersOnHome')}</p>
+              </Field>
+            )}
+            {authors.length > 0 && (
+              <Field label={t('nameInPapers')} help={t('nameInPapersHelp')}>
+                <div className="chips" role="radiogroup" aria-label={t('nameInPapers')}>
+                  {authors.map((name) => (
+                    <label key={name}>
+                      <input type="radio" name="start-alias" checked={alias === name} onChange={() => setAlias(name)} />
+                      <span>{alias === name && <Check size={14} />}{name}</span>
+                    </label>
+                  ))}
+                </div>
               </Field>
             )}
           </div>

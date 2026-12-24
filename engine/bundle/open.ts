@@ -125,7 +125,7 @@ async function readPublished(site: Files, { site: hashes = {}, public: shared = 
     }
 
     const bytes = await file.read();
-    online[path] = await hashOf(bytes);
+    online[path] = await hashOf(path, bytes);
     if (isShared.has(path)) {
       project.binaries[`public/${path}`] = bytes;
       if (online[path] !== hashes[path]) changed.push(path);

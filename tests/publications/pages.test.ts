@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { paperAddresses } from '../../engine/site/lib/paperAddress.ts';
-import { config, drawSite, publicationsPage } from './site.ts';
+import { checkContent } from '../../engine/schema/index.ts';
+import { config, drawSite, publicationsPage, site } from './site.ts';
 
 const BIB = `@article{DBLP:journals/x/Li24, title = {On $x^2$ & More}, author = {Lovelace, Ada# and Jiale Liu*}, journal = {Nature}, year = {2024}, month = mar,
   volume = {5}, number = {2}, pages = {12-34}, doi = {10.1000/182}, pdf = {a b.pdf}, abstract = {We square "things".}, keywords = {Squares, C++}, selected = {true}}
@@ -17,6 +18,21 @@ test('papers only have pages of their own if the owner wants them', () => {
   const without = draw({ 'content/publications.toml': publicationsPage });
   assert.deepEqual(Object.keys(without.pages).filter((page) => page.startsWith('publications/')), ['publications/index.html']);
   assert.doesNotMatch(without.list, /<h3[^>]*><a/);
+});
+
+test('the check knows the pages of the papers', () => {
+  const page = `${publicationsPage}paper_pages = true\n`;
+  const bib = `${BIB}\n@misc{plain, title = {The Same Key}, author = {Jane Doe}, year = {2019}}\n@misc{, title = {No Key}, author = {Jane Doe}, year = {2018}}`;
+  const { pages } = draw({ 'content/publications.bib': bib });
+  const links = Object.keys(pages).filter((name) => /^(zh\/)?publications\/./.test(name)).map((name) => `/${name.replace(/index\.html$/, '')}`);
+  assert.ok(links.length > 8);
+
+  const missing = (publications: string) => {
+    const files = { ...site, 'content/publications.bib': bib, 'content/publications.toml': publications, 'content/cv.toml': 'type = "text"\ntitle = "CV"\nsource = "cv.md"\n', 'content/config.toml': `${config}\n[[navigation]]\ntitle = "CV"\ntype = "page"\ntarget = "cv"\nhref = "/cv"\n`, 'content/cv.md': [...links, '/publications/other'].map((link) => `[A](${link})`).join('\n') };
+    return checkContent(files, { publicFiles: {} }).filter(({ code, file }) => /^public-/.test(code) && file === 'content/cv.md').map(({ params }) => params?.value);
+  };
+  assert.deepEqual(missing(page), ['/publications/other']);
+  assert.ok(missing(publicationsPage).length > 6);
 });
 
 test('titles lead to the page, from the list and from the homepage', () => {

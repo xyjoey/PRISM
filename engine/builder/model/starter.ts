@@ -83,6 +83,8 @@ type Texts = Record<string, string>;
 export interface Answers {
   /** The languages of the website are those that have a name, the first is the main one. */
   names: Texts;
+  /** How the papers spell the name, if they do it in another way */
+  aliases?: string[];
   position?: Texts;
   institution?: Texts;
   bio?: Texts;
@@ -138,7 +140,7 @@ function homeSections(sections: Data[], pages: string[]): Data[] {
 }
 
 /** Makes a website from the answers. The example texts go away, and the website must hold nothing else. */
-export function startClean(files: ProjectFiles, { names, position = {}, institution = {}, bio = {}, interests = {}, social = {}, photo, pages = [PAPERS], papers = [], theme = {} }: Answers): ProjectFiles {
+export function startClean(files: ProjectFiles, { names, aliases = [], position = {}, institution = {}, bio = {}, interests = {}, social = {}, photo, pages = [PAPERS], papers = [], theme = {} }: Answers): ProjectFiles {
   const codes = Object.keys(names);
   const [main] = codes;
   let next = files;
@@ -173,8 +175,8 @@ export function startClean(files: ProjectFiles, { names, position = {}, institut
   if (photo) next = withFile(next, 'public/photo.jpg', photo);
   next = writeTable(next, CONFIG, {
     ...config,
-    site: { description: '', ...tableOf(config.site), title: names[main], last_updated: '' },
-    author: { ...tableOf(config.author), name: names[main], title: position[main] ?? '', institution: institution[main] ?? '', avatar: photo ? '/photo.jpg' : textOf(tableOf(config.author).avatar) },
+    site: { description: '', ...tableOf(config.site), title: names[main] },
+    author: { ...tableOf(config.author), name: names[main], title: position[main] ?? '', institution: institution[main] ?? '', avatar: photo ? '/photo.jpg' : textOf(tableOf(config.author).avatar), ...(aliases.length > 0 && { aliases }) },
     social: { ...tableOf(config.social), ...Object.fromEntries(Object.entries(social).filter(([, value]) => value.trim())) },
     features: { ...tableOf(config.features), enable_likes: false },
     theme: { ...tableOf(config.theme), ...theme },

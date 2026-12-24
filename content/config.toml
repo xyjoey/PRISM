@@ -7,8 +7,8 @@
 title = "Jiale Liu"
 description = "PhD student at the University of Example."
 favicon = "/favicon.svg"
-# The date at the bottom. Without this line, it is the day on which the website was built.
-last_updated = "November 18, 2025"
+# The date at the bottom is the day on which the website was made. This line shows another text there.
+# last_updated = "December 2026"
 # The address of your finished website. RSS, search engines, Google Scholar and previews of shared links need it.
 # url = "https://username.github.io"
 
@@ -143,7 +143,7 @@ href = "/cv"
 # The bottom of the page
 # [footer]
 # text = "© Jiale Liu"
-# show_date = true      # last_updated from above
+# show_date = false     # leaves out the date
 
 # Other words for the interface
 # [text]

@@ -7,6 +7,7 @@ import { bibtexToCopy } from './bibtexCopy';
 import { parseBibTeXInline } from './bibtexInline';
 import type { People } from './collaborators';
 import { firstNameFirst } from './names';
+import { paperIds } from './paperAddress';
 import { bareDoi, getPaperLinks, ownFields, type PaperButton } from './paperButtons';
 import { warnOnce } from './warnOnce';
 
@@ -64,14 +65,14 @@ export function parseBibTeX(bibtexContent: string, { source, buttons, people, lo
   }
 
   const hidden = new Set([...PRISM_FIELDS, ...ownFields(buttons)]);
-  const ids = new Set<string>();
+  const papers = papersIn(entries, (names) => splitNames(names).some((name) => people.isOwner(name))).map((entry) => ({ entry, fields: valuesOf(entry) }));
+  const ids = paperIds(papers.map(({ entry, fields }) => entry.key || fields.id));
 
-  return papersIn(entries, (names) => splitNames(names).some((name) => people.isOwner(name)))
-    .map((entry, position) => {
-      const fields = valuesOf(entry);
-      const id = freeId(entry.key || fields.id || `paper-${position + 1}`, ids);
-      return { ...readPaper(entry.type, fields, id, position), bibtex: bibtexToCopy(entry, (field) => hidden.has(field) || PRIVATE_FIELDS.test(field)) };
-    })
+  return papers
+    .map(({ entry, fields }, position) => ({
+      ...readPaper(entry.type, fields, ids[position], position),
+      bibtex: bibtexToCopy(entry, (field) => hidden.has(field) || PRIVATE_FIELDS.test(field)),
+    }))
     .sort((a, b) => comparePapers(a, b));
 
   function readPaper(entryType: string, fields: Record<string, string>, id: string, position: number): Publication {
@@ -122,13 +123,6 @@ export function parseBibTeX(bibtexContent: string, { source, buttons, people, lo
 export function comparePapers(a: Publication, b: Publication): number {
   if (a.year !== b.year) return (b.year ?? Infinity) - (a.year ?? Infinity);
   return (b.month ?? 1) - (a.month ?? 1) || (b.day ?? 0) - (a.day ?? 0) || a.position - b.position;
-}
-
-function freeId(wanted: string, taken: Set<string>): string {
-  let id = wanted;
-  for (let number = 2; taken.has(id); number++) id = `${wanted}-${number}`;
-  taken.add(id);
-  return id;
 }
 
 const joinTitle = (title = '', subtitle = '') => (title && subtitle ? `${title}${/[?!:.]$/.test(title) ? '' : ':'} ${subtitle}` : title);

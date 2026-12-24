@@ -49,7 +49,7 @@ label = "Privacy"
 url = "https://example.com/privacy"
 ```
 
-`show_date = false` takes away the date. The date is the text in `last_updated` below `[site]`, such as `last_updated = "November 2026"`. Without this line, it is the day on which the website was built.
+`show_date = false` takes away the date. The date is the day on which the website was made: in Prism Builder today, and on GitHub the day of the last change. For another text, write `last_updated = "November 2026"` below `[site]`.
 
 ## Title, description and icon of the website
 

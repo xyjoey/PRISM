@@ -106,5 +106,8 @@ export interface MenuItem {
 export interface FooterData {
   text: MarkdownHtml[];
   links: LinkData[];
+  /** What the owner wrote */
   lastUpdated?: string;
+  /** The day on which the website was made, if the owner wrote nothing */
+  madeOn?: string;
 }

@@ -18,10 +18,10 @@ test('the Builder knows the example website', () => {
   const file = path.resolve(import.meta.dirname, '../../engine/builder/model/example.json');
   const settingsOf = (name: string) => {
     const config = readTable(template, name)!;
-    const { title, description, last_updated } = tableOf(config.site);
+    const { title, description } = tableOf(config.site);
     // How the website works is no question of whose it is
     const personal = Object.entries(config).filter(([part]) => !['navigation', 'i18n', 'features', 'theme'].includes(part));
-    return { ...Object.fromEntries(personal), site: { title, description, last_updated } };
+    return { ...Object.fromEntries(personal), site: { title, description } };
   };
   const present: Example = {
     texts: Object.fromEntries(Object.entries(template.texts).map(([name, text]) => [name, printOf(text)])),

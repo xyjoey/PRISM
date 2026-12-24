@@ -2,6 +2,7 @@ import { getRuntimeI18nConfig } from '../site/lib/i18n/config.ts';
 import type { I18nRuntimeConfig } from '../site/types/i18n.ts';
 import { postAddresses } from './post-addresses.ts';
 import { References } from './check-references.ts';
+import { paperPageAddresses } from './paper-addresses.ts';
 import type { Report } from './issue.ts';
 import { readToml, type TomlData, type TomlFile } from './toml.ts';
 
@@ -105,6 +106,7 @@ export function openSite(files: Record<string, string>, publicFiles: Record<stri
       .flatMap((file) => listOf(read(file)?.data.buttons).flatMap(({ field }) => textOf(field)?.trim().toLowerCase() ?? [])));
 
   const posts = postAddresses({ files, translations, pages, read });
+  const addresses = [...pages.keys(), ...posts.published, ...paperPageAddresses({ files, translations, pages, read })];
 
   return {
     files,
@@ -118,7 +120,7 @@ export function openSite(files: Record<string, string>, publicFiles: Record<stri
     buttons,
     components,
     onePage: Boolean(tableOf(config.data.features).enable_one_page_mode),
-    references: new References(publicFiles, new Set(inAllLanguages(i18n, [...pages.keys(), ...posts.published])), new Set(inAllLanguages(i18n, posts.drafts)), report),
+    references: new References(publicFiles, new Set(inAllLanguages(i18n, addresses)), new Set(inAllLanguages(i18n, posts.drafts)), report),
     used: new Set(['config.toml', 'head.html', COLLABORATORS]),
     read,
     find: (folder, name) => [`${folder}/${name}`, `content/${name}`].find((file) => Object.hasOwn(files, file)),

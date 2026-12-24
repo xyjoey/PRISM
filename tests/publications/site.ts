@@ -60,7 +60,7 @@ target = "publications"
 href = "/publications"
 `;
 
-const site = { 'content/config.toml': config, 'content/about.toml': aboutPage, 'content/publications.toml': publicationsPage };
+export const site = { 'content/config.toml': config, 'content/about.toml': aboutPage, 'content/publications.toml': publicationsPage };
 
 /** Draws the small site with the given files added or replaced. */
 export function drawSite(files: Record<string, string>) {

@@ -5,7 +5,7 @@ import { useLocale } from '@/lib/i18n/useLocale';
 import { useMessages } from '@/lib/i18n/useMessages';
 import type { FooterData } from '@/types/blocks';
 
-export default function Footer({ text, links, lastUpdated }: FooterData) {
+export default function Footer({ text, links, lastUpdated, madeOn }: FooterData) {
   const messages = useMessages();
   const locale = useLocale();
 
@@ -30,7 +30,10 @@ export default function Footer({ text, links, lastUpdated }: FooterData) {
           </div>
         )}
         <div className="flex flex-col sm:flex-row justify-between items-center gap-2">
-          <p>{lastUpdated && `${messages.footer.lastUpdated}: ${lastUpdated}`}</p>
+          <p>
+            {(lastUpdated || madeOn) && `${messages.footer.lastUpdated}: `}
+            {lastUpdated ?? (madeOn && <time data-made>{madeOn}</time>)}
+          </p>
           {/* Every website shows this line, so it is not one of the texts that owners can change */}
           <p className="flex items-center">
             <a href="https://github.com/xyjoey/PRISM" target="_blank" rel="noopener noreferrer">
