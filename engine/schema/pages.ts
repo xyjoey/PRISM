@@ -27,8 +27,8 @@ const itemWidth = z.enum(['full', 'half']).optional().meta(label(
 
 const items = z.array(z.strictObject({
   title: printed().optional().meta(label(
-    'Title', 'Such as the name of an award, a project or a position.',
-    '标题', '例如奖项、项目或职位的名称。', 'text')),
+    'Title', 'Plain text, such as the name of an award, a project or a position.',
+    '标题', '纯文字，例如奖项、项目或职位的名称。', 'text')),
   subtitle: printed().optional().meta(label(
     'Subtitle', 'Such as the organisation or your role.',
     '副标题', '例如机构或担任的角色。', 'text')),
@@ -216,8 +216,8 @@ export const newsSchema = z.strictObject({
       'Date', 'Any form works, such as 2025-11.',
       '时间', '格式不限，例如 2025-11。', 'date')),
     content: printed().optional().meta(label(
-      'News', 'One sentence. Links such as [text](https://example.com), **bold** and *italics* work here.',
-      '动态', '一句话。支持链接 [文字](https://example.com)、**粗体**和 *斜体*。', 'markdown')),
+      'News', 'One sentence. Links such as [text](https://example.com), **bold** and *italics* work here. Several lines can have lists and tables.',
+      '动态', '一句话。支持链接 [文字](https://example.com)、**粗体**和 *斜体*。分多行填写时支持列表和表格。', 'markdown')),
     links: links('Buttons', 'Links below the news, such as Paper.', '按钮', '显示在动态下方的链接，例如论文。'),
   })).optional().meta(label('News', 'Shown in this order, so put the newest first.', '动态', '按此顺序显示，最新动态请置于最前。')),
 }).meta(label('News list', 'Items for a section of type “list”.', '动态列表', 'list 区块的内容。'));

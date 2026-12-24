@@ -97,7 +97,11 @@ If you publish on GitHub, note that everybody can read the drafts in a public re
 
 ## What you can write
 
-This works in posts, and also in all other texts of the website.
+This works in posts, in all other `.md` files, and in the texts of pages, sections, cards and timelines. Some texts can do less:
+
+- News and other entries of a list are one sentence with bold, italics, links and formulas. An entry of several lines, between `"""`, can have everything below.
+- Captions in a gallery, research interests and the lines below your name are always one sentence.
+- Titles, subtitles, dates and tags of news, cards and timelines are plain text.
 
 ````markdown content/blog/everything.md
 ---

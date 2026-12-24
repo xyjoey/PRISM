@@ -315,7 +315,7 @@ Shown in this order.
 
 | Field | What it is | Value |
 | --- | --- | --- |
-| `title` | **Title**. Such as the name of an award, a project or a position. | text |
+| `title` | **Title**. Plain text, such as the name of an award, a project or a position. | text |
 | `subtitle` | **Subtitle**. Such as the organisation or your role. | text |
 | `date` | **Date**. Any form works, such as 2025, 2025-11 or 2021 – Present. | text |
 | `place` | **Place**. Such as a city. | text |
@@ -428,7 +428,7 @@ Shown in this order, so put the newest first.
 | Field | What it is | Value |
 | --- | --- | --- |
 | `date` | **Date**. Any form works, such as 2025-11. | text |
-| `content` | **News**. One sentence. Links such as `[text](https://example.com)`, `**bold**` and `*italics*` work here. | text |
+| `content` | **News**. One sentence. Links such as `[text](https://example.com)`, `**bold**` and `*italics*` work here. Several lines can have lists and tables. | text |
 | `links` | **Buttons**. Links below the news, such as Paper. | [Links](#links) |
 
 ### Co-authors `[[people]]` (collaborators.toml)

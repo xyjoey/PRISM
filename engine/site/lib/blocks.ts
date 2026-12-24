@@ -35,8 +35,9 @@ const countOf = (value: unknown) => (Number(value) >= 1 ? Math.floor(Number(valu
 const isEmpty = (value: unknown) => value === undefined || (Array.isArray(value) && value.length === 0);
 
 function toItem(origin: HasOrigin, { title, subtitle, date, place, content, image, icon, link, links, tags, badges, width }: ItemConfig, type: SectionType, locale?: string): ItemData {
-  // News and captions are lines, and the others can have paragraphs and lists
-  const render = type === 'list' || type === 'gallery' ? renderInline : (text: string) => renderMarkdown(text, { locale });
+  // Captions are lines, and so are most news. "2025. A good year" is no list there. Longer texts can have paragraphs, lists and tables.
+  const isLine = (text: string) => type === 'gallery' || (type === 'list' && !text.trim().includes('\n'));
+  const render = (text: string) => (isLine(text) ? renderInline(text) : renderMarkdown(text, { locale }));
   const picture = toImageAddress(image);
   const address = toLinkAddress(link);
 
