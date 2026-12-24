@@ -1,13 +1,31 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, test } from 'node:test';
 import { lookUp, LookupError, readReference } from '../../engine/builder/model/lookup.ts';
-import { addButton, addPapers, findPerson, isSamePaper, joinAuthors, readButtons, readCoauthors, readNames, readPapers, readPeople, removePapers, renameAuthor, setHomepage, setPaperField, setPaperSource, setPaperType, sourceOf, splitAuthors } from '../../engine/builder/model/papers.ts';
+import { addButton, addPapers, findPerson, followPaper, isSamePaper, joinAuthors, readButtons, readCoauthors, readNames, readPapers, readPeople, removePapers, renameAuthor, setHomepage, setPaperField, setPaperSource, setPaperType, sourceOf, splitAuthors } from '../../engine/builder/model/papers.ts';
 import type { ProjectFiles } from '../../engine/builder/model/project.ts';
 import { EditRefused } from '../../engine/builder/model/toml.ts';
 import { example, problemsIn } from './files.ts';
 
 const BIB = 'content/publications.bib';
 const papersOf = (files: ProjectFiles) => readPapers(files.texts[BIB]);
+
+describe('an open paper is found again', () => {
+  const entry = (key: string, title = key) => `@article{${key}, title = {${title}}}\n`;
+  const [a, b, c, twin] = [entry('a'), entry('b'), entry('c'), entry('b', 'twin')];
+  const cases: Array<[string, string, number, string, number | undefined]> = [
+    ['when one is added above it', a + b + c, 1, entry('new') + a + b + c, 2],
+    ['when one is added below it', a + b + c, 1, a + b + c + entry('new'), 1],
+    ['when others are deleted', a + b + c, 2, c, 0],
+    ['when the file is sorted', a + b + c, 0, c + b + a, 2],
+    ['when it is changed, and one is added above it', a + b + c, 1, entry('new') + a + entry('b', 'better') + c, 2],
+    ['when it gets another key', a + b + c, 1, a + entry('bb', 'b') + c, 1],
+    ['next to another one with its key', a + b + twin, 2, entry('new') + a + b + twin, 3],
+    ['when it is changed, although another one has its key', a + b + twin, 1, a + entry('b', 'twin') + twin, 1],
+    ['unless it is gone', a + b + c, 1, a + c, undefined],
+    ['unless the whole file is gone', a, 0, '', undefined],
+  ];
+  for (const [name, before, index, after, place] of cases) test(name, () => assert.equal(followPaper(before, after, index), place));
+});
 
 describe('a paper', () => {
   test('changes in one field only', () => {

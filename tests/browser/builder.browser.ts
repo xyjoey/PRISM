@@ -443,6 +443,33 @@ describe('in a folder', () => {
     assert.equal(read(root, 'content/bio.md'), 'Written in the Builder.');
   }));
 
+  test('a paper stays open when another program adds one above it', async () => {
+    const own = copyTemplate();
+    const paper = (key: string) => `@article{${key}, title = {About ${key}}, author = {Ada}, journal = {Nature}, year = {2020}}\n`;
+    write(own, 'content/publications.bib', paper('one') + paper('two') + paper('three'));
+    const other = await serveBuilder({ root: own, app, port: 0 });
+    await visit(other.url, async (page) => {
+      await page.locator('.rail').getByText('Publications').click();
+      await page.getByRole('button', { name: /About two/ }).click();
+      const year = page.getByLabel('Year', { exact: true });
+      await year.click();
+      await page.keyboard.press('End');
+      await page.keyboard.press('Backspace');
+      await saved(page);
+      write(own, 'content/publications.bib', paper('zero') + read(own, 'content/publications.bib'));
+      await page.getByText('Updated by another program').waitFor();
+      await page.keyboard.type('1');
+      assert.equal(await page.getByLabel('Title', { exact: true }).inputValue(), 'About two');
+      await saved(page);
+      assert.deepEqual([...read(own, 'content/publications.bib').matchAll(/@article\{(\w+)[^@]*year = \{(\d+)\}/g)].map(([, key, value]) => `${key} ${value}`), ['zero 2020', 'one 2020', 'two 2021', 'three 2020']);
+      await page.reload();
+      assert.equal(await page.getByLabel('Title', { exact: true }).inputValue(), 'About two');
+
+      write(own, 'content/publications.bib', paper('one'));
+      await page.getByRole('button', { name: /About one/ }).waitFor();
+    }).finally(() => other.close());
+  });
+
   test('goes on in the same tab after the program was started again', () => visit(server.url, async (page) => {
     await page.locator('.rail').getByText('About you').click();
     const port = Number(new URL(server.url).port);

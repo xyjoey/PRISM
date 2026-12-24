@@ -16,7 +16,7 @@ import { Field, More, Problems, TextInput } from './controls.tsx';
 import ExamplesNotice from './ExamplesNotice.tsx';
 import FindPapers, { type FoundPaper } from './FindPapers.tsx';
 import { DeleteDialog, NamesDialog } from './ManageDialogs.tsx';
-import { assetAddress, nameAll, placeId, useStudio, useTop } from './studio.ts';
+import { assetAddress, nameAll, useStudio, useTop } from './studio.ts';
 import PaperForm from './PaperForm.tsx';
 import SchemaForm, { NotTranslated } from './SchemaForm.tsx';
 
@@ -27,14 +27,15 @@ export function bibFileOf(files: Parameters<typeof readTable>[0], page: string, 
   return hasFile(files, `${folder}/${source}`) ? `${folder}/${source}` : `content/${source}`;
 }
 
-export default function PapersPanel({ page, paper }: { page: Page; paper?: number }) {
+/** `count` is another one for each paper that is opened. */
+export default function PapersPanel({ page, paper, count }: { page: Page; paper?: number; count: number }) {
   const { files, language } = useStudio();
   const file = bibFileOf(files, page.name, language.folder);
   const papers = readPapers(files.texts[file]);
   const chosen = paper === undefined ? undefined : papers[paper];
 
   if (!chosen) return <PaperList page={page} file={file} papers={papers} />;
-  return <OpenPaper key={placeId({ file, paper })} page={page} file={file} paper={chosen} />;
+  return <OpenPaper key={count} page={page} file={file} paper={chosen} />;
 }
 
 function OpenPaper({ page, file, paper }: { page: Page; file: string; paper: Paper }) {
