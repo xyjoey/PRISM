@@ -23,6 +23,10 @@ export const inBrackets = (address: string) => {
   return address.trim().replace(signs, (sign) => `%${sign.charCodeAt(0).toString(16).padStart(2, '0')}`);
 };
 
+/** Signs stand right at the words, and the spaces outside. */
+export const around = (text: string, start: string, end = start) =>
+  text.replace(/^(\s*)([^]*?)(\s*)$/, (all, before: string, words: string, after: string) => (words ? before + start + words + end + after : all));
+
 const lineStart = (text: string, at: number) => text.lastIndexOf('\n', at - 1) + 1;
 const lineEnd = (text: string, at: number) => (text.indexOf('\n', at) < 0 ? text.length : text.indexOf('\n', at));
 /** The signs of the quote or box that a line is in */
@@ -79,6 +83,15 @@ function signsOf(text: string, { start, end }: Piece, sign: string): Piece & { c
 /** One star is italic, two are bold and three are both. */
 const holds = (count: number, mark: string) => (mark === '**' ? count >= 2 : mark === '*' ? count % 2 === 1 : count > 0);
 
+/** The words in the line of a place that have exactly this mark */
+function markedIn(text: string, at: number, mark: string): Piece[] {
+  if (mark[0] !== '*') return [];
+  const from = lineStart(text, at);
+  const sign = mark.replaceAll('*', String.raw`\*`);
+  const found = text.slice(from, lineEnd(text, at)).matchAll(new RegExp(String.raw`(?<!\*)${sign}(?![\s*])(.*?[^\s*])${sign}(?!\*)`, 'g'));
+  return [...found].map(({ index, 1: words }) => ({ start: from + index + mark.length, end: from + index + mark.length + words.length }));
+}
+
 /** Puts marks around the selected words in each line, or takes them away. Without a selection, it writes an example to type over. */
 export function toggleMark(writing: Writing, mark: '**' | '*' | '`' | '$', example: string): Writing {
   const { text, start } = writing;
@@ -95,23 +108,38 @@ export function toggleMark(writing: Writing, mark: '**' | '*' | '`' | '$', examp
     return { ...next, start: next.start - mark.length - example.length, end: next.start - mark.length };
   }
 
-  const found = pieces.map((piece) => signsOf(text, piece, sign));
-  const isOn = found.every(({ count }) => holds(count, mark));
-  if (isOn && found.length === 1 && text.slice(found[0].start, found[0].end) === example && found[0].count === mark.length) {
-    return put({ text, start: found[0].start - mark.length, end: found[0].end + mark.length }, '');
+  const size = mark.length;
+  const found = pieces.map((piece) => {
+    const signs = signsOf(text, piece, sign);
+    const marked = signs.count ? [] : markedIn(text, piece.start, mark);
+    return { ...signs, marked, outer: marked.find((words) => words.start <= signs.start && words.end >= signs.end) };
+  });
+  const isOn = found.every(({ count, outer }) => outer || holds(count, mark));
+  if (isOn && found.length === 1 && text.slice(found[0].start, found[0].end) === example && found[0].count === size) {
+    return put({ text, start: found[0].start - size, end: found[0].end + size }, '');
   }
 
   let result = '';
   let done = 0;
   const ends: Piece[] = [];
-  for (const { start: a, end: b, count } of found) {
-    const next = holds(count, mark) === isOn ? Math.max(0, count + (isOn ? -mark.length : mark.length)) : count;
-    result += text.slice(done, a - count) + sign.repeat(next);
-    const from = result.length;
-    result += text.slice(a, b);
-    ends.push({ start: from, end: result.length });
-    result += sign.repeat(next);
-    done = b + count;
+  for (const { start: a, end: b, count, marked, outer } of found) {
+    const signs = sign.repeat(holds(count, mark) === isOn ? Math.max(0, count + (isOn ? -size : size)) : count);
+    let [from, to, before, words, after] = [a - count, b + count, signs, text.slice(a, b), signs];
+    if (isOn && outer) {
+      [from, to] = [outer.start - size, outer.end + size];
+      [before, after] = [around(text.slice(outer.start, a), mark), around(text.slice(b, outer.end), mark)];
+    } else if (!isOn) {
+      // Words with the same mark that touch become one, because visitors would see the signs between them
+      const touching = marked.filter((other) => other.end + size >= a && other.start - size <= b);
+      const isSign = (at: number) => touching.some(({ start, end }) => (at >= start - size && at < start) || (at >= end && at < end + size));
+      const plain = (start: number, end: number) => text.slice(start, end).split('').filter((_, index) => !isSign(start + index)).join('');
+      [from, to] = [Math.min(from, ...touching.map(({ start }) => start - size)), Math.max(to, ...touching.map(({ end }) => end + size))];
+      [before, words, after] = [before + plain(from, a - count), plain(a, b), plain(b + count, to) + after];
+    }
+    result += text.slice(done, from) + before;
+    ends.push({ start: result.length, end: result.length + words.length });
+    result += words + after;
+    done = to;
   }
   return { text: result + text.slice(done), start: ends[0].start, end: ends.at(-1)!.end };
 }
@@ -252,9 +280,9 @@ const moveCode = (lines: Line[], isDeeper: boolean) =>
   lines.map(({ text, kind, quote = '', block }) => {
     if (kind !== 'code' && kind !== 'math') return text;
     const from = quote.length + block!.width;
-    const [around, words] = [text.slice(0, from), text.slice(from)];
-    if (isDeeper) return words.trim() || lines.length === 1 ? `${around.padEnd(from)}    ${words}` : text;
-    return around + words.replace(/^(?:\t| {1,4})/, '');
+    const [front, words] = [text.slice(0, from), text.slice(from)];
+    if (isDeeper) return words.trim() || lines.length === 1 ? `${front.padEnd(from)}    ${words}` : text;
+    return front + words.replace(/^(?:\t| {1,4})/, '');
   });
 
 /** Tab makes a point of a list part of the one above, and Shift+Tab takes it out again. Both move lines of code, too. Nothing elsewhere. */
@@ -290,8 +318,7 @@ export function linkTo(writing: Writing, address: string): Writing | undefined {
   const words = text.slice(start, end);
   const isInLink = /\]\([^()\s]*$/.test(text.slice(lineStart(text, start), start));
   if (!words.trim() || /\n/.test(words) || isInLink || SCHEME.test(words) || !isAddress(address)) return undefined;
-  const [, before, inner, after] = /^(\s*)(.*?)(\s*)$/.exec(words)!;
-  return put(writing, `${before}[${inner}](${inBrackets(address)})${after}`);
+  return put(writing, around(words, '[', `](${inBrackets(address)})`));
 }
 
 /** Puts a block in the place of a part of a text, and the cursor behind it or on the part of it from `select`. In a quote, all of its lines get the sign of the quote. */

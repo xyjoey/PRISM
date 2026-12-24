@@ -35,6 +35,20 @@ describe('bold and italic', () => {
     assert.equal(bold('⟦**bold**⟧'), '⟦bold⟧');
   });
 
+  test('go around words next to each other as a whole, and away from some of them', () => {
+    assert.equal(bold('**重要**⟦结论⟧'), '**重要⟦结论⟧**');
+    assert.equal(bold('⟦重要⟧**结论**。'), '**⟦重要⟧结论**。');
+    assert.equal(bold('**重要**⟦的⟧**结论**'), '**重要⟦的⟧结论**');
+    assert.equal(bold('⟦获得**2024**年度⟧奖'), '**⟦获得2024年度⟧**奖');
+    assert.equal(bold('获⟦得**20⟧24**年度'), '获**⟦得20⟧24**年度');
+    assert.equal(italic('*p*⟦-value⟧ and *q*'), '*p⟦-value⟧* and *q*');
+    assert.equal(bold('**one ⟦two⟧ three**'), '**one** ⟦two⟧ **three**');
+    assert.equal(bold('**⟦重要⟧结论**'), '⟦重要⟧**结论**');
+    assert.equal(bold('⟦**one** two\nthree⟧'), '**⟦one two**\n**three⟧**');
+    assert.equal(italic('**one ⟦two⟧ three**'), '**one *⟦two⟧* three**');
+    assert.equal(bold('**one** ⟦two⟧'), '**one** **⟦two⟧**');
+  });
+
   test('leave spaces and the signs of lists outside', () => {
     assert.equal(bold('a⟦ word ⟧here'), 'a **⟦word⟧** here');
     assert.equal(bold('⟦- one\n- two⟧'), '- **⟦one**\n- **two⟧**');

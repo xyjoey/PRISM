@@ -1,7 +1,7 @@
 // Writes words that have marks as Markdown, for what is pasted.
 import type { PhrasingContent } from 'mdast';
 import { readLine } from '../../site/lib/markdownReader.ts';
-import { inBrackets } from './writing.ts';
+import { around, inBrackets } from './writing.ts';
 
 /** The names of the marks in HTML, in the order in which they go around each other */
 export const MARKS = ['sup', 'sub', 'mark', 'del', 'b', 'i'] as const;
@@ -30,10 +30,6 @@ function toMarkdown({ words, kind }: Run): string {
   const ticks = '`'.repeat(1 + Math.max(0, ...[...words.matchAll(/`+/g)].map(([found]) => found.length)));
   return ticks.length > 1 ? `${ticks} ${words} ${ticks}` : ticks + words + ticks;
 }
-
-/** Marks and links stand right at the words, and the spaces outside. */
-const around = (text: string, start: string, end: string) =>
-  text.replace(/^(\s*)([^]*?)(\s*)$/, (all, before: string, words: string, after: string) => (words ? before + start + words + end + after : all));
 
 export const without = (runs: Run[], marks: Mark[]) => runs.map((run) => ({ ...run, marks: run.marks.filter((mark) => !marks.includes(mark)) }));
 
