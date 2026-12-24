@@ -25,8 +25,8 @@ export const paperListFields = {
     'Preview images', '“crop” fills a wide frame, “square” a square one, “whole” shows all of the image, “none” hides it.',
     '预览图', 'crop 裁剪为横图，square 裁剪为方图，whole 完整显示，none 不显示。')),
   max_authors: z.int().positive().optional().meta(label(
-    'Authors at first', 'Longer author lists are cut after so many names. You are always shown, and a click opens the rest.',
-    '显示的作者数量', '仅显示前几位作者和网站主人，点击后展开全部。')),
+    'Authors at first', 'Longer author lists are cut after so many names, 30 if left out. You are always shown, and a click opens the rest.',
+    '显示的作者数量', '仅显示前几位作者和网站主人，点击后展开全部。默认为 30。')),
   short_venues: z.boolean().optional().meta(label(
     'Short venues', 'Shows venue_short from the .bib file in place of the full name, or a series such as KDD \'23.',
     '使用会议或期刊简称', '以 .bib 文件中的 venue_short 或 series（例如 KDD \'23）代替全称。')),

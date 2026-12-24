@@ -41,9 +41,9 @@ The BibTeX that visitors copy leaves out what is only for PRISM: `pdf`, `code`, 
 | `badges = {Best Paper, Oral}` | Adds [badges](#badges) |
 | `venue_short = {NeurIPS}` | The short name of the venue, for lists with `short_venues = true` |
 
-**Authors.** Join the names with `and`. Put `*` behind a corresponding author, who then has a †, and `#` behind authors who contributed equally, whose names are then underlined. Your own name stands out when it is the `name` below `[author]` in `content/config.toml`. If papers spell it in another way, add that spelling there: `aliases = ["A. Lovelace"]`.
+**Authors.** Join the names with `and`. Put `*` behind a corresponding author, who then has a †, and `#` behind authors who contributed equally, whose names are then underlined. `collaboration = {ATLAS}` names a large experiment behind the authors. Your own name stands out when it is the `name` below `[author]` in `content/config.toml`. If papers spell it in another way, add that spelling there: `aliases = ["A. Lovelace"]`.
 
-**Formatting.** Titles can hold `\textit{}`, `\textbf{}`, `\textsc{}`, `\textsuperscript{}`, `\textsubscript{}`, accents such as `\"u`, and short formulas between dollar signs.
+**Formatting.** Titles can hold `\textit{}`, `\textbf{}`, `\textsc{}`, `\textsuperscript{}`, `\textsubscript{}`, accents such as `\"u`, and short formulas between dollar signs. `<i>`, `<sub>` and other HTML from publishers works, too. An empty line in an `abstract` starts a new paragraph.
 
 **Mistakes.** If PRISM cannot read an entry, it leaves out only this one and shows all others. `npm run check` tells you which entry it is and what is wrong.
 
@@ -148,7 +148,7 @@ short_venues = true
 | `filters` | What stands above the list. `[]` shows nothing |
 | `numbering` | `"up"` counts 1, 2, 3, and `"down"` ends with 1 |
 | `previews` | `"crop"`, `"square"`, `"whole"` or `"none"` |
-| `max_authors` | Shortens longer lists of authors. You are always shown, and a click opens the rest |
+| `max_authors` | Shortens longer lists of authors, 30 if left out. You are always shown, and a click opens the rest |
 | `short_venues` | Shows `venue_short` in place of the full name |
 
 The search finds everything that the list shows about a paper, and its abstract. Accents and special letters are optional: `soren` finds Søren.

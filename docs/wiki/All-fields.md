@@ -253,7 +253,7 @@ Shows the entries of a BibTeX file, with search and filters.
 | `filters` | **Search and filters**. Any of search, year, type and keywords. The first three if left out, and none with []. | list: `search`, `year`, `type`, `keywords` |
 | `numbering` | **Numbers**. “up” counts 1, 2, 3 and so on, “down” ends with 1. No numbers if left empty. | `up`, `down` |
 | `previews` | **Preview images**. “crop” fills a wide frame, “square” a square one, “whole” shows all of the image, “none” hides it. | `crop`, `square`, `whole`, `none` |
-| `max_authors` | **Authors at first**. Longer author lists are cut after so many names. You are always shown, and a click opens the rest. | number |
+| `max_authors` | **Authors at first**. Longer author lists are cut after so many names, 30 if left out. You are always shown, and a click opens the rest. | number |
 | `short_venues` | **Short venues**. Shows venue_short from the .bib file in place of the full name, or a series such as KDD '23. | `true` or `false` |
 | `paper_pages` | **A page for each paper**. Titles lead to a page with the abstract, all buttons and the BibTeX. Google Scholar can find these pages. | `true` or `false` |
 | `badges` | **Badges**. Text and colour of your badges. Badges that are not listed here work too. | [Colours of badges](#colours-of-badges) |
@@ -300,7 +300,7 @@ Parts of the page, in this order.
 | `filters` | **Search and filters**. Any of search, year, type and keywords. The first three if left out, and none with []. Only for `publications`. | list: `search`, `year`, `type`, `keywords` |
 | `numbering` | **Numbers**. “up” counts 1, 2, 3 and so on, “down” ends with 1. No numbers if left empty. Only for `publications`. | `up`, `down` |
 | `previews` | **Preview images**. “crop” fills a wide frame, “square” a square one, “whole” shows all of the image, “none” hides it. Only for `publications`. | `crop`, `square`, `whole`, `none` |
-| `max_authors` | **Authors at first**. Longer author lists are cut after so many names. You are always shown, and a click opens the rest. Only for `publications`. | number |
+| `max_authors` | **Authors at first**. Longer author lists are cut after so many names, 30 if left out. You are always shown, and a click opens the rest. Only for `publications`. | number |
 | `short_venues` | **Short venues**. Shows venue_short from the .bib file in place of the full name, or a series such as KDD '23. Only for `publications`. | `true` or `false` |
 | `tag` | **Only with this tag**. Shows only posts that have this tag. Only for `posts`. | text |
 | `layout` | **Layout**. “list” shows title, summary and tags of each post, “years” shows one line for each post below its year, “cards” shows cards with the pictures. “list” if left empty. Only for `posts`. | `list`, `years`, `cards` |
@@ -368,15 +368,17 @@ Fields of an entry in the `.bib` file. All other fields are kept in the BibTeX t
 | `subtitle` | **Subtitle**. Follows the title after a colon. | text |
 | `author` | **Authors**. Joined by “and”. Add `*` after corresponding authors and # after equal contributors. | text |
 | `editor` | **Editors**. Joined by “and”. Shown for books without authors. | text |
+| `collaboration` | **Collaboration**. Such as ATLAS. Shown after the authors. | text |
 | `year` | **Year**. Four digits. | text |
 | `month` | **Month**. Such as jun or 6. Sorts papers of the same year. | text |
 | `journal` | **Journal**. Name of the journal. | text |
 | `booktitle` | **Conference or book**. Name of the proceedings or the book. | text |
 | `venue_short` | **Short venue**. Such as NeurIPS. Lists with short_venues = true show it in place of the full name. | text |
-| `series` | **Series**. A name with a year, such as KDD '23, is the short venue if there is none. | text |
+| `series` | **Series**. Shown on the page of the paper. A name with a year, such as KDD '23, is the short venue if there is none. | text |
+| `publisher` | **Publisher**. Shown for books, and for others without a venue. | text |
 | `school` | **University**. Where a thesis was written. | text |
 | `institution` | **Institution**. Who published a report. | text |
-| `volume` | **Volume**. Volume of the journal. | text |
+| `volume` | **Volume**. Volume of the journal or series. | text |
 | `number` | **Issue**. Issue of the journal. | text |
 | `pages` | **Pages**. Such as 12--34. | text |
 | `doi` | **DOI**. Such as 10.1000/182. Adds a DOI button. | text |
@@ -392,7 +394,7 @@ Fields of an entry in the `.bib` file. All other fields are kept in the BibTeX t
 | `status` | **Status**. accepted, under-review, submitted, in-preparation, draft or your own words. Left empty, the paper counts as published. | text |
 | `abstract` | **Abstract**. Opens with a button. | text |
 | `description` | **Summary**. One or two sentences below the authors. | text |
-| `note` | **Note**. Shown when there is no summary. | text |
+| `note` | **Note**. Shown when there is no summary, unless a program wrote it, such as “Publisher: Springer”. | text |
 | `keywords` | **Keywords**. Separated by commas. | text |
 | `selected` | **Show on the home page**. true or false. | text |
 | `preview` | **Preview image**. File name of an image in public/papers/, or a web address. | text |
@@ -506,6 +508,8 @@ Put your own words below `[text]`, for example `profile.like = "Say hi"`: in `co
 | `publications.fewerAuthors` | show fewer | 收起 |
 | `publications.editedBy` | Edited by | 编者 |
 | `publications.otherAuthors` | et al. | 等 |
+| `publications.collaboration` | {name} Collaboration | {name} 合作组 |
+| `publications.volume` | vol. {number} | 第 {number} 卷 |
 | `markdown.footnotes` | Footnotes | 脚注 |
 | `markdown.backToText` | Back to the text | 返回正文 |
 | `markdown.callouts.note` | Note | 说明 |

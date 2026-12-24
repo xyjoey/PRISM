@@ -34,7 +34,7 @@ function paperField(fields: Record<string, string>, type: string, field: string,
     case 'description':
       return !fields.description && fields.note ? 'note' : field;
     case 'volume':
-      return ['volume', 'number', 'issue', 'pages'].find(has) ?? field;
+      return ['volume', 'number', 'issue', 'pages', 'series'].find(has) ?? field;
     case 'pdf':
       return !fields.pdf && fields.pdfurl ? 'pdfurl' : field;
     case 'arxiv':

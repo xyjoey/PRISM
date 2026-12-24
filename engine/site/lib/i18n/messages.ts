@@ -59,6 +59,10 @@ export interface LocaleMessages {
     editedBy: string;
     /** After the authors, if the .bib file does not name all of them */
     otherAuthors: string;
+    /** After the authors of a large experiment */
+    collaboration: string;
+    /** Of a book in its series */
+    volume: string;
   };
   markdown: {
     footnotes: string;
@@ -200,6 +204,8 @@ const en: LocaleMessages = {
     fewerAuthors: 'show fewer',
     editedBy: 'Edited by',
     otherAuthors: 'et al.',
+    collaboration: '{name} Collaboration',
+    volume: 'vol. {number}',
   },
   markdown: {
     footnotes: 'Footnotes',
@@ -349,6 +355,8 @@ const zh: LocaleMessages = {
     fewerAuthors: '收起',
     editedBy: '编者',
     otherAuthors: '等',
+    collaboration: '{name} 合作组',
+    volume: '第 {number} 卷',
   },
   markdown: {
     footnotes: '脚注',

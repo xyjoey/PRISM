@@ -1,4 +1,6 @@
 import { scanBibtex, type NewBibEntry } from '../../edit/index.ts';
+import { htmlToLatex } from '../../site/lib/bibtexHtml.ts';
+import { withoutBreaks } from './papers.ts';
 
 export type LookupProblem = 'not-understood' | 'not-found' | 'no-data' | 'offline' | 'busy';
 
@@ -62,7 +64,7 @@ function join(raw: string, strings: Map<string, string>): string {
   return parts.map((part) => part.trim()).map((part) => (/^["{]/.test(part) ? part.slice(1, -1) : strings.get(part.toLowerCase()) ?? part)).join('');
 }
 
-function readEntries(text: string, clean?: (value: string) => string): NewBibEntry[] {
+function readEntries(text: string): NewBibEntry[] {
   const { entries, parts } = scanBibtex(text);
   const strings = new Map<string, string>();
   for (const { start, end } of parts.filter(({ kind }) => kind === 'string')) {
@@ -70,23 +72,13 @@ function readEntries(text: string, clean?: (value: string) => string): NewBibEnt
     const [definition] = scanBibtex(text.slice(start, end).replace(/^@[^{(]*([{(])/, '@definition$1key,')).entries;
     for (const { name, raw } of definition?.fields ?? []) strings.set(name.toLowerCase(), join(raw, strings));
   }
-  return entries.map(({ type, key, fields }) => tidyEntry(type, key, fields.map(({ name, raw }) => [name, clean ? clean(join(raw, strings)) : join(raw, strings)])));
+  return entries.map(({ type, key, fields }) => tidyEntry(type, key, fields.map(({ name, raw }) => [name, htmlToLatex(join(raw, strings))])));
 }
-
-const ENTITIES: Record<string, string> = { amp: '\\&', lt: '<', gt: '>', quot: '"', apos: '’', nbsp: ' ' };
-const TAG = /<\/?(?:i|em|b|strong|u|sub|sup|sc|scp|tt|span|p|br|(?:jats|mml):[\w-]+)(?:\s+[\w:-]+="[^"]*")*\s*\/?>/gi;
-
-/** Titles from publishers can hold HTML. */
-const withoutHtml = (value: string) =>
-  value
-    .replace(/<(i|em)>([^<]*)<\/\1>/gi, '\\textit{$2}')
-    .replace(TAG, '')
-    .replace(/&(?:amp;)?(\w+);/g, (all, name: string) => ENTITIES[name] ?? all);
 
 function tidyEntry(type: string, key: string, pairs: Array<[string, string]>): NewBibEntry {
   const fields: Record<string, string> = {};
   for (const [name, value] of pairs) {
-    const text = value.replace(/\s+/g, ' ').trim();
+    const text = withoutBreaks(value);
     if (text) fields[name.toLowerCase()] = text;
   }
   if (fields.month) fields.month = fields.month.toLowerCase().slice(0, 3);
@@ -119,7 +111,7 @@ async function fetchBibtex(doi: string): Promise<NewBibEntry> {
   if (response.status === 406) throw new LookupError('no-data');
   if (!response.ok) throw new LookupError('busy');
 
-  const [entry] = readEntries(await response.text(), withoutHtml);
+  const [entry] = readEntries(await response.text());
   if (!entry) throw new LookupError('no-data');
   return entry;
 }

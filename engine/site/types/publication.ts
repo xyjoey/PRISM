@@ -39,13 +39,19 @@ export interface Publication extends HasOrigin {
   moreAuthors?: boolean;
   /** The book has no authors, so its editors are shown */
   areEditors?: boolean;
+  /** Such as "ATLAS" */
+  collaboration?: string;
+  /** With an empty line between its paragraphs */
   abstract?: string;
-  /** Only there if the text has formulas or other formatting */
-  abstractNodes?: BibTeXInlineNode[];
+  /** Those of each paragraph. Only there if the text has formulas or other formatting. */
+  abstractNodes?: BibTeXInlineNode[][];
   journal?: string;
   conference?: string;
   /** University of a thesis, or institution of a report */
   institution?: string;
+  publisher?: string;
+  /** Such as "Lecture Notes in Computer Science" */
+  series?: string;
   /** Abbreviated journal or conference */
   venueShort?: string;
   volume?: string;
@@ -67,6 +73,8 @@ export interface Publication extends HasOrigin {
   preview?: string;
   description?: string;
   descriptionNodes?: BibTeXInlineNode[];
+  /** The paper has no description, so its note is shown */
+  isNote?: boolean;
   /** Path of the paper's own page from the site root, if it has one */
   page?: string;
 }

@@ -1,34 +1,32 @@
 import { useState } from 'react';
 import NewTabLink from '@/components/ui/NewTabLink';
 import { useMessages } from '@/lib/i18n/useMessages';
-import { shows, type HasOrigin } from '@/lib/origin';
-import type { Author } from '@/types/publication';
+import { shows } from '@/lib/origin';
+import type { Publication } from '@/types/publication';
 
 interface AuthorNamesProps {
-    authors: Author[];
-    /** The paper, if its names can be edited in the preview */
-    of?: HasOrigin;
-    /** Show only so many authors at first, and always the owner of the site */
+    paper: Publication;
+    /** Show only so many authors at first, and always the owner of the site. Large collaborations have thousands. */
     max?: number;
-    /** There are more authors, but the .bib file does not name them */
-    more?: boolean;
-    /** The names are those of editors */
-    editors?: boolean;
 }
 
-export default function AuthorNames({ authors, of, max, more, editors }: AuthorNamesProps) {
+/** "ATLAS" becomes "ATLAS Collaboration", but "The LIGO Scientific Collaboration" and "Planck Team" are names already. */
+const nameOf = (collaboration: string, message: string) => (/collaborat|consortium|group|team|合作|团队|组$/i.test(collaboration) ? collaboration : message.replace('{name}', collaboration));
+
+export default function AuthorNames({ paper, max = 30 }: AuthorNamesProps) {
+    const { authors, moreAuthors, areEditors, collaboration } = paper;
     const messages = useMessages().publications;
     const [isOpen, setIsOpen] = useState(false);
-    const isFirst = (index: number) => !max || max < 1 || index < max;
+    const isFirst = (index: number) => max < 1 || index < max;
     const hideable = authors.filter((author, index) => !isFirst(index) && !author.isHighlighted).length;
     const hidden = isOpen ? 0 : hideable;
     const shown = authors.map((author, index) => ({ author, index })).filter(({ author, index }) => isOpen || isFirst(index) || author.isHighlighted);
 
     return (
         <>
-            {editors && `${messages.editedBy} `}
+            {areEditors && `${messages.editedBy} `}
             {shown.map(({ author, index }, place) => (
-                <span key={index} {...shows(of, 'author', index)}>
+                <span key={index} {...shows(paper, 'author', index)}>
                     {index > (shown[place - 1]?.index ?? -1) + 1 && '…, '}
                     <span className={`${author.isHighlighted ? 'font-semibold text-accent' : ''} ${author.isCoAuthor ? `underline underline-offset-4 ${author.isHighlighted ? 'decoration-accent' : 'decoration-neutral-400'}` : ''}`}>
                         {author.homepage ? (
@@ -43,7 +41,7 @@ export default function AuthorNames({ authors, of, max, more, editors }: AuthorN
                     {(place < shown.length - 1 || hidden > 0) && ', '}
                 </span>
             ))}
-            {more && hidden === 0 && <span> {messages.otherAuthors}</span>}
+            {moreAuthors && hidden === 0 && <span> {messages.otherAuthors}</span>}
             {hideable > 0 && (
                 <>
                     {isOpen && ' '}
@@ -52,6 +50,7 @@ export default function AuthorNames({ authors, of, max, more, editors }: AuthorN
                     </button>
                 </>
             )}
+            {collaboration && <span {...shows(paper, 'collaboration')}> ({nameOf(collaboration, messages.collaboration)})</span>}
         </>
     );
 }

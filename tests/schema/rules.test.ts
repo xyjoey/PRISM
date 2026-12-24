@@ -339,6 +339,10 @@ const examples: Record<IssueCode, Example | Example[]> = {
     wrong: bib('A program', 'A \\foo{program}'), right: bib('A program', '100\\% \\textbf{sure} \\& \\emph{f\\"ast}, $\\foo$ in {\\ensuremath{\\Lambda}}CDM, {\\mnras}'),
     at: BIB, line: 'abstract = {A \\foo{program} for Bernoulli numbers.},',
   },
+  'bib-formula': {
+    wrong: bib('A program', 'A program for $\\ce{H2O}$'), right: bib('A program', 'From $5 to $10, $\\Lambda_{\\overline{\\rm MS}}$, \\(x^2\\)'),
+    at: BIB, line: 'abstract = {A program for $\\ce{H2O}$ for Bernoulli numbers.},',
+  },
   'bib-stray-at': { wrong: bibText(`@article ada2000, title = {T}}\n${files[BIB]}`), right: bibText(`Contact ada@example.org\n% @article{old, title = {Old}}\n@string{a = "b"}\n${files[BIB]}`), at: BIB, line: '@article ada2000' },
   'bib-key': { wrong: bib('{ada1844music,', '{ada 1844 music,'), right: bib('{ada1844music,', '{ada1844music ,'), at: BIB, line: '@inproceedings{ada 1844 music,' },
   'bib-key-comma': { wrong: bib('{ada1844music,', '{ada1844music'), at: BIB, line: '@inproceedings{ada1844music' },

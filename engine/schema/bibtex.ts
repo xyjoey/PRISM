@@ -24,6 +24,9 @@ export const entrySchema = z.looseObject({
   editor: z.string().optional().meta(label(
     'Editors', 'Joined by “and”. Shown for books without authors.',
     '编者', '以 and 分隔。书籍无作者时显示。')),
+  collaboration: z.string().optional().meta(label(
+    'Collaboration', 'Such as ATLAS. Shown after the authors.',
+    '合作组', '例如 ATLAS，显示在作者之后。')),
   year: z.string().optional().meta(label(
     'Year', 'Four digits.',
     '年份', '四位数字。')),
@@ -44,15 +47,18 @@ export const entrySchema = z.looseObject({
     'Short venue', 'Such as NeurIPS. Lists with short_venues = true show it in place of the full name.',
     '会议或期刊简称', '例如 NeurIPS。列表设置 short_venues = true 时代替全称。')),
   series: z.string().optional().meta(label(
-    'Series', 'A name with a year, such as KDD \'23, is the short venue if there is none.',
-    '丛书', '带年份的名称，例如 KDD \'23，无简称时作为简称使用。')),
+    'Series', 'Shown on the page of the paper. A name with a year, such as KDD \'23, is the short venue if there is none.',
+    '丛书', '显示在论文页面。带年份的名称，例如 KDD \'23，无简称时作为简称使用。')),
+  publisher: z.string().optional().meta(label(
+    'Publisher', 'Shown for books, and for others without a venue.',
+    '出版社', '书籍或未填写期刊、会议时显示。')),
   school: z.string().optional().meta(label(
     'University', 'Where a thesis was written.',
     '学校', '学位授予单位。')),
   institution: z.string().optional().meta(label(
     'Institution', 'Who published a report.',
     '机构', '发布报告的机构。')),
-  volume: z.string().optional().meta(label('Volume', 'Volume of the journal.', '卷', '期刊的卷号。')),
+  volume: z.string().optional().meta(label('Volume', 'Volume of the journal or series.', '卷', '期刊或丛书的卷号。')),
   number: z.string().optional().meta(label('Issue', 'Issue of the journal.', '期', '期刊的期号。')),
   pages: z.string().optional().meta(label('Pages', 'Such as 12--34.', '页码', '例如 12--34。')),
   doi: z.string().optional().meta(label(
@@ -95,8 +101,8 @@ export const entrySchema = z.looseObject({
     'Summary', 'One or two sentences below the authors.',
     '一句话介绍', '一两句话，显示在作者下方。', 'longtext')),
   note: z.string().optional().meta(label(
-    'Note', 'Shown when there is no summary.',
-    '备注', '未填写一句话介绍时显示。', 'longtext')),
+    'Note', 'Shown when there is no summary, unless a program wrote it, such as “Publisher: Springer”.',
+    '备注', '未填写一句话介绍时显示。软件自动生成的备注除外，例如“Publisher: Springer”。', 'longtext')),
   keywords: z.string().optional().meta(label(
     'Keywords', 'Separated by commas.',
     '关键词', '以逗号分隔。')),

@@ -46,7 +46,7 @@ const PRESETS: Array<{ field: keyof LocaleMessages['publications']['buttons']; s
 
 // BibTeX fields that say something else about a paper
 const TAKEN_FIELDS = new Set(
-  `abstract address annote annotation archiveprefix author badges booktitle chapter crossref date day description edition editor
+  `abstract address annote annotation archiveprefix author badges booktitle chapter collaboration crossref date day description edition editor
   eprint eprintclass eprinttype howpublished id institution isbn issn issue journal journaltitle key keywords langid
   language location month note number organization pages pdfurl preview primaryclass publisher school selected series
   shorttitle status subtitle title translator type urldate venue_short volume year`.split(/\s+/),

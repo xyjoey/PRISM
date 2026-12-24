@@ -138,6 +138,13 @@ describe('looking up a paper', () => {
     assert.equal(fields?.abstract, 'We show that x<y whenever z>w holds, and a <b and c> d.');
   });
 
+  test('keeps the paragraphs of an abstract, and turns HTML into LaTeX', () => {
+    const reference = readReference('@article{a, title={<i>Ab\ninitio</i> R&amp;D}, abstract={One line\nand the next.\n\n  Another paragraph.}}');
+    assert.ok(reference?.kind === 'bibtex');
+    const [paper] = papersOf(addPapers({ ...example, texts: {} }, BIB, reference.entries));
+    assert.deepEqual([paper.fields.title, paper.fields.abstract], ['\\textit{Ab initio} R\\&D', 'One line and the next.\n\nAnother paragraph.']);
+  });
+
   test('writes abbreviations out', () => {
     const fields = fieldsOf('@string{jcp = "Journal of Computational Physics"} @string(icml={ICML}) @article{a, title={Issue \\# 1 {#}}, journal = JCP, booktitle = icml # " 2024", month = may}');
     assert.deepEqual(fields, { title: 'Issue \\# 1 {#}', journal: 'Journal of Computational Physics', booktitle: 'ICML 2024', month: 'may' });
@@ -146,7 +153,7 @@ describe('looking up a paper', () => {
   test('takes HTML out of the answer of doi.org', async () => {
     globalThis.fetch = async () => new Response('@article{x, title={The <i>E. coli</i> cell for <mml:math xmlns:mml="http://www.w3.org/1998/Math/MathML">n</mml:math> &lt; 3 &amp; H<sub>2</sub>O}, year={2020}}');
     const [entry] = await lookUp('10.1234/html');
-    assert.equal(entry.fields.title, 'The \\textit{E. coli} cell for n < 3 \\& H2O');
+    assert.equal(entry.fields.title, 'The \\textit{E. coli} cell for n < 3 \\& H\\textsubscript{2}O');
   });
 
   test('reads the answer of doi.org', async () => {

@@ -41,8 +41,8 @@ const TYPE_ORDER: PublicationType[] = [
   'journal', 'conference', 'workshop', 'preprint', 'book', 'book-chapter', 'thesis', 'technical-report', 'patent', 'software', 'dataset', 'other',
 ];
 
-export const venueOf = ({ journal, conference, institution, venueShort }: Publication, short = false): string =>
-  (short && venueShort) || journal || conference || institution || '';
+export const venueOf = ({ journal, conference, institution, publisher, venueShort }: Publication, short = false): string =>
+  (short && venueShort) || journal || conference || institution || publisher || '';
 
 /** Venue and year. "KDD '23" and "2023 Conference on Learning" say the year already. */
 export function venueAndYear(paper: Publication, short = false): string {
@@ -59,9 +59,9 @@ export function hasWords(text: string, query: string): boolean {
 
 /** Whether every word of the search is somewhere in what the list shows about a paper, or in its abstract. */
 export function matchesSearch(paper: Publication, query: string): boolean {
-  const { title, authors, journal, conference, institution, venueShort, keywords, badges, year, description, abstract } = paper;
+  const { title, authors, collaboration, journal, conference, institution, publisher, series, venueShort, keywords, badges, year, description, abstract } = paper;
   const text = [
-    title, ...authors.map(({ name }) => name), journal, conference, institution, venueShort, ...(keywords ?? []), ...(badges ?? []).map(({ label }) => label), year, description, abstract,
+    title, ...authors.map(({ name }) => name), collaboration, journal, conference, institution, publisher, series, venueShort, ...(keywords ?? []), ...(badges ?? []).map(({ label }) => label), year, description, abstract,
   ].join(' \n ');
 
   return hasWords(text, query);

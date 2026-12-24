@@ -7,6 +7,7 @@ import { holds, shows } from '@/lib/origin';
 import type { Publication } from '@/types/publication';
 import AuthorNames from './AuthorNames';
 import FormattedBibTeXText from './FormattedBibTeXText';
+import PaperAbstract from './PaperAbstract';
 import PaperBibtex from './PaperBibtex';
 import { PaperLink } from './PaperButtons';
 import PaperVenue from './PaperVenue';
@@ -17,17 +18,19 @@ export interface PaperPageData {
     list: { title: string; href: string; hasKeywords: boolean };
 }
 
-/** "53(4), 1201–1245" */
-function details({ volume = '', issue, pages }: Publication): string {
-    return [volume + (issue ? `(${issue})` : ''), pages].filter(Boolean).join(', ');
+/** "53(4), 1201–1245", and "Graduate Texts in Mathematics, vol. 252" for books and proceedings */
+function details({ journal, series, volume = '', issue, pages }: Publication, volumeText: string): string {
+    const place = journal ? [volume + (issue ? `(${issue})` : '')] : [series, volume && volumeText.replace('{number}', volume), issue];
+    return [...place, pages].filter(Boolean).join(', ');
 }
 
 /** A page about one paper. */
 export default function PaperPage({ paper, list }: PaperPageData) {
     const messages = useMessages().publications;
     const [noPicture, setNoPicture] = useState(false);
-    const numbers = details(paper);
+    const numbers = details(paper, messages.volume);
     const heading = 'text-2xl font-serif font-bold text-primary mb-4';
+    const text = 'text-neutral-700 dark:text-neutral-600 leading-relaxed';
 
     return (
         <article {...holds(paper)} className="animate-fade-up max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
@@ -39,11 +42,11 @@ export default function PaperPage({ paper, list }: PaperPageData) {
                     <FormattedBibTeXText nodes={paper.titleNodes} fallback={paper.title} />
                 </h1>
                 <p {...shows(paper, 'author')} className="text-lg text-neutral-600 dark:text-neutral-500 mb-2">
-                    <AuthorNames of={paper} authors={paper.authors} editors={paper.areEditors} more={paper.moreAuthors} />
+                    <AuthorNames paper={paper} />
                 </p>
                 <p {...shows(paper, 'venue')} className="text-sm font-medium text-neutral-800 dark:text-neutral-600">
                     <PaperVenue paper={paper} />
-                    {numbers && <span {...shows(paper, paper.volume ? 'volume' : 'pages')} className="block mt-1 font-normal text-neutral-500">{numbers}</span>}
+                    {numbers && <span {...shows(paper, paper.volume || !paper.pages ? 'volume' : 'pages')} className="block mt-1 font-normal text-neutral-500">{numbers}</span>}
                 </p>
                 {paper.links.length > 0 && (
                     <div className="flex flex-wrap gap-2 mt-6">
@@ -59,11 +62,9 @@ export default function PaperPage({ paper, list }: PaperPageData) {
             {(paper.abstract || paper.description) && (
                 <section {...shows(paper, paper.abstract ? 'abstract' : 'description')}>
                     {paper.abstract && <h2 className={heading}>{messages.abstract}</h2>}
-                    <p className="text-neutral-700 dark:text-neutral-600 leading-relaxed">
-                        {paper.abstract
-                            ? <FormattedBibTeXText nodes={paper.abstractNodes} fallback={paper.abstract} />
-                            : <FormattedBibTeXText nodes={paper.descriptionNodes} fallback={paper.description!} />}
-                    </p>
+                    {paper.abstract
+                        ? <PaperAbstract paper={paper} className={text} />
+                        : <p className={text}><FormattedBibTeXText nodes={paper.descriptionNodes} fallback={paper.description!} /></p>}
                 </section>
             )}
 

@@ -504,6 +504,11 @@ const siteRules = {
     en: 'PRISM does not know the LaTeX command {command} in the {name} of {entry}, so type the character itself, such as ü or β.',
     zh: '论文 {entry} 的 {name} 包含不支持的 LaTeX 命令 {command}，请直接输入对应字符，例如 ü 或 β。',
   },
+  'bib-formula': {
+    severity: 'warning',
+    en: 'PRISM cannot turn the formula {text} in the {name} of {entry} into text and shows it as you wrote it, so write it in a simpler way, such as $x^2$ or H$_2$O.',
+    zh: '论文 {entry} 的 {name} 中的公式 {text} 无法转换为文字，会按原文显示，请使用更简单的写法，例如 $x^2$ 或 H$_2$O。',
+  },
 } satisfies Record<string, Rule>;
 
 // The website leaves out what it cannot read, and shows all other papers

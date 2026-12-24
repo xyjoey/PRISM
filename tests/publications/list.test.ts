@@ -73,6 +73,9 @@ test('long author lists show the first names and the owner', () => {
   assert.equal(authors(''), 'A One, B Two, C Three, Jiale Liu, E Five');
   assert.equal(authors('max_authors = 2\n'), 'A One, B Two, …, Jiale Liu, +1 more'.replace('+1', '+2'));
   assert.equal(authors('max_authors = 5\n'), authors(''));
+
+  const many = (options: string) => draw(options, { 'content/publications.bib': `@article{a, title = {T}, author = {${Array.from({ length: 100 }, (_, index) => `N${index} Name`).join(' and ')}}}` }).list.match(/N\d+ Name/g)!.length;
+  assert.deepEqual(['', 'max_authors = 50\n', 'max_authors = 100\n'].map(many), [30, 50, 100]);
 });
 
 test('venues can be short, and pictures can be left out', () => {
