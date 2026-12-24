@@ -479,6 +479,13 @@ describe('in a folder', () => {
       await page.reload();
       await page.getByRole('button', { name: 'Next' }).click();
       await page.getByLabel('Your name').fill('Grace');
+      await page.getByRole('button', { name: 'Next' }).click();
+      await page.getByRole('button', { name: 'Next' }).click();
+      const papers = page.locator('#start-papers');
+      await papers.focus();
+      await papers.evaluate((_, text) => document.execCommand('insertText', false, text), bibtex);
+      await page.locator('.found').waitFor();
+      assert.equal(await papers.inputValue(), '', 'there is room for the next one');
       await page.reload();
       assert.deepEqual(asked, ['beforeunload']);
 
