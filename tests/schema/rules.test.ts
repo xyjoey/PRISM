@@ -60,7 +60,11 @@ const examples: Record<IssueCode, Example | Example[]> = {
     { wrong: edit(AWARDS, '["History", "Programs"]', '["History"， "Programs"]'), at: AWARDS, line: 'tags = ["History"， "Programs"]' },
   ],
   'toml-backslash': { wrong: edit(AWARDS, 'date = "1980"', 'date = "\\1980"'), right: edit(AWARDS, 'date = "1980"', "date = '\\1980'"), at: AWARDS, line: 'date = "\\1980"' },
-  'toml-duplicate': { wrong: config('title = "Researcher"', 'title = "Researcher"\ntitle = "Countess"'), at: CONFIG, line: 'title = "Countess"' },
+  'toml-duplicate': [
+    { wrong: config('title = "Researcher"', 'title = "Researcher"\ntitle = "Countess"'), at: CONFIG, line: 'title = "Countess"' },
+    // Switched off above, with the entries still below
+    { wrong: config('[site]', 'badges = false\n\n[[badges]]\nname = "Oral"\n\n[site]'), at: CONFIG, line: '[[badges]]' },
+  ],
   'toml-duplicate-block': { wrong: config('[features]', '[author]\n\n[features]'), at: CONFIG, line: '[author]' },
   'toml-single-brackets': [
     { wrong: edit('content/news.toml', '\n[[news]]', '\n[news]'), at: 'content/news.toml', line: '[news]' },
