@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
+import { pathToFileURL } from 'node:url';
 import { describeNote, openBundle, packSite } from '../../engine/bundle/index.ts';
 import { buildEngine } from '../../engine/node/build.ts';
 import { readProject } from '../../engine/node/bundle.ts';
@@ -127,7 +128,7 @@ describe('own components in the preview', () => {
   const file = 'custom/sections/PaperMap.tsx';
 
   before(async () => {
-    const { startDevServer } = (await import(path.join(root, 'engine/node/dev.ts'))) as typeof import('../../engine/node/dev.ts');
+    const { startDevServer } = (await import(pathToFileURL(path.join(root, 'engine/node/dev.ts')).href)) as typeof import('../../engine/node/dev.ts');
     server = await startDevServer({ root, port: 0 });
   });
   after(() => server.close());

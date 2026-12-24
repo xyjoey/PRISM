@@ -68,7 +68,7 @@ describe('in a folder', () => {
   test('a new user gets a name, a photo, a text and a paper onto the site', () => visit(server.url, async (page) => {
     await page.getByLabel('Your name').fill('Grace Hopper');
     await page.getByLabel('Position').fill('Professor');
-    await page.locator('.dialog input[type=file]').setInputFiles(picture);
+    await page.locator('.dialog input[accept^=image]').setInputFiles(picture);
     await page.getByRole('button', { name: 'Use this photo' }).click();
     await page.getByRole('button', { name: 'Create my website' }).click();
     await preview(page).getByRole('heading', { name: 'Grace Hopper' }).waitFor();

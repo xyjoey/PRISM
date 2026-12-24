@@ -10,7 +10,7 @@ import { oldSite } from './old-site.ts';
 let folder: string;
 const at = (name: string) => path.join(folder, name);
 
-const list = (place: string): string[] => (fs.readdirSync(place, { recursive: true }) as string[]).filter((name) => fs.statSync(path.join(place, name)).isFile()).sort();
+const list = (place: string): string[] => (fs.readdirSync(place, { recursive: true }) as string[]).filter((name) => fs.statSync(path.join(place, name)).isFile()).map((name) => name.replaceAll(path.sep, '/')).sort();
 const contents = (place: string) => Object.fromEntries(list(place).map((name) => [name, fs.readFileSync(path.join(place, name), 'utf8')]));
 
 before(() => {

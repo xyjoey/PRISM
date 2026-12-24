@@ -13,7 +13,7 @@ import { UserError } from './user-error.ts';
 const prism = fileURLToPath(new URL('../../', import.meta.url));
 
 /** What a website needs besides its content */
-const PRISM_FILES = ['.github', '.gitignore', '.nvmrc', 'AGENTS.md', 'CHANGELOG.md', 'CLAUDE.md', 'LICENSE', 'README.md', 'README_cn.md', 'docs', 'engine', 'eslint.config.mjs', 'package-lock.json', 'package.json', 'tests', 'tsconfig.json'];
+const PRISM_FILES = ['.gitattributes', '.github', '.gitignore', '.nvmrc', 'AGENTS.md', 'CHANGELOG.md', 'CLAUDE.md', 'LICENSE', 'README.md', 'README_cn.md', 'docs', 'engine', 'eslint.config.mjs', 'package-lock.json', 'package.json', 'tests', 'tsconfig.json'];
 const REPORTS = { 'MIGRATION.md': 'en', 'MIGRATION_cn.md': 'zh' } as const;
 
 interface Repository {

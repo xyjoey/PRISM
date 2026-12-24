@@ -1,0 +1,3 @@
+# The same line ends on every computer. PDF files can look like text to git, which would damage them.
+* text=auto eol=lf
+*.pdf binary

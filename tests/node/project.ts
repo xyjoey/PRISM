@@ -60,7 +60,9 @@ export function write(root: string, file: string, text: string) {
 export const read = (root: string, file: string) => fs.readFileSync(path.join(root, file), 'utf8');
 
 export function replace(root: string, file: string, from: string, to: string) {
-  write(root, file, read(root, file).replace(from, to));
+  const text = read(root, file);
+  if (!text.includes(from)) throw new Error(`${file} does not contain ${from}`);
+  write(root, file, text.replace(from, to));
 }
 
 const temporary = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'prism-test-')));

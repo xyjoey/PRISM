@@ -5,7 +5,7 @@ import path from 'node:path';
 import { prepareRelease } from '../../engine/node/release.ts';
 import { makeFolder, makeProject, read, replace, repository, write } from '../node/project.ts';
 
-const parts = ['engine', '.github', 'package.json', 'package-lock.json', 'AGENTS.md', 'CLAUDE.md', 'CHANGELOG.md', 'README.md', 'tsconfig.json', 'eslint.config.mjs', '.nvmrc', '.gitignore', 'tests/node/project.ts'];
+const parts = ['engine', '.github', 'package.json', 'package-lock.json', 'AGENTS.md', 'CLAUDE.md', 'CHANGELOG.md', 'README.md', 'tsconfig.json', 'eslint.config.mjs', '.nvmrc', '.gitignore', '.gitattributes', 'tests/node/project.ts'];
 
 export function git(folder: string, ...args: string[]): string {
   return execFileSync('git', ['-C', folder, '-c', 'user.name=Ada', '-c', 'user.email=ada@example.com', '-c', 'commit.gpgsign=false', '-c', 'core.autocrlf=false', ...args], { encoding: 'utf8' });
