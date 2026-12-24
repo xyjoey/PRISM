@@ -68,7 +68,9 @@ export default function PostForm({ schema, post, onOpen, onDelete }: PostFormPro
       now = publicIn(next, name);
       return next;
     });
-    if (isDone) tell(isPublic ? t('nowDraft') : languages.length > 1 ? t('nowPublicIn', { what: nameLanguages(now) }) : t('nowPublic'));
+    if (!isDone) return;
+    if (languages.length === 1) tell(t(isPublic ? 'nowDraft' : 'nowPublic'));
+    else tell(isPublic ? t('nowDraftIn', { what: nameLanguages([post.file.slice(0, post.file.indexOf('/'))]) }) : t('nowPublicIn', { what: nameLanguages(now) }));
   };
   const duplicate = () => {
     let copy = name;

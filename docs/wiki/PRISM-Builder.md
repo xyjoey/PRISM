@@ -46,7 +46,7 @@ Everything can be undone with the arrows at the top, or with Ctrl+Z (Command+Z o
 
 - Pictures, videos and other files can be pasted or dropped into the text. **Insert** adds formulas, code, tables, boxes and videos.
 - **More about this post** has the summary, picture, co-authors and related papers.
-- A post is a draft until you select **Publish**. This is so for every language: visitors read the original until its translation is published.
+- A post is a draft until you select **Publish**. **Publish** and **Back to draft** change only the language that is open. Visitors read the original until its translation is published.
 - While you translate, **Original** shows the original next to your text.
 
 ## When there is a lot to manage
