@@ -124,6 +124,10 @@ export function paperAddressesOf(files: ProjectFiles, page: string, file: string
   return new Map(papers.map(({ index }, at) => [index, `${page}/${addresses.get(ids[at])}`]));
 }
 
+/** Posts that show a paper. They know it by its key. */
+const postsWith = (files: ProjectFiles, key: string) =>
+  Object.keys(files.texts).filter((file) => file.endsWith('.md') && files.texts[file].includes(key) && tagsOf(readTable(files, file)?.papers).includes(key));
+
 /** Gives a paper another citation key, and corrects everything that names it. */
 export function renamePaper(files: ProjectFiles, file: string, paper: Paper, key: string, locked?: string[]): Outcome {
   const { index, key: old } = paper;
@@ -142,8 +146,7 @@ export function renamePaper(files: ProjectFiles, file: string, paper: Paper, key
   const papers = readPapers(files.texts[file]);
   if (papers.some((other) => other.index !== index && other.key === old)) return linked;
   const inVolume = papers.filter(({ fields }) => fields.crossref?.toLowerCase() === old.toLowerCase());
-  const posts = Object.keys(files.texts).filter((path) => path.endsWith('.md') && files.texts[path].includes(old) && tagsOf(readTable(files, path)?.papers).includes(old));
-  const named = changeEach(changePapers(linked.files, file, inVolume.map((other) => ({ paper: other, field: 'crossref', value: key }))).files, posts, (post) => post, (all, post) =>
+  const named = changeEach(changePapers(linked.files, file, inVolume.map((other) => ({ paper: other, field: 'crossref', value: key }))).files, postsWith(files, old), (post) => post, (all, post) =>
     setSettings(all, post, (data) => ({ ...data, papers: tagsOf(data.papers).map((name) => (name === old ? key : name)) })), locked);
   return { files: named.files, skipped: [...linked.skipped, ...named.skipped] };
 }
@@ -159,11 +162,17 @@ export function usesOfPages(files: ProjectFiles, addresses: string[], own: (file
     .filter(({ file, path }) => !own(file) && path?.[0] !== 'navigation');
 }
 
-/** What leads to the pages of some papers, and other papers that take their venue and year from them */
+/** What leads to the pages of some papers, posts that show them, and other papers that take their venue and year from them */
 export function usesOfPapers(files: ProjectFiles, page: string, file: string, papers: Paper[]): Place[] {
   const addresses = paperAddressesOf(files, page, file);
-  const others = readPapers(files.texts[file]).filter(({ index, fields }) => !papers.some((paper) => paper.index === index) && papers.some(({ key }) => key.toLowerCase() === fields.crossref?.toLowerCase()));
-  return [...usesOfPages(files, papers.flatMap(({ index }) => addresses.get(index) ?? []), (other) => other === file), ...others.map(({ index }) => ({ file, paper: index }))];
+  const pages = papers.flatMap(({ index }) => addresses.get(index) ?? []);
+  const others = readPapers(files.texts[file]).filter(({ index }) => !papers.some((paper) => paper.index === index));
+  const inVolume = others.filter(({ fields }) => papers.some(({ key }) => key.toLowerCase() === fields.crossref?.toLowerCase()));
+  // A post finds another paper with the same key, also in another file
+  const elsewhere = Object.keys(files.texts).filter((path) => /^content\/.*\.bib$/.test(path) && path !== file).flatMap((path) => readPapers(files.texts[path]));
+  const kept = new Set([...others, ...elsewhere].map(({ key }) => key));
+  const posts = papers.flatMap(({ key }) => (kept.has(key) ? [] : postsWith(files, key)));
+  return [...usesOfPages(files, pages, (other) => other === file), ...posts.map((post) => ({ file: post })), ...inVolume.map(({ index }) => ({ file, paper: index }))];
 }
 
 /** Sections of other pages that show the content of this page */

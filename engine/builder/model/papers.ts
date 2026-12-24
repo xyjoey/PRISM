@@ -99,7 +99,8 @@ export function followPaper(before: string | undefined, after: string | undefine
     const found = next.filter((other) => isIt(paper, other));
     if (found.length > 0) return (found[changed.slice(0, place).filter((other) => isIt(paper, other)).length] ?? found[0]).index;
   }
-  return changed.length === next.length ? index : undefined;
+  // Another key in the same place, unless it is the key of a neighbour that has moved up
+  return changed.length === next.length && !changed.some(({ key }) => key === next[place].key) ? index : undefined;
 }
 
 const toPlain = remembered((text) => parseBibTeXInline(text).plainText.replace(/\s+/g, ' ').trim(), 50_000);
@@ -316,13 +317,22 @@ const readAuthors = remembered((text): Author[] => {
 export const splitAuthors = (text = '') => readAuthors(text);
 export const authorNames = (text?: string) => splitAuthors(text).filter(({ isRest }) => !isRest).map(({ name }) => name);
 
-/** An author with another name. "Lovelace, Ada" keeps its order in the file. Nothing if the text is no single name. */
-export function renameAuthor(author: Author, text: string): Author | undefined {
+/** What has become of an author whose name was changed: several of them after "Ada Lovelace and Alan Turing", and none as long as there is no name. */
+export function renameAuthor(author: Author, text: string): Author[] {
+  // Braces hold a name with "and" together
+  const [first = '', ...others] = isTogether(author.raw) ? [text] : splitNames(text.replace(/\s+/g, ' '));
+  const renamed = withName(author, first);
+  return renamed ? [renamed, ...others.flatMap(splitAuthors)] : [];
+}
+
+/** Whether a name is in braces. The last one can still be missing. */
+const isTogether = (raw: string) => /^\{[^{}\\]+\}?$/.test(raw);
+
+/** "Lovelace, Ada" keeps its order in the file. */
+function withName(author: Author, text: string): Author | undefined {
   const name = text.replace(/[#*{}\\]/g, '').replace(/\s+/g, ' ').trim();
   if (!name) return undefined;
-  // Braces hold a name with "and" together
-  if (/^\{[^{}]*\}$/.test(author.raw)) return { ...author, name, raw: `{${name}}` };
-  if (/\sand$/i.test(name) || splitNames(name).length > 1) return undefined;
+  if (isTogether(author.raw) || isTogether(text)) return { ...author, name, raw: `{${name}}` };
   const [last, first, ...others] = author.raw.split(',').map((part) => part.trim());
   if (!first || others.length > 0 || name.includes(',')) return { ...author, name, raw: name };
   const [surname, given] = [plain(last), plain(first)];

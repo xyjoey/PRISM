@@ -30,7 +30,10 @@ describe('an open paper is found again', () => {
     ['when it gets another key', a + b + c, 1, a + entry('bb', 'b') + c, 1],
     ['next to another one with its key', a + b + twin, 2, entry('new') + a + b + twin, 3],
     ['when it is changed, although another one has its key', a + b + twin, 1, a + entry('b', 'twin') + twin, 1],
+    ['when it gets a key that another one has', a + b + c, 1, a + entry('a', 'b') + c, 1],
     ['unless it is gone', a + b + c, 1, a + c, undefined],
+    ['unless it is gone, and another one is added', a + b + c, 1, a + c + entry('new'), undefined],
+    ['unless it is gone, and another one is added above it', a + b + c, 1, entry('new') + a + c, undefined],
     ['unless the whole file is gone', a, 0, '', undefined],
   ];
   for (const [name, before, index, after, place] of cases) test(name, () => assert.equal(followPaper(before, after, index), place));
@@ -245,14 +248,17 @@ test('a paper has the full name of its venue, in the list and in its form', () =
 });
 
 test('an author gets another name in the order in which the file has it', () => {
-  const rename = (raw: string, name: string) => joinAuthors(splitAuthors(raw).map((author) => renameAuthor(author, name) ?? author));
+  const rename = (raw: string, name: string) => joinAuthors(splitAuthors(raw).flatMap((author) => renameAuthor(author, name)));
   assert.equal(rename('Ada Lovelace#*', 'Ada King'), 'Ada King#*');
   assert.equal(rename('Lovelace, Ada', 'Augusta Ada Lovelace'), 'Lovelace, Augusta Ada');
   assert.equal(rename('Garcia, Gabriel', 'Gabriel García Márquez'), 'García Márquez, Gabriel');
   assert.equal(rename('Lovelace, Ada', 'Turing, Alan'), 'Turing, Alan');
   assert.equal(rename('刘嘉乐', '刘 嘉'), '刘 嘉');
-  // On the way to another name, and more than one name
-  for (const text of ['', '  ', 'Ada and ', 'Ada and Alan']) assert.equal(rename('Ada Lovelace', text), 'Ada Lovelace');
+  // Several names, and what is typed on the way to them
+  const steps = ['', '  ', 'Ada Kin', 'Ada King and', 'Ada King and ', 'Ada King and Alan', 'Ada King and Turing, Alan', 'Ada King; Alan Turing', 'Ada King and others'];
+  assert.deepEqual(steps.map((text) => rename('Lovelace, Ada#', text)), ['', '', 'Kin, Ada#', 'King, Ada#', 'King, Ada#', 'King, Ada# and Alan', 'King, Ada# and Turing, Alan', 'King, Ada# and Alan Turing', 'King, Ada# and others']);
+  const together = ['{', '{Institute', '{Institute for Science and Art', '{Institute for Science and Art}', '{Institute for Science and Art} and Ann Lee'];
+  assert.deepEqual(together.map((text) => rename('Ada Lovelace*', text)), ['', '{Institute}*', '{Institute for Science and Art}*', '{Institute for Science and Art}*', '{Institute for Science and Art}* and Ann Lee']);
 });
 
 describe('files of other programs', () => {
@@ -341,6 +347,14 @@ test('what names a paper follows when its key changes', () => {
   assert.deepEqual(papersOf(next).map(({ key, fields }) => [key, fields.crossref]), [['one', 'volume2'], ['volume2', undefined]]);
   assert.deepEqual(readTable(next, post)?.papers, ['one', 'volume2']);
   assert.match(next.texts[post], /\(\/publications\/volume2\/\)/);
+
+  // Whoever deletes it hears of the same places
+  const uses = (papers: number[], all = files) => usesOfPapers(all, 'publications', BIB, papers.map((index) => papersOf(all)[index]));
+  assert.deepEqual(uses([0]), [{ file: post }]);
+  assert.deepEqual(uses([1]).map(({ file, paper }) => [file, paper]), [[post, undefined], [post, undefined], [BIB, 0]]);
+  // The post goes on with another paper of the same key
+  const twins = withTexts({ ...files.texts, 'content/preprints.bib': '@misc{one, title = {One}}\n' });
+  assert.deepEqual(uses([0], twins), []);
 });
 
 test('a paper that is written by hand gets its key from what is typed', () => {
@@ -379,7 +393,7 @@ test('organisations, "and others" and other spellings of the owner are no co-aut
   assert.equal(joinAuthors([...authors, ...readNames('Lee, Ann')]), `${text} and Lee, Ann`);
   assert.deepEqual(authorNames('Ann Lee and others and Bo Li et al.'), ['Ann Lee', 'Bo Li']);
   // The name in braces stays one while somebody types
-  assert.equal(renameAuthor(authors[1], 'Institute for Art and')?.raw, '{Institute for Art and}');
+  assert.deepEqual(renameAuthor(authors[1], 'Institute for Art and').map(({ raw }) => raw), ['{Institute for Art and}']);
   assert.deepEqual(readNames('{Institute for Science and Technology}; Ada Lovelace').map(({ raw }) => raw), ['{Institute for Science and Technology}', 'Ada Lovelace']);
 
   const files = withPapers(`@misc{a, title = {A}, author = {${text}}}\n@misc{b, title = {B}, author = {Joerg Schaefer and J. Schäfer and Ann Lee}}`, {

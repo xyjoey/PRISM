@@ -129,6 +129,7 @@ interface TextProps {
   value: string;
   onChange: (value: string) => void;
   onFocus?: () => void;
+  onBlur?: () => void;
   onKeyDown?: (event: KeyboardEvent) => void;
   placeholder?: string;
   type?: 'text' | 'email' | 'url' | 'number';
