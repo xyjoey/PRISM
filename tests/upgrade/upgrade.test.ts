@@ -118,9 +118,11 @@ describe('an upgrade', () => {
     }
     assert.deepEqual(snapshot(root), before);
 
-    // Which folder is which stays visible
-    const { output } = await run(root, ['migrate', '../old', '../new site'], { npm_lifecycle_event: 'migrate', npm_config_out: 'true' });
-    assert.ok(output.includes('\n  npm run migrate -- ../old --out "../new site"\n'), output);
+    // npm drops the place of --out, so the folder that is there already is the old one
+    for (const places of [['./content', '../new site'], ['../new site', './content']]) {
+      const { output } = await run(root, ['migrate', ...places], { npm_lifecycle_event: 'migrate', npm_config_out: 'true' });
+      assert.ok(output.includes('\n  npm run migrate -- ./content --out "../new site"\n'), output);
+    }
   });
 
   test('uses git where there is one, and asks for a commit first', async () => {
