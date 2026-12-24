@@ -8,7 +8,9 @@ const byName = ([a]: [string, unknown], [b]: [string, unknown]) => (a < b ? -1 :
 export function writeZip(files: Record<string, Uint8Array>): Uint8Array {
   // Zip files hold local times, and so does this date
   const mtime = new Date(2026, 0, 1);
-  const entries = Object.entries(files).sort(byName).map(([path, bytes]) => [path, [bytes, { mtime, level: PACKED_ALREADY.test(path) ? 0 : 6 }]]);
+  // Files that seem to come from DOS get wrong names from unzip on a Mac, unless they are all in English
+  const unix = { os: 3, attrs: 0o100644 << 16 };
+  const entries = Object.entries(files).sort(byName).map(([path, bytes]) => [path, [bytes, { ...unix, mtime, level: PACKED_ALREADY.test(path) ? 0 : 6 }]]);
 
   return zipSync(Object.fromEntries(entries) as Zippable);
 }

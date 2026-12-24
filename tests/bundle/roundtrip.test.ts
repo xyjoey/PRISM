@@ -117,7 +117,9 @@ describe('a website as one zip', () => {
   test('can be read by unzip', needs('unzip'), () => {
     const folder = makeFolder();
     fs.writeFileSync(path.join(folder, 'site.zip'), site.zip);
-    run('unzip', ['-tq', 'site.zip'], folder);
+    run('unzip', ['-q', 'site.zip', '-d', 'site'], folder);
+    assert.ok(fs.existsSync(path.join(folder, 'site/posts/论文/index.html')));
+    assert.equal(fs.statSync(path.join(folder, 'site/index.html')).mode & 0o777, 0o644);
   });
 
   test('can be packed again by Python and by old Windows programs', needs('python3'), async () => {
