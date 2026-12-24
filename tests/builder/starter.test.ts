@@ -114,6 +114,18 @@ describe('starting a website', () => {
     assert.deepEqual(readPapers(files.texts[BIB]).filter(({ fields }) => fields.selected).map(({ fields }) => fields.year), ['2021', '2024', '2023']);
   });
 
+  for (const [names, own] of [[{ en: 'Xiaoyu Lin', zh: '' }, undefined], [{ en: '', zh: '林小雨' }, '林小雨']] as Array<[Record<string, string>, string | undefined]>) {
+    test(`needs only one name for two languages, such as ${names.en || names.zh}`, () => {
+      const files = startClean(template, { names });
+      assert.deepEqual(languagesOf(files).map(({ code }) => code), ['en', 'zh']);
+      assert.deepEqual(problemsIn(files), []);
+      const nameIn = (file: string) => [tableOf(readTable(files, file)!.author).name, tableOf(readTable(files, file)!.site).title];
+      assert.deepEqual(nameIn(CONFIG), [names.en || names.zh, names.en || names.zh]);
+      // Without a name of its own, the translation takes the one of the main language
+      assert.deepEqual(nameIn('content_zh/config.toml'), [own, own]);
+    });
+  }
+
   test('can do without papers', () => {
     const files = startClean(template, { names: { en: 'Ada' }, pages: ['cv'] });
     assert.deepEqual(pagesOf(files, languagesOf(files)[0]).map((page) => page.name), ['about', 'cv']);

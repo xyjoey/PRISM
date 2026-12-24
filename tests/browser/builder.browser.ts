@@ -511,8 +511,10 @@ test('without a folder, the work stays in the browser', async () => {
       await page.getByText('None of your data is uploaded').waitFor();
       await page.locator('.dialog .segments').nth(1).getByText('Both').click();
       await page.getByRole('button', { name: 'Next' }).click();
+      // Without a name, the browser says that it is missing. One is enough for both languages.
+      await page.getByRole('button', { name: 'Finish now' }).click();
+      await page.locator('input:invalid:focus').waitFor();
       await page.getByLabel('Your name (English)').fill('Alan Turing');
-      await page.getByLabel('Your name (Chinese)').fill('艾伦·图灵');
       await page.getByRole('button', { name: 'Next' }).click();
       await page.getByLabel('GitHub').fill('alan');
       await page.getByRole('button', { name: 'Next' }).click();
