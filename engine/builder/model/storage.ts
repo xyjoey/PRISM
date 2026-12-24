@@ -30,6 +30,8 @@ export interface Storage {
   move(from: string, to: string, asset: Asset, expected?: string): Promise<Stored>;
   remove(path: string, expected: string): Promise<void>;
   versions(): Promise<Versions>;
+  /** Copies everything into a folder next to it, and returns its name. A browser has no room for that. */
+  keep?(): Promise<string>;
 }
 
 /** Somebody else changed the file since it was read, so nothing was written. */

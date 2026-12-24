@@ -15,6 +15,8 @@ Online, nothing is sent to a server except the DOI or arXiv number of a paper th
 
 On your computer, the Builder opens only with the address that `npm run builder` shows, because that address contains a key. Close it with Ctrl+C in the terminal.
 
+**Open** puts another website in the place of yours, and asks first. Online, save a copy if you still need yours. On your computer, your files stay in the folder `old-content`.
+
 ## The first five minutes
 
 1. **Quick start** asks in five steps for the languages, for you, your contact, your pages and papers, and the look. Only your name is required, and **Finish now** leaves out the rest. At the end, your website takes the place of the example. To look around first, choose **Look at the example first**.
@@ -63,4 +65,4 @@ On your computer, the files are in the folder already. Commit and push them, or 
 
 ## Together with an editor or an AI agent
 
-You can edit the same folder with other programs while the Builder is open. It takes over their changes. If you and another program change the same file at the same moment, it asks which version you want to keep.
+You can edit the same folder with other programs while the Builder is open. It takes over their changes. If you and another program change the same file at the same moment, it shows you both changes and asks which one you want to keep. If they are in different places of the file, you can keep both.

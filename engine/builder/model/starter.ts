@@ -1,7 +1,7 @@
 import type { NewBibEntry } from '../../edit/index.ts';
 import { templateTexts, translatedConfigSchema } from '../../schema/index.ts';
 import example from './example.json' with { type: 'json' };
-import { withFile, withoutFiles, type Asset, type ProjectFiles } from './project.ts';
+import { freePath, withFile, withoutFiles, type Asset, type ProjectFiles } from './project.ts';
 import { addPapers, plain, readPapers, removePapers, withHomePapers } from './papers.ts';
 import { addPage, CONFIG, HOME, languageNames, listOf, pagesOf, languagesOf, removePage, tableOf, textOf, usualPages } from './site.ts';
 import { arrangeList, hasFile, readTable, withValue, writeTable, type Data } from './toml.ts';
@@ -36,6 +36,12 @@ const isWritten = (path: string) => /\.(toml|md|bib)$/.test(path) && !path.endsW
 export function isTemplate(files: ProjectFiles): boolean {
   const written = Object.keys(files.texts).filter(isWritten);
   return written.length > 0 && written.every((path) => texts[path] === printOf(files.texts[path]));
+}
+
+/** Whether every file is still the one of the example, so that nobody misses them. */
+export function isUntouched(files: ProjectFiles): boolean {
+  const isSame = <Content>(now: Record<string, Content>, before: object, isKept: (path: string) => boolean) => Object.keys(now).length === Object.keys(before).length && Object.keys(now).every(isKept);
+  return isSame(files.texts, texts, (path) => texts[path] === printOf(files.texts[path])) && isSame(files.assets, assets, (path) => isExampleFile(files, path));
 }
 
 /** Whether a value is still the example of the template. */
@@ -172,11 +178,12 @@ export function startClean(files: ProjectFiles, { names, aliases = [], position 
   }
 
   const config = readTable(next, CONFIG) ?? {};
-  if (photo) next = withFile(next, 'public/photo.jpg', photo);
+  const photoPath = freePath(next, 'public', 'photo.jpg');
+  if (photo) next = withFile(next, photoPath, photo);
   next = writeTable(next, CONFIG, {
     ...config,
     site: { description: '', ...tableOf(config.site), title: names[main] },
-    author: { ...tableOf(config.author), name: names[main], title: position[main] ?? '', institution: institution[main] ?? '', avatar: photo ? '/photo.jpg' : textOf(tableOf(config.author).avatar), ...(aliases.length > 0 && { aliases }) },
+    author: { ...tableOf(config.author), name: names[main], title: position[main] ?? '', institution: institution[main] ?? '', avatar: photo ? photoPath.slice('public'.length) : textOf(tableOf(config.author).avatar), ...(aliases.length > 0 && { aliases }) },
     social: { ...tableOf(config.social), ...Object.fromEntries(Object.entries(social).filter(([, value]) => value.trim())) },
     features: { ...tableOf(config.features), enable_likes: false },
     theme: { ...tableOf(config.theme), ...theme },

@@ -4,7 +4,7 @@ import { socialPresets } from '../../site/lib/socialLinks.ts';
 import type { Locale } from '../../bundle/index.ts';
 import type { Asset } from '../model/project.ts';
 import { CONFIG, HOME, languagesOf, tableOf, textOf, usualPages } from '../model/site.ts';
-import { ownSettings, startClean } from '../model/starter.ts';
+import { isTemplate, ownSettings, startClean } from '../model/starter.ts';
 import { splitAuthors } from '../model/papers.ts';
 import { allNameKeys, nameKeys } from '../../site/lib/names.ts';
 import { Field, LongText, Segments } from './controls.tsx';
@@ -60,6 +60,17 @@ export default function QuickStart({ isOpen, inBrowser, onClose, onLocale, onOpe
   const [found, setFound] = useState<FoundPaper[]>([]);
   const [alias, setAlias] = useState<string>();
   const [theme, setTheme] = useState<{ name?: string; accent?: string }>({});
+
+  // The answers are only here until the website is made from them
+  const [start] = useState({ texts, social });
+  const isAnswered = texts !== start.texts || social !== start.social || photo !== undefined || found.length > 0;
+  const wouldLose = isAnswered && isTemplate(files);
+  useEffect(() => {
+    if (!wouldLose) return;
+    const ask = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', ask);
+    return () => window.removeEventListener('beforeunload', ask);
+  }, [wouldLose]);
 
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => {

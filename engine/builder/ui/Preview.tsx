@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { Monitor, Moon, MousePointerClick, Smartphone, Sun } from 'lucide-react';
 import { describeIssue } from '../../schema/index.ts';
 import { CUSTOM_CSS } from '../../site/lib/theme/css.ts';
-import type { FromFrame, ToFrame } from '../frame/messages.ts';
+import { fromFrame, type ToFrame } from '../frame/messages.ts';
 import { HINT_PHOTO } from '../model/hints.ts';
 import type { ShownText } from '../model/blocks.ts';
 import { nameIn, type ProjectFiles } from '../model/project.ts';
@@ -67,8 +67,10 @@ export default function Preview({ pages, texts, failed, page, onPage, onSearch, 
   const canCompare = post !== undefined && original !== undefined && !post.startsWith('content/') && hasFile(files, post);
 
   useEffect(() => {
-    const listen = ({ data, source }: MessageEvent<FromFrame>) => {
+    const listen = ({ data: sent, source }: MessageEvent) => {
       if (source !== frame.current?.contentWindow) return;
+      const { data } = fromFrame.safeParse(sent);
+      if (!data) return;
       if (data.type === 'ready') setIsReady(true);
       if (data.type === 'pick') goTo(placeOf(latest.current, language, data.origin, data.at));
       if (data.type === 'go') {

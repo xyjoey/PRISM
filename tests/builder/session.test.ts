@@ -3,6 +3,7 @@ import { describe, test } from 'node:test';
 import { withFile, type Asset } from '../../engine/builder/model/project.ts';
 import { createSession } from '../../engine/builder/model/session.ts';
 import { DisconnectedError, OutdatedError, type Storage } from '../../engine/builder/model/storage.ts';
+import { withBoth } from '../../engine/builder/model/text-change.ts';
 
 const A = 'content/a.md';
 const B = 'content/b.md';
@@ -164,6 +165,19 @@ describe('saving', () => {
     assert.deepEqual([state().status, state().failed], ['saved', []]);
   });
 
+  test('names a file that is refused although nobody has changed it, instead of asking again and again', async () => {
+    const { disk, session, write, state } = await open();
+    const { write: put } = disk.storage;
+    // As a Mac does when there is a B.md
+    disk.storage.write = async (path) => { throw new OutdatedError(path); };
+    write('content/c.md', 'new');
+    await session.save();
+    assert.deepEqual([state().status, state().failed, state().clashes], ['failed', ['content/c.md'], []]);
+    disk.storage.write = put;
+    await session.save();
+    assert.equal(state().status, 'saved');
+  });
+
   test('writes texts in an old encoding again when the user wants it', async () => {
     const disk = memory({ [A]: 'Müller', [B]: 'two' });
     const session = createSession(disk.storage, { ...(await disk.storage.open()), legacy: [A] }, { delay: 1e6 });
@@ -174,6 +188,37 @@ describe('saving', () => {
     assert.deepEqual(disk.written, [A]);
     assert.deepEqual(session.store.getState().legacy, []);
   });
+});
+
+test('everything is saved before another website takes its place, or nothing is copied', async () => {
+  const { disk, session, write } = await open();
+  assert.equal(await session.keep(), undefined, 'a browser has no other place');
+  const kept: unknown[] = [];
+  disk.storage.keep = async () => `old-${kept.push(disk.textOf(A))}`;
+  write(A, 'mine');
+  assert.equal(await session.keep(), 'old-1');
+  assert.deepEqual(kept, ['mine']);
+  disk.state.isDown = true;
+  write(A, 'more');
+  await assert.rejects(session.keep());
+  assert.equal(kept.length, 1);
+  disk.state.isDown = false;
+  await session.save();
+});
+
+test('the website that was opened stays known, and undo brings the one of before back', async () => {
+  const { disk, session, state } = await open();
+  const { files } = state();
+  session.change('Open', { texts: { [A]: 'new' }, assets: {}, manifest: 'second' });
+  await session.save();
+  assert.deepEqual(disk.names(), [A, 'prism.json']);
+  session.change('Open', { texts: { [A]: 'newer' }, assets: {}, manifest: 'third' });
+  session.undo();
+  assert.equal(state().files.manifest, 'second');
+  session.undo();
+  assert.equal(state().files, files);
+  await session.save();
+  assert.deepEqual(disk.names(), [A, B]);
 });
 
 describe('changes by another program', () => {
@@ -207,6 +252,35 @@ describe('changes by another program', () => {
       assert.deepEqual(state().clashes, []);
     });
   }
+});
+
+describe('changes of two people in one text', () => {
+  const before = 'one\ntwo\nthree\nfour\n';
+  const cases: Array<[string, string, string, string | undefined]> = [
+    ['go together in different places', 'ONE\ntwo\nthree\nfour\n', 'one\ntwo\nthree\nFOUR\nfive\n', 'ONE\ntwo\nthree\nFOUR\nfive\n'],
+    ['go together when one adds and one deletes', 'one\nthree\nfour\n', 'one\ntwo\nthree\nmore\nfour\n', 'one\nthree\nmore\nfour\n'],
+    ['need a decision in the same line', 'one\nTWO\nthree\nfour\n', 'one\ntwo!\nthree\nfour\n', undefined],
+    ['need a decision in lines next to each other', 'ONE\ntwo\nthree\nfour\n', 'one\nTWO\nthree\nfour\n', undefined],
+    ['need a decision when both add to the end', `${before}mine\n`, `${before}theirs\n`, undefined],
+  ];
+  for (const [name, mine, theirs, both] of cases) {
+    test(name, () => {
+      assert.equal(withBoth(before, mine, theirs), both);
+      assert.equal(withBoth(before, theirs, mine), both);
+    });
+  }
+
+  test('are told apart by what was there before', async () => {
+    const { disk, session, write, state } = await open();
+    write(A, 'saved');
+    await session.save();
+    write(A, 'mine');
+    disk.put(A, 'theirs');
+    await session.save();
+    assert.deepEqual(state().clashes.map((clash) => clash.before), ['saved']);
+    session.resolve(A, 'theirs');
+    await session.save();
+  });
 });
 
 describe('a file with another name', () => {

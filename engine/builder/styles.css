@@ -508,12 +508,13 @@ select:focus {
   background: var(--ink);
   color: #fff;
   font-size: 13px;
-  visibility: hidden;
+  /* It would make a dialog on a phone wider if it were only invisible */
+  display: none;
 }
 
 .help:hover [role="tooltip"],
 .help button:focus-visible + [role="tooltip"] {
-  visibility: visible;
+  display: block;
 }
 
 .problem {
@@ -578,6 +579,7 @@ select:focus {
 
 .segments {
   display: inline-flex;
+  flex-wrap: wrap;
   align-self: flex-start;
   border: 1px solid var(--line);
   border-radius: var(--round);
@@ -2298,6 +2300,10 @@ li[data-selected] .item {
   visibility: hidden;
 }
 
+.preview-bar .segments {
+  flex: none;
+}
+
 .preview-bar .hint {
   display: flex;
   align-items: center;
@@ -2414,7 +2420,7 @@ li[data-selected] .item {
   grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
 }
 
-.quick-start .aside {
+.dialog footer .aside {
   margin-right: auto;
 }
 
@@ -2560,6 +2566,11 @@ li[data-selected] .item {
   white-space: pre-wrap;
 }
 
+.versions mark {
+  background: var(--d-pale);
+  color: inherit;
+}
+
 .versions img {
   max-width: 100%;
   height: 280px;
@@ -2599,6 +2610,10 @@ body:has(.bulk) .toast {
   margin-bottom: 8px;
   font-size: 26px;
   font-weight: 600;
+}
+
+.message .row {
+  margin: 18px 0;
 }
 
 .panes {

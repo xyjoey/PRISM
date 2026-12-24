@@ -13,6 +13,7 @@ const pairs = {
   saving: ['Saving…', '正在保存…'],
   failed: ['Not everything is saved. Trying again…', '部分内容未保存，正在重试…'],
   failedFiles: ['These files could not be written: {files}. Is the disk full, or is the folder protected? Everything else is saved.', '以下文件无法写入：{files}。请检查磁盘空间和文件夹权限。其他内容均已保存。'],
+  failedBrowser: ['These files could not be saved in this browser, because it has no room left for them: {files}. Select “Save a copy” before you close this page.', '以下文件无法保存到当前浏览器，存储空间不足：{files}。关闭此页面前，请点击“保存副本”。'],
   readOnly: ['{file} is a link to a file outside of this project, so it can only be changed there.', '{file} 是指向项目外部的链接，只能在原位置修改。'],
   notSaved: ['This is not saved.', '此项未保存。'],
   legacyFiles: ['Your website cannot read all letters in {files}, because the file was saved in an old format. If the text looks right here, convert it. The old file stays next to it.', '{files} 使用旧编码保存，网站上会显示乱码。如果此处文字显示正确，请点击“转换”。原文件会保留在同一文件夹。'],
@@ -24,6 +25,14 @@ const pairs = {
   noKeyTitle: ['Open PRISM Builder from the terminal', '请从终端打开 PRISM Builder'],
   noKeyText: ['For your safety, the address contains a key that changes every time. Run “npm run builder” and open the address that it shows.', '出于安全考虑，地址中包含一个每次更新的密钥。请运行“npm run builder”，并打开终端显示的地址。'],
   openProject: ['Open', '打开'],
+  replaceSite: ['Replace your website?', '替换当前网站？'],
+  replaceBrowser: ['The website in this zip file takes the place of yours, which is only in this browser. If you still need it, save a copy first.', 'zip 中的网站会替换当前网站。当前网站仅保存在此浏览器中，如需保留，请先保存副本。'],
+  replaceFolder: ['The website in this zip file takes the place of yours. Your files are kept in a new folder called old-content.', 'zip 中的网站会替换当前网站。现有文件会保留在新建的 old-content 文件夹中。'],
+  replace: ['Replace', '替换'],
+  replacedBrowser: ['“Undo” brings your earlier website back, until you close this page.', '关闭此页面前，可通过“撤销”恢复之前的网站。'],
+  replacedFolder: ['Your earlier website is in the folder {folder}. Delete that folder when you do not need it.', '之前的网站保存在 {folder} 文件夹中，不再需要时可删除。'],
+  leftOut: ['PRISM Builder only writes to content and public, so these files were left out: {files}. “node engine/cli.mjs open” takes them over, too.', 'PRISM Builder 只写入 content 和 public 文件夹，以下文件未载入：{files}。如需一并载入，请运行“node engine/cli.mjs open”。'],
+  notReplaced: ['Nothing was replaced, because your files could not be copied to old-content. Check that PRISM Builder is still running in the terminal, and that there is room on the disk.', '无法将现有文件复制到 old-content，当前网站未被替换。请检查终端中的 PRISM Builder 是否仍在运行，以及磁盘空间是否充足。'],
   saveProject: ['Save a copy', '保存副本'],
   downloadSite: ['Download website', '下载网站'],
   downloadUpdate: ['Download changes', '下载更新包'],
@@ -482,6 +491,9 @@ const pairs = {
   showPaperPage: ['Show its page', '查看论文页面'],
 
   // Trouble
+  stopped: ['PRISM Builder has stopped', 'PRISM Builder 已停止运行'],
+  stoppedText: ['Something in your content or on this page could not be shown. Your content is still there. If it does not help to try again, undo the last change, or save a copy and open another zip file.', '内容或页面中存在无法显示的部分，已有内容不受影响。如重试无效，请撤销上一步修改，或保存副本后打开其他 zip 文件。'],
+  tryAgain: ['Try again', '重试'],
   refusedTitle: ['This change needs a fresh file', '需要重写文件'],
   refusedText: ['{file} is written in a way that PRISM cannot change in one place only. It can write the whole file again. Your content stays, but notes behind a # are lost. The old file is kept as {file}.bak.', '{file} 的写法不支持局部修改，但可以重写整个文件。内容保持不变，# 后的注释会丢失，原文件保存为 {file}.bak。'],
   rewrite: ['Write it again', '重写文件'],
@@ -489,12 +501,21 @@ const pairs = {
   clashTitle: ['Changed in two places', '文件存在两个版本'],
   clashText: ['Another program changed {file} while you were editing it. Which version do you want to keep?', '编辑期间，{file} 被其他程序修改。请选择要保留的版本。'],
   keepMine: ['Keep mine', '保留当前版本'],
+  keepBoth: ['Keep both changes', '保留两处修改'],
   keepTheirs: ['Take the other', '使用另一版本'],
   mine: ['Yours', '当前版本'],
   theirs: ['The other', '另一版本'],
   fileDeleted: ['(deleted)', '（已删除）'],
   updatedOutside: ['Updated by another program: {what}', '已载入其他程序的修改：{what}'],
 } satisfies Record<string, [string, string]>;
+
+export const LOCALE_KEY = 'prism-builder-language';
+
+/** The language that was chosen, or that of the browser */
+export function firstLocale(): Locale {
+  const chosen = localStorage.getItem(LOCALE_KEY) ?? navigator.language;
+  return chosen.startsWith('zh') ? 'zh' : 'en';
+}
 
 export type WordKey = keyof typeof pairs;
 export type Translate = (key: WordKey, values?: Record<string, string | number>) => string;

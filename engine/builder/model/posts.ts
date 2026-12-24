@@ -1,6 +1,6 @@
 import { readDate } from '../../site/lib/dates.ts';
 import { firstHeading, isOn, listPosts, readPostFile, tagsOf, toSlug } from '../../site/lib/postFiles.ts';
-import { beside, getFile, nameIn, withFile, withoutFiles, type ProjectFiles } from './project.ts';
+import { beside, freeName, getFile, nameIn, withFile, withoutFiles, type ProjectFiles } from './project.ts';
 import { blogFolder, textOf, translateFiles, type Language } from './site.ts';
 import { hasFile, readTable, withValue, writeTable, type Data } from './toml.ts';
 import { remembered } from './words.ts';
@@ -104,12 +104,6 @@ export function setTags(files: ProjectFiles, { file, tags }: Post, change: (tags
 export const versionsOf = (files: ProjectFiles, name: string) => Object.keys(files.texts).filter((path) => /^content(_[\w-]+)?\//.test(path) && nameIn(path) === name);
 
 export const removePost = (files: ProjectFiles, name: string) => withoutFiles(files, versionsOf(files, name));
-
-/** The first of the wanted names that is free, also on disks that see no difference between capital and small letters */
-export function freeName(names: string[], wanted: (number: number) => string): string {
-  const taken = new Set(names.map((name) => name.toLowerCase()));
-  for (let number = 1; ; number++) if (!taken.has(wanted(number).toLowerCase())) return wanted(number);
-}
 
 /** A name that no text has in any language, apart from one that is about to give its name away */
 export const freeText = (files: ProjectFiles, wanted: (number: number) => string, own?: string) => freeName(Object.keys(files.texts).map(nameIn).filter((name) => name !== own), wanted);

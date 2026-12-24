@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Globe, Redo2, Search, Undo2 } from 'lucide-react';
 import { useStore } from 'zustand';
-import type { Locale } from '../../schema/index.ts';
-import { changedPaths, getFile, nameIn } from '../model/project.ts';
+import { followPaper } from '../model/papers.ts';
+import { changedPaths, getFile, nameIn, withFile, type ProjectFiles } from '../model/project.ts';
 import type { Session } from '../model/session.ts';
 import { blogFolder, CONFIG, HOME, languagesOf, listOf, pagesOf, textOf } from '../model/site.ts';
 import { postOn } from '../model/posts.ts';
@@ -33,14 +33,17 @@ import { StudioContext, useTop, type Studio, type View } from './studio.ts';
 import TransferButtons, { type Opener } from './TransferButtons.tsx';
 import { ClashDialog, RefusedDialog } from './Trouble.tsx';
 import { useRender } from './useRender.ts';
-import { translator, type WordKey } from './words.ts';
+import { firstLocale, LOCALE_KEY, translator, type WordKey } from './words.ts';
 
-const LOCALE_KEY = 'prism-builder-language';
 const PREVIEW_KEY = 'prism-builder-preview';
 
-function firstLocale(): Locale {
-  const chosen = localStorage.getItem(LOCALE_KEY) ?? navigator.language;
-  return chosen.startsWith('zh') ? 'zh' : 'en';
+interface OpenPlace {
+  view: View;
+  /** The files in which a paper has this position */
+  files: ProjectFiles;
+  /** Another one with everything that is opened, but not when the open paper gets another position */
+  count: number;
+  hasMoved?: boolean;
 }
 
 interface BuilderProps {
@@ -54,7 +57,8 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
   const [locale, setLocale] = useState(firstLocale);
   const [opened] = useState(() => fromAddress(window.location.hash));
   const [code, setCode] = useState(opened?.language ?? '');
-  const [view, setView] = useState<View>(opened?.view ?? { kind: 'page', page: HOME });
+  const [placed, setPlaced] = useState<OpenPlace>(() => ({ view: opened?.view ?? { kind: 'page', page: HOME }, files, count: 0 }));
+  const { view } = placed;
   const [shownPage, setShownPage] = useState(() => (opened?.post && postAddress(files, nameIn(opened.post))) || (opened?.view.kind === 'page' ? opened.view.page : HOME));
   const [wanted, setWanted] = useState<Place | undefined>(() => (opened?.post ? { file: opened.post } : undefined));
   const [revealed, setRevealed] = useState<Revealed>();
@@ -72,6 +76,11 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
   const t = useMemo(() => translator(locale), [locale]);
   const languages = useMemo(() => languagesOf(files), [files]);
   const language = languages.find((other) => other.code === code) ?? languages.find((other) => other.code === locale && !code) ?? languages[0];
+  if (view.kind === 'page' && view.paper !== undefined && placed.files !== files) {
+    const bib = bibFileOf(files, view.page, language.folder);
+    const paper = followPaper(placed.files.texts[bib], files.texts[bib], view.paper);
+    setPlaced({ ...placed, files, ...(paper !== view.paper && { view: { ...view, paper }, hasMoved: true }) });
+  }
   const { pages, issues, onPage, failed } = useRender(files, languages, shownPage, language);
   const menu = pagesOf(files, language);
   const tell = useCallback((text: string) => setMessage({ text, key: Date.now() }), []);
@@ -87,6 +96,10 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
     localStorage.setItem(LOCALE_KEY, locale);
   }, [locale]);
 
+  const setView = useCallback((next: View) => setPlaced((before) => {
+    const isSame = before.view.kind === 'page' && next.kind === 'page' && before.view.page === next.page && before.view.paper === next.paper;
+    return { view: next, files: session.store.getState().files, count: before.count + (isSame ? 0 : 1) };
+  }), [session]);
   const show = useCallback((next: View) => {
     setView(next);
     setRefused({});
@@ -94,7 +107,7 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
     setPane('edit');
     if (next.kind === 'page') setShownPage(next.page);
     if (next.kind === 'profile') setShownPage(HOME);
-  }, []);
+  }, [setView]);
 
   const goTo = useCallback<Studio['goTo']>((place, follows) => {
     const { file, path, paper } = place;
@@ -133,7 +146,7 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
     setRefused({});
     setWanted(place);
     setPane('edit');
-  }, [session]);
+  }, [session, setView]);
 
   const edit = useCallback<Studio['edit']>((label, change, merge) => {
     const refuse = (text: string) => {
@@ -259,24 +272,30 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
   const address = toAddress({ view, post, language: languages.length > 1 ? language.code : undefined });
   useEffect(() => {
     if (window.location.hash === address) return;
-    // The first address and another language are no steps to go back to
+    // The first address, another language and a paper that has moved are no steps to go back to
     const [before, now] = [fromAddress(window.location.hash), fromAddress(address)];
-    const isStep = before && (JSON.stringify(before.view) !== JSON.stringify(now?.view) || (before.post && nameIn(before.post)) !== (now?.post && nameIn(now.post)));
+    const isStep = before && !placed.hasMoved && (JSON.stringify(before.view) !== JSON.stringify(now?.view) || (before.post && nameIn(before.post)) !== (now?.post && nameIn(now.post)));
     window.history[isStep ? 'pushState' : 'replaceState'](null, '', address);
-  }, [address]);
+  }, [address, placed.hasMoved]);
   useEffect(() => {
     const goBack = () => {
-      const place = fromAddress(window.location.hash);
-      if (!place) return;
-      setView(place.view);
-      setWanted(place.post ? { file: place.post } : undefined);
-      if (place.language) setCode(place.language);
+      const before = fromAddress(window.location.hash);
+      if (!before) return;
+      setView(before.view);
+      setWanted(before.post ? { file: before.post } : undefined);
+      if (before.language) setCode(before.language);
       const current = session.store.getState().files;
-      if (place.view.kind === 'page') setShownPage((place.post && postAddress(current, nameIn(place.post))) || place.view.page);
+      if (before.view.kind === 'page') setShownPage((before.post && postAddress(current, nameIn(before.post))) || before.view.page);
     };
     window.addEventListener('popstate', goBack);
     return () => window.removeEventListener('popstate', goBack);
-  }, [session]);
+  }, [session, setView]);
+
+  const resolve = (choice: 'mine' | 'theirs' | { both: string }) => {
+    const [{ path }] = clashes;
+    session.resolve(path, choice === 'mine' ? 'mine' : 'theirs');
+    if (typeof choice === 'object') session.change(t('keepBoth'), withFile(session.store.getState().files, path, choice.both));
+  };
 
   const readOnlyHere = session.readOnly.find((path) => path === (page?.type === 'publication' ? bibFileOf(files, page.name, language.folder) : `${language.folder}/${page ? `${page.name}.toml` : 'config.toml'}`));
   // A file that has to be decided on is not saved
@@ -300,7 +319,7 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
           </div>
           {isLarge(files) && <button type="button" className="find-all" onClick={() => setSearching(true)}><Search size={16} /><span>{t('searchAll')}</span><kbd>{/Mac|iP/.test(navigator.platform) ? '⌘K' : 'Ctrl K'}</kbd></button>}
           <div className="row end">
-            <TransferButtons ref={opener} onOpen={(opened) => session.change(t('openProject'), opened)} />
+            <TransferButtons ref={opener} session={session} inBrowser={inBrowser} />
             <ActionsMenu
               label={t('builderLanguage')}
               icon={Globe}
@@ -318,7 +337,7 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
             </div>
           )}
           {status === 'disconnected' && <div className="notice" data-severity="error"><p><strong>{t('disconnected')}</strong> {t('disconnectedText')}</p></div>}
-          {unsaved.length > 0 && <div className="notice" data-severity="error"><p>{t('failedFiles', { files: unsaved.join(', ') })}</p></div>}
+          {unsaved.length > 0 && <div className="notice" data-severity="error"><p>{t(inBrowser ? 'failedBrowser' : 'failedFiles', { files: unsaved.join(', ') })}</p></div>}
           {legacy.length > 0 && (
             <div className="notice">
               <p>{t('legacyFiles', { files: legacy.join(', ') })}</p>
@@ -327,7 +346,7 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
           )}
           {readOnlyHere && <div className="notice"><p>{t('readOnly', { file: readOnlyHere })}</p></div>}
           {hasLanguages && <LanguageTabs studio={studio} />}
-          <Panel key={`${view.kind === 'page' ? 'page' : JSON.stringify(view)}-${page?.name ?? ''}-${language.code}`} view={view} page={page} />
+          <Panel key={`${view.kind === 'page' ? 'page' : JSON.stringify(view)}-${page?.name ?? ''}-${language.code}`} view={view} count={placed.count} page={page} />
         </main>
         <Preview
           pages={pages}
@@ -358,7 +377,7 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
             opener.current?.open(file);
           }}
         />
-        {clashes.length > 0 && <ClashDialog key={clashes[0].path} clash={clashes[0]} mine={getFile(files, clashes[0].path)} onChoose={(choice) => session.resolve(clashes[0].path, choice)} />}
+        {clashes.length > 0 && <ClashDialog key={clashes[0].path} clash={clashes[0]} mine={getFile(files, clashes[0].path)} onChoose={resolve} />}
         {refusal && (
           <RefusedDialog
             refusal={refusal.error}
@@ -376,7 +395,7 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
   );
 }
 
-function Panel({ view, page }: { view: View; page?: ReturnType<typeof pagesOf>[number] }) {
+function Panel({ view, count, page }: { view: View; count: number; page?: ReturnType<typeof pagesOf>[number] }) {
   useTop();
   switch (view.kind) {
     case 'profile':
@@ -401,7 +420,7 @@ function Panel({ view, page }: { view: View; page?: ReturnType<typeof pagesOf>[n
       return <LinkPanel index={view.index} />;
     case 'page':
       if (!page) return <ProblemsPanel />;
-      return page.type === 'publication' ? <PapersPanel page={page} paper={view.paper} /> : <PagePanel page={page} />;
+      return page.type === 'publication' ? <PapersPanel page={page} paper={view.paper} count={count} /> : <PagePanel page={page} />;
   }
 }
 

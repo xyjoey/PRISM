@@ -13,6 +13,8 @@ Your website is made from text files. This page explains where they are, how to 
 | `engine/` | PRISM itself. An [update](Updating-PRISM) replaces it, so leave it as it is |
 | `out/` | The finished website. Every build makes it again, so do not edit it |
 
+After you opened the zip file of a website, there is also `prism.json`. PRISM Builder needs it for **Download changes**.
+
 In the example website, `content/` is in English and `content_zh/` in Chinese. If you need no Chinese pages, see [Only one language](Languages#only-one-language).
 
 The files in `content/` are:

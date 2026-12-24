@@ -90,6 +90,14 @@ describe('files outside of the content', () => {
   });
 });
 
+test('the browser is started with an address that gives the key only once', async () => {
+  const { pathname } = new URL(server.startUrl);
+  assert.ok(!server.startUrl.includes(key));
+  const places = [];
+  for (const address of [`/start/${'x'.repeat(32)}`, '/start', pathname, pathname]) places.push((await ask(address, { headers: { authorization: '' } })).headers.location);
+  assert.deepEqual(places, ['/', '/', `/#key=${key}`, '/']);
+});
+
 test('the page comes with strict rules, and the preview is cut off', async () => {
   const page = await ask('/', { headers: { authorization: '' } });
   assert.match(page.text, /content="folder"/);
@@ -160,6 +168,26 @@ describe('the storage', () => {
     await assert.rejects(storage.write('content/cv.md', 'as if it were new'), OutdatedError);
     await assert.rejects(storage.remove('content/bio.md', versions['content/bio.md']), OutdatedError);
     assert.equal(read(root, 'content/bio.md'), 'from my editor');
+  });
+
+  test('keeps the files of before in a folder of their own', async () => {
+    write(root, 'content_zh/bio.md', '简介');
+    fs.symlinkSync('nowhere', path.join(root, 'public/broken'));
+    const names = [await open().keep!(), await open().keep!()];
+    assert.deepEqual(names, ['old-content', 'old-content-2']);
+    for (const file of ['content/bio.md', 'content_zh/bio.md', 'public/ada.svg']) assert.equal(read(root, `old-content/${file}`), read(root, file));
+    assert.ok(!fs.lstatSync(path.join(root, 'old-content/public/elsewhere')).isSymbolicLink(), 'what is behind a link could change');
+    assert.equal((await ask('/api/keep')).status, 404);
+    for (const name of [...names, 'content_zh', 'public/broken']) fs.rmSync(path.join(root, name), { recursive: true });
+  });
+
+  test('remembers the website that the project was opened from', async () => {
+    const storage = open();
+    const { version } = await storage.write('prism.json', '{"format":1}');
+    const { files, versions } = await storage.open();
+    assert.deepEqual([files.manifest, versions['prism.json'], 'prism.json' in files.texts], ['{"format":1}', version, false]);
+    await storage.remove('prism.json', version);
+    assert.equal((await storage.open()).files.manifest, undefined);
   });
 
   test('goes on with the key of the next start', async () => {

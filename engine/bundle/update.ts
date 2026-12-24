@@ -29,6 +29,7 @@ function listRemoved(old: string[], current: string[]): string[] {
   return [...new Set(removed)].sort();
 }
 
+/** openBundle() knows these names. */
 const folderName = (index: number, count: number) => (count > 1 ? `upload-${index + 1}` : 'upload');
 
 function writeGuide(locale: Locale, parts: string[][], remove: string[], notes: Note[]): string {

@@ -1,4 +1,4 @@
-import { isText, type Asset } from './project.ts';
+import { isText, toFiles, type Asset } from './project.ts';
 import { DisconnectedError, OutdatedError, type Storage, type Versions } from './storage.ts';
 
 const encodePath = (path: string) => path.split('/').map(encodeURIComponent).join('/');
@@ -41,7 +41,7 @@ export function serverStorage(firstKey: string, origin = ''): ServerStorage {
       filesAddress = project.filesAddress;
       const versions: Versions = project.versions;
       const assets = Object.entries(project.assets as Record<string, number>).map(([path, size]) => [path, assetFrom(path, size, versions[path])]);
-      return { files: { texts: project.texts, assets: Object.fromEntries(assets) }, versions, readOnly: project.readOnly, legacy: project.legacy };
+      return { files: toFiles({ ...project.texts, ...Object.fromEntries(assets) }), versions, readOnly: project.readOnly, legacy: project.legacy };
     },
 
     async read(path) {
@@ -76,5 +76,7 @@ export function serverStorage(firstKey: string, origin = ''): ServerStorage {
     async versions() {
       return (await ask('versions')).json();
     },
+
+    keep: async () => (await (await ask('keep', { method: 'POST' })).json()).folder,
   };
 }

@@ -2,11 +2,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { BundleError, describeNote, openBundle, openFolder, packSite, packUpdate, type Note, type Opened, type PackOptions, type Project } from '../bundle/index.ts';
-import { SOURCE } from '../bundle/manifest.ts';
+import { MANIFEST, manifestBytes, SOURCE } from '../bundle/manifest.ts';
 import { decodeText } from '../bundle/encoding.ts';
 import { isContentText } from '../bundle/project.ts';
 import { notesAbout } from '../bundle/notes.ts';
 import { listZip } from '../bundle/unzip.ts';
+import { freeName } from './backup.ts';
 import type { Engine } from './build.ts';
 import { contentFolders, isInside, listFiles } from './content.ts';
 import { UserError } from './user-error.ts';
@@ -43,20 +44,20 @@ async function openPath(place: string): Promise<Opened> {
 
 /** Puts the content of a website into the project folder. What was there before is kept in the folder `backup`. */
 export async function openInto(root: string, place: string): Promise<{ backup?: string; isOld: boolean }> {
-  const { found, project, notes } = await openPath(place);
+  const { found, project, manifest, notes } = await openPath(place);
   const earlier = userFolders(root);
-  let backup: string | undefined;
+  const backup = earlier.length > 0 ? freeName(root, 'old-content') : undefined;
 
-  if (earlier.length > 0) {
-    backup = 'old-content';
-    for (let number = 2; fs.existsSync(path.join(root, backup)); number++) backup = `old-content-${number}`;
+  if (backup) {
     fs.mkdirSync(path.join(root, backup));
-    for (const folder of earlier) fs.renameSync(path.join(root, folder), path.join(root, backup, folder));
+    for (const name of [...earlier, MANIFEST]) if (fs.existsSync(path.join(root, name))) fs.renameSync(path.join(root, name), path.join(root, backup, name));
   }
   for (const [file, content] of Object.entries({ ...project.files, ...project.binaries })) {
     fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
     fs.writeFileSync(path.join(root, file), content);
   }
+  // The Builder can then make an update for the website
+  if (manifest?.site) fs.writeFileSync(path.join(root, MANIFEST), manifestBytes(manifest));
   // Only the PRISM on a computer runs it, and the Builder does not
   const code = Object.keys(project.binaries).filter((file) => /^custom\/.*\.[cm]?[jt]sx?$/.test(file));
   printNotes([found, ...notes, ...notesAbout({ 'own-code': code })]);

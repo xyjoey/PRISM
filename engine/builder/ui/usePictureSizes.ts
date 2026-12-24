@@ -29,16 +29,24 @@ const sizeOf = (asset: Asset) => {
   return known.get(asset)!;
 };
 
+/** More than a thousand at the same time would leave no connection for the preview. */
+const AT_ONCE = 8;
+
 /** Sizes of the pictures in public/, by their paths there. The first pages are drawn without them. */
 export function usePictureSizes(assets: ProjectFiles['assets']): Record<string, Picture> {
   const [sizes, setSizes] = useState<Record<string, Picture>>({});
 
   useEffect(() => {
     let isCurrent = true;
-    const pictures = Object.entries(assets).filter(([path]) => isPicture(path));
-    void Promise.all(pictures.map(async ([path, asset]) => [path.slice('public/'.length), await sizeOf(asset)] as const)).then((found) => {
-      if (isCurrent) setSizes(Object.fromEntries(found.flatMap(([path, size]) => (size ? [[path, size]] : []))));
-    });
+    const found: Record<string, Picture> = {};
+    const left = Object.keys(assets).filter(isPicture).reverse();
+    const readNext = async () => {
+      for (let path = left.pop(); path !== undefined && isCurrent; path = left.pop()) {
+        const size = await sizeOf(assets[path]);
+        if (size) found[path.slice('public/'.length)] = size;
+      }
+    };
+    void Promise.all(Array.from({ length: AT_ONCE }, readNext)).then(() => isCurrent && setSizes(found));
     return () => void (isCurrent = false);
   }, [assets]);
 

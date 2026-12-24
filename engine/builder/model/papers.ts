@@ -68,6 +68,32 @@ export function readPapers(text = ''): Paper[] {
   return known.get(text)!;
 }
 
+const isSame = (a: Paper, b: Paper) => a.key === b.key && a.type === b.type && Object.keys({ ...a.fields, ...b.fields }).every((field) => a.fields[field] === b.fields[field]);
+
+/** Where a paper stands after its file has changed, here or in another program. Nothing if it is gone. */
+export function followPaper(before: string | undefined, after: string | undefined, index: number): number | undefined {
+  const [old, now] = [readPapers(before), readPapers(after)];
+  const paper = old[index];
+  if (!paper || old === now) return index;
+
+  // What is the same above and below stays as it is, so that a copy with the same key is no question
+  const shorter = Math.min(old.length, now.length);
+  let start = 0;
+  while (start < shorter && isSame(old[start], now[start])) start++;
+  let rest = 0;
+  while (rest < shorter - start && isSame(old.at(-1 - rest)!, now.at(-1 - rest)!)) rest++;
+  if (index < start) return index;
+  if (index >= old.length - rest) return index + now.length - old.length;
+
+  const [changed, next] = [old, now].map((papers) => papers.slice(start, papers.length - rest));
+  const place = index - start;
+  for (const isIt of [isSame, (a: Paper, b: Paper) => a.key === b.key]) {
+    const found = next.filter((other) => isIt(paper, other));
+    if (found.length > 0) return (found[changed.slice(0, place).filter((other) => isIt(paper, other)).length] ?? found[0]).index;
+  }
+  return changed.length === next.length ? index : undefined;
+}
+
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 export const monthOf = (value = '') => MONTHS.indexOf(value.toLowerCase().slice(0, 3)) + 1 || parseInt(value) || 0;
 export const monthNames = MONTHS;

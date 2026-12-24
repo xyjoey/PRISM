@@ -6,6 +6,8 @@ import { changeBetween, type TextChange } from './text-change.ts';
 /** A file that was changed here and by another program at the same time. */
 export interface Clash {
   path: string;
+  /** What the file held before both changes */
+  before: FileContent | undefined;
   /** What the other program wrote, or nothing if it deleted the file */
   theirs: FileContent | undefined;
   version?: string;
@@ -93,6 +95,7 @@ export function createSession(storage: Storage, first: Snapshot, { delay = 700, 
   const { getState, setState } = store;
   const isClash = (path: string) => getState().clashes.some((clash) => clash.path === path);
   const unsaved = () => changedPaths(stored, getState().files).filter((path) => !isClash(path));
+  const hasUnsaved = () => changedPaths(stored, getState().files).length > 0;
 
   const saveSoon = () => {
     clearTimeout(timer);
@@ -162,10 +165,12 @@ export function createSession(storage: Storage, first: Snapshot, { delay = 700, 
 
   const findClash = async (path: string) => {
     const version = (await storage.versions())[path];
+    // Nobody has changed it, and it was refused all the same. Asking would not help.
+    if (version === versions[path]) throw new Error(`${path} cannot be written`);
     const theirs = version ? await storage.read(path) : undefined;
     const others = getState().clashes.filter((clash) => clash.path !== path);
     if (theirs === getFile(getState().files, path)) return takeOver(path, theirs, version);
-    setState({ clashes: [...others, { path, theirs, version }] });
+    setState({ clashes: [...others, { path, before: getFile(stored, path), theirs, version }] });
   };
 
   /** The name that a picture or other file has on the disk, if it got another one here */
@@ -228,6 +233,14 @@ export function createSession(storage: Storage, first: Snapshot, { delay = 700, 
     await running;
   };
 
+  /** Copies everything as it is now, where there is a place for that. Returns the name of the folder. */
+  const keep = async () => {
+    if (!storage.keep) return undefined;
+    await save();
+    if (hasUnsaved()) throw new Error('Not everything is saved');
+    return storage.keep();
+  };
+
   /** Looks for files that another program has changed. */
   const refresh = async () => {
     if (running) return;
@@ -274,7 +287,7 @@ export function createSession(storage: Storage, first: Snapshot, { delay = 700, 
     saveSoon();
   };
 
-  return { store, change, endStep, undo, redo, save, refresh, resolve, convert, readOnly: first.readOnly ?? [], hasUnsaved: () => changedPaths(stored, getState().files).length > 0 };
+  return { store, change, endStep, undo, redo, save, keep, refresh, resolve, convert, readOnly: first.readOnly ?? [], hasUnsaved };
 }
 
 export type Session = ReturnType<typeof createSession>;

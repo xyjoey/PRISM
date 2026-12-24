@@ -23,3 +23,22 @@ export function placeAfter({ start, removed, added }: TextChange, at: number): n
 
 /** The text with the line ends of the old one, because an input has only one kind of them. */
 export const withLineEnds = (text: string, old: string) => (old.includes('\r\n') ? text.replace(/\r?\n/g, '\r\n') : text);
+
+/** The lines that have changed between two texts, and how many are the same above and below them */
+export function changedLines(before: string, after: string): { old: string[]; now: string[]; above: number; below: number } {
+  const [old, now] = [before, after].map((text) => text.split('\n'));
+  const shorter = Math.min(old.length, now.length);
+  let above = 0;
+  while (above < shorter && old[above] === now[above]) above++;
+  let below = 0;
+  while (below < shorter - above && old[old.length - 1 - below] === now[now.length - 1 - below]) below++;
+  return { old, now, above, below };
+}
+
+/** A text with the changes of two people, if they are in different places. At least one line between them has to be the same. */
+export function withBoth(before: string, mine: string, theirs: string): string | undefined {
+  const [first, second] = [changedLines(before, mine), changedLines(before, theirs)].sort((a, b) => a.above - b.above);
+  const end = first.old.length - first.below;
+  if (end >= second.above) return undefined;
+  return [...first.now.slice(0, first.now.length - first.below), ...first.old.slice(end, second.above), ...second.now.slice(second.above)].join('\n');
+}
