@@ -2809,8 +2809,15 @@ body:has(.bulk) .toast {
     min-height: 44px;
   }
 
+  /* Fingers do not hover, so the handle has a place of its own */
   .place-row .handle {
+    position: static;
     opacity: 1;
+  }
+
+  .place-row:hover .dot,
+  .place-row:hover .place > svg:last-child:not(:first-child) {
+    visibility: visible;
   }
 
   .panes {

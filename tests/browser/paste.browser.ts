@@ -6,6 +6,7 @@ import katex from 'katex';
 import { chromium, type Browser, type Page } from 'playwright';
 import { build } from 'vite';
 import { repository } from '../node/project.ts';
+import { drawPost } from '../writing/site.ts';
 
 let browser: Browser;
 let page: Page;
@@ -60,6 +61,11 @@ test('tasks keep their ticks, and code its language but not the buttons around i
   '<div class="highlight highlight-source-shell"><pre>npm <span>ci</span></pre></div>': '```shell\nnpm ci\n```',
   '<pre><div>python</div><button>Copy code</button><code class="hljs language-python">def f(x):\n    return x\n</code></pre>': '```python\ndef f(x):\n    return x\n```',
 }));
+
+test('code from a website made with PRISM keeps its language and its title, and both only once', async () => {
+  const text = '```python\nx = 1\n```\n\n```c++\nint x;\n```\n\n```sh title="run.sh"\nnpm ci\n```\n\n``` title="notes"\nplain\n```\n\n```\nplain\n```';
+  assert.equal(await read(drawPost(text)), text);
+});
 
 test('a formula that somebody copies in a browser arrives whole', async () => {
   const other = await browser.newPage();

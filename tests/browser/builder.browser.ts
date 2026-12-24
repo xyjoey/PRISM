@@ -317,6 +317,23 @@ describe('in a folder', () => {
       await page.keyboard.press('ControlOrMeta+z');
       assert.deepEqual(await state(), before);
 
+      // Whoever closes a menu or a dialog goes on at the same place
+      const { x, y } = (await page.getByRole('button', { name: 'Insert', exact: true }).boundingBox())!;
+      // Playwright itself would scroll to a button in a bar that stays in sight
+      const openMenu = () => page.mouse.click(x + 9, y + 9);
+      await openMenu();
+      await page.getByRole('menuitem', { name: 'Video' }).waitFor();
+      await page.keyboard.press('Escape');
+      assert.deepEqual(await state(), before);
+      await openMenu();
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Enter');
+      await page.getByRole('dialog').waitFor();
+      await page.keyboard.press('Escape');
+      await page.getByRole('dialog').waitFor({ state: 'detached' });
+      assert.deepEqual(await state(), before);
+      assert.ok(await text.evaluate((area) => area === document.activeElement));
+
       await text.evaluate((area: HTMLTextAreaElement) => {
         const end = area.value.indexOf('\n', area.selectionStart);
         area.setSelectionRange(end, end);
@@ -463,6 +480,13 @@ describe('in a folder', () => {
       await page.keyboard.press('Enter');
       await page.keyboard.type('return y');
       assert.match(await text.inputValue(), /```python\ndef f\(x\):\n {4}y = x\n {4}return y\n```/);
+
+      // The same in a box, and with signs that are typed at the end
+      await text.evaluate((area: HTMLTextAreaElement) => area.setSelectionRange(area.value.length, area.value.length));
+      await page.keyboard.type('> ```python\ndef g(x):\n');
+      await page.keyboard.press('Tab');
+      await page.keyboard.type('return x\n```\nWords in the box.');
+      assert.match(await text.inputValue(), /> ```python\n> def g\(x\):\n> {5}return x\n> ```\n> Words in the box\.$/);
 
       await page.getByText('More about this post').click();
       const authors = page.getByRole('combobox', { name: 'Authors' });
