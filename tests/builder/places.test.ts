@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { originOf, placeOf } from '../../engine/builder/model/places.ts';
+import { originOf, placeOf, textsOn } from '../../engine/builder/model/places.ts';
 import { languagesOf } from '../../engine/builder/model/site.ts';
 import type { Origin } from '../../engine/site/lib/origin.ts';
 import { blogSite, withTexts } from './big-changes.ts';
@@ -11,7 +11,7 @@ const chinese = { folder: 'content_zh' };
 
 test('settings that a translation can have are edited there, and the others once for all languages', () => {
   assert.deepEqual(placeOf(blogSite, chinese, ['config.toml', 'author', 'name']), { file: 'content_zh/config.toml', path: ['author', 'name'] });
-  assert.deepEqual(placeOf(blogSite, chinese, ['config.toml', 'theme', 'accent']), { file: 'content/config.toml', path: ['theme', 'accent'] });
+  for (const path of [['theme', 'accent'], ['site', 'favicon']]) assert.deepEqual(placeOf(blogSite, chinese, ['config.toml', ...path] as Origin), { file: 'content/config.toml', path });
   assert.deepEqual(placeOf(example, english, ['about.toml', 'sections', 0, 'title'], { word: 'About', before: 0 }), { file: 'content/about.toml', path: ['sections', 0, 'title'], word: 'About', before: 0 });
 });
 
@@ -19,6 +19,16 @@ test('a file without a translation is edited where it is, and a post offers one'
   assert.deepEqual(placeOf(example, chinese, ['news.toml', 'news', 0, 'date']), { file: 'content/news.toml', path: ['news', 0, 'date'] });
   assert.deepEqual(placeOf(blogSite, chinese, ['blog/notes.md', 'title']), { file: 'content_zh/blog/notes.md', path: ['title'] });
   assert.deepEqual(placeOf(example, english, ['bio.md'], { line: 2, word: 'write', before: 1 }), { file: 'content/bio.md', line: 2, word: 'write', before: 1 });
+});
+
+test('an empty file or list is no translation yet', () => {
+  const files = withTexts({ ...example.texts, 'content/bio.md': '', 'content_zh/bio.md': '', 'content_zh/news.toml': 'news = []\n', 'content_zh/about.toml': 'title = "关于"\nsections = []\n' });
+  assert.equal(placeOf(files, chinese, ['news.toml', 'news', 0, 'date']).file, 'content/news.toml');
+  assert.equal(placeOf(files, chinese, ['about.toml', 'sections', 0, 'title']).file, 'content/about.toml');
+  assert.equal(placeOf(files, chinese, ['about.toml', 'title']).file, 'content_zh/about.toml');
+  // Any language can have the first text
+  assert.equal(placeOf(files, chinese, ['bio.md']).file, 'content_zh/bio.md');
+  assert.deepEqual(textsOn(files, 'about', { ...english, folder: 'content_zh' }), [{ file: 'content_zh/bio.md', isPost: false }]);
 });
 
 test('a paper is found by its key, and its fields by the names of the form', () => {

@@ -137,15 +137,16 @@ function table(element: HTMLTableElement): string {
 const equations = (element: Element) =>
   [...element.querySelectorAll('tr')].map((row) => [...row.querySelectorAll('math')].map(formulaOf).join(' ')).filter(Boolean).map(displayed);
 
-/** A block of code. Pages put the name of the language and a button to copy it into the same box. */
+/** A block of code. Pages put the name of the language and a button to copy it into the same box, and those made with PRISM right above. */
 function code(element: Element): string {
   const own = element.querySelectorAll('code');
   const source = own.length === 1 ? own[0] : element;
   const names = [source, element, element.parentElement].map((each) => each?.className ?? '').join(' ');
-  const [, language, painted = ''] = /(?:^|\s)(?:language|lang)-([\w+-]+)|highlight-(?:source|text)-([\w+]+)/.exec(names) ?? [];
+  const [, language, painted = ''] = /(?:^|\s)(?:language|lang)-([\w+-]+)(?![\w+=-])|highlight-(?:source|text)-([\w+]+)/.exec(names) ?? [];
   const text = source.textContent!.replace(/\n$/, '');
   const fence = fenceFor(text);
-  return `${fence}${language ?? painted}\n${text}\n${fence}`;
+  const title = element.previousElementSibling?.matches('.code-head') && element.previousElementSibling.querySelector('.code-title')?.textContent;
+  return `${fence}${language ?? painted}${title ? ` title="${title}"` : ''}\n${text}\n${fence}`;
 }
 
 /** Word writes the points of a list as paragraphs with a sign of their own. */
@@ -180,6 +181,7 @@ function blocks(parent: Node): string[] {
       words += inline(node);
       continue;
     }
+    if (element.matches('.code-head')) continue;
     const isOuter = !BLOCKS.has(name) && [...element.children].some((child) => BLOCKS.has(child.nodeName.toUpperCase()) || /^(H[1-6]|UL|OL|TABLE|PRE|BLOCKQUOTE)$/i.test(child.nodeName)) && !/^(UL|OL|TABLE|PRE|BLOCKQUOTE)$/.test(name);
     const point = name === 'P' ? wordPoint(element) : undefined;
     const formula = element.matches(DISPLAYED) ? formulaOf(element.querySelector(FORMULAS) ?? element) : undefined;

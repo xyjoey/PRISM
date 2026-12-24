@@ -45,7 +45,7 @@ export function checkPosts(site: Site, folder: string, target: string, address: 
 
   for (const { name, slug, sameAs } of posts) {
     const file = `${folder}/${name}`;
-    if (!Object.hasOwn(files, file)) continue;
+    if (find(folder, name) !== file) continue;
     used.add(name);
     if (sameAs) report('post-same-address', { file, params: { other: sameAs, address: `/${address}/${slug}` } });
 

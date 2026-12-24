@@ -143,7 +143,10 @@ const examples: Record<IssueCode, Example | Example[]> = {
     { wrong: config('[social]\nemail = "ada@example.org"', 'email = "ada@example.org"\n\n[social]'), at: CONFIG, line: 'email = "ada@example.org"' },
     { wrong: edit(ABOUT, 'title = "About"', 'title = "About"\ndescription = "Me"'), at: ABOUT, line: 'description = "Me"' },
   ],
-  'default-only': { wrong: edit('content_zh/config.toml', '[author]', '[features]\nenable_likes = false\n\n[author]'), at: 'content_zh/config.toml', line: '[features]' },
+  'default-only': [
+    { wrong: edit('content_zh/config.toml', '[author]', '[features]\nenable_likes = false\n\n[author]'), at: 'content_zh/config.toml', line: '[features]' },
+    ...['url = "https://ada.example.org"', 'favicon = "/icon.svg"'].map((line) => ({ wrong: edit('content_zh/config.toml', '[author]', `${line}\n[author]`), right: edit('content_zh/config.toml', '[author]', 'last_updated = "2025 年 11 月"\n[author]'), at: 'content_zh/config.toml', line })),
+  ],
   'email': { wrong: config('ada@example.org', 'ada(at)example.org'), right: config('ada@example.org', ''), at: CONFIG, line: 'email = "ada(at)example.org"' },
   'web-address': [
     { wrong: withFile('content/collaborators.toml', '[[people]]\nname = "Luigi"\nhomepage = "luigi menabrea"\n'), right: withFile('content/collaborators.toml', '[[people]]\nname = "Luigi"\nhomepage = "example.org/luigi"\n'), at: 'content/collaborators.toml', line: 'homepage = ' },
@@ -355,7 +358,7 @@ const examples: Record<IssueCode, Example | Example[]> = {
     at: 'content_zh/notes.toml', line: 'source = "notes-zh"',
   },
   'link-draft': { wrong: blog({ 'hello.md': goodPost, 'other.md': goodPost.replace('title', 'draft: true\ntitle') }), right: blog({ 'hello.md': goodPost, 'other.md': goodPost }), at: POST, line: 'See [the tag](/notes/tags/music) and [the other](/notes/other).[^1]' },
-  'post-title': { wrong: blog({ 'hello.md': '---\ndate: 2025-11-18\n---\nText' }), right: blog({ 'hello.md': '---\ndate: 2025-11-18\n---\n# Hello\nText' }), at: POST, line: '---' },
+  'post-title': { wrong: blog({ 'hello.md': '---\ndate: 2025-11-18\n---\nText' }), right: { ...blog({ 'hello.md': '---\ndate: 2025-11-18\n---\n# Hello\nText' }), 'content_zh/notes/hello.md': '' }, at: POST, line: '---' },
   'post-date': [
     { wrong: blog({ 'hello.md': '# Hello' }), right: blog({ '2025-11-18-hello.md': '# Hello' }), at: POST, line: '# Hello' },
     { wrong: blog({ 'hello.md': goodPost.replace('2025-11-18', 'Fall 2025') }), right: blog({ 'hello.md': goodPost.replace('2025-11-18', '2025年11月18日') }), at: POST, line: 'date: Fall 2025' },

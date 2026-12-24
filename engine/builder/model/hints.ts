@@ -1,7 +1,7 @@
 import { readPapers } from './papers.ts';
-import { CONFIG, listOf, pagesOf, tableOf, textOf, type Language } from './site.ts';
+import { CONFIG, HOME, listOf, pagesOf, tableOf, textOf, type Language } from './site.ts';
 import { withFile, type ProjectFiles } from './project.ts';
-import { hasFile, readTable, setValue } from './toml.ts';
+import { hasFile, isEmpty, readTable, setValue, shownFile, shownTable } from './toml.ts';
 
 /** An invisible sign at the start of hints. The preview shows such texts in grey. */
 export const HINT_MARK = '\u2060';
@@ -23,11 +23,10 @@ export function withHints(files: ProjectFiles, languages: Language[]): Record<st
     for (const { code, folder } of languages) {
       const words = code === 'zh' ? texts.zh : texts.en;
       if (folder === 'content' && !textOf(author.name)) next = setValue(next, CONFIG, ['author', 'name'], HINT_MARK + words.name);
-      const about = hasFile(files, `${folder}/about.toml`) ? `${folder}/about.toml` : 'content/about.toml';
-      const [first] = listOf(readTable(files, about)?.sections).filter(({ type }) => type === 'markdown');
+      const [first] = listOf(shownTable(files, folder, `${HOME}.toml`).sections).filter(({ type }) => type === 'markdown');
       const source = textOf(first?.source);
-      const file = [`${folder}/${source}`, `content/${source}`].find((path) => hasFile(files, path));
-      if (file && !files.texts[file].trim()) next = { ...next, texts: { ...next.texts, [file]: HINT_MARK + words.bio } };
+      const file = shownFile(files, folder, source);
+      if (hasFile(files, file) && isEmpty(files, file)) next = withFile(next, `${folder}/${source}`, HINT_MARK + words.bio);
     }
 
     // Papers have no languages of their own, so their hint is in the first one

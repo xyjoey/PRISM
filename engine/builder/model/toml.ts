@@ -2,7 +2,8 @@ import { parse } from 'smol-toml';
 import { editFrontMatter, editToml, readFrontMatter, rewriteToml, type EditRefusal, type EditResult, type Origins } from '../../edit/index.ts';
 import type { Path } from '../../schema/index.ts';
 import { readPostFile } from '../../site/lib/postFiles.ts';
-import { withFile, type ProjectFiles } from './project.ts';
+import { isBlank, isTranslated, withOriginal } from '../../site/lib/translation.ts';
+import { nameIn, withFile, type ProjectFiles } from './project.ts';
 import { remembered } from './words.ts';
 
 export type Data = Record<string, unknown>;
@@ -60,6 +61,33 @@ export function readTable(files: ProjectFiles, file: string): Data | null {
   if (!file.endsWith('.md')) return parseToml(files.texts[file]);
   return parseSettings(files.texts[file]);
 }
+
+const originalOf = (file: string) => `content/${nameIn(file)}`;
+
+/** Whether nothing is written in a file, or in one field of it */
+export function isEmpty(files: ProjectFiles, file: string, field?: string): boolean {
+  if (!file.endsWith('.toml')) return !files.texts[file]?.trim();
+  const table = readTable(files, file);
+  return field === undefined ? isBlank(table) : !isTranslated(field, table?.[field]);
+}
+
+/** Whether a translation says nothing yet, so that visitors get the main language */
+export const isBorrowed = (files: ProjectFiles, file: string, field?: string) =>
+  file !== originalOf(file) && isEmpty(files, file, field) && !isEmpty(files, originalOf(file), field);
+
+/** The file where a language has a text, or one field: its own, or the one in content/ */
+export function shownFile(files: ProjectFiles, folder: string, name: string, field?: string): string {
+  const own = `${folder}/${name}`;
+  return hasFile(files, own) && !isBorrowed(files, own, field) ? own : `content/${name}`;
+}
+
+/** What a language shows of a TOML file */
+export const shownTable = (files: ProjectFiles, folder: string, name: string): Data =>
+  withOriginal(readTable(files, `content/${name}`) ?? {}, readTable(files, `${folder}/${name}`) ?? {});
+
+/** Writes a text. A translation without words is none, so its file goes away. */
+export const writeText = (files: ProjectFiles, file: string, text: string) =>
+  withFile(files, file, !text.trim() && file !== originalOf(file) && hasFile(files, originalOf(file)) ? undefined : text);
 
 export function writeTable(files: ProjectFiles, file: string, next: Data, origins?: Origins): ProjectFiles {
   const text = files.texts[file] ?? '';

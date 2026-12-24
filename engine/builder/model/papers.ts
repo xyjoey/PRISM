@@ -7,7 +7,7 @@ import { firstNameFirst, nameKeys, ownerKeys } from '../../site/lib/names.ts';
 import type { Outcome } from './outcome.ts';
 import { nameIn, withFile, type ProjectFiles } from './project.ts';
 import { HOME, listOf, tableOf, textOf } from './site.ts';
-import { arrangeList, done, EditRefused, hasFile, readTable, setValue, type Data } from './toml.ts';
+import { arrangeList, done, EditRefused, readTable, setValue, shownFile, type Data } from './toml.ts';
 import { remembered } from './words.ts';
 
 /** An entry of a .bib file, with the date that visitors read */
@@ -227,7 +227,7 @@ export function isSamePaper(a: Record<string, string>, b: Record<string, string>
 
 /** The section of the home page for the papers with a star, if there are more of them than it shows */
 export function fullSection(files: ProjectFiles, folder: string, file: string) {
-  const home = [`${folder}/${HOME}.toml`, `content/${HOME}.toml`].find((name) => hasFile(files, name)) ?? '';
+  const home = shownFile(files, folder, `${HOME}.toml`, 'sections');
   const sections = listOf(readTable(files, home)?.sections);
   const index = sections.findIndex(({ type, filter, source, keywords, types, years }) =>
     type === 'publications' && filter === 'selected' && (textOf(source) || 'publications.bib') === nameIn(file) && !keywords && !types && !years);

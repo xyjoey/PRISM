@@ -7,41 +7,88 @@ export interface Token {
   kind?: 'sign' | 'code' | 'link';
 }
 
+/** Code or a formula that goes on over several lines */
+interface Block {
+  kind: 'code' | 'math';
+  sign: string;
+  /** How many quotes or boxes it is in */
+  depth: number;
+  /** Where the words of the point around it start */
+  width: number;
+}
+
 export interface Line {
   text: string;
   kind: LineKind;
+  /** In code and formulas: the signs of the quote or box around them */
+  quote?: string;
+  block?: Block;
 }
 
-const FENCE = /^ {0,3}(`{3,}|~{3,})/;
+export const QUOTE = /^(?:[ \t]*>[ \t]?)+/;
+const FENCE = /^(`{3,}|~{3,})(.*)$/;
+const LIST_SIGN = /^(?:[-*+]|\d{1,9}[.)])(?:[ \t]+|$)/;
 
-/** The lines of a text. Code and formulas go on over several of them. */
+const widthOf = (space: string) => space.replaceAll('\t', '    ').length;
+const indentOf = (words: string) => widthOf(/^[ \t]*/.exec(words)![0]);
+
+/** What a line has inside of the quotes and the point around a block, or nothing if it is not in there any more. */
+function insideOf({ kind, depth, width }: Block, line: string): { quote: string; words: string } | undefined {
+  const [quote] = new RegExp(`^(?:[ \\t]*>[ \\t]?){0,${depth}}`).exec(line)!;
+  const words = line.slice(quote.length);
+  const isInPoint = kind === 'math' || !words.trim() || indentOf(words) >= width;
+  return quote.split('>').length - 1 === depth && isInPoint ? { quote, words } : undefined;
+}
+
+const isEndOf = ({ kind, sign, width }: Block, words: string) =>
+  kind === 'math' ? words.trimEnd().endsWith('$$') : isSignOf(sign, words) && indentOf(words) - width < 4;
+
+/** Whether the words are nothing but the sign that ends some code. */
+export const isSignOf = (sign: string, words: string) => new RegExp(`^${sign[0]}{${sign.length},}$`).test(words.trim());
+
+/** The lines of a text. Code and formulas go on over several of them, also in a list, a quote or a box. */
 export function readLines(text: string): Line[] {
-  let open: { kind: 'code' | 'math'; sign: string } | undefined;
+  let open: Block | undefined;
+  let depth = 0;
+  /** Where the words of the points around a line start */
+  let points: number[] = [];
+
   return text.split('\n').map((line): Line => {
-    if (open) {
-      const isEnd = open.kind === 'code' ? new RegExp(`^ {0,3}${open.sign[0]}{${open.sign.length},}\\s*$`).test(line) : line.trimEnd().endsWith('$$');
-      const { kind } = open;
+    const inside = open && insideOf(open, line);
+    if (open && inside) {
+      const block = open;
+      const { quote, words } = inside;
+      const isEnd = isEndOf(block, words);
       if (isEnd) open = undefined;
-      return { text: line, kind: isEnd && (kind === 'code' || line.trim() === '$$') ? 'fence' : kind };
+      return { text: line, kind: isEnd && (block.kind === 'code' || words.trim() === '$$') ? 'fence' : block.kind, quote, block };
     }
-    const sign = FENCE.exec(line)?.[1];
-    if (sign && !(sign[0] === '`' && line.trim().slice(sign.length).includes('`'))) {
-      open = { kind: 'code', sign };
-      return { text: line, kind: 'fence' };
+
+    const [quote = ''] = QUOTE.exec(line) ?? [];
+    const inQuotes = quote.split('>').length - 1;
+    let words = line.slice(quote.length);
+    let column = indentOf(words);
+    points = inQuotes === depth ? points.filter((width) => width <= column || !words.trim()) : [];
+    depth = inQuotes;
+    words = words.trim();
+    const width = () => points.at(-1) ?? 0;
+    for (let [sign] = LIST_SIGN.exec(words) ?? []; sign && column - width() < 4; [sign] = LIST_SIGN.exec(words) ?? []) {
+      column += widthOf(sign);
+      points.push(column);
+      words = words.slice(sign.length);
     }
-    if (/^\s*\$\$/.test(line) && (line.split('$$').length - 1) % 2 === 1) {
-      open = { kind: 'math', sign: '$$' };
-      return { text: line, kind: line.trim() === '$$' ? 'fence' : 'math' };
-    }
-    return { text: line, kind: 'text' };
+
+    const [, sign, rest] = FENCE.exec(words) ?? [];
+    if (sign && column - width() < 4 && !(sign[0] === '`' && rest.includes('`'))) open = { kind: 'code', sign, depth, width: width() };
+    else open = words.startsWith('$$') && words.split('$$').length % 2 === 0 ? { kind: 'math', sign: '$$', depth, width: width() } : undefined;
+    return open ? { text: line, kind: sign || words === '$$' ? 'fence' : 'math', quote, block: open } : { text: line, kind: 'text' };
   });
 }
 
+/** The line with a place in a text */
+export const lineAt = (text: string, at: number): Line => readLines(text)[text.slice(0, at).split('\n').length - 1];
+
 /** Whether a place in a text is between the signs of a block of code or of a formula. */
-export function isInCode(text: string, at: number): boolean {
-  if (!/```|~~~|\$\$/.test(text)) return false;
-  return readLines(text)[text.slice(0, at).split('\n').length - 1].kind !== 'text';
-}
+export const isInCode = (text: string, at: number): boolean => /```|~~~|\$\$/.test(text) && lineAt(text, at).kind !== 'text';
 
 const START = /^(\s*(?:>\s?)*(?:#{1,6}(?=\s)|[-*+](?=\s)(?:\s+\[[ xX]\](?=\s))?|\d{1,9}[.)](?=\s)|(?:-{3,}|\*{3,}|_{3,})\s*$)?)/;
 const INLINE = new RegExp([
@@ -55,14 +102,17 @@ const INLINE = new RegExp([
 ].join('|'), 'gi');
 
 /** The parts of a line. Together they are the line, letter by letter. */
-export function readTokens({ text, kind }: Line): Token[] {
-  if (kind === 'fence') return [{ text, kind: 'sign' }];
-  if (kind !== 'text') return [{ text, kind: 'code' }];
-
+export function readTokens({ text, kind, quote = '' }: Line): Token[] {
   const tokens: Token[] = [];
   const add = (part: string, as?: Token['kind']) => {
     if (part) tokens.push(as ? { text: part, kind: as } : { text: part });
   };
+  if (kind !== 'text') {
+    add(quote, 'sign');
+    add(text.slice(quote.length), kind === 'fence' ? 'sign' : 'code');
+    return tokens;
+  }
+
   const [start] = START.exec(text)!;
   add(start, start.trim() ? 'sign' : undefined);
   const isTable = /^\s*\|/.test(text);

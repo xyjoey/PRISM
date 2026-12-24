@@ -5,10 +5,10 @@ import { aboutSchema, configSchema, fieldMeta, unwrap, type Path } from '../../s
 import { namesIn, type NameKind } from './names.ts';
 import { appearedIn, authorNames, listedPapers, plain, readCoauthors, readPapers } from './papers.ts';
 import { postsOf } from './posts.ts';
-import type { ProjectFiles } from './project.ts';
-import { blogFolder, CONFIG, HOME, languagesOf, listOf, pagesOf, textOf, type Language } from './site.ts';
+import { nameIn, type ProjectFiles } from './project.ts';
+import { blogFolder, CONFIG, fileOfSetting, HOME, languagesOf, listOf, pagesOf, textOf, type Language } from './site.ts';
 import type { Place } from './places.ts';
-import { hasFile, readTable } from './toml.ts';
+import { readTable, shownFile, shownTable } from './toml.ts';
 import { fold, wordsOf } from './words.ts';
 
 /** Parts of the Builder that belong to no page */
@@ -67,7 +67,7 @@ function* settingsIn(schema: z.ZodType, path: Path, parents: string[]): Generato
 export function searchable(files: ProjectFiles, language: Language, locale: 'en' | 'zh'): Entry[] {
   const languages = languagesOf(files);
   const at = locale === 'zh' ? 1 : 0;
-  const fileOf = (name: string) => [`${language.folder}/${name}`, `content/${name}`].find((file) => hasFile(files, file)) ?? `content/${name}`;
+  const fileOf = (name: string, field?: string) => shownFile(files, language.folder, name, field);
   const titlesOf = languages.map((each) => pagesOf(files, each));
   const all: Entry[] = [];
 
@@ -79,14 +79,14 @@ export function searchable(files: ProjectFiles, language: Language, locale: 'en'
     }
     all.push(entry('page', page.title, `/${page.isHome ? '' : page.name}`, { to: 'page', page: page.name }, [], others));
 
-    const file = fileOf(`${page.name}.toml`);
-    const table = readTable(files, file);
+    const table = shownTable(files, language.folder, `${page.name}.toml`);
+    const file = fileOf(`${page.name}.toml`, 'sections');
     const entriesIn = (path: Path, list: unknown, inFile = file) => listOf(list).forEach((item, index) => {
       const title = plainText(textOf(item.title) || textOf(item.label) || textOf(item.content));
       if (title) all.push(entry('entry', title, page.title, { to: 'place', place: { file: inFile, path: [...path, index, item.title ? 'title' : 'content'] } }, ['subtitle', 'date', 'content', 'description', 'place'].map((name) => textOf(item[name]))));
     });
-    entriesIn(['items'], table?.items);
-    listOf(table?.sections).forEach((section, index) => {
+    entriesIn(['items'], table.items, fileOf(`${page.name}.toml`, 'items'));
+    listOf(table.sections).forEach((section, index) => {
       if (textOf(section.title)) all.push(entry('section', textOf(section.title), page.title, { to: 'place', place: { file, path: ['sections', index, 'title'] } }, [textOf(section.id), textOf(section.type)]));
       entriesIn(['sections', index, 'items'], section.items);
       const source = textOf(section.source);
@@ -110,9 +110,9 @@ export function searchable(files: ProjectFiles, language: Language, locale: 'en'
   for (const { kind, name, count } of namesIn(files)) all.push(entry(kind, name, String(count), { to: 'name', kind, name }));
   for (const path of Object.keys(files.assets)) all.push(entry('file', path.slice(path.lastIndexOf('/') + 1), path, { to: 'file', path }));
 
-  const config = `${language.folder}/config.toml`;
+  const config = fileOf(nameIn(CONFIG));
   const settings = [
-    ...[...settingsIn(configSchema, [], [])].filter(({ path }) => !['navigation', 'badges', 'sections'].includes(String(path[0]))).map((setting) => ({ ...setting, file: ['theme', 'i18n'].includes(String(setting.path[0])) || !hasFile(files, config) ? CONFIG : config })),
+    ...[...settingsIn(configSchema, [], [])].filter(({ path }) => !['navigation', 'badges', 'sections'].includes(String(path[0]))).map((setting) => ({ ...setting, file: fileOfSetting(config, setting.path) })),
     ...[...settingsIn(aboutSchema.shape.profile, ['profile'], [])].map((setting) => ({ ...setting, file: fileOf(`${HOME}.toml`) })),
   ];
   for (const { file, path, titles, parents } of settings) all.push(entry('setting', titles[at], parents[at] ?? '', { to: 'place', place: { file, path } }, [...parents, path.join(' ')], titles));

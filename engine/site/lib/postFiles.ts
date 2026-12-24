@@ -94,9 +94,12 @@ export function readPostFile(text: string): PostText {
 
 /** A post in each content folder that has it. What a translation leaves out is as in content/, apart from the words. */
 export function readPost(name: string, folders: string[], readFile: (path: string) => string | undefined): Array<PostText & { folder: string }> {
+  const hasOriginal = readFile(`content/${name}`) !== undefined;
   const texts = folders.flatMap((folder) => {
     const text = readFile(`${folder}/${name}`);
-    return text === undefined ? [] : [{ folder, ...readPostFile(text) }];
+    // An empty file is no translation yet
+    if (text === undefined || (hasOriginal && folder !== 'content' && !text.trim())) return [];
+    return [{ folder, ...readPostFile(text) }];
   });
   const original = texts.find(({ folder }) => folder === 'content');
   if (!original?.ok) return texts;

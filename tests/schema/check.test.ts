@@ -59,6 +59,13 @@ describe('checkContent', () => {
     assert.deepEqual(fieldsOf(newsSchema.shape.news).sort(), fieldsOf(itemsSchema.shape.items).sort());
   });
 
+  test('takes an empty file or list for a translation that is still to come', () => {
+    const chinese = { 'content_zh/cv.md': '', 'content_zh/news.toml': '', 'content_zh/about.toml': 'title = "关于"\nsections = []\n', 'content_zh/awards.toml': 'title = "奖项"\nitems = []\n' };
+    assert.deepEqual(codes({ ...files, ...chinese }, { publicFiles }), []);
+    const site = { ...files, ...chinese, 'content/awards.toml': files['content/awards.toml'].replace('subtitle', 'subtilte'), 'content/cv.md': '[a](/gone.pdf)' };
+    assert.deepEqual(checkContent(site, { publicFiles }).map(({ file, code }) => [file, code]), [['content/awards.toml', 'misspelt-field'], ['content/cv.md', 'public-missing']]);
+  });
+
   test('says nothing about files in public/ when it does not know them', () => {
     assert.deepEqual(codes(edit('content/config.toml', '/ada.jpg', '/gone.jpg')), []);
     assert.deepEqual(codes(edit('content/config.toml', '/ada.jpg', '/gone.jpg'), { publicFiles }), ['public-missing']);

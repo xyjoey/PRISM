@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { parseColor } from '../site/lib/theme/color.ts';
 import { closest } from './closest.ts';
+import { isShared } from './config.ts';
 import { fieldMeta, unwrap, walkFields, type Path } from './fields.ts';
 import type { Issue, Report } from './issue.ts';
 import type { TomlFile } from './toml.ts';
@@ -77,8 +78,6 @@ export function checkFields(schema: z.ZodObject, file: string, toml: TomlFile, r
 
 /** Were in [author] in 1.0. */
 const contactFields = ['email', 'location', 'location_url', 'location_details'];
-/** Parts of content/config.toml that a translation cannot change. */
-const defaultOnly = ['features', 'i18n', 'head', 'theme'];
 
 type Add = (code: Issue['code'], path: Path, params?: Issue['params']) => void;
 
@@ -100,7 +99,7 @@ function reportUnknown(schema: z.ZodObject, path: Path, keys: string[], values: 
     const free = missing.filter((name) => !fieldMeta(known.shape[name] as z.ZodType)?.movedTo);
     const suggestion = free.includes(SAME[key]) ? SAME[key] : closest(key, free);
     if (path[0] === 'author' && contactFields.includes(key)) add('moved-field', [...path, key], { place: '[social]' });
-    else if (path.length === 0 && defaultOnly.includes(key)) add('default-only', [...path, key]);
+    else if (!isShared(path) && isShared([...path, key])) add('default-only', [...path, key]);
     else if (expected) add('list-name', [...path, key], { found: key, expected });
     else if (suggestion) add('misspelt-field', [...path, key], { suggestion });
     else add('unknown-field', [...path, key]);

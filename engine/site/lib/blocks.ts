@@ -69,9 +69,11 @@ const markAddresses = (html: string) =>
 /** Items stand in the section itself or in another file, such as news.toml or the file of a page with cards. */
 function loadItems({ type, items, source, limit }: SectionConfig, { locale }: Place, origin: HasOrigin): ItemData[] {
   const file = isEmpty(items) && textOf(source) ? getTomlContent<ItemsFile>(source!, locale) : null;
-  const list = !isEmpty(items) ? partOf(origin, 'items') : textOf(source) ? comesFrom(source!, file?.items ? 'items' : 'news') : {};
+  // The list of a translation can have the other name, and then it comes after that of the original
+  const isNews = Object.keys(file ?? {}).findLast((name) => name === 'items' || name === 'news') === 'news';
+  const list = !isEmpty(items) ? partOf(origin, 'items') : textOf(source) ? comesFrom(source!, isNews ? 'news' : 'items') : {};
 
-  return tablesOf<ItemConfig>(isEmpty(items) ? file?.items ?? file?.news : items)
+  return tablesOf<ItemConfig>(!isEmpty(items) ? items : isNews ? file?.news : file?.items)
     .map((item, index) => toItem(partOf(list, index), item, type, locale))
     .filter(showsSomething)
     .slice(0, countOf(limit));

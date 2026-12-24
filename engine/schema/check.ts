@@ -1,4 +1,5 @@
 import { composeFiles, composeLetters } from '../site/lib/letters.ts';
+import { isBlank } from '../site/lib/translation.ts';
 import { checkFields } from './check-fields.ts';
 import { checkLanguages } from './check-languages.ts';
 import { checkAddresses, checkMenu } from './check-menu.ts';
@@ -82,7 +83,7 @@ function checkSite(site: Site) {
   for (const folder of translations) {
     const file = `${folder}/config.toml`;
     const translation = Object.hasOwn(files, file) ? read(file) : undefined;
-    const hasMenu = translation && Array.isArray(translation.data.navigation);
+    const hasMenu = translation && !isBlank(translation.data.navigation);
     if (translation) {
       checkFields(translatedConfigSchema, file, translation, report);
       checkLinks(site, file, translation, translatedConfigSchema, '');

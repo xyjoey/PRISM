@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { addLanguage, addMenuLink, addPage, addSection, arrangeSections, createPage, languagesOf, listOf, listPage, movePage, pagesOf, removeLanguage, removePage, removeSection, renamePage, setField, toAddressName, translateFiles, unlistedPages } from '../../engine/builder/model/site.ts';
-import { arrangeList, EditRefused, moved, readTable, rewriteFile } from '../../engine/builder/model/toml.ts';
-import type { ProjectFiles } from '../../engine/builder/model/project.ts';
+import { arrangeList, EditRefused, moved, readTable, rewriteFile, writeText } from '../../engine/builder/model/toml.ts';
+import { duplicateSection } from '../../engine/builder/model/duplicate.ts';
+import { withFile, type ProjectFiles } from '../../engine/builder/model/project.ts';
 import { example, problemsIn } from './files.ts';
 
 const [english, chinese] = languagesOf(example);
@@ -40,8 +41,17 @@ describe('pages', () => {
     const next = addPage(example, { name: 'Bio', type: 'text', titles: { en: 'Bio', zh: '详细简介' } });
     assert.deepEqual(['content/bio.md', 'content_zh/bio.md'].map((file) => next.texts[file]), bio);
     assert.equal(readTable(next, 'content/bio-2.toml')?.source, 'bio-2.md');
-    assert.equal(next.texts['content_zh/bio-2.md'], '');
+    assert.equal(next.texts['content/bio-2.md'], '');
   });
+
+  for (const type of ['card', 'text', 'page', 'publication']) {
+    test(`show the main language until somebody translates them, such as one of the kind "${type}"`, () => {
+      const next = addPage(example, { name: 'talks', type, titles: { en: 'Talks', zh: '报告' } });
+      assert.deepEqual({ ...readTable(next, 'content_zh/talks.toml') }, { type, title: '报告' });
+      assert.deepEqual(Object.keys(next.texts).filter((file) => /^content_zh\/talks/.test(file)), ['content_zh/talks.toml']);
+      assert.deepEqual(problemsIn(next), []);
+    });
+  }
 
   test('can be added in all languages', () => {
     const next = addPage(example, { name: 'Teaching & more', type: 'card', titles: { en: 'Teaching', zh: '教学' } });
@@ -113,6 +123,25 @@ describe('sections', () => {
     const added = listOf(readTable(next, 'content/about.toml')?.sections).at(-1)!;
     assert.equal(next.texts[`content/${added.source}`], '');
     assert.equal(sectionsOf(next, 'content_zh/about.toml').length, 4);
+    assert.equal(next.texts[`content_zh/${added.source}`], undefined);
+  });
+
+  test('come with a title in each language, also when they are the first ones', () => {
+    const page = addPage(example, { name: 'talks', type: 'page', titles: { en: 'Talks', zh: '报告' } });
+    for (const folder of ['content', 'content_zh']) {
+      const next = addSection(page, 'talks', folder, 'list');
+      assert.deepEqual(['content', 'content_zh'].map((each) => listOf(readTable(next, `${each}/talks.toml`)?.sections).map(({ title }) => title)), [['News'], ['动态']], folder);
+      assert.deepEqual(problemsIn(next), []);
+    }
+  });
+
+  test('are still those of the main language in a translation without a list of its own', () => {
+    const short = withFile(example, 'content_zh/about.toml', 'sections = []\n[profile]\nresearch_interests = ["分析机"]\n');
+    for (const next of [addSection(short, 'about', 'content', 'markdown'), arrangeSections(short, 'about', 'content', [2, 0, 1]), duplicateSection(short, 'about', 'content', 0, (title) => title)]) {
+      assert.equal(next.texts['content_zh/about.toml'], short.texts['content_zh/about.toml']);
+    }
+    // The copy of a text has its translation, too
+    assert.equal(duplicateSection(short, 'about', 'content', 0, (title) => title).texts['content_zh/bio-2.md'], example.texts['content_zh/bio.md']);
   });
 
   test('leave nothing behind', () => {
@@ -122,6 +151,20 @@ describe('sections', () => {
     assert.equal(next.texts['content/news.toml'], undefined);
     assert.deepEqual(problemsIn(next), []);
   });
+});
+
+test('a translation starts with a copy, also where an empty file was', () => {
+  const empty = withFile(withFile(example, 'content_zh/news.toml', 'news = []\n'), 'content_zh/about.toml', '');
+  const next = translateFiles(empty, ['about.toml'], 'content_zh');
+  assert.equal(next.texts['content_zh/news.toml'], example.texts['content/news.toml']);
+  assert.equal(next.texts['content_zh/about.toml'], example.texts['content/about.toml']);
+  assert.equal(next.texts['content_zh/bio.md'], example.texts['content_zh/bio.md']);
+});
+
+test('a text without words is no translation, so its file goes away', () => {
+  assert.equal(writeText(example, 'content_zh/bio.md', ' \n').texts['content_zh/bio.md'], undefined);
+  assert.equal(writeText(example, 'content/bio.md', '').texts['content/bio.md'], '');
+  assert.equal(writeText(example, 'content_zh/bio.md', '新').texts['content_zh/bio.md'], '新');
 });
 
 test('languages can be added and removed', () => {

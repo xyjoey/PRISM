@@ -1,5 +1,6 @@
 import { parse } from 'smol-toml';
-import { readFile } from './files';
+import { readFile, remember } from './files';
+import { isBlankFile, withOriginal } from './translation';
 
 const DEFAULT_CONTENT_DIR = 'content';
 
@@ -12,26 +13,25 @@ export function normalizeLocale(locale: string): string {
   return locale.trim().replace('_', '-').toLowerCase();
 }
 
-function readFirstAvailableFile(filename: string, locale?: string, { optional }: ReadOptions = {}): string {
-  const folders = locale ? [`${DEFAULT_CONTENT_DIR}_${normalizeLocale(locale)}`, DEFAULT_CONTENT_DIR] : [DEFAULT_CONTENT_DIR];
+/** The file that a language shows: its own, unless nothing is written there yet, or else the one in content/. */
+export function findFile(filename: string, locale?: string): string | undefined {
+  const original = `${DEFAULT_CONTENT_DIR}/${filename}`;
+  if (!locale) return readFile(original) === undefined ? undefined : original;
 
-  for (const folder of folders) {
-    const text = readFile(`${folder}/${filename}`);
-    if (text !== undefined) return text;
-  }
-
-  if (optional) {
-    return '';
-  }
-
-  if (locale) {
-    console.warn(`Missing localized file "${filename}" for locale "${locale}", and no fallback found in content/.`);
-  } else {
-    console.warn(`Missing file "${filename}" in content/.`);
-  }
-
-  return '';
+  const own = `${DEFAULT_CONTENT_DIR}_${normalizeLocale(locale)}/${filename}`;
+  const text = readFile(own);
+  const isWritten = text !== undefined && !remember(`blank ${own}`, () => isBlankFile(filename, text));
+  return isWritten ? own : findFile(filename) ?? (text === undefined ? undefined : own);
 }
+
+function readFirstAvailableFile(filename: string, locale?: string): string {
+  const file = findFile(filename, locale);
+  if (file === undefined) warnMissing(filename, locale);
+  return file === undefined ? '' : readFile(file)!;
+}
+
+const warnMissing = (filename: string, locale?: string) =>
+  console.warn(locale ? `Missing localized file "${filename}" for locale "${locale}", and no fallback found in content/.` : `Missing file "${filename}" in content/.`);
 
 export function getMarkdownContent(filename: string, locale?: string): string {
   return readFirstAvailableFile(filename, locale);
@@ -41,22 +41,30 @@ export function getBibtexContent(filename: string, locale?: string): string {
   return readFirstAvailableFile(filename, locale);
 }
 
-export function getTomlContent<T>(filename: string, locale?: string, options?: ReadOptions): T | null {
-  const content = readFirstAvailableFile(filename, locale, options);
-  if (!content) {
-    return null;
-  }
+/** What stands in one TOML file, or nothing if there is no such file or it cannot be read. */
+export function readToml<T>(file: string): T | null {
+  const text = readFile(file);
+  if (!text) return null;
 
   try {
-    return parse(content) as unknown as T;
+    return parse(text) as unknown as T;
   } catch (error) {
-    console.error(`Error parsing TOML file ${filename}:`, error);
+    console.error(`Error parsing TOML file ${file}:`, error);
     return null;
   }
 }
 
-/** The file of a page. A translation of it takes the fields that it leaves out from the file in content/. */
-export function getPageConfig<T = unknown>(pageName: string, locale?: string): T | null {
-  const config = getTomlContent<T>(`${pageName}.toml`, locale);
-  return config && { ...getTomlContent<T>(`${pageName}.toml`, undefined, { optional: true }), ...config };
+/** A TOML file in one language. A translation of it takes the fields that it leaves out from the file in content/. */
+export function getTomlContent<T extends object>(filename: string, locale?: string, { optional }: ReadOptions = {}): T | null {
+  const file = findFile(filename, locale);
+  if (file === undefined) {
+    if (!optional) warnMissing(filename, locale);
+    return null;
+  }
+
+  const own = readToml<T>(file);
+  const original = file.startsWith(`${DEFAULT_CONTENT_DIR}/`) ? null : readToml<T>(`${DEFAULT_CONTENT_DIR}/${filename}`);
+  return own && original ? withOriginal(original, own) : own;
 }
+
+export const getPageConfig = <T extends object>(pageName: string, locale?: string): T | null => getTomlContent<T>(`${pageName}.toml`, locale);

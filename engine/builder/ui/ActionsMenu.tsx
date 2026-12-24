@@ -25,6 +25,8 @@ export default function ActionsMenu({ actions, label, icon: Sign = Ellipsis, siz
   const [place, setPlace] = useState<CSSProperties | null>(null);
   const menu = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
+  /** Where somebody was, such as in the text below a toolbar */
+  const before = useRef<HTMLElement>(null);
   const name = label ?? t('moreActions');
 
   // It hangs below its button on the screen, so that nothing around it cuts it off
@@ -45,14 +47,17 @@ export default function ActionsMenu({ actions, label, icon: Sign = Ellipsis, siz
   const open = () => {
     const { left, right, bottom } = button.current!.getBoundingClientRect();
     const isLeft = left + 250 < window.innerWidth;
+    before.current = document.activeElement === document.body ? button.current : (document.activeElement as HTMLElement);
     setPlace({ top: bottom + 3, maxHeight: `calc(100dvh - ${bottom + 12}px)`, ...(isLeft ? { left } : { right: window.innerWidth - right }) });
   };
 
+  const leave = () => {
+    setPlace(null);
+    before.current!.focus({ preventScroll: true });
+  };
+
   const move = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') {
-      setPlace(null);
-      button.current!.focus();
-    }
+    if (event.key === 'Escape') leave();
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
     if (!step) return;
     event.preventDefault();
@@ -74,7 +79,7 @@ export default function ActionsMenu({ actions, label, icon: Sign = Ellipsis, siz
               key={action}
               autoFocus={isChosen ?? index === 0}
               onClick={() => {
-                setPlace(null);
+                leave();
                 run();
               }}
             >

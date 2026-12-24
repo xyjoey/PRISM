@@ -1,12 +1,15 @@
 import { getRuntimeI18nConfig, labelOf } from '../../site/lib/i18n/config.ts';
 import { folderOf as folderOfPosts, listPosts } from '../../site/lib/postFiles.ts';
-import { pageSchemas, type Path } from '../../schema/index.ts';
+import { isShared, pageSchemas, type Path } from '../../schema/index.ts';
 import { nameIn, withFile, withoutFiles, type ProjectFiles } from './project.ts';
-import { arrangeList, hasFile, readTable, setValue, valueAt, without, writeTable, type Data } from './toml.ts';
+import { arrangeList, hasFile, isBorrowed, isEmpty, readTable, setValue, valueAt, without, writeTable, type Data } from './toml.ts';
 import { fold } from './words.ts';
 
 export const CONFIG = 'content/config.toml';
 export const HOME = 'about';
+
+/** Where a setting stands. Some are the same in all languages. */
+export const fileOfSetting = (file: string, path: Path) => (nameIn(file) === nameIn(CONFIG) && isShared(path) ? CONFIG : file);
 
 export interface Language {
   code: string;
@@ -185,16 +188,14 @@ export function addPage(files: ProjectFiles, { name, type, titles }: NewPage): P
 export function createPage(files: ProjectFiles, { name, type, titles }: NewPage): ProjectFiles {
   const languages = languagesOf(files);
   const source = type === 'text' ? `${name}.md` : type === 'publication' ? 'publications.bib' : undefined;
-  const pageFile = (title: string): Data => ({ type, title, ...(source && { source }), ...(type === 'card' && { items: [] }), ...(type === 'page' && { sections: [] }) });
+  const content: Data = { ...(source && { source }), ...(type === 'card' && { items: [] }), ...(type === 'page' && { sections: [] }) };
 
   let next = files;
   for (const { code, folder } of [{ code: languages[0].code, folder: 'content' }, ...languages.slice(1)]) {
-    const [page, text] = [`${folder}/${name}.toml`, `${folder}/${source}`];
-    if (!hasFile(next, page)) next = writeTable(next, page, pageFile(nameFor(titles, code)));
-    // Papers have no translations
-    if (source && !hasFile(next, text) && (type === 'text' || folder === 'content')) next = withFile(next, text, '');
+    const page = `${folder}/${name}.toml`;
+    if (!hasFile(next, page)) next = writeTable(next, page, { type, title: nameFor(titles, code), ...(folder === 'content' && content) });
   }
-  return next;
+  return source && !hasFile(next, `content/${source}`) ? withFile(next, `content/${source}`, '') : next;
 }
 
 /** Changes one field. The title of the website follows the name of its owner for as long as both are the same. */
@@ -273,7 +274,8 @@ export function arrangeSections(files: ProjectFiles, page: string, folder: strin
   const languages = languagesOf(files);
   const own = `${folder}/${page}.toml`;
   const sections = listOf(readTable(files, own)?.sections);
-  const others = languages.map((language) => `${language.folder}/${page}.toml`).filter((file) => file !== own && hasFile(files, file));
+  // A translation without a list of its own follows the original
+  const others = languages.map((language) => `${language.folder}/${page}.toml`).filter((file) => file !== own && hasFile(files, file) && !isBorrowed(files, file, 'sections'));
   const newEntry = ({ titles, data }: NewSection, code: string) => ({ ...data, title: nameFor(titles, code) });
   const codeOf = (file: string) => languages.find((language) => file.startsWith(`${language.folder}/`))?.code ?? 'en';
 
@@ -308,7 +310,7 @@ const sectionNames: Record<string, Named> = {
   links: { en: 'Links', zh: '链接' },
 };
 
-/** Puts a new section at the end of a page, with an empty file for its text. */
+/** Puts a new section at the end of a page, with an empty file for its text. Translations of the text come later. */
 export function addSection(files: ProjectFiles, page: string, folder: string, type: string): ProjectFiles {
   const sections = listOf(readTable(files, `${folder}/${page}.toml`)?.sections);
   const ids = new Set(sections.map((section) => textOf(section.id)));
@@ -321,8 +323,7 @@ export function addSection(files: ProjectFiles, page: string, folder: string, ty
   const source = type === 'markdown' ? `${id}.md` : type === 'list' ? `${id}.toml` : undefined;
   const data: Data = { id, type, ...(source && { source }), ...(type === 'publications' && { filter: 'selected', limit: 5 }) };
   const next = arrangeSections(files, page, folder, [...sections.map((_, index) => index), { titles: sectionNames[type] ?? { en: '' }, data }]);
-  if (!source) return next;
-  return languagesOf(files).reduce((all, language) => withFile(all, `${language.folder}/${source}`, type === 'list' ? 'news = []\n' : ''), next);
+  return source ? withFile(next, `content/${source}`, type === 'list' ? 'news = []\n' : '') : next;
 }
 
 /** What a post says. Its date, its picture and whether it is a draft follow the original. */
@@ -330,10 +331,10 @@ const TRANSLATED = ['title', 'description', 'tags', 'links'];
 
 /** Starts a translation with copies of files in content/ or another language, and of the texts that they name. */
 export function translateFiles(files: ProjectFiles, names: string[], folder: string, from = 'content'): ProjectFiles {
-  const sources = names.flatMap((name) => (name.endsWith('.toml') ? sourcesOf(readTable(files, `${from}/${name}`)) : [])).filter((source) => !source.endsWith('.bib'));
+  const sources = names.flatMap((name) => (name.endsWith('.toml') ? sourcesOf(readTable(files, `${from}/${name}`)) : [])).filter((source) => !source.endsWith('.bib') && !isEmpty(files, `${from}/${source}`));
   return [...names, ...sources].reduce((all, name) => {
     const [original, translation] = [`${from}/${name}`, `${folder}/${name}`];
-    if (!hasFile(all, original) || hasFile(all, translation)) return all;
+    if (!hasFile(all, original) || !isEmpty(all, translation)) return all;
     const next = withFile(all, translation, all.texts[original]);
     const shared = from === 'content' && name.endsWith('.md') ? Object.keys(readTable(files, original) ?? {}).filter((field) => !TRANSLATED.includes(field)) : [];
     return shared.reduce((texts, field) => setValue(texts, translation, [field], undefined), next);

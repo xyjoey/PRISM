@@ -9,7 +9,7 @@ import { newPostFile, postAddress, renamePost } from '../model/rename.ts';
 import { textOf } from '../model/site.ts';
 import type { Place } from '../model/places.ts';
 import { withLineEnds } from '../model/text-change.ts';
-import { hasFile, readTable } from '../model/toml.ts';
+import { hasFile, isBorrowed, readTable } from '../model/toml.ts';
 import { lengthOf } from '../model/writing.ts';
 import ActionsMenu from './ActionsMenu.tsx';
 import { LongText, Problems } from './controls.tsx';
@@ -92,7 +92,7 @@ export default function PostForm({ schema, post, onOpen, onDelete }: PostFormPro
   const settings = readTable(files, file) ?? {};
   const filled = Object.keys(shape).filter((field) => !OWN.includes(field) && (Array.isArray(settings[field]) ? settings[field].length > 0 : settings[field] === true || textOf(settings[field]) !== ''));
   const nameOfField = (field: string) => (locale === 'zh' ? fieldMeta(shape[field])?.zh : fieldMeta(shape[field]))?.title ?? field;
-  const isMissing = !hasFile(files, file);
+  const isMissing = isBorrowed(files, file) || !hasFile(files, file);
 
   return (
     <div className="post-form">
