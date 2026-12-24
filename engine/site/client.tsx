@@ -9,8 +9,6 @@ interface LoadedPage {
   data: PageData;
   /** <title>, <meta>, icon and addresses of the page for search engines */
   head: Element[];
-  /** Whether it was on display since the last reload */
-  shown?: boolean;
   /** Whether its owner embedded something with scripts, such as a map. They only run as intended if the browser loads the page. */
   hasScripts: boolean;
 }
@@ -98,12 +96,10 @@ async function findPlace(page: LoadedPage): Promise<LoadedPage> {
   const { locale, folder } = language.all.find(({ folder }) => folder && `${place}/`.startsWith(folder)) ?? { locale: language.locale, folder: '' };
   const right = locale === language.locale ? page : await loadPage(new URL(`${root}${folder}404.html`, window.location.href));
 
-  return { ...right, shown: true, data: { ...right.data, path: `/${withoutSlashes(place.slice(folder.length))}` } };
+  return { ...right, data: { ...right.data, path: `/${withoutSlashes(place.slice(folder.length))}` } };
 }
 
 const hasScripts = (doc: Document) => doc.querySelector('#root script') !== null;
-
-const nextTask = () => new Promise<void>((resolve) => setTimeout(resolve));
 
 /** Resolves once the next frame is drawn. Hidden tabs draw none, so they only wait for a moment. */
 const nextFrame = () =>
@@ -134,39 +130,30 @@ function scrollToTarget(hash: string, samePage: boolean, found: boolean) {
 
 const topOf = (element: Element) => element.getBoundingClientRect().top;
 
-/** Where visitors are on the page: the sections that they have reached, with their distance from the top of the window. */
-const readPlace = () => ({
+/** Where visitors are on a page */
+interface Place {
+  scrolled: number;
+  /** The sections that they have reached, with their distance from the top of the window */
+  reached?: Array<{ id: string; top: number }>;
+}
+
+/** For the same page in another language. Texts are longer or shorter there, and the section that visitors look at should not move because of that. */
+const readPlace = (): Place => ({
   scrolled: window.scrollY,
   reached: [...document.querySelectorAll('main [id]')].map((element) => ({ id: element.id, top: topOf(element) })).filter(({ top }) => top < window.innerHeight / 2),
 });
 
-/** Texts are longer or shorter in another language. The section that visitors look at should not move because of that. */
-function goToPlace({ scrolled, reached }: ReturnType<typeof readPlace>) {
+function goToPlace({ scrolled, reached }: Place) {
   window.scrollTo({ top: scrolled, behavior: 'instant' });
-  const place = reached.findLast(({ id }) => document.getElementById(id));
+  const place = reached?.findLast(({ id }) => document.getElementById(id));
   if (place) window.scrollBy({ top: topOf(document.getElementById(place.id)!) - place.top, behavior: 'instant' });
 }
 
-const PLACE_KEY = 'prism-place';
-
-/** Where the last page was when the browser had to load its translation. It counts once. */
-function takePlace(): ReturnType<typeof readPlace> | undefined {
-  try {
-    const { url, place } = JSON.parse(sessionStorage.getItem(PLACE_KEY)!) ?? {};
-    sessionStorage.removeItem(PLACE_KEY);
-    return url === window.location.href ? place : undefined;
-  } catch {
-    // Some browsers allow no storage in private windows
-  }
-}
-
-function leavePlace(url: string) {
-  try {
-    sessionStorage.setItem(PLACE_KEY, JSON.stringify({ url, place: readPlace() }));
-  } catch {
-    // The next page starts at its top
-  }
-}
+/**
+ * On the way back, browsers restore the position before the page is drawn, and cut it to the height of the page that is
+ * left. So each entry of the history has it, too. For a page that they load themselves, they do it right.
+ */
+const keepPlace = () => window.history.replaceState({ ...window.history.state, scrolled: window.scrollY, reached: undefined }, '');
 
 function Site({ first }: { first: PageData }) {
   const [page, setPage] = useState(first);
@@ -178,53 +165,45 @@ function Site({ first }: { first: PageData }) {
     const request = ++latest.current;
     const key = url.origin + url.pathname;
     const samePage = key === address.current;
-    const needsBrowser = (next: LoadedPage) => next.hasScripts && !samePage;
-    // Visitors who change the language stay where they are on the page
-    const isTranslation = (next: LoadedPage) => !samePage && (pages.get(address.current) as LoadedPage).data.path === next.data.path;
-    const leaveTo = (place: string) => {
-      if (push) window.location.href = place;
-      else window.location.reload();
-    };
 
     const apply = (next: LoadedPage) => {
-      const translated = isTranslation(next);
-      const place = push && translated ? readPlace() : undefined;
+      const needsBrowser = next.hasScripts && !samePage;
+      // Visitors who change the language stay where they are on the page
+      const translated = !samePage && (pages.get(address.current) as LoadedPage).data.path === next.data.path;
 
+      window.history.scrollRestoration = 'manual';
       if (push) {
-        if (url.href === window.location.href) window.history.replaceState(null, '', url);
-        else window.history.pushState(null, '', url);
+        keepPlace();
+        if (needsBrowser && !translated) return window.location.assign(url);
+        const place = translated ? readPlace() : null;
+        if (url.href === window.location.href) window.history.replaceState(place, '');
+        else window.history.pushState(place, '', url);
       }
+      if (needsBrowser) return window.location.reload();
+
       address.current = key;
       if (!samePage) replaceHead(next);
       flushSync(() => {
         setPage(next.data);
         setScroll(push && !translated ? { hash: url.hash, samePage } : null);
       });
-      if (place) goToPlace(place);
-      next.shown = true;
       // A page can keep things in its address, such as a search
-      if (samePage || translated) window.dispatchEvent(new Event('prism:address'));
+      if (samePage || translated) flushSync(() => window.dispatchEvent(new Event('prism:address')));
+      // There is none after a link that the browser follows by itself, as those in a text to a place on the same page
+      if (window.history.state) goToPlace(window.history.state);
+      keepPlace();
     };
 
     try {
-      const loaded = loadPage(url);
-      // On back and forward the browser restores the scroll position, so a page seen before has to be there at once
-      if (!push && 'shown' in loaded && !needsBrowser(loaded)) return apply(loaded);
-
-      const next = await loaded;
-      if (needsBrowser(next)) {
-        if (request !== latest.current) return;
-        if (push && isTranslation(next)) leavePlace(url.href);
-        return leaveTo(url.href);
-      }
-      // After a click, the phone menu moves the focus as it closes, which would stop smooth scrolling. On the way back,
-      // the browser restores the position in the next frame at the latest.
-      await (push ? nextFrame() : nextTask());
+      const next = await loadPage(url);
+      // After a click, the phone menu moves the focus as it closes, which would stop smooth scrolling
+      if (push) await nextFrame();
       if (request === latest.current) apply(next);
     } catch {
       if (request !== latest.current) return;
       // The browser shows what is there, such as a file or the 404 page
-      leaveTo(url.origin + url.pathname.replace(/\/$/, '') + url.search + url.hash);
+      if (push) window.location.assign(url.origin + url.pathname.replace(/\/$/, '') + url.search + url.hash);
+      else window.location.reload();
     }
   }, []);
 
@@ -236,10 +215,10 @@ function Site({ first }: { first: PageData }) {
   useAnnouncer(page);
 
   useEffect(() => {
-    const start = { data: first, head: headTags(document).map((tag) => tag.cloneNode(true) as Element), shown: true, hasScripts: hasScripts(document) };
+    const start = { data: first, head: headTags(document).map((tag) => tag.cloneNode(true) as Element), hasScripts: hasScripts(document) };
     pages.set(address.current, start);
-    const place = takePlace();
-    if (place) goToPlace(place);
+    if (window.history.state) goToPlace(window.history.state);
+    keepPlace();
     if (isUnknownAddress(first)) {
       findPlace(start).then((found) => {
         // The visitor may have left already
@@ -250,9 +229,20 @@ function Site({ first }: { first: PageData }) {
       }, () => {});
     }
 
-    const onPopState = () => void show(new URL(window.location.href), false);
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
+    const listeners = new AbortController();
+    const { signal } = listeners;
+    // On the way back, the address changes before the page does
+    const isThere = () => address.current === window.location.origin + window.location.pathname;
+    let timer = 0;
+    window.addEventListener('popstate', () => void show(new URL(window.location.href), false), { signal });
+    window.addEventListener('scroll', () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(() => isThere() && keepPlace(), 100);
+    }, { signal });
+    window.addEventListener('pagehide', () => {
+      if (isThere()) window.history.scrollRestoration = 'auto';
+    }, { signal });
+    return () => listeners.abort();
   }, [first, show]);
 
   useLayoutEffect(() => {

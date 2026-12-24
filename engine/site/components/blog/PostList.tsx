@@ -54,7 +54,7 @@ export default function PostList({ blog, description, tag, tags, posts, layout, 
                         {!found ? messages.noSearch : found.length === 0 ? messages.noResults : found.length === 1 ? messages.countOne : messages.count.replace('{n}', String(found.length))}
                     </div>
                 )}
-                {found?.map((post) => <PostRow key={post.href} post={post} heading="h3" summary={post.summary} />)}
+                {found?.map((post) => <PostRow key={post.href} post={post} heading="h2" summary={post.summary} />)}
                 {!found && tag && (
                     <div className="mb-2 flex items-baseline justify-between gap-6">
                         <h2 className="font-serif text-xl font-bold text-primary">

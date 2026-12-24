@@ -28,7 +28,7 @@ export function usePaperChoice(filters: PaperFilter[], inAddress: boolean): [Pap
     if (!inAddress) return;
     // Safari allows only some changes of the address in a short time
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => window.history.replaceState(null, '', addressWith(window.location.href, next)), 300);
+    timer.current = setTimeout(() => window.history.replaceState(window.history.state, '', addressWith(window.location.href, next)), 300);
   };
 
   return [choice, change];

@@ -21,13 +21,18 @@ const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQ
 
 /** A website of its own, so that the tests do not depend on what is in content/. */
 function writeExample() {
+  const menuEntry = (name: string, more = '') => `\n[[navigation]]\ntitle = "${name}"\ntype = "page"\ntarget = "${name}"\nhref = "/${name}"\n${more}`;
   const site: Record<string, string | Uint8Array> = {
     ...files,
-    'content/config.toml': files['content/config.toml'].replace('switcher = false', 'switcher = true').replace('"Ada Lovelace"', '"Dr. Alexander Johannes Schmidt"'),
+    'content/config.toml': (files['content/config.toml'] + menuEntry('blog') + menuEntry('demo', 'hidden = true')).replace('switcher = false', 'switcher = true').replace('"Ada Lovelace"', '"Dr. Alexander Johannes Schmidt"'),
     // People copy an entry and forget to change its key
     'content/publications.bib': files['content/publications.bib'].replace('{engines, programs}', `{engines, ${longWord}}`) + paper('Alpha Paper') + paper('Beta Paper'),
     'content/publications.toml': `${files['content/publications.toml']}filters = ["search", "year", "type", "keywords"]\n`,
     'content/awards.toml': files['content/awards.toml'].replace('"Programs"', `"${longWord}"`),
+    'content/demo.toml': 'type = "card"\ntitle = "Demo"\n[[sections]]\ntype = "embed"\nhtml = "<p style=\'height: 1500px\' id=\'run\'></p><script>run.textContent = \'It runs\'</script>"\n',
+    'content/blog.toml': 'type = "blog"\ntitle = "Blog"\n',
+    // So many that the blog has a search
+    ...Object.fromEntries(Array.from({ length: 15 }, (_, index) => [`content/blog/post-${index}.md`, `---\ntitle: Post ${index}\ndate: 2025-01-02\n---\n\nAbout looms.\n`])),
     ...Object.fromEntries(Object.keys(publicFiles).map((name) => [`public/${name}`, pixel])),
     'public/icon.svg': '<svg xmlns="http://www.w3.org/2000/svg"/>',
   };
@@ -200,6 +205,46 @@ for (const { name, root, base } of sites) {
         await page.goBack();
         await page.locator('html[lang="en"]').waitFor();
         assert.ok(await page.evaluate(() => 'isSamePage' in window), 'the browser loaded a whole page');
+      });
+    });
+
+    test('back and forward show the place where a visitor was', async () => {
+      const scrollTo = async (page: Page, top: number) => {
+        await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), top);
+        // The history learns about it once the page stands still
+        await page.waitForFunction((top) => history.state?.scrolled === top, top);
+      };
+      const isAt = (page: Page, top: number) => page.waitForFunction((top) => document.querySelector('main')!.textContent !== '' && Math.abs(scrollY - top) < 2, top);
+
+      // The first one has a script, so the browser loads it anew
+      for (const [address, top] of [['demo/', 700], ['blog/', 300], ['blog/?q=looms', 200]] as const) {
+        await visit(address, async (page) => {
+          if (address === 'demo/') await page.getByText('It runs').waitFor();
+          else await page.locator('main article').nth(9).waitFor();
+          await scrollTo(page, top);
+          const other = pageLinks(page).nth(1);
+          const url = await other.evaluate((link: HTMLAnchorElement) => link.href);
+          await other.click();
+          await page.waitForURL(url);
+          await isAt(page, 0);
+          await scrollTo(page, 50);
+          await page.goBack();
+          await page.waitForURL(server.url + address);
+          await isAt(page, top);
+          await page.goForward();
+          await page.waitForURL(url);
+          await isAt(page, 50);
+        }, { viewport: { width: 1280, height: 500 }, reducedMotion: 'reduce' });
+      }
+    });
+
+    test('the headings of a blog and of its search go down one level at a time', async () => {
+      await visit('blog/', async (page) => {
+        const levels = () => page.locator('main :is(h1, h2, h3, h4)').evaluateAll((headings) => headings.map(({ tagName }) => tagName).slice(0, 3).join());
+        assert.equal(await levels(), 'H1,H2,H2');
+        await page.getByRole('searchbox').fill('looms');
+        await page.getByRole('status').waitFor();
+        assert.equal(await levels(), 'H1,H2,H2');
       });
     });
 
