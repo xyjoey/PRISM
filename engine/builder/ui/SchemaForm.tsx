@@ -69,9 +69,11 @@ const isTableSchema = (schema: z.ZodType) => {
 /** Whether a field holds words that somebody writes, or a list of them */
 function isTextOrTexts(schema: z.ZodType): boolean {
   const inner = unwrap(schema);
-  if (fieldMeta(schema)?.control === 'file') return false;
   return inner instanceof z.ZodArray ? isTextOrTexts(inner.element as z.ZodType) : inner instanceof z.ZodString || (inner instanceof z.ZodUnion && !isTableSchema(inner));
 }
+
+/** Fields that say something when they are empty: the usual folder, and the day of the build. A translation cannot do without them. */
+const alwaysThere = new Set<unknown>(['source', 'last_updated']);
 
 const originalOf = (file: string) => `content/${nameIn(file)}`;
 
@@ -126,26 +128,23 @@ export function useField(file: string, path: Path) {
 }
 
 /** Leaves something out of a translation that the main language has, and brings it back. */
-function LeaveOut({ file, path, label }: { file: string; path: Path; label: string }) {
+function LeaveOut({ file, path }: { file: string; path: Path }) {
   const { files, language, languages, locale, t, edit } = useStudio();
   const value = valueAt(readTable(files, file), path);
   const original = originalAt(files, file, path);
-  if (isBlank(original) || typeof original === 'boolean' || (value !== false && !isBlank(value))) return null;
-  return (
-    <button type="button" className="quiet leave-out" onClick={() => edit(label, (all) => setValue(all, file, path, value === false ? undefined : false))}>
-      {value === false ? t('likeMain', { main: languageIn(languages[0], locale) }) : t('hideHere', { language: languageIn(language, locale) })}
-    </button>
-  );
+  if (isBlank(original) || typeof original === 'boolean' || (value !== false && (!isBlank(value) || alwaysThere.has(path.at(-1))))) return null;
+  const name = value === false ? t('likeMain', { main: languageIn(languages[0], locale) }) : t('hideHere', { language: languageIn(language, locale) });
+  return <button type="button" className="quiet leave-out" onClick={() => edit(name, (all) => setValue(all, file, path, value === false ? undefined : false))}>{name}</button>;
 }
 
-/** Instead of the entries of a list without any */
-export function EmptyList({ file, path, label }: { file: string; path: Path; label: string }) {
+/** Instead of the entries of a list without any, or of the fields of a block that a translation leaves out */
+export function EmptyList({ file, path }: { file: string; path: Path }) {
   const { files, language, locale, t } = useStudio();
   const isLeftOut = valueAt(readTable(files, file), path) === false;
   return (
     <>
       <p className="note">{isLeftOut ? t('hiddenHere', { language: languageIn(language, locale) }) : t('emptyCards')}</p>
-      <LeaveOut file={file} path={path} label={label} />
+      <LeaveOut file={file} path={path} />
     </>
   );
 }
@@ -166,7 +165,7 @@ export interface FormProps {
 }
 
 export default function SchemaForm({ schema, file, path = [], skip = [], only, hints }: FormProps) {
-  const { files } = useStudio();
+  const { files, locale } = useStudio();
   const value = shownAt(files, file, path);
   const type = kindOf(files, file, path);
   const unused = unusedContent(tableOf(value));
@@ -175,7 +174,12 @@ export default function SchemaForm({ schema, file, path = [], skip = [], only, h
   const [filled] = useState(() => new Set(Object.keys(tableOf(value)).filter((name) => textOf(tableOf(value)[name]))));
   const isSection = path.at(-2) === 'sections';
   const hidden = fields.filter(([name]) => !only && (rare.has(name) || (isSection && name === 'description' && !filled.has(name)) || (path.at(-2) === 'news' && !isNewsField(name) && !filled.has(name)) || (path.at(-1) === 'social' && !common.has(name) && !filled.has(name))));
-  if (value !== undefined && typeof value !== 'object') return null;
+  if (value === false && !isBlank(originalAt(files, file, path))) {
+    // A block inside another form has its name above it already
+    const { label } = textsOf(schema instanceof z.ZodOptional ? fieldMeta(schema) : undefined, '', locale);
+    return <div className="items">{label && <div className="items-head"><h3>{label}</h3></div>}<EmptyList file={file} path={path} /></div>;
+  }
+  if (value && typeof value !== 'object') return null;
   const render = ([name, field]: [string, z.ZodType]) => <SchemaField key={name} name={name} schema={field} file={fileOfSetting(file, [...path, name])} path={[...path, name]} hint={hints?.[name]} />;
 
   return (
@@ -196,14 +200,14 @@ interface SchemaFieldProps {
 
 /** A field that a click in the preview can find, also when it is a picture or a choice and not a text. */
 function SchemaField(props: SchemaFieldProps) {
-  const { languages, locale, t } = useStudio();
-  const { name, schema, file, path } = props;
+  const { languages, t } = useStudio();
+  const { schema, file, path } = props;
   // A group of such settings says it once, above all of them
   const isAlone = file === CONFIG && languages.length > 1 && isShared(path) && !isShared(path.slice(0, 1));
   return (
     <div className="schema-field" data-place={placeId(props)}>
       <SchemaControl {...props} />
-      {schema instanceof z.ZodOptional && isTextOrTexts(schema) && <LeaveOut file={file} path={path} label={textsOf(fieldMeta(schema), name, locale).label} />}
+      {schema instanceof z.ZodOptional && isTextOrTexts(schema) && <LeaveOut file={file} path={path} />}
       {isAlone && <p className="note">{t('sharedSettings')}</p>}
     </div>
   );
@@ -219,7 +223,7 @@ function SchemaControl({ name, schema, file, path, hint }: SchemaFieldProps) {
   const id = placeId({ file, path });
   const shared = { id, onFocus: () => reveal({ file, path }) };
 
-  if (inner instanceof z.ZodBoolean) return <Switch id={id} label={label} help={help} checked={(value ?? original) === true} onChange={(checked) => change(label, checked)} />;
+  if (inner instanceof z.ZodBoolean) return <Switch id={id} label={label} help={help} checked={(value ?? original ?? meta?.usual) === true} onChange={(checked) => change(label, checked)} />;
   if (meta?.control === 'theme') return <Field label={label} help={help} issues={issues}><ThemeChoice value={textOf(value)} onChange={(next) => change(label, next)} /></Field>;
   if (name === 'width' && path[0] !== 'theme') {
     // Sections are as wide as the page if nobody says anything. Cards and pictures follow the columns.
@@ -253,7 +257,7 @@ function SchemaControl({ name, schema, file, path, hint }: SchemaFieldProps) {
     if (unwrap(element) instanceof z.ZodEnum) {
       const options = (unwrap(element) as z.ZodEnum).options as string[];
       const theirs = originalAt(files, file, path);
-      const usual = options.filter((option) => (Array.isArray(theirs) ? theirs : (meta?.usual ?? [])).includes(option));
+      const usual = options.filter((option) => [Array.isArray(theirs) ? theirs : meta?.usual].flat().includes(option));
       const chosen = Array.isArray(value) ? value : value === false ? [] : usual;
       const choose = (option: string) => {
         const next = options.filter((each) => (each === option) !== chosen.includes(each));
@@ -376,7 +380,7 @@ export function NotTranslated({ names, list, isPost }: { names: string[]; list?:
     <div className="empty-state">
       <p>{t(isPost ? 'postNotTranslated' : 'notTranslated', { language: languageIn(language, locale), main })}</p>
       <button type="button" className="main" onClick={() => edit(t('translated'), start)}>{t('translate', { main })}</button>
-      {list && <LeaveOut file={`${language.folder}/${names[0]}`} path={[list]} label={t('hideHere', { language: languageIn(language, locale) })} />}
+      {list && <LeaveOut file={`${language.folder}/${names[0]}`} path={[list]} />}
     </div>
   );
 }
@@ -422,7 +426,7 @@ export function ItemsEditor({ schema, file, path, label }: ItemsEditorProps) {
         <h3>{label}</h3>
         <button type="button" onClick={add}><Plus size={16} />{t('addItem')}</button>
       </div>
-      {items.length === 0 && <EmptyList file={file} path={path} label={label} />}
+      {items.length === 0 && <EmptyList file={file} path={path} />}
       <Sortable
         names={items.map((item) => summaryOf(item).title)}
         keys={keys}
