@@ -43,11 +43,11 @@ const TYPE_ORDER: PublicationType[] = [
 export const venueOf = ({ journal, conference, institution, venueShort }: Publication, short = false): string =>
   (short && venueShort) || journal || conference || institution || '';
 
-/** Venue and year. "KDD '23" and "CVPR 2023" say the year already. */
+/** Venue and year. "KDD '23" and "2023 Conference on Learning" say the year already. */
 export function venueAndYear(paper: Publication, short = false): string {
   const venue = venueOf(paper, short);
   const year = String(paper.year ?? '');
-  return year && new RegExp(`(\\b${year}|['’]${year.slice(2)})$`).test(venue) ? venue : `${venue} ${year}`.trim();
+  return year && new RegExp(`\\b${year}\\b|['’]${year.slice(2)}$`).test(venue) ? venue : `${venue} ${year}`.trim();
 }
 
 /** Letters without accents, capitals and other differences that nobody types when searching. */

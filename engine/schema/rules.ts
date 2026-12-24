@@ -138,6 +138,11 @@ const siteRules = {
     en: 'PRISM does not know {field} and does not show it, so delete it if you do not need it yourself.',
     zh: '{field}不会显示，因为 PRISM 不认识它，自己用不到的话可以删掉。',
   },
+  'misplaced-field': {
+    severity: 'warning',
+    en: '{field} has no effect there, because it is a setting of the whole page, so move it to the top of the file, above the first line in square brackets.',
+    zh: '{field}写在这里不起作用，因为它是整个页面的设置，请把它移到文件开头，放在第一个带方括号的行之前。',
+  },
   'misspelt-field': {
     severity: 'warning',
     en: 'PRISM does not know {field}, so change it to “{suggestion}” if that is what you mean.',
@@ -279,6 +284,11 @@ const siteRules = {
     severity: 'warning',
     en: 'This section shows nothing, because it has no content, so add one of {fields}, or delete it.',
     zh: '这个区块没有内容，不会显示，请写上 {fields} 中的一个，或者删掉它。',
+  },
+  'section-no-blog': {
+    severity: 'warning',
+    en: 'This section shows nothing, because the menu has no blog, so add a page of type “blog” to the menu, or delete the section.',
+    zh: '这个区块不会显示，因为菜单里没有博客，请在菜单里加上“blog”类型的页面，或者删掉这个区块。',
   },
   'no-slash': {
     severity: 'warning',

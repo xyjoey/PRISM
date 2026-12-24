@@ -104,7 +104,10 @@ function checkSection(site: Site, page: Page, section: Record<string, unknown>, 
 
   const source = section.source || (type === 'publications' ? DEFAULT_PAPERS : undefined);
   const ownFields = contentFields.filter((field) => isUsedBy(type, sectionFields.shape[field]));
-  if (!source && !ownFields.some((field) => section[field])) {
+  if (type === 'posts') {
+    const hasBlog = [...site.pages.values()].some(({ target }) => Object.hasOwn(site.files, `content/${target}.toml`) && site.read(`content/${target}.toml`)?.data.type === 'blog');
+    if (!hasBlog) site.report('section-no-blog', place('type'));
+  } else if (!source && !ownFields.some((field) => section[field])) {
     site.report('section-empty', { ...place('type'), params: { fields: ownFields.map((field) => `“${field}”`).join(', ') } });
   }
   if (ownFields.includes('source')) checkSource(site, page, ['sections', index, 'source'], source);

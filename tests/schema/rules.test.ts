@@ -20,6 +20,7 @@ const ABOUT = 'content/about.toml';
 const AWARDS = 'content/awards.toml';
 const CV = 'content/cv.toml';
 const BIB = 'content/publications.bib';
+const PUBLICATIONS = 'content/publications.toml';
 
 const config = (from: string, to: string) => edit(CONFIG, from, to);
 const bib = (from: string, to: string) => edit(BIB, from, to);
@@ -113,6 +114,7 @@ const examples: Record<IssueCode, Example | Example[]> = {
     { wrong: config('[features]', '[features]\nmusic = true'), right: config('[features]', 'my_lab = "https://example.org/lab"\n\n[features]'), at: CONFIG, line: 'music = true' },
     { wrong: config('[features]', 'emails = [{ address = "ada@example.org" }]\n\n[features]'), right: config('[features]', 'phones = ["1234", "5678"]\n\n[features]'), at: CONFIG, line: 'emails = [' },
   ],
+  'misplaced-field': { wrong: edit(PUBLICATIONS, files[PUBLICATIONS], `${files[PUBLICATIONS]}\n[[buttons]]\nfield = "poster"\nnumbering = "up"\n`), at: PUBLICATIONS, line: 'numbering = "up"' },
   'misspelt-field': [
     { wrong: config('enable_likes', 'enable_like'), at: CONFIG, line: 'enable_like = true' },
     { wrong: config('last_updated', 'lastUpdated'), at: CONFIG, line: 'lastUpdated = "November 18, 2025"' },
@@ -221,6 +223,11 @@ const examples: Record<IssueCode, Example | Example[]> = {
     wrong: edit(ABOUT, 'type = "list"\ntitle = "News"\nsource = "news.toml"', 'type = "gallery"\n[[sections.items]]\ntitle = "Talk"'),
     right: edit(ABOUT, 'type = "list"\ntitle = "News"\nsource = "news.toml"', 'type = "gallery"\n[[sections.items]]\ntitle = "Talk"\nimage = "/ada.jpg"'),
     at: ABOUT, line: '[[sections.items]]',
+  },
+  'section-no-blog': {
+    wrong: edit(ABOUT, 'type = "list"\ntitle = "News"\nsource = "news.toml"', 'type = "posts"'),
+    right: { ...blog({ 'hello.md': goodPost, 'other.md': goodPost }), [ABOUT]: `${files[ABOUT]}\n[[sections]]\ntype = "posts"\nlimit = 2\n` },
+    at: ABOUT, line: 'type = "posts"',
   },
   'section-empty': [
     { wrong: edit(ABOUT, 'source = "bio.md"\n', ''), right: edit(ABOUT, 'source = "bio.md"', 'content = "Hello"'), at: ABOUT, line: 'type = "markdown"' },

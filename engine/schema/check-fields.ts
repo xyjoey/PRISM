@@ -50,7 +50,12 @@ export function checkFields(schema: z.ZodObject, file: string, toml: TomlFile, r
   for (const issue of result.error?.issues ?? []) {
     const path = issue.path as Path;
     if (issue.code === 'unrecognized_keys') {
-      reportUnknown(schemaAt(schema, path) as z.ZodObject, path, issue.keys, valueAt(toml.data, path) as Record<string, unknown>, add);
+      const values = valueAt(toml.data, path) as Record<string, unknown>;
+      // Whoever adds a field of the page at the end of the file adds it to the last block
+      const isOfPage = (key: string) =>
+        path.length > 0 && Object.hasOwn(schema.shape, key) && !Object.hasOwn(toml.data, key) && (schema.shape[key] as z.ZodType).safeParse(values[key]).success;
+      for (const key of issue.keys.filter(isOfPage)) add('misplaced-field', [...path, key]);
+      reportUnknown(schemaAt(schema, path) as z.ZodObject, path, issue.keys.filter((key) => !isOfPage(key)), values, add);
     } else if (!schemaAt(schema, path)) {
       // [social] takes any name, but only with text
       add('unknown-field', path);
