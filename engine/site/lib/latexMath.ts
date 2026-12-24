@@ -37,6 +37,10 @@ function withLook(nodes: BibTeXInlineNode[], look: Look): BibTeXInlineNode[] {
   return look === 'plain' ? content : [{ type: look, children: content }];
 }
 
+// Next to a function such as "\log", letters and numbers need a space, and brackets behind it do not: "2 sin x", "log(n)"
+const endsWithWord = (token = '') => /[\p{L}\d)\]}]$/u.test(mathSymbols[token.slice(1).trim()] ?? token.trim());
+const startsWithWord = (token = '') => /^([\p{L}\d{]|\\(?!left|right|big)[A-Za-z])/iu.test(token);
+
 /** Puts brackets around a part of a fraction or root, unless it is as clear without them. */
 const inBrackets = (nodes: BibTeXInlineNode[], clear = /^([\d.]+|\p{L}+|.)$/u): BibTeXInlineNode[] =>
   clear.test(textOf(nodes).trim()) ? nodes : [{ type: 'text', text: '(' }, ...nodes, { type: 'text', text: ')' }];
@@ -76,7 +80,7 @@ export function parseMath(source: string): BibTeXInlineNode[] | undefined {
     if (Object.hasOwn(mathSymbols, name)) return text(mathSymbols[name] + (/\s$/.test(written) && /^[=<>+-]/.test(tokens[at] ?? '') ? ' ' : ''));
     if (Object.hasOwn(mathRelations, name)) return text(` ${mathRelations[name]} `);
     if (Object.hasOwn(SPACES, name)) return text(SPACES[name]);
-    if (mathFunctions.has(name)) return text(name + (/\s$/.test(written) ? ' ' : ''));
+    if (mathFunctions.has(name)) return text((endsWithWord(tokens[at - 2]) ? ' ' : '') + name + (/\s$/.test(written) || startsWithWord(tokens[at]) ? ' ' : ''));
     if (Object.hasOwn(HATS, name)) return text(withHat(textOf(group()), name));
     if (Object.hasOwn(FONTS, name)) return withLook(group(), FONTS[name]);
     if (name === 'ensuremath') return group();
