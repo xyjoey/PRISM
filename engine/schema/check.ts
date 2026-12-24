@@ -28,9 +28,14 @@ export const templateTexts = [
   'john.doe@example.com', 'University of Example', '某某大学', 'City, Country', '城市，国家',
   'Example Award', '示例奖项', 'Example Course', '示例课程', 'Reviewed papers for...', '参与审阅论文。',
   'A sample post that shows what you can write.', '一篇示例文章，展示可以写哪些内容。', 'liu2024stability', 'smith2024constructive', 'brown2023monte', 'doe2025existence', 'liu2025algorithmic',
+  'liu2026lowrank', 'liu2026gradient', 'rossi2026benchmark', 'liu2025thesis',
   'Example Conference', '示例数论会议', 'Example Physical Society', '示例物理学会',
   'without ever writing down the full density matrix', '全程无需写出完整的密度矩阵', 'Draws the stability region of any Runge–Kutta method', '由系数表画出任意 Runge–Kutta 方法的稳定区域',
   'Every site knows its neighbours', '每个格点的邻居关系依然准确', 'scripts that run eleven solvers', '以同一套脚本测试十一种求解器',
+  'PhD Student in Computational Physics', '计算物理方向博士生', 'The scientific pictures come from my own simulations.', '科研图片均来自本人的模拟计算。',
+  'I like methods that come with a proof', '我偏爱兼有证明、短小程序和图示的方法', 'Spins of an Ising model: one colour points up',
+  // Each of them alone can be somebody's own interest
+  '"Open quantum systems",\n  "Statistical mechanics"', '"开放量子系统",\n  "统计力学"',
   'The simulation on my projects page', 'I develop numerical methods for quantum and statistical physics', '我研究量子物理和统计物理中的数值方法',
   '"https://scholar.google.com"', '"https://orcid.org"', '"https://github.com"', '"https://linkedin.com"', '"https://maps.google.com"',
 ];
@@ -126,6 +131,6 @@ function checkLeftovers({ files, report, translations, used }: Site, switchedOff
     if (merge) report('merge-marks', { file, line: merge });
     if (text.includes('\uFFFD')) report('encoding', { file, line: lineOf('\uFFFD') });
     const example = [...templateTexts, exampleLink].find((piece) => text.includes(piece));
-    if (example) report('template-text', { file, line: lineOf(example), params: { text: example.replace(/"/g, '') } });
+    if (example) report('template-text', { file, line: lineOf(example), params: { text: example.split(',\n')[0].replace(/"/g, '') } });
   }
 }

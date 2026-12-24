@@ -5,6 +5,7 @@ import path from 'node:path';
 import { after, describe, test } from 'node:test';
 import { z } from 'zod';
 import { runCheck, type CheckFormat } from '../../engine/node/check.ts';
+import { readContent } from '../../engine/node/content.ts';
 import { isClearDate } from '../../engine/schema/check-fields.ts';
 import { closest } from '../../engine/schema/closest.ts';
 import { aboutSchema, checkContent, configSchema, entrySchema, fieldMeta, newsSchema, pageSchemas, postSchema, translatedConfigSchema, unwrap } from '../../engine/schema/index.ts';
@@ -17,6 +18,12 @@ const codes = (...parameters: Parameters<typeof checkContent>) => checkContent(.
 test('the content of this repository has no errors and no warnings', () => {
   const { text, errors, warnings } = runCheck({ root: repository });
   assert.deepEqual([errors, warnings], [0, 0], text);
+});
+
+test('every file of the example is named as one, apart from those that anybody could have written', () => {
+  const named = checkContent(readContent(repository)).filter(({ code }) => code === 'template-text').map(({ file }) => file);
+  const others = Object.keys(readContent(repository)).filter((file) => !named.includes(file));
+  assert.deepEqual(others, ['content/blog.toml', 'content/publications.toml', 'content_zh/blog.toml', 'content_zh/publications.toml']);
 });
 
 describe('checkContent', () => {

@@ -140,8 +140,8 @@ const navigation = z.array(z.strictObject({
     'Menu text', 'Short name in the menu.',
     '菜单文字', '显示在菜单中的名称。', 'text')),
   type: z.enum(navigationTypes).optional().meta(label(
-    'Kind', '“page” for a page of this site, “link” for a file or another website.',
-    '类型', 'page 为站内页面，link 为文件或其他网站。')),
+    'Kind', '“page” for a page of this site, “section” for a section of the home page, such as href = "/#news", “link” for a file or another website.',
+    '类型', 'page 为站内页面，section 为首页区块（例如 href = "/#news"），link 为文件或其他网站。')),
   target: z.string().optional().meta(label(
     'Page', 'Name of the page’s file without .toml. It is also the page’s address.',
     '页面', '页面文件名，不含 .toml，同时也是页面网址。')),
