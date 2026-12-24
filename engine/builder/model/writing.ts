@@ -1,4 +1,9 @@
 // What the buttons and keys of a text do: from a text with its selection to the next one.
+import type { Node, Parent } from 'mdast';
+import { toString } from 'mdast-util-to-string';
+import { visit } from 'unist-util-visit';
+import { readLine } from '../../site/lib/markdownReader.ts';
+import type { Tagged } from '../../site/lib/markdownTags.ts';
 import { isInCode, isSignOf, lineAt, QUOTE, readLines, type Line } from './highlight.ts';
 
 /** A text with its cursor, or with a selection from `start` to `end`. */
@@ -61,87 +66,140 @@ function piecesOf({ text, start, end }: Writing): Piece[] {
   return pieces;
 }
 
-const runBefore = (text: string, at: number, sign: string) => {
-  let count = 0;
-  while (at - count > 0 && text[at - count - 1] === sign) count++;
-  return count;
-};
-const runAfter = (text: string, at: number, sign: string) => {
-  let count = 0;
-  while (text[at + count] === sign) count++;
-  return count;
-};
+type Sign = '**' | '*' | '`' | '$';
+/** What Markdown calls the words with each sign, and those in HTML */
+const NAMES: Record<Sign, string[]> = { '**': ['strong'], '*': ['emphasis', 'em'], '`': ['inlineCode'], $: ['inlineMath'] };
+/** Where visitors would see the signs of Markdown */
+const TAGS: Partial<Record<Sign, [string, string]>> = { '**': ['<b>', '</b>'], '*': ['<i>', '</i>'] };
 
-/** The piece without the signs in it, and how many of them it has on both sides */
-function signsOf(text: string, { start, end }: Piece, sign: string): Piece & { count: number } {
-  const [inFront, behind] = [runAfter(text.slice(0, end), start, sign), runBefore(text.slice(start), end - start, sign)];
-  const isAll = inFront >= end - start;
-  const inner = isAll ? { start, end } : { start: start + inFront, end: end - behind };
-  return { ...inner, count: Math.min(3, runBefore(text, inner.start, sign), runAfter(text, inner.end, sign)) };
+/** A part of a line that belongs together, such as a link, a formula or words with a mark */
+interface Part extends Piece {
+  name: string;
+  /** The words between its signs, which pictures and bare addresses do not have */
+  words?: Piece;
 }
 
-/** One star is italic, two are bold and three are both. */
-const holds = (count: number, mark: string) => (mark === '**' ? count >= 2 : mark === '*' ? count % 2 === 1 : count > 0);
+/** The parts of the line at a place, as the website reads them. Stars in a formula, in code or of an author are no marks. */
+function partsIn(text: string, at: number): Part[] {
+  const line = text.slice(lineStart(text, at), lineEnd(text, at));
+  const { quote, signs } = startOf(line);
+  const rest = line.slice(quote.length + signs.length);
+  const first = lineStart(text, at) + line.length - rest.trimStart().length;
+  const parts: Part[] = [];
+  for (const each of readLine(rest)) {
+    visit(each as Node, (node) => {
+      if (!node.position || node.type === 'text') return;
+      const [start, end] = [node.position.start, node.position.end].map(({ offset }) => first + offset!);
+      const [sign = ''] = { strong: ['**'], emphasis: ['*'] }[node.type as string] ?? /^(?:`+|\$+|~+|<\w+>)/.exec(text.slice(start, end)) ?? [];
+      // A link has its address behind the words
+      const last = text[start] === '[' && 'children' in node ? (node as Parent).children.at(-1)?.position?.end.offset : undefined;
+      const words = last !== undefined ? { start: start + 1, end: first + last } : sign ? { start: start + sign.length, end: end - sign.length - Number(node.type === 'tagged') } : undefined;
+      parts.push({ name: node.type === 'tagged' ? (node as Tagged).data!.hName! : node.type, start, end, words });
+    });
+  }
+  return parts;
+}
 
-/** The words in the line of a place that have exactly this mark */
-function markedIn(text: string, at: number, mark: string): Piece[] {
-  if (mark[0] !== '*') return [];
-  const from = lineStart(text, at);
-  const sign = mark.replaceAll('*', String.raw`\*`);
-  const found = text.slice(from, lineEnd(text, at)).matchAll(new RegExp(String.raw`(?<!\*)${sign}(?![\s*])(.*?[^\s*])${sign}(?!\*)`, 'g'));
-  return [...found].map(({ index, 1: words }) => ({ start: from + index + mark.length, end: from + index + mark.length + words.length }));
+/** Signs in there are no marks */
+const isLiteral = ({ name }: Part) => name.startsWith('inline');
+const isIn = (inner: Piece, outer: Piece) => inner.start >= outer.start && inner.end <= outer.end;
+const union = (one: Piece, other: Piece): Piece => ({ start: Math.min(one.start, other.start), end: Math.max(one.end, other.end) });
+/** What visitors read in a line */
+const readIn = (text: string, at: number) => toString(readLine(text.slice(lineStart(text, at), lineEnd(text, at))));
+
+const isAt = (at: number, { start, end }: Piece) => at >= start && at < end;
+const isSign = (marks: Part[], at: number) => marks.some((part) => isAt(at, part) && !isAt(at, part.words!));
+
+/** A piece without the signs of marks at its ends */
+function withoutSigns({ start, end }: Piece, marks: Part[]): Piece {
+  while (start < end && isSign(marks, start)) start++;
+  while (end > start && isSign(marks, end - 1)) end--;
+  return { start, end };
+}
+
+/** The words of a piece without the signs at its ends, and the words around them that have the mark */
+function wordsOf(text: string, piece: Piece, mark: Sign) {
+  const parts = partsIn(text, piece.start);
+  const own = parts.filter(({ name, words }) => words && NAMES[mark].includes(name)) as Array<Required<Part>>;
+  const marks = mark in TAGS ? parts.filter(({ name }) => [...NAMES['**'], ...NAMES['*']].includes(name)) : own;
+  const words = withoutSigns(piece, marks);
+  return { parts, own, marks, words, around: own.find((part) => isIn(words, part.words)) };
+}
+
+/** Puts a mark around the words of a line, or takes it away from them. The other marks, and what the line says, stay as they are. */
+function setMark(text: string, { parts, own, words, around: outer }: ReturnType<typeof wordsOf>, mark: Sign, isOn: boolean): Writing {
+  let whole: Piece = words;
+  let all: Piece = outer ?? words;
+  if (!isOn && outer) {
+    // Half a link or half of other marks cannot lose it alone
+    const inside = parts.filter((part) => part !== outer && isIn(part, outer.words) && part.start < words.end && part.end > words.start);
+    whole = inside.reduce(union, words);
+  } else if (isOn && !outer) {
+    // Words with the same mark that touch become one, and half a formula or link cannot have one
+    const isPart = (part: Part) => {
+      if (isIn(part, whole)) return false;
+      if (NAMES[mark].includes(part.name)) return part.start <= whole.end && part.end >= whole.start;
+      return part.start < whole.end && part.end > whole.start && (isLiteral(part) || !part.words || !isIn(whole, part.words));
+    };
+    for (let next = parts.find(isPart); next; next = parts.find(isPart)) whole = union(whole, next);
+    all = whole;
+  } else return { text, ...words };
+
+  const taken = isOn ? own.filter((part) => isIn(part, whole)) : [];
+  const plain = (start: number, end: number) => text.slice(start, end).split('').filter((_, index) => !isSign(taken, start + index)).join('');
+  const write = ([open, close]: [string, string]) => {
+    let result = text.slice(0, all.start);
+    const marked: Piece[] = [];
+    const add = (words: string, hasMark: boolean) => {
+      const start = result.length + words.length - words.trimStart().length;
+      if (hasMark && words.trim()) marked.push({ start: start + open.length, end: start + open.length + words.trim().length });
+      result += hasMark ? around(words, open, close) : words;
+    };
+    if (outer) add(text.slice(outer.words.start, whole.start), true);
+    const start = result.length + (isOn ? open.length : 0) + plain(whole.start, words.start).length;
+    add(plain(whole.start, whole.end), isOn);
+    if (outer) add(text.slice(whole.end, outer.words.end), true);
+    return { text: result + text.slice(all.end), start, end: start + plain(words.start, words.end).length, marked };
+  };
+  const tags = TAGS[mark];
+  if (!tags) return write([mark, mark]);
+
+  // Next to some letters, stars are no marks. If nothing helps, the text stays as it is.
+  const read = readIn(text, words.start);
+  const isRight = (next: ReturnType<typeof write>) => {
+    const { own, marks, around: found } = wordsOf(next.text, next, mark);
+    // In ***both***, nobody knows which stars are whose
+    const [wanted, now] = [next.marked, own.map(({ words }) => words)].map((pieces) => pieces.map((piece) => withoutSigns(piece, marks)));
+    return readIn(next.text, next.start) === read && isOn === Boolean(found) && wanted.every((piece) => now.some((other) => isIn(piece, other) && isIn(other, piece)));
+  };
+  return [write([mark, mark]), write(tags)].find(isRight) ?? { text, ...words };
 }
 
 /** Puts marks around the selected words in each line, or takes them away. Without a selection, it writes an example to type over. */
-export function toggleMark(writing: Writing, mark: '**' | '*' | '`' | '$', example: string): Writing {
+export function toggleMark(writing: Writing, mark: Sign, example: string): Writing {
   const { text, start } = writing;
-  const sign = mark[0];
   const pieces = piecesOf(writing);
-
   if (pieces.length === 0) {
-    const from = lineStart(text, start);
     // At the end inside of marked words, the button leaves them
-    const runs = [...text.slice(from, lineEnd(text, start)).matchAll(sign === '`' ? /(`)([^`]+)`/g : sign === '$' ? /(\$)([^$]+)\$/g : /(\*{1,3})(?![\s*])(.*?[^\s*])\1/g)];
-    const run = runs.find(({ index, 0: all, 1: signs }) => holds(signs.length, mark) && start > from + index + signs.length && start === from + index + all.length - signs.length);
-    if (run) return { text, start: start + run[1].length, end: start + run[1].length };
+    const ended = partsIn(text, start).find(({ name, words }) => NAMES[mark].includes(name) && words?.end === start);
+    if (ended) return { text, start: ended.end, end: ended.end };
     const next = put(writing, mark + example + mark);
     return { ...next, start: next.start - mark.length - example.length, end: next.start - mark.length };
   }
 
-  const size = mark.length;
-  const found = pieces.map((piece) => {
-    const signs = signsOf(text, piece, sign);
-    const marked = signs.count ? [] : markedIn(text, piece.start, mark);
-    return { ...signs, marked, outer: marked.find((words) => words.start <= signs.start && words.end >= signs.end) };
-  });
-  const isOn = found.every(({ count, outer }) => outer || holds(count, mark));
-  if (isOn && found.length === 1 && text.slice(found[0].start, found[0].end) === example && found[0].count === size) {
-    return put({ text, start: found[0].start - size, end: found[0].end + size }, '');
-  }
+  const found = pieces.map((piece) => wordsOf(text, piece, mark)).filter(({ words }) => words.end > words.start);
+  if (found.length === 0) return writing;
+  const isOn = !found.every(({ around: outer }) => outer);
+  const [{ parts, words, around: outer }] = found;
+  if (outer && found.length === 1 && text.slice(words.start, words.end) === example && isIn(outer.words, words) && !parts.some((part) => part.words && part !== outer && isIn(part.words, outer))) return put({ text, ...outer }, '');
 
-  let result = '';
-  let done = 0;
-  const ends: Piece[] = [];
-  for (const { start: a, end: b, count, marked, outer } of found) {
-    const signs = sign.repeat(holds(count, mark) === isOn ? Math.max(0, count + (isOn ? -size : size)) : count);
-    let [from, to, before, words, after] = [a - count, b + count, signs, text.slice(a, b), signs];
-    if (isOn && outer) {
-      [from, to] = [outer.start - size, outer.end + size];
-      [before, after] = [around(text.slice(outer.start, a), mark), around(text.slice(b, outer.end), mark)];
-    } else if (!isOn) {
-      // Words with the same mark that touch become one, because visitors would see the signs between them
-      const touching = marked.filter((other) => other.end + size >= a && other.start - size <= b);
-      const isSign = (at: number) => touching.some(({ start, end }) => (at >= start - size && at < start) || (at >= end && at < end + size));
-      const plain = (start: number, end: number) => text.slice(start, end).split('').filter((_, index) => !isSign(start + index)).join('');
-      [from, to] = [Math.min(from, ...touching.map(({ start }) => start - size)), Math.max(to, ...touching.map(({ end }) => end + size))];
-      [before, words, after] = [before + plain(from, a - count), plain(a, b), plain(b + count, to) + after];
-    }
-    result += text.slice(done, from) + before;
-    ends.push({ start: result.length, end: result.length + words.length });
-    result += words + after;
-    done = to;
+  // From the last line on, so that the places above stay right
+  let result: Writing = { ...writing, end: 0 };
+  for (const each of found.toReversed()) {
+    const next = setMark(result.text, each, mark, isOn);
+    result = { text: next.text, start: next.start, end: result.end ? result.end + next.text.length - result.text.length : next.end };
   }
-  return { text: result + text.slice(done), start: ends[0].start, end: ends.at(-1)!.end };
+  return result;
 }
 
 const kindOf = (mark: string) => (/^\d/.test(mark) ? 'number' : mark.trim());

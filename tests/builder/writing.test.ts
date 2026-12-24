@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import fc from 'fast-check';
+import type { Nodes } from 'mdast';
 import { isInCode, readLines, readTokens } from '../../engine/builder/model/highlight.ts';
 import { changeBetween, placeAfter, retype, samePlace, withLineEnds } from '../../engine/builder/model/text-change.ts';
 import { addBox, addFootnote, addFormula, addLink, addSource, changeIndent, continueBlock, endCode, insertBlock, insertFormatted, insertText, lengthOf, linkTo, pictureAt, toggleBlock, toggleMark, writePicture, type Writing } from '../../engine/builder/model/writing.ts';
+import { readLine } from '../../engine/site/lib/markdownReader.ts';
 
 /** Square brackets in the examples show the selection, and one bar shows the cursor. */
 function read(marked: string): Writing {
@@ -47,6 +49,52 @@ describe('bold and italic', () => {
     assert.equal(bold('⟦**one** two\nthree⟧'), '**⟦one two**\n**three⟧**');
     assert.equal(italic('**one ⟦two⟧ three**'), '**one *⟦two⟧* three**');
     assert.equal(bold('**one** ⟦two⟧'), '**one** **⟦two⟧**');
+  });
+
+  test('leave formulas, code and other stars as they are', () => {
+    assert.equal(italic('⟦Both $x^*$ and $y^*$ hold.⟧'), '*⟦Both $x^*$ and $y^*$ hold.⟧*');
+    assert.equal(bold('⟦Use `x**2` or `y**2` here.⟧'), '**⟦Use `x**2` or `y**2` here.⟧**');
+    assert.equal(italic(String.raw`The policy $\pi^*$ is ⟦unique⟧ if $V^*$ is.`), String.raw`The policy $\pi^*$ is *⟦unique⟧* if $V^*$ is.`);
+    assert.equal(italic(String.raw`\*⟦p⟧ < 0.05, \*\*p < 0.01`), String.raw`\**⟦p⟧* < 0.05, \*\*p < 0.01`);
+    assert.equal(bold('text $a⟦b⟧c$'), 'text **$a⟦b⟧c$**');
+    assert.equal(italic('⟦Ada*, Bob*, Carl⟧'), '<i>⟦Ada*, Bob*, Carl⟧</i>', 'signs that would show up become HTML');
+    assert.equal(italic('<i>⟦Ada*, Bob*, Carl⟧</i>'), '⟦Ada*, Bob*, Carl⟧');
+  });
+
+  test('take whole links and other marks along', () => {
+    assert.equal(bold('⟦**Ada** and **Charles**⟧'), '**⟦Ada and Charles⟧**');
+    assert.equal(bold('see [the ⟦page](u) now⟧'), 'see **[the ⟦page](u) now⟧**');
+    assert.equal(bold('**see [the ⟦page⟧](u) now**'), '**see** [the ⟦page⟧](u) **now**');
+    assert.equal(bold('*a ⟦b* c⟧'), '***a ⟦b* c⟧**');
+  });
+
+  test('change only the look of the words, whatever stands around them', () => {
+    /** Each letter with whether it is bold and italic */
+    const lettersOf = (nodes: Nodes[], marks: string[] = []): string[] => nodes.flatMap((node) => {
+      if ('children' in node) return lettersOf(node.children, [...marks, node.type === 'tagged' ? node.data!.hName! : node.type === 'emphasis' ? 'em' : node.type]);
+      return [...('value' in node ? node.value : node.type)].filter((letter) => letter.trim()).map((letter) => [letter, ...['strong', 'em'].filter((mark) => marks.includes(mark))].join(' '));
+    });
+    const plain = (letters: string[]) => letters.map((letter) => letter.split(' ')[0]).join('');
+    const clean = ['one', 'two', ' ', ' ', '重要', '。', '“', '”', ',', '(', ')', '$x^*$', '`a**b`', '[link](u)', '[a *b* c](u)', '重**四**要', ' *five* ', 'a ***six*** b', ' <b>(seven)</b>', String.raw`\*`];
+    const run = (words: string[], check: (text: string, next: Writing, mark: '**' | '*') => void) => {
+      const lines = fc.array(fc.constantFrom(...words), { minLength: 1, maxLength: 9 }).map((parts) => parts.join(''));
+      fc.assert(fc.property(lines, fc.nat(), fc.nat(), fc.constantFrom('**' as const, '*' as const), (text, one, other, mark) => {
+        const [start, end] = [one % (text.length + 1), other % (text.length + 1)].sort((a, b) => a - b);
+        // Nobody selects half of \* or half of a tag
+        if ([start, end].some((at) => /\\$|<\/?b?$/.test(text.slice(0, at)))) return;
+        const next = toggleMark({ text, start, end }, mark, 'example');
+        if (!next.text.includes('example')) check(text, next, mark);
+      }), { numRuns: 2000 });
+    };
+    const read = (text: string) => lettersOf(readLine(text));
+    run([...clean, '*', '**', '***', '_', '<b>', 'https://a.org/x*y '], (text, next) => assert.equal(plain(read(next.text)), plain(read(text)), `${text} → ${next.text}`));
+    // A second press takes back what the first one did to the words that are still selected
+    run(clean, (text, next, mark) => {
+      if (next.text === text) return;
+      const count = (line: string) => read(line).filter((letter) => letter.split(' ').includes(mark === '*' ? 'em' : 'strong')).length;
+      const again = toggleMark(next, mark, 'example').text;
+      assert.ok((count(next.text) - count(text)) * (count(again) - count(next.text)) <= 0 && again !== next.text, `${text} → ${next.text} → ${again}`);
+    });
   });
 
   test('leave spaces and the signs of lists outside', () => {
