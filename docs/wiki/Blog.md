@@ -1,6 +1,8 @@
 **English** · [中文](博客)
 
-The blog is optional. It shows posts with the newest first, and it has tags, a table of contents for longer posts, links to the next and the previous post, and an RSS feed.
+The blog is optional. It shows posts with the newest first, and it has tags, a table of contents, search, links between posts and papers, and an RSS feed.
+
+![The list of posts, and the beginning of a post](images/blog.webp)
 
 ## Switch it on or off
 

@@ -12,7 +12,7 @@ PRISM makes an academic homepage from a few text files: who you are, your papers
 
 - **Papers from BibTeX**, with search, filters, buttons for PDF, code and slides, badges, and links to co-authors
 - **Pages made of sections**: text, papers, news, cards, timelines, photo galleries, maps and videos
-- **An optional blog** with formulas, coloured code, tags and RSS
+- **An optional blog** with formulas, code, boxes, videos, tags, search and RSS. Posts and papers link to each other
 - **Eight themes** in light and dark, with your own colours, fonts and CSS
 - **Several languages** next to each other
 - **A check** that names mistakes with file, line, and what to do

@@ -23,11 +23,16 @@ PRISM 2 is a new version from the ground up. Your content files stay valid. [Mov
 
 ### Pages
 - Every page can have `[[sections]]`: text, papers, lists, cards, timelines, galleries, posts, buttons, and code from other websites, such as maps and videos.
-- An optional blog with tags, drafts, a table of contents, translations and RSS.
-- Tables, footnotes, task lists, formulas, coloured code and pictures with captions in all texts.
+- Tables, footnotes, task lists, formulas, coloured code with a copy button, boxes for notes and theorems, videos, and pictures with captions in all texts.
 - Cards can have a picture, a link, buttons, tags, and up to three columns.
 - Components of your own in `custom/sections/`, for people who write React.
 - The example website shows all of this once: nine papers with badges, buttons and pages of their own, projects with a gallery and a small simulation, timelines in the CV, and a blog with three posts. PRISM Builder takes it out when you start.
+
+### Blog
+- An optional blog with tags, drafts, covers, translations and an RSS feed with full texts. It is a list, one line per post below its year, or cards, and long blogs have a search field.
+- Posts are set like articles, with a table of contents that follows the reader, captions for tables, and pictures side by side that open larger.
+- A post can name the papers it is about. It shows them at the end, and each paper gets a button that leads to the post.
+- Shared links to a post show its picture, title and summary.
 
 ### Look
 - Eight themes in light and dark: classic, clay, mono, silver, indigo, paper, ivy and rosewood. Set your own colours, font, corners, width, spacing, cards and menu in `[theme]`, and write CSS into `content/custom.css`.
