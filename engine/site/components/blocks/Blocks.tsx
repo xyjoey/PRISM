@@ -15,14 +15,17 @@ import NewsList from './NewsList';
 import Notice from './Notice';
 import Timeline from './Timeline';
 
-interface BlockProps {
-    block: BlockData;
-    /** Place on the page, for the entrance animation */
-    index: number;
+interface LookProps {
     /** Smaller, for the column next to the photo */
     compact?: boolean;
     /** Below the heading of a page on the homepage */
     nested?: boolean;
+}
+
+interface BlockProps extends LookProps {
+    block: BlockData;
+    /** Place on the page, for the entrance animation */
+    index: number;
     /** The address of the page keeps what visitors search for in this list of papers */
     keepsChoice?: boolean;
 }
@@ -61,15 +64,15 @@ function BlockBody({ block, compact, keepsChoice }: Pick<BlockProps, 'block' | '
 }
 
 /** One part of a page: heading and description, if there are any, and what the kind of block shows. */
-export default function Block({ block, index, compact, nested, keepsChoice }: BlockProps) {
+function Block({ block, index, compact, nested, keepsChoice }: BlockProps) {
     const messages = useMessages();
-    const { id, title, description } = block;
+    const { id, title, description, isHalf } = block;
     const Heading = nested ? 'h3' : 'h2';
     const more = 'more' in block && block.more;
 
     return (
         // The place to scroll to stays outside of the animation, which moves its content
-        <section id={id} className="scroll-mt-24">
+        <section id={id} className={cn('min-w-0 scroll-mt-24', !isHalf && '@xl:col-span-2')}>
             <div className="animate-fade-up" style={{ animationDelay: `${Math.min(0.2 + 0.1 * index, 0.5)}s` }}>
                 {(title || more) && (
                     <div className="flex items-center justify-between mb-4">
@@ -86,8 +89,22 @@ export default function Block({ block, index, compact, nested, keepsChoice }: Bl
                     </div>
                 )}
                 {description && <Markdown content={description} className="markdown-compact leading-relaxed text-neutral-600 dark:text-neutral-500 max-w-2xl mb-4" />}
-                <BlockBody block={block} compact={compact} keepsChoice={keepsChoice} />
+                <BlockBody block={block} compact={compact || isHalf} keepsChoice={keepsChoice} />
             </div>
         </section>
+    );
+}
+
+/** The parts of a page below each other. Two halves in a row stand side by side where there is room. */
+export default function Blocks({ blocks, ...look }: LookProps & { blocks: BlockData[] }) {
+    // Several lists cannot share one address, and those on the homepage have none
+    const firstList = look.compact ? -1 : blocks.findIndex((block) => block.type === 'publications' && block.view === 'full');
+
+    return (
+        <div className="@container">
+            <div className={cn('grid grid-cols-1 gap-x-8 @xl:grid-cols-2', look.compact ? 'gap-y-8' : 'gap-y-12')}>
+                {blocks.map((block, index) => <Block key={index} block={block} index={index} keepsChoice={index === firstList} {...look} />)}
+            </div>
+        </div>
     );
 }

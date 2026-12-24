@@ -25,6 +25,8 @@ export interface ItemData {
   links: LinkData[];
   tags: string[];
   badges: Badge[];
+  /** Of the row, if it is not what the columns say */
+  width?: 'full' | 'half';
 }
 
 interface BlockHead {
@@ -32,6 +34,8 @@ interface BlockHead {
   id?: string;
   title?: string;
   description?: MarkdownHtml;
+  /** Two halves in a row stand side by side. */
+  isHalf?: boolean;
 }
 
 export type ImageFit = 'cover' | 'contain';

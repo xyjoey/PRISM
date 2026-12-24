@@ -12,7 +12,7 @@ import { duplicateItem } from '../model/duplicate.ts';
 import { withLineEnds } from '../model/text-change.ts';
 import { arrangeList, hasFile, moved, readTable, setValue, valueAt, without, type Data } from '../model/toml.ts';
 import BadgesField from './BadgesField.tsx';
-import { Field, focusOn, Lines, LongText, More, Problems, Select, Switch, TextInput } from './controls.tsx';
+import { Field, focusOn, Lines, LongText, More, Problems, Segments, Select, Switch, TextInput } from './controls.tsx';
 import DateField from './DateField.tsx';
 import { PictureField } from './files.tsx';
 import IconField from './IconField.tsx';
@@ -38,7 +38,16 @@ const short = new Map([['title', 1], ['subtitle', 1], ['institution', 1], ['desc
 /** Whether a field means something for this kind of section. The schema says so, or the list below. */
 function isFor(name: string, field: z.ZodType, type: string): boolean {
   const { onlyFor } = (fieldMeta(field) ?? {}) as { onlyFor?: string[] };
-  return onlyFor?.includes(type) ?? notFor[name]?.includes(type) !== true;
+  return !type || (onlyFor?.includes(type) ?? notFor[name]?.includes(type) !== true);
+}
+
+/** The kind of section that a form is about. A card or an entry does not say it itself, but the section or page around it does. */
+export function kindOf(files: ProjectFiles, file: string, path: Path): string {
+  const own = textOf(tableOf(shownAt(files, file, path)).type);
+  if (own || typeof path.at(-1) !== 'number') return own;
+  if (path.at(-2) === 'news') return 'list';
+  const around = textOf(tableOf(shownAt(files, file, path.slice(0, -2))).type);
+  return around === 'card' ? 'cards' : around;
 }
 const notFor: Record<string, string[]> = { filter: ['markdown', 'list'], limit: ['markdown', 'list'], source: ['publications'] };
 
@@ -116,7 +125,7 @@ export interface FormProps {
 export default function SchemaForm({ schema, file, path = [], skip = [], only, hints }: FormProps) {
   const { files } = useStudio();
   const value = shownAt(files, file, path);
-  const type = textOf(tableOf(value).type);
+  const type = kindOf(files, file, path);
   const fields = Object.entries(shapeOf(schema, value)).filter(([name, field]) => isFor(name, field, type) && !skip.includes(name) && (!only || only.includes(name)) && !fieldMeta(field)?.movedTo && !(unwrap(field) instanceof z.ZodLiteral) && !hasOther(name, tableOf(value)));
   // Decided once, so that a field stays in its place while somebody types in it
   const [filled] = useState(() => new Set(Object.keys(tableOf(value)).filter((name) => textOf(tableOf(value)[name]))));
@@ -170,13 +179,20 @@ function SchemaControl({ name, schema, file, path, hint }: SchemaFieldProps) {
 
   if (inner instanceof z.ZodBoolean) return <Switch id={id} label={label} help={help} checked={(value ?? original) === true} onChange={(checked) => change(label, checked)} />;
   if (meta?.control === 'theme') return <Field label={label} help={help} issues={issues}><ThemeChoice value={textOf(value)} onChange={(next) => change(label, next)} /></Field>;
+  if (name === 'width' && path[0] !== 'theme') {
+    // Sections are as wide as the page if nobody says anything. Cards and pictures follow the columns.
+    const isSection = path.at(-3) === 'sections';
+    const choices = [...(isSection ? [] : [{ value: '', name: t('widthByColumns') }]), { value: isSection ? '' : 'full', name: t('widthFull') }, { value: 'half', name: t('widthHalf') }];
+    const chosen = isSection && value === 'full' ? '' : textOf(value);
+    return <Field label={label} help={help} issues={issues}><Segments label={label} value={chosen} choices={choices} onChange={(next) => change(label, next || undefined)} /></Field>;
+  }
   if (inner instanceof z.ZodEnum) {
     const nameOf = (option: string) => (meta?.control === 'font' && fontList.find(({ name: font }) => font === option)?.title[locale]) || optionName(option, locale);
     const choices = (inner.options as string[]).map((option) => ({ value: option, name: nameOf(option) }));
     const ofTheme = path[0] === 'theme' && name !== 'mode';
     return (
       <Field label={label} issues={issues} htmlFor={id}>
-        <Select {...shared} value={textOf(value)} choices={[...(ofTheme || (schema instanceof z.ZodOptional && !textOf(value)) ? [{ value: '', name: ofTheme ? t('likeTheme') : '' }] : []), ...choices]} onChange={(next) => change(label, next || undefined)} />
+        <Select {...shared} value={textOf(value)} choices={[...(ofTheme || (schema instanceof z.ZodOptional && !textOf(value)) ? [{ value: '', name: t(ofTheme ? 'likeTheme' : 'usual') }] : []), ...choices]} onChange={(next) => change(label, next || undefined)} />
       </Field>
     );
   }

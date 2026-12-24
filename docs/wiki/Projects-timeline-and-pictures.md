@@ -47,7 +47,7 @@ target = "projects"
 href = "/projects"
 ```
 
-Every line is optional. A card can also have an `icon` in front of its title. `columns` can be 1, 2 or 3, and phones show fewer. For logos, add `image_fit = "contain"` below `columns`, so that nothing is cut off. `link` is where the title and the picture lead to, and `links` are buttons at the bottom.
+Every line is optional. A card can also have an `icon` in front of its title. `columns` can be 1, 2 or 3, and phones show fewer. A single card can differ from the others: `width = "full"` gives it a whole row, with the picture on the left, and `width = "half"` gives it half a row. Pictures of a gallery have the same field. For logos, add `image_fit = "contain"` below `columns`, so that nothing is cut off. `link` is where the title and the picture lead to, and `links` are buttons at the bottom.
 
 ## Education and positions as a timeline
 

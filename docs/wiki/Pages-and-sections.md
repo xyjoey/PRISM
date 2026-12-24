@@ -102,6 +102,8 @@ href = "/research"
 
 Each section can have a `title` and a `description`. Without a title it follows the section above without a heading. A section with nothing to show is left out.
 
+Two sections in a row with `width = "half"` stand side by side. On phones they are below each other.
+
 With an `id`, a section has an address of its own: `/research#papers`, and `/#news` on the home page.
 
 [All fields](All-fields#sections) lists everything that a section can have.

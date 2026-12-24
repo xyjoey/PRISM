@@ -33,7 +33,7 @@ const DEFAULT_LIMIT = 5;
 const countOf = (value: unknown) => (Number(value) >= 1 ? Math.floor(Number(value)) : undefined);
 const isEmpty = (value: unknown) => value === undefined || (Array.isArray(value) && value.length === 0);
 
-function toItem({ title, subtitle, date, place, content, image, icon, link, links, tags, badges }: ItemConfig, type: SectionType, locale?: string): ItemData {
+function toItem({ title, subtitle, date, place, content, image, icon, link, links, tags, badges, width }: ItemConfig, type: SectionType, locale?: string): ItemData {
   // News and captions are lines, and the others can have paragraphs and lists
   const render = type === 'list' || type === 'gallery' ? renderInline : (text: string) => renderMarkdown(text, { locale });
   const picture = toImageAddress(image);
@@ -52,10 +52,11 @@ function toItem({ title, subtitle, date, place, content, image, icon, link, link
     links: resolveLinks(links),
     tags: textsOf(tags),
     badges: resolveBadges(badges, locale),
+    ...((width === 'full' || width === 'half') && { width }),
   };
 }
 
-const showsSomething = (item: ItemData) => Object.values(item).some((value) => (Array.isArray(value) ? value.length > 0 : value));
+const showsSomething = (item: ItemData) => Object.entries(item).some(([name, value]) => name !== 'width' && (Array.isArray(value) ? value.length > 0 : value));
 
 /** Finds the addresses in HTML of the owner. What data-src="x1" means only its script knows, and only a script fills in "${name}". */
 const markAddresses = (html: string) =>
@@ -153,7 +154,7 @@ export function loadBlocks(config: BasePageConfig, place: Place, taken: Set<stri
   const main = type && loadBlock({ view: 'full', ...config, type }, place, true);
   const sections = tablesOf<SectionConfig>(config.sections).flatMap((section) => {
     const block = loadBlock(section, place);
-    return block ? [{ id: uniqueId(section.id), title: textOf(section.title), description: textsOf(section.description).map((text) => renderMarkdown(text, { locale: place.locale }))[0], ...block }] : [];
+    return block ? [{ id: uniqueId(section.id), title: textOf(section.title), description: textsOf(section.description).map((text) => renderMarkdown(text, { locale: place.locale }))[0], ...(section.width === 'half' && { isHalf: true }), ...block }] : [];
   });
 
   return main ? [main, ...sections] : sections;

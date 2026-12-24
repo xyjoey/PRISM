@@ -210,6 +210,11 @@
     padding: calc(var(--spacing) * 4) calc(var(--spacing) * 4 * var(--card-box));
   }
 
+  /* Without a box around the card, the picture keeps away from the line above it */
+  .card-picture {
+    margin-top: calc(var(--spacing) * 4 * (1 - var(--card-box)));
+  }
+
   .card:hover {
     background: var(--card-hover);
     box-shadow: var(--card-shadow-hover);
@@ -243,6 +248,28 @@
     border-top: calc(1px * (1 - var(--card-box))) solid var(--neutral-200);
     border-radius: calc(0.5rem * var(--round) * var(--card-box));
     background: color-mix(in srgb, var(--panel) calc(var(--card-box) * 100%), transparent);
+  }
+
+  /* One of several choices, such as a tag or a year. A line below it shows which one is chosen. */
+  .choice {
+    flex-shrink: 0;
+    padding-block: 0.25rem;
+    border-bottom: 2px solid transparent;
+    color: var(--neutral-600);
+    font-weight: 500;
+    line-height: 1.25rem;
+    white-space: nowrap;
+    transition: color 0.2s;
+  }
+
+  .choice:hover {
+    color: var(--accent);
+  }
+
+  .choice[aria-current],
+  .choice[aria-pressed="true"] {
+    border-color: var(--accent);
+    color: var(--primary);
   }
 
   .menu-mark {

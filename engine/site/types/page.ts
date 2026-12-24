@@ -21,6 +21,7 @@ export interface ItemConfig {
     links?: LinkConfig[];
     tags?: string[];
     badges?: string[];
+    width?: 'full' | 'half';
 }
 
 /** How a list of papers looks. Every option can be left out. */
@@ -44,6 +45,7 @@ export interface SectionConfig extends PaperListOptions {
     type: SectionType;
     title?: string;
     description?: string;
+    width?: 'full' | 'half';
     /** A file in content/ that holds the text, the papers or the items */
     source?: string;
     content?: string;

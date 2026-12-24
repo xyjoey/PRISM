@@ -55,13 +55,24 @@ date = "Summer 2024"
 content = "Made a library for tensor networks four times faster on graphics cards."
 icon = "cpu"
 
-# A short text can also stand here, without a file of its own
+# A short text can also stand here, without a file of its own. Two sections with half the width stand side by side.
 [[sections]]
 id = "skills"
 type = "markdown"
 title = "Skills"
+width = "half"
 content = """
 - **Programming:** Python, C++, Julia, Fortran when necessary
 - **Methods:** Monte Carlo, tensor networks, splitting methods, high-performance computing
-- **Languages:** Chinese (native), English (fluent), French (basic)
+"""
+
+[[sections]]
+id = "languages"
+type = "markdown"
+title = "Languages"
+width = "half"
+content = """
+- **Chinese:** native
+- **English:** fluent
+- **French:** basic
 """

@@ -31,7 +31,23 @@ items = [{ title = "Robot", subtitle = "Lead", date = 2024, content = "It *walks
     assert.match(textIn(main), /Robot 2024 Lead It walks . C\+\+ Code/);
     assert.match(main, /<img[^>]*src="\.\.\/robot\.png"/);
     assert.deepEqual(linksIn(main), ['../publications/', '../publications/', 'https://github.com/ada/robot']);
-    assert.match(main, /sm:grid-cols-2/);
+    assert.match(main, /col-span-3/, 'two in a row');
+  });
+
+  it('gives single cards and pictures another width than the columns say', () => {
+    const widths = (html: string) => html.match(/(?<= )col-span-\d(?: @xl:col-span-\d)?(?: @2xl:col-span-\d)?|(?<=")col-span-\d(?: @xl:col-span-\d)?/g);
+    const items = (type: string, columns: number) => `type = "${type}"\ncolumns = ${columns}\nitems = [{ title = "A", image = "/a.png", width = "full" }, { title = "B", image = "/b.png" }, { title = "C", image = "/c.png", width = "half" }, { title = "D", image = "/d.png", width = "wide" }]`;
+    assert.deepEqual(widths(drawPage(section(items('cards', 2))).main), ['col-span-6', 'col-span-6 @xl:col-span-3', 'col-span-6 @xl:col-span-3', 'col-span-6 @xl:col-span-3']);
+    assert.deepEqual(widths(drawPage(section(items('cards', 1))).main), ['col-span-6', 'col-span-6', 'col-span-6 @xl:col-span-3', 'col-span-6']);
+    assert.deepEqual(widths(drawPage(section(items('gallery', 3))).main), ['col-span-6', 'col-span-3 @xl:col-span-2', 'col-span-3', 'col-span-3 @xl:col-span-2']);
+    // One card below the other needs no grid
+    assert.equal(widths(drawPage(section('type = "cards"\nitems = [{ title = "A" }, { title = "B" }]')).main), null);
+  });
+
+  it('puts two sections with half the width side by side', () => {
+    const part = (title: string, width = '') => `[[sections]]\ntype = "markdown"\ntitle = "${title}"\ncontent = "Text"\n${width}\n`;
+    const { main } = drawPage(`${part('One', 'width = "half"')}${part('Two', 'width = "half"')}${part('Three', 'width = "full"')}${part('Four')}`);
+    assert.deepEqual([...main.matchAll(/<section class="([^"]*)"/g)].map(([, classes]) => classes.includes('@xl:col-span-2')), [false, false, true, true]);
   });
 
   it('shows a timeline, a gallery and links', () => {

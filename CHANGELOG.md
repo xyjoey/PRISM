@@ -24,7 +24,7 @@ PRISM 2 is a new version from the ground up. Your content files stay valid. [Mov
 ### Pages
 - Every page can have `[[sections]]`: text, papers, lists, cards, timelines, galleries, posts, buttons, and code from other websites, such as maps and videos.
 - Tables, footnotes, task lists, formulas, coloured code with a copy button, boxes for notes and theorems, videos, and pictures with captions in all texts.
-- Cards can have a picture, a link, buttons, tags, and up to three columns.
+- Cards can have a picture, a link, buttons, tags, and up to three columns. Single cards and pictures can be as wide as the page or half of it, and two sections with half the width stand side by side.
 - Components of your own in `custom/sections/`, for people who write React.
 - The example website shows all of this once: nine papers with badges, buttons and pages of their own, projects with a gallery and a small simulation, timelines in the CV, and a blog with three posts. PRISM Builder takes it out when you start.
 

@@ -21,6 +21,10 @@ const description = z.string().optional().meta(label(
   'Description', 'Shown below the title. Markdown works here.',
   '简介', '显示在标题下方，支持 Markdown。', 'markdown'));
 
+const itemWidth = z.enum(['full', 'half']).optional().meta(label(
+  'Width', '“full” takes the whole row, “half” leaves room for another one beside it. Without it, the columns decide. On phones everything is full.',
+  '宽度', 'full 占满一行；half 占半行，可与另一项并排。未填写时由列数决定。手机上均为整行。'));
+
 const items = z.array(z.strictObject({
   title: printed().optional().meta(label(
     'Title', 'Such as the name of an award, a project or a position.',
@@ -37,6 +41,7 @@ const items = z.array(z.strictObject({
   content: printed().optional().meta(label(
     'Text', 'Markdown works here, for example [text](https://example.com) for a link.',
     '内容', '支持 Markdown，例如链接：[文字](https://example.com)。', 'markdown')),
+  width: only(['cards', 'gallery'], itemWidth),
   image: only(['cards', 'timeline', 'gallery', 'custom'], z.string().optional().meta(label(
     'Picture', 'Put it in public/ and write its path, such as /projects/robot.jpg.',
     '图片', '填写 public/ 中的文件路径，例如 /projects/robot.jpg。', 'image'))),
@@ -91,6 +96,9 @@ const sections = z.array(z.strictObject({
     'Heading', 'Shown above the section. Without it, the section has no heading.',
     '标题', '显示在区块上方，留空时无标题。', 'text')),
   description,
+  width: z.enum(['full', 'half']).optional().meta(label(
+    'Width', 'Two sections with “half” in a row stand side by side. On phones everything is full.',
+    '宽度', '相邻的两个 half（半宽）区块并排显示。手机上均为整行。')),
   source: only(['markdown', 'publications', 'posts', 'embed', ...withItems], z.string().optional().meta(label(
     'File', 'A file with the content of the section, such as bio.md, publications.bib or news.toml. It can also be the file of another page, such as awards.toml.',
     '文件', '存放区块内容的文件，例如 bio.md、publications.bib、news.toml，或其他页面的文件，例如 awards.toml。', 'file'))),

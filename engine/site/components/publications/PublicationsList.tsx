@@ -36,7 +36,7 @@ export default function PublicationsList({ publications: papers, options, embedd
 
     return (
         <div
-            className="animate-fade-up"
+            className="@container animate-fade-up"
             style={{ animationDelay: '0.4s' }}
         >
             <PaperFilters papers={papers} shown={filters} choice={choice} onChange={choose} />

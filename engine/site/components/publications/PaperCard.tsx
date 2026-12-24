@@ -43,13 +43,13 @@ export default function PaperCard({ paper, options, number, embedded, onKeyword 
     const title = <FormattedBibTeXText nodes={paper.titleNodes} fallback={paper.title} />;
 
     return (
-        <div className="flex flex-col md:flex-row print:flex-row gap-6">
+        <div className="flex flex-col @xl:flex-row print:flex-row gap-6">
             {number !== undefined && (
-                <div className="hidden md:block w-8 flex-shrink-0 text-right text-sm leading-7 text-neutral-500 tabular-nums">{number}.</div>
+                <div className="hidden @xl:block w-8 flex-shrink-0 text-right text-sm leading-7 text-neutral-500 tabular-nums">{number}.</div>
             )}
             {paper.preview && previews !== 'none' && (
-                <div className="w-full md:w-48 print:w-32 flex-shrink-0">
-                    <div className={cn('relative rounded-lg overflow-hidden bg-neutral-100 dark:bg-neutral-800', previews === 'square' ? 'aspect-square' : 'aspect-video md:aspect-[4/3]')}>
+                <div className="w-full @xl:w-48 print:w-32 flex-shrink-0">
+                    <div className={cn('relative rounded-lg overflow-hidden bg-neutral-100 dark:bg-neutral-800', previews === 'square' ? 'aspect-square' : 'aspect-video @xl:aspect-[4/3]')}>
                         <Image
                             src={paper.preview}
                             alt={paper.title}
@@ -61,7 +61,7 @@ export default function PaperCard({ paper, options, number, embedded, onKeyword 
             )}
             <div className="flex-grow min-w-0">
                 <h3 className={`${embedded ? "text-lg" : "text-xl"} font-semibold text-primary mb-2 leading-tight`}>
-                    {number !== undefined && <span className="md:hidden font-normal text-neutral-500 tabular-nums">{number}. </span>}
+                    {number !== undefined && <span className="@xl:hidden font-normal text-neutral-500 tabular-nums">{number}. </span>}
                     {paper.page ? <Link href={paper.page} className="hover:text-accent transition-colors">{title}</Link> : title}
                 </h3>
                 <p className={`${embedded ? "text-sm" : "text-base"} text-neutral-600 dark:text-neutral-500 mb-2`}>

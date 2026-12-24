@@ -1,6 +1,7 @@
 import Image from '@/Image';
 import ContentLink from '@/components/ui/ContentLink';
 import Icon from '@/components/ui/Icon';
+import { widthOf, type ItemWidth } from '@/lib/itemWidth';
 import { cn } from '@/lib/utils';
 import type { ImageFit, ItemData } from '@/types/blocks';
 import Badges from '@/components/ui/Badges';
@@ -58,27 +59,35 @@ function CardText({ item, small }: { item: ItemData; small?: boolean }) {
     );
 }
 
-const grids = ['', 'sm:grid-cols-2', 'sm:grid-cols-2 lg:grid-cols-3'];
+/** A row has six parts, for halves and thirds. */
+const spans: Record<ItemWidth, string> = { full: 'col-span-6', half: 'col-span-6 @xl:col-span-3', third: 'col-span-6 @xl:col-span-3 @2xl:col-span-2' };
 
 export default function Cards({ items, columns, imageFit, compact }: CardsProps) {
-    const small = compact || columns > 1;
+    const isGrid = items.some((item) => widthOf(item, columns) !== 'full');
 
     return (
-        <div className={cn('card-list', small && 'card-list-small', columns > 1 && 'card-grid', grids[columns - 1])}>
-            {items.map((item, index) => (
-                <div
-                    key={index}
-                    style={{ animationDuration: '0.4s', animationDelay: `${0.1 * index}s` }}
-                    className={cn('animate-fade-up card card-lift overflow-hidden', small && 'card-small', item.image && columns > 1 && 'card-with-picture')}
-                >
-                    {/* One card in a row has its picture on the left, several have it on top */}
-                    {item.image && columns > 1 && <CardImage item={item} fit={imageFit} className={cn('card-picture aspect-video', imageFit === 'contain' && 'm-4 mb-0')} />}
-                    <div className="card-body flex flex-col sm:flex-row gap-x-6 gap-y-4">
-                        {item.image && columns === 1 && <CardImage item={item} fit={imageFit} className="w-full sm:w-48 aspect-video sm:aspect-[4/3] self-start rounded-lg" />}
-                        <CardText item={item} small={small} />
-                    </div>
-                </div>
-            ))}
+        <div className="@container">
+            <div className={cn('card-list', (compact || isGrid) && 'card-list-small', isGrid && 'card-grid grid-cols-6')}>
+                {items.map((item, index) => {
+                    const width = widthOf(item, columns);
+                    const small = compact || width !== 'full';
+
+                    return (
+                        <div
+                            key={index}
+                            style={{ animationDuration: '0.4s', animationDelay: `${0.1 * index}s` }}
+                            className={cn('animate-fade-up card card-lift overflow-hidden', small && 'card-small', isGrid && spans[width])}
+                        >
+                            {/* A card with a row of its own has the picture on the left, the others have it on top */}
+                            {item.image && width !== 'full' && <CardImage item={item} fit={imageFit} className={cn('card-picture aspect-video', imageFit === 'contain' && 'm-4 mb-0')} />}
+                            <div className="card-body flex flex-col @xl:flex-row gap-x-6 gap-y-4">
+                                {item.image && width === 'full' && <CardImage item={item} fit={imageFit} className="w-full @xl:w-48 aspect-video @xl:aspect-[4/3] self-start rounded-lg" />}
+                                <CardText item={item} small={small} />
+                            </div>
+                        </div>
+                    );
+                })}
+            </div>
         </div>
     );
 }

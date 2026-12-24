@@ -1,4 +1,4 @@
-import Block from '@/components/blocks/Block';
+import Blocks from '@/components/blocks/Blocks';
 import Profile from '@/components/home/Profile';
 import Markdown from '@/components/ui/Markdown';
 import type { PageContent, ProfileData } from '@/types/blocks';
@@ -27,7 +27,7 @@ export default function HomePageClient({ profile, onePage, pages }: HomeData) {
                   {description && <Markdown content={description} className="markdown-compact leading-relaxed text-neutral-600 dark:text-neutral-500 max-w-2xl" />}
                 </header>
               )}
-              {blocks.map((block, index) => <Block key={index} block={block} index={index} compact nested={Boolean(title)} />)}
+              <Blocks blocks={blocks} compact nested={Boolean(title)} />
             </section>
           ))}
         </div>

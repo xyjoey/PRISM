@@ -25,19 +25,14 @@ function Choice({ icon: ChoiceIcon, label, options, value, onChange }: ChoicePro
             <div className="text-sm font-medium text-neutral-700 flex items-center">
                 <ChoiceIcon className="h-4 w-4 mr-1" /> {label}
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
                 {[{ value: '', label: all }, ...options].map((option) => (
                     <button
                         key={option.value}
                         type="button"
                         aria-pressed={value === option.value}
                         onClick={() => onChange(option.value)}
-                        className={cn(
-                            "px-3 py-1 text-xs rounded-pill transition-colors",
-                            value === option.value
-                                ? "bg-accent text-on-accent"
-                                : "bg-surface text-neutral-600 hover:bg-neutral-100"
-                        )}
+                        className="choice"
                     >
                         {option.label}
                     </button>
@@ -95,7 +90,7 @@ export default function PaperFilters({ papers, shown, choice, onChange }: PaperF
                         className={cn(
                             "flex items-center justify-center px-4 py-2 rounded-control-lg border transition-all duration-200",
                             isOpen
-                                ? "bg-accent text-on-accent border-accent"
+                                ? "bg-surface border-accent text-accent"
                                 : "bg-surface border-neutral-200 dark:border-neutral-800 text-neutral-600 hover:border-accent hover:text-accent"
                         )}
                     >

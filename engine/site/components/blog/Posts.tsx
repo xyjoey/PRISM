@@ -36,7 +36,11 @@ function Years({ posts, heading: Heading, small }: Omit<PostsProps, 'layout'>) {
 export default function Posts({ posts, layout, heading, small }: PostsProps) {
     if (layout === 'years') return <Years posts={posts} heading={heading} small={small} />;
     if (layout === 'cards') {
-        return <div className="card-list card-list-small card-grid sm:grid-cols-2">{posts.map((post) => <PostCard key={post.href} post={post} heading={heading} />)}</div>;
+        return (
+            <div className="@container">
+                <div className="card-list card-list-small card-grid @xl:grid-cols-2">{posts.map((post) => <PostCard key={post.href} post={post} heading={heading} />)}</div>
+            </div>
+        );
     }
     if (small) {
         const withCover = posts.every(({ cover }) => cover);

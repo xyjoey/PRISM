@@ -55,13 +55,24 @@ date = "2024 年夏"
 content = "将一个张量网络库的显卡运行速度提高到原来的四倍。"
 icon = "cpu"
 
-# 简短的文字可直接写在此处，无需单独的文件
+# 简短的文字可直接写在此处，无需单独的文件。两个半宽区块并排显示。
 [[sections]]
 id = "skills"
 type = "markdown"
 title = "技能"
+width = "half"
 content = """
 - **编程：** Python、C++、Julia，必要时使用 Fortran
 - **方法：** 蒙特卡洛、张量网络、分裂方法、高性能计算
-- **语言：** 中文（母语）、英文（流利）、法文（基础）
+"""
+
+[[sections]]
+id = "languages"
+type = "markdown"
+title = "语言"
+width = "half"
+content = """
+- **中文：** 母语
+- **英文：** 流利
+- **法文：** 基础
 """

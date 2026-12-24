@@ -2,7 +2,6 @@ import { useEffect, useRef } from 'react';
 import { ChevronDown } from 'lucide-react';
 import Link from '@/Link';
 import { useMessages } from '@/lib/i18n/useMessages';
-import { cn } from '@/lib/utils';
 import type { PostListData, PostTag } from '@/types/post';
 
 /** So many tags stand above the posts, and the others behind a button. */
@@ -10,9 +9,9 @@ const FREQUENT = 8;
 
 function TagLink({ href, active, title, count }: { href: string; active: boolean; title: string; count?: number }) {
     return (
-        <Link href={href} prefetch={false} aria-current={active ? 'page' : undefined} className={cn('blog-chip', active ? 'bg-accent text-on-accent' : 'bg-(--chip) text-neutral-700 hover:text-accent')}>
+        <Link href={href} prefetch={false} aria-current={active ? 'page' : undefined} className="choice">
             {title}
-            {count !== undefined && <span className={cn('ml-1.5 tabular-nums', !active && 'text-neutral-500')}>{count}</span>}
+            {count !== undefined && <span className="ml-1 font-normal tabular-nums text-neutral-500">{count}</span>}
         </Link>
     );
 }
@@ -55,7 +54,7 @@ export default function TagRow({ blog, tag, tags }: Pick<PostListData, 'blog' | 
             </div>
             {tags.length > shown.length && (
                 <details ref={all}>
-                    <summary className="blog-chip cursor-pointer text-neutral-600 hover:text-accent">
+                    <summary className="choice cursor-pointer">
                         {messages.blog.allTags}<span className="ml-1 hidden sm:inline">({tags.length})</span>
                         <ChevronDown className="ml-1 h-3.5 w-3.5" aria-hidden="true" />
                     </summary>

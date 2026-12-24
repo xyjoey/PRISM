@@ -283,6 +283,7 @@ Parts of the page, in this order.
 | `type` * | **Kind of section**. “markdown” for text, “publications” for papers, “list” for news, “cards” for projects, “timeline” for education and positions, “gallery” for pictures, “posts” for the newest posts of your blog, “links” for buttons, “embed” for a map, a video or other HTML, “custom” for a component that you have written yourself. | `markdown`, `publications`, `list`, `cards`, `timeline`, `gallery`, `posts`, `links`, `embed`, `custom` |
 | `title` | **Heading**. Shown above the section. Without it, the section has no heading. | text |
 | `description` | **Description**. Shown below the title. Markdown works here. | text |
+| `width` | **Width**. Two sections with “half” in a row stand side by side. On phones everything is full. | `full`, `half` |
 | `source` | **File**. A file with the content of the section, such as bio.md, publications.bib or news.toml. It can also be the file of another page, such as awards.toml. Only for `markdown`, `publications`, `posts`, `embed`, `list`, `cards`, `timeline`, `gallery`, `custom`. | text |
 | `content` | **Text**. The text itself, if you do not want a file for it. Markdown works here. Only for `markdown`, `custom`. | text |
 | `html` | **HTML**. Code that another website gives you, for example for a map or a video. Only for `embed`. | text |
@@ -319,6 +320,7 @@ Shown in this order.
 | `date` | **Date**. Any form works, such as 2025, 2025-11 or 2021 – Present. | text |
 | `place` | **Place**. Such as a city. | text |
 | `content` | **Text**. Markdown works here, for example `[text](https://example.com)` for a link. | text |
+| `width` | **Width**. “full” takes the whole row, “half” leaves room for another one beside it. Without it, the columns decide. On phones everything is full. Only for `cards`, `gallery`. | `full`, `half` |
 | `image` | **Picture**. Put it in public/ and write its path, such as /projects/robot.jpg. Only for `cards`, `timeline`, `gallery`, `custom`. | text |
 | `icon` | **Icon**. A name from v0.lucide.dev/icons, a logo such as bluesky or zhihu, an emoji, or an image such as /icons/lab.svg. Only for `cards`, `timeline`, `custom`. | text |
 | `link` | **Link**. Where the title and the picture lead to: a web address, a page such as /cv, or a file such as /slides.pdf. | text |
