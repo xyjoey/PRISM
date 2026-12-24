@@ -33,10 +33,10 @@
     border-bottom: 1px solid var(--neutral-200);
     font-size: calc(1.5rem * var(--heading-size));
     line-height: 1.333;
-  }
 
-  .dark .markdown h2 {
-    border-color: var(--neutral-800);
+    @variant dark {
+      border-color: var(--neutral-800);
+    }
   }
 
   .markdown :is(h3, h4, h5, h6) {

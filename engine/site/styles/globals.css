@@ -204,10 +204,12 @@
     background: var(--card-fill);
     box-shadow: var(--card-shadow);
     transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  }
 
-  .dark .card:not(.card-small) {
-    --tone: var(--neutral-100);
+    @variant dark {
+      &:not(.card-small) {
+        --tone: var(--neutral-100);
+      }
+    }
   }
 
   .card:not(:has(> .card-body)),
@@ -365,6 +367,9 @@
     --background: #fff;
     --surface: #fff;
     --card: #fff;
+    --panel: #fff;
+    --chip: #fff;
+    --code: #fff;
     --neutral-50: #fff;
     --neutral-100: #fff;
     --neutral-200: #bbb;
@@ -374,6 +379,12 @@
     --body: #000;
     --muted: #333;
     --accent-text: #000;
+    --ink-violet: #8a3fb0;
+    --ink-green: #24773f;
+    --ink-amber: #a35a0c;
+    --ink-blue: #2a5bc7;
+    --ink-teal: #1d6f73;
+    --ink-red: #b3261e;
     --shade: 0;
   }
 

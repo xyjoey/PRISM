@@ -65,6 +65,17 @@ describe('text is readable', () => {
   });
 });
 
+test('paper is white with dark text, also from dark mode', () => {
+  const css = fs.readFileSync(new URL('../../engine/site/styles/globals.css', import.meta.url), 'utf8');
+  const [, block] = css.match(/@media print \{\s*:root,\s*:root\.dark \{([^}]*)/)!;
+  const printed = Object.fromEntries([...block.matchAll(/--([\w-]+): (#\w+);/g)].map(([, name, color]) => [name, color]));
+  for (const { name, palette } of modes) {
+    const colors = { ...resolveColors(palette), ...printed };
+    assert.deepEqual(unreadable(colors), [], name);
+    for (const panel of [...PANELS, 'code']) assert.equal(colors[panel], '#fff', panel);
+  }
+});
+
 test('the stylesheets give text no other colours than these', () => {
   const styles = new URL('../../engine/site/styles/', import.meta.url);
   const names = [...TEXTS, ...INKS, 'on-accent', 'ink', 'link'].map((name) => `var(--${name})`);
