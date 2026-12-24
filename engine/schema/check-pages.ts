@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import { isTranslated, withOriginal } from '../site/lib/translation.ts';
+import { isBlank, withOriginal } from '../site/lib/translation.ts';
 import { checkBibtex } from './check-bibtex.ts';
 import { checkFields } from './check-fields.ts';
 import { closest } from './closest.ts';
@@ -36,7 +36,7 @@ export function checkPage(site: Site, folder: string, target: string, address: s
 
   // A translation takes the fields that it leaves out from content/. Their mistakes are in that file.
   const report: Report = (code, place) => {
-    const isInherited = place.file === file && place.path && !isTranslated(String(place.path[0]), toml.data[place.path[0]]);
+    const isInherited = place.file === file && place.path && isBlank(toml.data[place.path[0]]);
     site.report(code, isInherited ? { ...place, file: original, line: base.lineOf(place.path!) } : place);
   };
   checkPageFile({ ...site, report }, { folder, file, toml: { ...toml, data: withOriginal(base.data, toml.data) }, address }, target);

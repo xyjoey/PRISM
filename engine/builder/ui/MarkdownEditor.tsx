@@ -3,12 +3,14 @@ import { flushSync } from 'react-dom';
 import { Bold, Code, Film, Heading2, Heading3, Heading4, ImagePlus, Images, Italic, Link, List, ListOrdered, Minus, Plus, Quote, Sigma, SquareCode, StickyNote, Table, TextQuote } from 'lucide-react';
 import { fromHtml } from '../model/from-html.ts';
 import { isInCode } from '../model/highlight.ts';
+import type { Place } from '../model/places.ts';
 import { isVideoFile } from '../../site/lib/videos.ts';
 import { freePath, withFile, type ProjectFiles } from '../model/project.ts';
 import { changeBetween, placeAfter } from '../model/text-change.ts';
 import { addBox, addFootnote, addFormula, addLink, addSource, changeIndent, continueBlock, endCode, insertBlock, insertFormatted, insertText, isAddress, linkTo, pictureAt, toggleBlock, toggleMark, writePicture, type PictureLine, type Writing } from '../model/writing.ts';
 import ActionsMenu from './ActionsMenu.tsx';
 import { TextInput, useDraft } from './controls.tsx';
+import { findWord } from './cursor.ts';
 import { FileButton, LibraryDialog, toAssetPath, toSiteAddress, useUpload } from './files.tsx';
 import { BoxDialog, VideoDialog } from './InsertDialogs.tsx';
 import { isPicture } from './pictures.ts';
@@ -16,12 +18,7 @@ import { assetAddress, useStudio } from './studio.ts';
 import WritingArea, { type Places } from './WritingArea.tsx';
 
 /** A line of a text that was asked for, and which of its words */
-export interface WantedLine {
-  line: number;
-  word?: string;
-  /** How often the word stands before it in the same block */
-  before?: number;
-}
+export type WantedLine = Place & { line: number };
 
 interface MarkdownEditorProps {
   id: string;
@@ -105,12 +102,8 @@ export default function MarkdownEditor({ id, label, value, onChange, onFocus, on
     const lines = area.current.value.split('\n');
     const line = Math.max(0, wanted.line - latest.current.linesAbove);
     const start = lines.slice(0, line).join('\n').length + (line > 0 ? 1 : 0);
-    let at = start + (lines[line]?.length ?? 0);
-    if (wanted.word) {
-      const block = area.current.value.slice(start).split(/\n\s*\n/)[0];
-      const found = [...block.matchAll(new RegExp(wanted.word.replace(/[.*+?^$()|[\]\\{}]/g, String.raw`\$&`), 'g'))][wanted.before ?? 0];
-      if (found) at = start + found.index + found[0].length;
-    }
+    const block = lines.slice(line, (wanted.end ?? wanted.line) - latest.current.linesAbove + 1).join('\n');
+    const at = start + (findWord(block, wanted) ?? lines[line]?.length ?? 0);
     area.current.focus({ preventScroll: true });
     area.current.setSelectionRange(at, at);
     show(at, true);

@@ -26,7 +26,7 @@ export function DeletePages({ pages, onAnswer }: { pages: Page[]; onAnswer: (yes
   return (
     <DeleteDialog
       what={nameAll(pages.map(({ title }) => title), t, 'pagesCount')}
-      text="deletePagesText"
+      text={pages.every(({ link }) => link !== undefined) ? 'deletePostsText' : 'deletePagesText'}
       places={usesOf(pages)}
       warning={posts > 0 ? t('deletePostsToo', { count: posts }) : undefined}
       onAnswer={onAnswer}

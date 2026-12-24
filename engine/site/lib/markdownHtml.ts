@@ -109,7 +109,7 @@ function holdFormula(node: Raw, index: number, parent: HtmlRoot | Element) {
 const DASH = /^\s*(?:—|–|--|―)/;
 
 function finishHtml(tree: HtmlRoot, { messages = getMessages('en'), isPost = false, isInline = false }: HtmlOptions) {
-  const drawLine = (text: string) => raw(toInlineHtml(readLine(text), text));
+  const drawLine = (text: string) => raw(toInlineHtml(readLine(text), text, isPost));
 
   visit(tree, 'raw', (node, index, parent) => holdFormula(node, index!, parent as HtmlRoot | Element));
   visit(tree, 'element', (node, index, parent) => {
@@ -150,7 +150,7 @@ const shortHash = (text: string) => [...text].reduce((hash, letter) => (Math.imu
 export function toHtml(tree: Root, source: string, options: HtmlOptions = {}): string {
   const messages = (options.messages ?? getMessages('en')).markdown;
   const drawFormula = (_: unknown, node: Math | InlineMath) => {
-    const isBlock = node.type === 'math' || (node.position !== undefined && source.startsWith('$$', node.position.start.offset));
+    const isBlock = node.type === 'math' || (node.position?.start.offset !== undefined && source.startsWith('$$', node.position.start.offset));
     return { type: 'raw' as const, value: drawMath(node.value, isBlock) ?? drawWrongMath(node.value, isBlock) };
   };
   const renderer = unified()
@@ -174,5 +174,5 @@ export function toHtml(tree: Root, source: string, options: HtmlOptions = {}): s
 }
 
 /** Words without a paragraph around them. */
-export const toInlineHtml = (children: PhrasingContent[], source = ''): string =>
-  toHtml({ type: 'root', children: [{ type: 'paragraph', children }] }, source, { isInline: true }).replace(/^<p>|<\/p>$/g, '');
+export const toInlineHtml = (children: PhrasingContent[], source = '', isPost = false): string =>
+  toHtml({ type: 'root', children: [{ type: 'paragraph', children }] }, source, { isInline: true, isPost }).replace(/^<p>|<\/p>$/g, '');

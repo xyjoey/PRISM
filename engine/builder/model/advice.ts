@@ -2,6 +2,10 @@
 import { describeIssue, type Issue, type IssueCode, type Locale } from '../../schema/index.ts';
 
 const texts: Partial<Record<IssueCode, Record<Locale, string>>> = {
+  'menu-name': {
+    en: 'This page or link has no name, so the menu shows its title or its address. Enter a name in “Name in the menu”.',
+    zh: '此页面或链接没有名称，菜单中显示标题或网址。请填写“菜单名称”。',
+  },
   'site-address': {
     en: 'The address of your website is missing, so there is no map of the site for search engines and no RSS feed. Enter it in “Site settings” once you know it.',
     zh: '未填写网站地址，因此不会生成供搜索引擎使用的网站地图和博客 RSS。确定地址后，请在“网站设置”中填写。',

@@ -171,6 +171,10 @@ const examples: Record<IssueCode, Example | Example[]> = {
   ],
 
   // Menu and pages
+  'menu-name': [
+    { wrong: config('title = "Awards"', 'title = ""'), at: CONFIG, line: 'title = ""' },
+    { wrong: edit('content_zh/config.toml', 'title = "论文"', 'title = " "'), right: edit('content_zh/config.toml', 'title = "论文"', 'hidden = true\ntitle = " "'), at: 'content_zh/config.toml', line: 'title = " "' },
+  ],
   'page-missing': [
     { wrong: without(AWARDS), at: CONFIG, line: 'target = "awards"' },
     { wrong: edit('content_zh/config.toml', 'target = "publications"', 'target = "blog"'), at: 'content_zh/config.toml', line: 'target = "blog"' },
@@ -358,7 +362,7 @@ const examples: Record<IssueCode, Example | Example[]> = {
     at: 'content_zh/notes.toml', line: 'source = "notes-zh"',
   },
   'link-draft': { wrong: blog({ 'hello.md': goodPost, 'other.md': goodPost.replace('title', 'draft: true\ntitle') }), right: blog({ 'hello.md': goodPost, 'other.md': goodPost }), at: POST, line: 'See [the tag](/notes/tags/music) and [the other](/notes/other).[^1]' },
-  'post-title': { wrong: blog({ 'hello.md': '---\ndate: 2025-11-18\n---\nText' }), right: { ...blog({ 'hello.md': '---\ndate: 2025-11-18\n---\n# Hello\nText' }), 'content_zh/notes/hello.md': '' }, at: POST, line: '---' },
+  'post-title': { wrong: blog({ 'hello.md': '---\ndate: 2025-11-18\n---\nText' }), right: { ...blog({ 'hello.md': '---\ndate: 2025-11-18\n---\n# Hello\nText' }), 'content_zh/notes/hello.md': '---\ntitle: ""\n---\n文字' }, at: POST, line: '---' },
   'post-date': [
     { wrong: blog({ 'hello.md': '# Hello' }), right: blog({ '2025-11-18-hello.md': '# Hello' }), at: POST, line: '# Hello' },
     { wrong: blog({ 'hello.md': goodPost.replace('2025-11-18', 'Fall 2025') }), right: blog({ 'hello.md': goodPost.replace('2025-11-18', '2025年11月18日') }), at: POST, line: 'date: Fall 2025' },

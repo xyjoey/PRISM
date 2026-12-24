@@ -11,11 +11,13 @@ import { toImageAddress } from './links';
 import { readExcerpt, readMarkdown, type Excerpt, type MarkdownText } from './markdown';
 import { comesFrom } from './origin';
 import { getBlogPages } from './pages';
-import { firstHeading, folderOf, isOn, listPosts, readPost, tagsOf, toSlug } from './postFiles';
+import { firstHeading, folderOf, isOn, listPosts, readPost, tagsOf, titleOf, toSlug } from './postFiles';
 import { warnOnce } from './warnOnce';
 
 /** A post in one language. */
 interface Version {
+  /** Language of its text, which can be missing in a translation */
+  locale: string;
   title: Excerpt;
   settings: PostSettings;
   text: MarkdownText;
@@ -70,7 +72,6 @@ function readVersions(name: string, locales: string[], main: string): Record<str
   const texts = readPost(name, folders, readFile);
   const dateInName = name.match(/(?:^|\/)(\d{4}-\d{2}-\d{2})-/)?.[1];
   const original = texts.find(({ folder }) => folder === 'content');
-  const titleInName = name.replace(/^.*\/(?=.)|\.md$/g, '').replace(/[-_]+/g, ' ');
 
   return Object.fromEntries(locales.flatMap((locale): Array<[string, Version]> => {
     const post = texts.find(({ folder }) => folder === `content_${locale}`) ?? (locale === main ? original : undefined);
@@ -78,11 +79,14 @@ function readVersions(name: string, locales: string[], main: string): Record<str
     if (!post?.ok || (isOn(post.settings.draft) && !showDrafts)) return [];
 
     const settings: PostSettings = { date: dateInName, ...post.settings };
-    const heading = firstHeading(post.body);
-    const title = String(settings.title || heading?.text || (original?.ok && original.settings.title) || titleInName);
+    // Without a text of its own, a translation shows that of the original
+    const [written, language] = !post.body.trim() && original?.ok ? [original, main] : [post, locale];
+    const heading = firstHeading(written.body);
     // The page shows the title by itself
-    const text = readMarkdown(heading && heading.text === title.replace(/[*`]/g, '') ? post.body.slice(heading.end) : post.body, { locale, anchors: true, isPost: true });
-    return [[locale, { title: readExcerpt(title), settings, text, summary: settings.description ? readExcerpt(String(settings.description)) : text.summary }]];
+    const body = heading && heading.text === titleOf(name, written).replace(/[*`]/g, '') ? written.body.slice(heading.end) : written.body;
+    const text = readMarkdown(body, { locale: language, anchors: true, isPost: true });
+    const description = settings.description || written.settings.description;
+    return [[locale, { locale: language, title: readExcerpt(titleOf(name, post, original)), settings: { ...settings, description }, text, summary: description ? readExcerpt(String(description)) : text.summary }]];
   }));
 }
 
@@ -93,7 +97,7 @@ export function versionFor(versions: Post['versions'], locale: string): [string,
 }
 
 function summarize(name: string, href: string, versions: Post['versions'], blog: string, locale: string): PostSummary {
-  const [language, { title, settings, text, summary }] = versionFor(versions, locale);
+  const [language, { locale: textLocale, title, settings, text, summary }] = versionFor(versions, locale);
   const tags = new Map(tagsOf(settings.tags).filter(toSlug).map((tag) => [toSlug(tag), tag]));
 
   return {
@@ -101,7 +105,8 @@ function summarize(name: string, href: string, versions: Post['versions'], blog:
     ...(title.html.includes('<') && { titleHtml: title.html }),
     href,
     locale: language,
-    language: languageName(language, locale) ?? getI18n().labels[language],
+    textLocale,
+    language: languageName(textLocale, locale) ?? getI18n().labels[textLocale],
     date: showDate(settings.date, locale),
     minutes: text.minutes,
     summary: { html: summary.html },

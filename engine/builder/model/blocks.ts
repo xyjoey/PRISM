@@ -7,19 +7,23 @@ import { arrangeCaptions } from '../../site/lib/markdownTables.ts';
 import { firstHeading, readPostFile } from '../../site/lib/postFiles.ts';
 import { compact } from './compact.ts';
 
-export interface Block {
-  /** Counted from 0 */
+/** The first and the last line of something, counted from 0 */
+export interface Span {
   line: number;
+  end: number;
+}
+
+export interface Block extends Span {
   /** Letters and digits only, to recognise it on the page */
   text: string;
-  /** Lines of the points of a list or the rows of a table */
-  parts?: number[];
+  /** The points of a list or the rows of a table */
+  parts?: Span[];
 }
 
 /** The blocks of a text, and the lines of its footnotes by their names */
 export interface Lines {
   blocks: Block[];
-  notes: Record<string, number>;
+  notes: Record<string, Span>;
 }
 
 /** A text that a page shows */
@@ -48,22 +52,22 @@ export function linesOf(text: string, isPost: boolean): Lines {
   if (post && !post.ok) return { blocks: [], notes: {} };
   const body = post ? post.body : text;
   const above = text.slice(0, text.length - body.length).split('\n').length - 1;
-  const { tree, lineOf } = readTree(body);
+  const { tree, lineOf, lastLineOf } = readTree(body);
 
   const heading = post && firstHeading(body);
   // The page shows this heading as the title of the post
   const isTitle = heading && [undefined, '', heading.text].includes(post.settings.title as string | undefined);
-  const lineIn = (node: Nodes) => lineOf(node) - 1 + above;
+  const spanOf = (node: Nodes): Span => ({ line: lineOf(node) - 1 + above, end: lastLineOf(node) - 1 + above });
   const blocks = inOrder(tree).filter(isDrawn).slice(isTitle ? 1 : 0).map((node) => {
-    const parts: number[] = [];
+    const parts: Span[] = [];
     visit(node, (inner) => {
-      if (inner.type === 'listItem' || inner.type === 'tableRow') parts.push(lineIn(inner));
+      if (inner.type === 'listItem' || inner.type === 'tableRow') parts.push(spanOf(inner));
     });
-    return { line: lineIn(node), text: compact(toString(node, { includeImageAlt: false })), ...(parts.length > 0 && { parts }) };
+    return { ...spanOf(node), text: compact(toString(node, { includeImageAlt: false })), ...(parts.length > 0 && { parts }) };
   });
-  const notes: Record<string, number> = {};
+  const notes: Lines['notes'] = {};
   visit(tree, 'footnoteDefinition', (node) => {
-    notes[node.identifier] ??= lineIn(node);
+    notes[node.identifier] ??= spanOf(node);
   });
   return { blocks, notes };
 }

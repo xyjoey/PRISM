@@ -6,13 +6,13 @@ import { placeId } from './studio.ts';
 const INPUTS = 'input:not([type="file"], [type="color"]), textarea, select, button';
 const TEXTS = '.item-body input[type="text"], .item-body textarea';
 
-/** Where a word stands in a text, counted from the start. The website shows the text without its signs, so the number can be too high. */
-export function findWord(text: string, { word, before = 0 }: Pick<Place, 'word' | 'before'>): number | undefined {
+/** Where the cursor belongs at a word of a text, counted from the start. The website shows the text without its signs, so the number can be too high. */
+export function findWord(text: string, { word, before = 0, inFront }: Pick<Place, 'word' | 'before' | 'inFront'>): number | undefined {
   if (!word) return undefined;
   const all: number[] = [];
   for (let at = text.indexOf(word); at >= 0; at = text.indexOf(word, at + word.length)) all.push(at);
   const start = all[before] ?? all.at(-1);
-  return start === undefined ? undefined : start + word.length;
+  return start === undefined ? undefined : start + (inFront ? 0 : word.length);
 }
 
 /** The input of a field. Without one, the first input of what is around it, such as a card. */

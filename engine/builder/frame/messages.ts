@@ -20,11 +20,11 @@ export type ToFrame =
 /** From the preview to the Builder. Code in the content can send messages as well, so only this form is accepted. */
 export const fromFrame = z.discriminatedUnion('type', [
   z.object({ type: z.literal('ready') }),
-  /** A click on something that is edited: where it comes from, and the word or the line */
+  /** A click on something that is edited: where it comes from, and the word or the lines */
   z.object({
     type: z.literal('pick'),
     origin: z.tuple([z.string()], z.union([z.string(), z.number()])),
-    at: z.object({ line: z.number(), word: z.string(), before: z.number() }).partial(),
+    at: z.object({ line: z.number(), end: z.number(), word: z.string(), before: z.number(), inFront: z.boolean() }).partial(),
   }),
   /** A click on a link to another page, such as "/publications/", or to one in another language, such as "/zh/publications/" */
   z.object({ type: z.literal('go'), path: z.string() }),

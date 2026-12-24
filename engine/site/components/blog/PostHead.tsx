@@ -46,7 +46,7 @@ export default function PostHead({ post }: { post: PostData }) {
                 {post.links.length > 0 && (
                     <div className="mt-6 flex flex-wrap gap-2">{post.links.map((link) => <LinkButton key={link.url} link={link} />)}</div>
                 )}
-                {post.locale !== locale && <p className="mt-6 text-sm text-neutral-500">{messages.onlyIn.replace('{language}', post.language)}</p>}
+                {post.textLocale !== locale && <p className="mt-6 text-sm text-neutral-500">{messages.onlyIn.replace('{language}', post.language)}</p>}
             </header>
         </>
     );

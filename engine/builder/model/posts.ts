@@ -1,8 +1,8 @@
 import { readDate } from '../../site/lib/dates.ts';
-import { firstHeading, isOn, listPosts, readPostFile, tagsOf, toSlug } from '../../site/lib/postFiles.ts';
+import { isOn, listPosts, readPostFile, tagsOf, titleOf, toSlug } from '../../site/lib/postFiles.ts';
 import { beside, freeName, getFile, nameIn, toFileStem, withFile, withoutFiles, type ProjectFiles } from './project.ts';
 import { blogFolder, textOf, translateFiles, type Language } from './site.ts';
-import { hasFile, readTable, shownFile, withValue, writeTable, type Data } from './toml.ts';
+import { hasFile, readTable, shownFile, withValue, wouldBorrow, writeTable, type Data } from './toml.ts';
 import { remembered } from './words.ts';
 
 export interface Post {
@@ -34,6 +34,11 @@ export const openingOf = remembered((text): string => {
   return words.length > 160 ? `${words.slice(0, 160).trimEnd()}…` : words;
 }, 3000);
 
+function summaryOf(text: string): string {
+  const post = read(text);
+  return (post.ok && textOf(post.settings.description)) || openingOf(text);
+}
+
 /** The posts in a folder below content/, in the order in which visitors see them: pinned ones first, then the newest. */
 export function postsOf(files: ProjectFiles, folder: string, language: Language): Post[] {
   const posts = listPosts(Object.keys(files.texts), folder).map(({ name, slug }): Post => {
@@ -41,10 +46,9 @@ export function postsOf(files: ProjectFiles, folder: string, language: Language)
     const shown = shownFile(files, language.folder, name);
     const file = hasFile(files, shown) ? shown : Object.keys(files.texts).find((path) => path.endsWith(`/${name}`))!;
     const post = read(files.texts[file]);
-    const settings = { ...(original.ok && original.settings), ...(post.ok && { title: undefined, ...post.settings }) };
-    const title = textOf(settings.title) || (post.ok && firstHeading(post.body)?.text) || name.replace(/^.*\/(?=.)|\.md$/g, '');
+    const settings = { ...(original.ok && original.settings), ...(post.ok && post.settings) };
     const date = textOf(settings.date) || (/(\d{4}-\d{2}-\d{2})-/.exec(name)?.[1] ?? '');
-    return { name, slug, file, title, date, tags: tagsOf(settings.tags), isDraft: isOn(settings.draft), isPinned: isOn(settings.pinned), cover: textOf(settings.cover), opening: textOf(settings.description) || openingOf(files.texts[file]) };
+    return { name, slug, file, title: titleOf(name, post, original), date, tags: tagsOf(settings.tags), isDraft: isOn(settings.draft), isPinned: isOn(settings.pinned), cover: textOf(settings.cover), opening: summaryOf(files.texts[file]) || summaryOf(files.texts[`content/${name}`] ?? '') };
   });
   const times = new Map(posts.map((post) => [post, `${readDate(post.date) ?? ''} ${post.date}`]));
   return posts.sort((a, b) => Number(b.isPinned) - Number(a.isPinned) || (times.get(a)! < times.get(b)! ? 1 : times.get(a)! > times.get(b)! ? -1 : 0));
@@ -90,7 +94,7 @@ export function setDraft(files: ProjectFiles, { name, file }: Pick<Post, 'name' 
 
 export function setTags(files: ProjectFiles, { file, tags }: Post, change: (tags: string[]) => string[]): ProjectFiles {
   const next = change(tags);
-  return setSettings(files, file, (data) => (next.length > 0 || !file.startsWith('content/') ? { ...data, tags: next } : { ...data, tags: undefined }));
+  return setSettings(files, file, (data) => ({ ...data, tags: next.length > 0 ? next : wouldBorrow(files, file, ['tags']) ? false : undefined }));
 }
 
 /** All language versions of a post */

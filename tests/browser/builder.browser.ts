@@ -224,6 +224,8 @@ describe('in a folder', () => {
     await page.getByRole('button', { name: 'Move “Teaching”' }).focus();
     await page.keyboard.press('ArrowUp');
     await preview(page).locator('nav').getByText('Teaching').first().waitFor();
+    // An entry of the menu is never without a name
+    await page.getByLabel('Name in the menu').fill('');
     assert.deepEqual(await page.locator('.rail li .place').allInnerTexts(), ['About', 'Teaching', 'Publications']);
 
     await page.getByRole('button', { name: 'Delete page' }).click();
@@ -552,6 +554,7 @@ describe('in a folder', () => {
     const site = copyTemplate();
     fs.rmSync(path.join(site, 'content_zh/bio.md'));
     write(site, 'content_zh/awards.toml', 'type = "card"\ntitle = "奖项"\nitems = []\n');
+    write(site, 'content/config.toml', `${read(site, 'content/config.toml')}\n[text.profile]\nlike = "Say hi"\n`);
     const own = await serveBuilder({ root: site, app, port: 0 });
     try {
       await visit(own.url, async (page) => {
@@ -578,12 +581,60 @@ describe('in a folder', () => {
         await saved(page);
         assert.match(read(site, 'content_zh/awards.toml'), /^type = "card"\ntitle = "奖项"\n[^]*\[\[items\]\]/);
 
+        // Without its last card, the page is empty and does not show the English ones again
+        for (const remove = page.locator('.panel .items').first().getByRole('button', { name: /^Delete: / }); await remove.count() > 0;) await remove.first().click();
+        await page.getByText('Left out in Chinese').waitFor();
+        await saved(page);
+        assert.match(read(site, 'content_zh/awards.toml'), /^items = false$/m);
+        await page.getByRole('button', { name: 'As in English' }).click();
+        await page.getByRole('button', { name: 'Start with a copy of the English text' }).first().waitFor();
+
         await page.getByRole('button', { name: 'Site settings' }).click();
         await page.getByText('The same in all languages').first().waitFor();
         await page.getByLabel('Site address', { exact: true }).fill('https://lin.example');
         await saved(page);
         assert.match(read(site, 'content/config.toml'), /url = "https:\/\/lin\.example"/);
         assert.doesNotMatch(read(site, 'content_zh/config.toml'), /lin\.example/);
+        // Own words are only right in their own language
+        assert.equal(await page.locator('[id="content_zh/config.toml/text/profile/like"]').getAttribute('placeholder'), null);
+
+        await page.getByRole('button', { name: 'About you' }).click();
+        const mail = page.getByLabel('E-mail', { exact: true });
+        await mail.click();
+        await page.locator('.schema-field', { has: mail }).last().getByRole('button', { name: 'Leave out in Chinese' }).click();
+        assert.deepEqual([await mail.inputValue(), await mail.getAttribute('placeholder')], ['', 'Left out in Chinese']);
+        await saved(page);
+        assert.match(read(site, 'content_zh/config.toml'), /^email = false$/m);
+      });
+    } finally {
+      await own.close();
+    }
+  });
+
+  test('a section goes from one language or from all', async () => {
+    const site = copyTemplate();
+    write(site, 'content/bio.md', 'I study tides.\n');
+    const own = await serveBuilder({ root: site, app, port: 0 });
+    try {
+      await visit(own.url, async (page) => {
+        await page.getByRole('button', { name: '中文', exact: true }).first().click();
+        await page.getByRole('button', { name: '奖项' }).first().click();
+        const section = page.getByRole('button', { name: 'Delete: 学术服务' });
+        await section.click();
+        await page.getByText('This section is also on the page in English.').waitFor();
+        await page.getByRole('button', { name: 'Cancel' }).click();
+        await section.click();
+        await page.getByRole('button', { name: 'Only in Chinese' }).click();
+        await page.getByText('Left out in Chinese').waitFor();
+        await saved(page);
+        assert.match(read(site, 'content_zh/awards.toml'), /^sections = false$/m);
+        assert.equal(read(site, 'content/awards.toml'), read(repository, 'content/awards.toml'));
+
+        await page.getByRole('button', { name: '关于我' }).first().click();
+        await page.getByRole('button', { name: 'Delete: 关于我' }).click();
+        await page.getByRole('button', { name: 'In all languages' }).click();
+        await saved(page);
+        assert.deepEqual(['content/bio.md', 'content_zh/bio.md'].map((name) => fs.existsSync(path.join(site, name))), [false, false]);
       });
     } finally {
       await own.close();

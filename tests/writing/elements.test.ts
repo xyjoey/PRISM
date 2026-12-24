@@ -47,6 +47,11 @@ describe('HTML in a text', () => {
     assert.match(draw('<details><summary><b>More</b></summary>\n\nText\n\n</details>'), /<summary><strong>More<\/strong><\/summary>/);
   });
 
+  test('knows the lines of the words in it', () => {
+    const tree = readTree('One\n\n<details>\n<summary>More</summary>\nTwo[^9]</details>');
+    assert.deepEqual(findMistakes(tree).map(({ code, node }) => [code, tree.lineOf(node)]), [['note-missing', 5]]);
+  });
+
   test('can break a line, and the text behind it stays Markdown', () => {
     assert.match(draw('<br>\nText **after** it'), /^<p><br>\s*Text <strong>after<\/strong> it<\/p>$/);
     assert.match(draw('One\n\n<br><br>\n\nTwo'), /<p>One<\/p>\s*<p><br>\s*<br>\s*<\/p>\s*<p>Two<\/p>/);
@@ -66,6 +71,21 @@ describe('boxes', () => {
     assert.match(draw('> [!PROOF]- Proof ($x$)\n> Text'), /^<details class="callout callout-proof"><summary class="callout-title">Proof <span class="with-formula">\(<span class="katex">[^]*<\/summary><p>Text<\/p><\/details>$/);
     assert.match(draw('> [!TIP]+\n> Text'), /<details class="callout callout-tip" open>/);
     assert.match(draw('> [!定理]\n> 文字'), /<aside class="callout"><p class="callout-title">定理<\/p>/);
+  });
+
+  test('end their title with the line in Chinese too, where line breaks draw no space', () => {
+    const box = (text: string) => draw(text.replace(/^/gm, '> ')).replace(/^<\w+ class="[^"]*">|<\/\w+>$/g, '');
+    const title = (words: string) => `<p class="callout-title">${words}</p>`;
+    assert.equal(box('[!TIP] 开始之前\n请安装新的版本，\n然后继续。'), `${title('开始之前')}<p>请安装新的版本，然后继续。</p>`);
+    assert.equal(box('[!TIP]\n请安装\n新的版本。'), `${title('Tip')}<p>请安装新的版本。</p>`);
+    assert.equal(box('[!定理]\n文字'), `${title('定理')}<p>文字</p>`);
+    assert.equal(box('[!TIP] 关于**重点**\n**文字**\n文字'), `${title('关于<strong>重点</strong>')}<p><strong>文字</strong>文字</p>`);
+    assert.equal(box('[!TIP] 清单\n- 一\n- 二\n  三'), `${title('清单')}<ul>\n<li>一</li>\n<li>二三</li>\n</ul>`);
+    assert.match(box('[!定理] 当 $x$ 为正\n设 $x$，\n则 $y$'), /为正<\/p><p>设 /);
+    assert.equal(box('[!TIP] 外\n文字\n\n> [!NOTE] 内\n> 文字'), `${title('外')}<p>文字</p><aside class="callout callout-note">${title('内')}<p>文字</p></aside>`);
+    assert.equal(draw('> [!证明]- 定理 1 的证明\n> 显然\n> 成立。'), '<details class="callout"><summary class="callout-title">定理 1 的证明</summary><p>显然成立。</p></details>');
+    assert.equal(draw('> [!PROOF]+ **证明**\n> 显然。'), '<details class="callout callout-proof" open><summary class="callout-title"><strong>证明</strong></summary><p>显然。</p></details>');
+    assert.match(draw('> 普通\n> 引用'), /<p>普通引用<\/p>/);
   });
 
   test('take their words from the texts of the owner', () => {
@@ -91,6 +111,12 @@ test('code has its language, a title and a button to copy it', () => {
 
 test('Chinese emphasis is upright, and only a few characters in a post have dots', () => {
   assert.match(drawPost('*重点* *BERT 模型* *2021 - 2025* *The word 道 is hard to translate*'), /<em class="dotted">重点<\/em> <em class="upright">BERT 模型<\/em> <em class="number">2021 - 2025<\/em> <em>The word/);
+  // Also in the title, the headings next to the text, and the captions
+  const { pages } = drawSite({ 'content/posts/a.md': '---\ntitle: 为什么*重要*\n---\n## 很*重要*\n\n![图](/a.jpg "这很*重要*")\n\n## 二\n\n## 三' });
+  const post = pages['notes/a/index.html'].split('<script id="prism-data"')[0];
+  assert.match(post, /<h1[^]*?为什么<em class="dotted">重要<\/em>[^]*?<\/h1>/);
+  assert.equal(post.match(/<em/g)?.length, post.match(/<em class="dotted">重要<\/em>/g)?.length);
+  assert.ok(post.match(/<em/g)!.length >= 5);
   assert.equal(draw('*重点* *2025 - 至今*'), '<p><em class="upright">重点</em> <em class="upright">2025 - 至今</em></p>');
 });
 

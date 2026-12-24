@@ -442,6 +442,29 @@ select:focus {
   display: contents;
 }
 
+.schema-field:has(> .leave-out) {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+
+.schema-field > .leave-out {
+  position: absolute;
+  top: -4px;
+  right: -8px;
+  padding-inline: 8px;
+}
+
+.schema-field:not(:hover, :focus-within) > .leave-out {
+  opacity: 0;
+}
+
+.items > .leave-out {
+  align-self: flex-start;
+  margin-left: -8px;
+  padding-inline: 8px;
+}
+
 .field {
   display: flex;
   flex-direction: column;

@@ -1,5 +1,5 @@
 // Reads Markdown for the pages and for the check. Node runs it as it is, so it imports nothing from "@/".
-import type { Heading, Node, PhrasingContent, Root } from 'mdast';
+import type { Blockquote, Heading, Node, Paragraph, PhrasingContent, Root } from 'mdast';
 import { toString } from 'mdast-util-to-string';
 import remarkCjkFriendly from 'remark-cjk-friendly';
 import remarkCjkStrikethrough from 'remark-cjk-friendly-gfm-strikethrough';
@@ -15,8 +15,9 @@ export interface MarkdownTree {
   tree: Root;
   /** The text that the positions in the tree belong to */
   source: string;
-  /** Line of a node in the text as it was written */
+  /** Lines of a node in the text as it was written */
   lineOf: (node: Node) => number;
+  lastLineOf: (node: Node) => number;
   /** Lines that start with "$$" but have no second one */
   openFormulas: number[];
 }
@@ -128,28 +129,32 @@ function arrangeFormulas(text: string): Pick<MarkdownTree, 'source' | 'openFormu
 const EAST_ASIAN = '[\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\u3000-\\u303f\\uff01-\\uff60]';
 const LINE_BREAK = new RegExp(`(?<=${EAST_ASIAN}[“”‘’…—]*)[ \\t]*[\\r\\n]+[ \\t]*(?=[“”‘’…—]*${EAST_ASIAN})`, 'gu');
 
+/** Where the title of a box such as "[!TIP] 标题" ends, which its line break says. */
+const endOfTitle = ({ children: [first] }: Blockquote) =>
+  first?.type === 'paragraph' && toString(first).startsWith('[!') ? first.children.find((node) => node.type === 'break' || (node.type === 'text' && /[\r\n]/.test(node.value))) : undefined;
+
 /** Browsers draw a line break as a space, which does not belong between Chinese or Japanese letters and marks. */
 function joinLines(tree: Root) {
-  visit(tree, 'text', (node, index, parent) => {
-    if (!/[\r\n]/.test(node.value)) return;
-    const wordsAt = (place: number) => toString(parent!.children[place], { includeImageAlt: false });
-    const [before, after] = [wordsAt(index! - 1).slice(-1), wordsAt(index! + 1).slice(0, 1)];
-    const joined = (before + node.value + after).replace(LINE_BREAK, '');
-    node.value = joined.slice(before.length, joined.length - after.length);
+  const titles = new Set<Node | undefined>();
+  visit(tree, (node, index, parent) => {
+    if (node.type === 'blockquote') titles.add(endOfTitle(node));
+    if (node.type !== 'text' || !/[\r\n]/.test(node.value)) return;
+    const wordsAt = (place: number) => toString((parent as Paragraph).children[place], { includeImageAlt: false });
+    const title = titles.has(node) ? node.value.match(/^.*[\r\n]+/)![0] : '';
+    const [before, after] = [title ? '' : wordsAt(index! - 1).slice(-1), wordsAt(index! + 1).slice(0, 1)];
+    const joined = (before + node.value.slice(title.length) + after).replace(LINE_BREAK, '');
+    node.value = title + joined.slice(before.length, joined.length - after.length);
   });
 }
 
 export function readTree(text: string): MarkdownTree {
   const { source, origins, openFormulas } = arrangeFormulas(cutComments(text));
-  const lineOf = ({ position }: Node) => {
-    const line = position?.start.line ?? 1;
-    return origins ? origins[line - 1] : line;
-  };
+  const lineAt = ({ line } = { line: 1 }) => (origins ? origins[line - 1] : line);
 
   const tree = textParser.runSync(textParser.parse(source)) as Root;
   pairTags(tree, readWords);
   joinLines(tree);
-  return { tree, source, lineOf, openFormulas };
+  return { tree, source, lineOf: ({ position }) => lineAt(position?.start), lastLineOf: ({ position }) => lineAt(position?.end), openFormulas };
 }
 
 /** "Über uns" is at #über-uns, and a second heading with the same text at #über-uns-1. */
@@ -168,10 +173,17 @@ export function idsOfHeadings(tree: Root): Map<Heading, string> {
   return ids;
 }
 
-/** Words from the middle of a text, whose places would be wrong there. */
-function readWords(text: string): PhrasingContent[] {
+/** Words from the middle of a text. Only their line is known there. */
+function readWords(text: string, line: number): PhrasingContent[] {
   const words = readLine(text);
-  for (const word of words) visit(word, (node: Node) => void delete node.position);
+  const above = line - 1 + text.slice(0, text.search(/\S/)).split('\n').length - 1;
+  for (const word of words) {
+    visit(word, (node: Node) => {
+      if (!node.position) return;
+      const [start, end] = [node.position.start, node.position.end].map((point) => ({ line: above + point.line, column: 1 }));
+      node.position = { start, end };
+    });
+  }
   return words;
 }
 

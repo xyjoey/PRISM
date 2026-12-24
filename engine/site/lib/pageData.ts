@@ -76,7 +76,8 @@ function loadMenu(locale: string): MenuItem[] {
   return getConfig(locale).navigation.filter(({ hidden }) => !hidden).map(({ title, type, target, href, icon }) => {
     const isPage = type === 'page';
     return {
-      title: textOf(title) ?? '',
+      // Without a name, nobody would see the link
+      title: textOf(title) ?? (isPage ? textOf(getPageConfig<BasePageConfig>(target, locale)?.title) ?? target : textOf(href)) ?? '',
       href: isPage ? pageAddress(target) : toLinkAddress(href) ?? '/',
       icon: toIcon(icon),
       page: isPage && isOnePage() ? target : undefined,
@@ -170,7 +171,7 @@ export function loadSubPage(slug: string, locale: string): SitePage {
     if (!props) continue;
 
     const { title, description } = getPageConfig<BasePageConfig>(slug, candidate)!;
-    const pageTitle = title === undefined ? '' : `${title} | ${getConfig(locale).site.title}`;
+    const pageTitle = textOf(title) === undefined ? '' : `${title} | ${getConfig(locale).site.title}`;
     return {
       path,
       view: 'page',

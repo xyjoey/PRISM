@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { labelsOf, namesIn, renameInLabel, renameName } from '../../engine/builder/model/names.ts';
 import { changeEach } from '../../engine/builder/model/outcome.ts';
-import { duplicatePost, newPostName, postsOf, publicIn, removePost, setDraft, setTags, translatePost } from '../../engine/builder/model/posts.ts';
+import { duplicatePost, newPostName, postsOf, publicIn, removePost, setDraft, setTags, translatePost, type Post } from '../../engine/builder/model/posts.ts';
 import type { ProjectFiles } from '../../engine/builder/model/project.ts';
 import { languagesOf, pagesOf, removePage } from '../../engine/builder/model/site.ts';
 import { readTable } from '../../engine/builder/model/toml.ts';
@@ -61,6 +61,14 @@ describe('names', () => {
     assert.match(files.texts['content/publications.bib'], /badges = \{Best Paper\}/);
     assert.match(files.texts['content/publications.bib'], /badges = \{Spotlight\}/);
     assert.doesNotMatch(files.texts['content/config.toml'], /badges|Talk/);
+  });
+
+  test('do not come back from the original when a translation loses its last one', () => {
+    const chinese = { name: 'blog/engine.md', file: 'content_zh/blog/engine.md', tags: ['History'] } as Post;
+    assert.equal(readTable(setTags(blogSite, chinese, () => []), chinese.file)?.tags, false);
+    const { files } = renameName(blogSite, 'tag', 'History', undefined);
+    assert.deepEqual(['content', 'content_zh'].map((folder) => readTable(files, `${folder}/blog/engine.md`)?.tags), [['Machines'], false]);
+    assert.deepEqual(problemsIn(files), problemsIn(blogSite));
   });
 });
 

@@ -4,7 +4,7 @@ import type { z } from 'zod';
 import { fieldMeta } from '../../schema/index.ts';
 import { readPostFile } from '../../site/lib/postFiles.ts';
 import { duplicatePost, openingOf, publicIn, setDraft, versionsOf, type Post } from '../model/posts.ts';
-import { nameIn, withFile } from '../model/project.ts';
+import { withFile } from '../model/project.ts';
 import { newPostFile, postAddress, renamePost } from '../model/rename.ts';
 import { textOf } from '../model/site.ts';
 import type { Place } from '../model/places.ts';
@@ -123,7 +123,7 @@ export default function PostForm({ schema, post, onOpen, onDelete }: PostFormPro
               value={parts.body}
               wanted={wanted?.file === file && wanted.line !== undefined ? (wanted as WantedLine) : undefined}
               linesAbove={parts.linesAbove}
-              placeholder={t('writeHere')}
+              placeholder={file.startsWith('content/') || !hasFile(files, `content/${name}`) ? t('writeHere') : t('untilTranslated', { main: languageIn(languages[0], locale) })}
               onLine={(line, isTyping) => reveal({ file, line }, isTyping)}
               onChange={(next, withPicture) => {
                 const space = parts.space || (parts.head && !parts.body ? '\n' : '');
@@ -197,9 +197,8 @@ function PostDate({ file }: { file: string }) {
 }
 
 function PostTags({ file }: { file: string }) {
-  const { files, t, reveal } = useStudio();
-  const { value, change, issues } = useField(file, ['tags']);
-  const original = readTable(files, `content/${nameIn(file)}`)?.tags;
+  const { t, reveal } = useStudio();
+  const { value, change, original, none, issues } = useField(file, ['tags']);
   const listOfTags = (tags: unknown) => (Array.isArray(tags) ? tags.map(textOf) : textOf(tags).split(/[,，、]/).map((tag) => tag.trim())).filter(Boolean);
   return (
     <div className="post-tags">
@@ -208,7 +207,7 @@ function PostTags({ file }: { file: string }) {
         value={listOfTags(value)}
         placeholder={listOfTags(original).join(t('listSign')) || undefined}
         onFocus={() => reveal({ file, path: ['tags'] })}
-        onChange={(next) => change(t('editTags'), next.length === 0 ? undefined : next)}
+        onChange={(next) => change(t('editTags'), next.length === 0 ? none : next)}
       />
       <Problems issues={issues} />
     </div>

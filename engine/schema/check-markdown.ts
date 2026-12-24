@@ -36,7 +36,7 @@ export function findMistakes({ tree, source }: MarkdownTree, anchors?: string[])
       if (tag && !elements.has(name) && isElement(tag, name)) add('html-as-text', node, { text: shorten(tag) });
       elements.add(name);
     } else if (node.type === 'text') {
-      const written = node.position ? source.slice(node.position.start.offset, node.position.end.offset) : node.value;
+      const written = node.position?.start.offset === undefined ? node.value : source.slice(node.position.start.offset, node.position.end.offset);
       for (const [value] of written.matchAll(NOTE)) add('note-missing', node, { value });
       for (const [text, inLine, alone] of written.matchAll(FORMULA)) if (isFormula(inLine ?? alone)) add('formula-brackets', node, { text: shorten(text) });
     } else if (node.type === 'table') {

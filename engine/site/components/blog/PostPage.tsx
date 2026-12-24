@@ -33,13 +33,13 @@ export default function PostPage({ post, content: { headings, ...content } }: Po
             <article {...holds(post)} className="blog-column min-w-0">
                 <PostHead post={post} />
                 {post.cover && <div {...shows(post, 'cover')}><LargeCover src={post.cover} size={post.coverSize} /></div>}
-                {hasContents && <ContentsAbove headings={headings} locale={post.locale} />}
-                <div lang={post.locale} className="text-neutral-700 dark:text-neutral-600 leading-relaxed">
+                {hasContents && <ContentsAbove headings={headings} locale={post.textLocale} />}
+                <div lang={post.textLocale} className="text-neutral-700 dark:text-neutral-600 leading-relaxed">
                     <Markdown {...shows(post)} content={content} className="markdown-article" />
                 </div>
                 <PostEnd post={post} />
             </article>
-            {hasContents && <ContentsBeside headings={headings} locale={post.locale} />}
+            {hasContents && <ContentsBeside headings={headings} locale={post.textLocale} />}
         </div>
     );
 }

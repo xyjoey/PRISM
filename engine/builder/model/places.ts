@@ -15,9 +15,13 @@ export interface Place {
   /** Of a paper. One of its authors is "author/0". */
   field?: string;
   line?: number;
+  /** The last line of the paragraph or list that was pointed at */
+  end?: number;
   /** The word that was pointed at, and how often it stands before it in the same field or paragraph */
   word?: string;
   before?: number;
+  /** The cursor belongs in front of the word and not behind it */
+  inFront?: boolean;
 }
 
 /** The field of the form that has what the website shows. The website knows some by a common name. */
@@ -45,7 +49,7 @@ function paperField({ fields, type, venue: shownVenue, year }: Paper, field: str
 }
 
 /** Where something on a page is edited, in the language on display. */
-export function placeOf(files: ProjectFiles, { folder }: Pick<Language, 'folder'>, [name, ...path]: Origin, at: Pick<Place, 'line' | 'word' | 'before'> = {}): Place {
+export function placeOf(files: ProjectFiles, { folder }: Pick<Language, 'folder'>, [name, ...path]: Origin, at: Pick<Place, 'line' | 'end' | 'word' | 'before' | 'inFront'> = {}): Place {
   const own = `${folder}/${name}`;
   // The entries of a list without a translation are edited where they are. Other fields have a place in the translation already.
   const file = shownFile(files, folder, name, typeof path[1] === 'number' ? String(path[0]) : undefined);

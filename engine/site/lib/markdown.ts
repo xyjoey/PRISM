@@ -69,12 +69,13 @@ function pickWords(nodes: PhrasingContent[], limit: { letters: number; isOver: b
 const toText = (nodes: PhrasingContent[]): string =>
   nodes.map((node) => ('children' in node ? toText(node.children) : node.type === 'inlineMath' ? formulaText(node.value) ?? '…' : 'value' in node ? node.value : '')).join('');
 
+/** For the title, the headings and the summary of a post */
 function makeExcerpt(nodes: PhrasingContent[], letters = Infinity): Excerpt {
   const limit = { letters, isOver: false };
   const words = pickWords(nodes, limit);
   if (limit.isOver) words.push({ type: 'text', value: '…' });
 
-  return { html: toInlineHtml(words), text: toText(words).trim() };
+  return { html: toInlineHtml(words, '', true), text: toText(words).trim() };
 }
 
 /** The address of a video, for example */

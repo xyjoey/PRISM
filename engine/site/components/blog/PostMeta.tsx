@@ -27,7 +27,7 @@ export function EntryFacts({ post }: { post: PostSummary }) {
             {post.pinned && <li className="text-accent"><Pin className="mr-1 inline-block h-3.5 w-3.5 align-[-0.125em]" aria-hidden="true" />{blog.pinned}</li>}
             {post.date && <li>{post.date}</li>}
             {post.minutes > 0 && <li>{blog.minutes.replace('{n}', String(post.minutes))}</li>}
-            {post.locale !== locale && <li>{post.language}</li>}
+            {post.textLocale !== locale && <li>{post.language}</li>}
             {post.tags.length > 0 && (
                 <li className="blog-fact-tags">
                     {post.tags.slice(0, MAX_TAGS).map((tag, index) => (

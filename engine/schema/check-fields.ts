@@ -49,9 +49,12 @@ export function checkFields(schema: z.ZodObject, file: string, toml: TomlFile, r
     report(code, { file, path, line: toml.lineOf(path), params });
   };
   const result = schema.safeParse(toml.data);
+  // A translation can leave out what the original has
+  const isLeftOut = (path: Path) => !file.startsWith('content/') && path.every((part) => typeof part === 'string') && valueAt(toml.data, path) === false;
 
   for (const issue of result.error?.issues ?? []) {
     const path = issue.path as Path;
+    if (isLeftOut(path)) continue;
     if (issue.code === 'unrecognized_keys') {
       const values = valueAt(toml.data, path) as Record<string, unknown>;
       // Whoever adds a field of the page at the end of the file adds it to the last block

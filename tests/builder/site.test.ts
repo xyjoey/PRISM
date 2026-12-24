@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { addLanguage, addMenuLink, addPage, addSection, arrangeSections, createPage, languagesOf, listOf, listPage, movePage, pagesOf, removeLanguage, removePage, removeSection, renamePage, setField, toAddressName, translateFiles, unlistedPages } from '../../engine/builder/model/site.ts';
-import { arrangeList, EditRefused, moved, readTable, rewriteFile, writeText } from '../../engine/builder/model/toml.ts';
+import { addLanguage, addMenuLink, addPage, addSection, arrangeSections, createPage, languagesOf, listOf, listPage, movePage, othersWithSection, pagesOf, removeLanguage, removePage, removeSection, renamePage, setField, toAddressName, translateFiles, unlistedPages } from '../../engine/builder/model/site.ts';
+import { arrangeList, EditRefused, moved, readTable, removeEntry, rewriteFile, setValue, writeText } from '../../engine/builder/model/toml.ts';
 import { duplicateSection } from '../../engine/builder/model/duplicate.ts';
 import { withFile, type ProjectFiles } from '../../engine/builder/model/project.ts';
 import { example, problemsIn } from './files.ts';
@@ -25,6 +25,13 @@ describe('pages', () => {
     const next = renamePage(example, 1, chinese, '我的论文');
     assert.equal(menu(next)[1], 'Papers');
     assert.ok(menu(next, chinese).includes('我的论文'));
+  });
+
+  test('keep their name while somebody types a new one, and are never without one', () => {
+    const next = renamePage(example, 2, english, '');
+    assert.equal(next, example);
+    const nameless = withFile(example, 'content/config.toml', example.texts['content/config.toml'].replace('title = "Awards"', 'title = ""').replace('title = "Slides"', 'title = ""'));
+    assert.deepEqual(menu(nameless).slice(2), [readTable(example, 'content/awards.toml')!.title, 'CV', '/slides.pdf']);
   });
 
   test('can be made for a menu entry that leads nowhere', () => {
@@ -151,6 +158,31 @@ describe('sections', () => {
     assert.equal(next.texts['content/news.toml'], undefined);
     assert.deepEqual(problemsIn(next), []);
   });
+
+  test('can go from one language, and what the others show stays', () => {
+    const chinese = 'content_zh/about.toml';
+    assert.deepEqual(othersWithSection(translated, 'about', 'content_zh', 0).map(({ code }) => code), ['en']);
+    assert.deepEqual(othersWithSection(example, 'about', 'content', 0), []);
+    const next = removeSection(translated, 'about', 'content_zh', 0, true);
+    assert.deepEqual([sectionsOf(next), sectionsOf(next, chinese)], [['about', 'papers', 'news'], ['papers', 'news']]);
+    assert.deepEqual([next.texts['content/bio.md'], next.texts['content_zh/bio.md']], [example.texts['content/bio.md'], undefined]);
+    assert.deepEqual(othersWithSection(next, 'about', 'content', 0), []);
+    // Chinese has no news of its own and shows those in English
+    const borrowed = withFile(translated, 'content_zh/news.toml', undefined);
+    assert.equal(removeSection(borrowed, 'about', 'content', 2, true).texts['content/news.toml'], example.texts['content/news.toml']);
+    // What only one language has stays where it is when the others move
+    assert.deepEqual(sectionsOf(arrangeSections(next, 'about', 'content_zh', [1, 0])), ['about', 'news', 'papers']);
+
+    const none = [0, 0].reduce((all) => removeSection(all, 'about', 'content_zh', 0, true), next);
+    assert.equal(readTable(none, chinese)?.sections, false);
+    assert.deepEqual(problemsIn(none), []);
+  });
+
+  test('never take another page along', () => {
+    const files = withFile(example, 'content/cv.toml', `${example.texts['content/cv.toml']}\n[[sections]]\nid = "awards"\ntype = "cards"\nsource = "awards.toml"\n`);
+    const { length } = sectionsOf(files, 'content/cv.toml');
+    for (const next of [removeSection(files, 'cv', 'content', length - 1), removePage(files, 3)]) assert.equal(next.texts['content/awards.toml'], example.texts['content/awards.toml']);
+  });
 });
 
 test('a translation starts with a copy, also where an empty file was', () => {
@@ -159,6 +191,25 @@ test('a translation starts with a copy, also where an empty file was', () => {
   assert.equal(next.texts['content_zh/news.toml'], example.texts['content/news.toml']);
   assert.equal(next.texts['content_zh/about.toml'], example.texts['content/about.toml']);
   assert.equal(next.texts['content_zh/bio.md'], example.texts['content_zh/bio.md']);
+});
+
+test('the last entry of a list in a translation does not bring back the original', () => {
+  const news = withFile(example, 'content_zh/news.toml', '[[news]] # first\ncontent = "一"\n\n[[news]]\ncontent = "二"\n');
+  const one = removeEntry(news, 'content_zh/news.toml', ['news'], 1);
+  assert.equal(one.texts['content_zh/news.toml'], '[[news]] # first\ncontent = "一"\n');
+  const none = removeEntry(one, 'content_zh/news.toml', ['news'], 0);
+  assert.match(none.texts['content_zh/news.toml'], /^news = false\b/);
+  assert.deepEqual(problemsIn(none), []);
+  assert.match(arrangeList(none, 'content_zh/news.toml', ['news'], [{ content: '三' }]).texts['content_zh/news.toml'], /^news = \[\s*\{ content = "三" \}/);
+  // The main language has no original
+  assert.deepEqual(readTable(removeEntry(withFile(news, 'content/news.toml', '[[news]]\ncontent = "1"\n'), 'content/news.toml', ['news'], 0), 'content/news.toml')?.news, []);
+
+  const config = 'content_zh/config.toml';
+  const links = setValue(withFile(example, 'content/config.toml', `${example.texts['content/config.toml']}\n[[links]]\nurl = "/cv"\n`), config, ['links'], [{ url: '/cv' }]);
+  const without = removeEntry(links, config, ['links'], 0);
+  assert.equal(readTable(without, config)?.links, false);
+  assert.deepEqual(readTable(arrangeList(without, config, ['links'], [{ url: '/cv' }]), config), readTable(links, config));
+  assert.deepEqual(problemsIn(without), []);
 });
 
 test('a text without words is no translation, so its file goes away', () => {
