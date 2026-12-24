@@ -36,7 +36,7 @@ function writeExample() {
     'content/demo.toml': 'type = "card"\ntitle = "Demo"\n[[sections]]\ntype = "embed"\nhtml = "<p style=\'height: 1500px\' id=\'run\'></p><script>run.textContent = \'It runs\'</script>"\n',
     'content/blog.toml': 'type = "blog"\ntitle = "Blog"\n',
     // So many that the blog has a search
-    ...Object.fromEntries(Array.from({ length: 15 }, (_, index) => [`content/blog/post-${index}.md`, `---\ntitle: Post ${index}\ndate: 2025-01-02\n---\n\nAbout looms.\n`])),
+    ...Object.fromEntries(Array.from({ length: 15 }, (_, index) => [`content/blog/post-${index}.md`, `---\ntitle: Post ${index}\ndate: 2025-01-02\n${index < 5 ? 'tags: [Tea]\n' : ''}---\n\nAbout looms.\n`])),
     ...Object.fromEntries(Object.keys(publicFiles).map((name) => [`public/${name}`, pixel])),
     'public/icon.svg': '<svg xmlns="http://www.w3.org/2000/svg"/>',
   };
@@ -330,6 +330,16 @@ for (const { name, root, base } of sites) {
           await isOpaque();
         }
       }, { viewport: { width: 1280, height: 500 } });
+    });
+
+    test('a search on the page of a tag looks through all posts and says so', async () => {
+      await visit('blog/tags/tea/', async (page) => {
+        const chosen = () => page.locator('.blog-tags [aria-current]').innerText();
+        assert.match(await chosen(), /Tea/);
+        await page.getByRole('searchbox').fill('looms');
+        await page.getByRole('status').getByText('15 posts').waitFor();
+        assert.equal(await chosen(), 'All');
+      });
     });
 
     test('the headings of a blog and of its search go down one level at a time', async () => {
