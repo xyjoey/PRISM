@@ -8,7 +8,7 @@ PRISM 2 is a new version from the ground up. Your content files stay valid. [Mov
 - [PRISM Builder](https://prism-builder.jialeliu.com) edits your website in the browser, online without an account or on your computer with `npm run builder`. A downloaded website can be opened and changed again.
 - Another program or an AI agent can change the same files while you work in PRISM Builder. What you have open stays open, with your cursor in the same place.
 - `npm run check` names mistakes with file, line, and what to do, also in posts and other texts. A website with a serious mistake is not published.
-- `npm run upgrade` brings later versions, with their manual, and leaves your content alone. `npm run migrate` takes over a PRISM 1 website.
+- `npm run upgrade` brings later versions, with their manual, and leaves your content alone. `npm run migrate` takes over a PRISM 1 website, with what you added to the line at the bottom of its pages.
 - The website works in every folder and at every address without a setting. PRISM no longer uses Next.js, and builds the example website in a few seconds.
 - The documentation is in the [Wiki](https://github.com/xyjoey/PRISM/wiki), in English and Chinese.
 
@@ -37,13 +37,13 @@ PRISM 2 is a new version from the ground up. Your content files stay valid. [Mov
 - Posts are set like articles, with a table of contents that follows the reader, captions for tables, and pictures side by side that open larger.
 - A post can name the papers it is about. It shows them at the end, and each paper gets a button that leads to the post.
 - Shared links to a post show its picture, title and summary.
-- PRISM Builder has a quiet page for writing, with the finished post next to it. Text pasted from websites, Word and Google Docs keeps its headings, lists, links, tables and formulas, and the original is shown while you translate.
+- PRISM Builder has a quiet page for writing, with the finished post next to it. Text pasted from websites, Word and Google Docs keeps its headings, lists, links, tables, formulas, and bold and italic words, and the original is shown while you translate.
 
 ### Look
 - Eight themes in light and dark: classic, clay, mono, silver, indigo, paper, ivy and rosewood. Set your own colours, font, corners, width, spacing, cards and menu in `[theme]`, and write CSS into `content/custom.css`.
 - Texts are easier to read in light and dark mode, long names and words fit on phones, and printed pages are black on white without the menu.
 - A menu with many entries folds up behind a button on windows of any width.
-- Everything can be used with a keyboard and a screen reader, and the menu also works without JavaScript. Back and Forward return to the place on a page where a visitor was.
+- Everything can be used with a keyboard and a screen reader, and the menu also works without JavaScript. Back, Forward and a reload return to the place on a page where a visitor was.
 
 ### Profile, menu and footer
 - Many more profiles, such as Bluesky, Mastodon, Semantic Scholar, DBLP, Zhihu and WeChat, and links of your own with `[[links]]`.
