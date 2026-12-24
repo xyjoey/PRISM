@@ -423,7 +423,7 @@ Between two lines `---` at the top of a `.md` file in the folder of the blog.
 
 ### News `[[news]]` (news.toml)
 
-Shown in this order, so put the newest first.
+Shown in this order, so put the newest first. The other fields of items, such as title and link, work here too.
 
 | Field | What it is | Value |
 | --- | --- | --- |

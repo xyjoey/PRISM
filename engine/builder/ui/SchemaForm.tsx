@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ChevronDown, CopyPlus, Plus, Trash2 } from 'lucide-react';
 import { z } from 'zod';
 import { fontList } from '../../schema/theme.ts';
-import { fieldMeta, itemsSchema, newsSchema, unusedContent, unwrap, type FieldMeta, type Path } from '../../schema/index.ts';
+import { fieldMeta, isNewsField, itemsSchema, newsSchema, unusedContent, unwrap, type FieldMeta, type Path } from '../../schema/index.ts';
 import { nameIn, withFile, type ProjectFiles } from '../model/project.ts';
 import { translatePost } from '../model/posts.ts';
 import { CONFIG, listOf, setField, tableOf, textOf, translateFiles } from '../model/site.ts';
@@ -124,7 +124,7 @@ export default function SchemaForm({ schema, file, path = [], skip = [], only, h
   // Decided once, so that a field stays in its place while somebody types in it
   const [filled] = useState(() => new Set(Object.keys(tableOf(value)).filter((name) => textOf(tableOf(value)[name]))));
   const isSection = path.at(-2) === 'sections';
-  const hidden = fields.filter(([name]) => !only && (rare.has(name) || (isSection && name === 'description' && !filled.has(name)) || (path.at(-1) === 'social' && !common.has(name) && !filled.has(name))));
+  const hidden = fields.filter(([name]) => !only && (rare.has(name) || (isSection && name === 'description' && !filled.has(name)) || (path.at(-2) === 'news' && !isNewsField(name) && !filled.has(name)) || (path.at(-1) === 'social' && !common.has(name) && !filled.has(name))));
   if (value !== undefined && typeof value !== 'object') return null;
   const render = ([name, field]: [string, z.ZodType]) => <SchemaField key={name} name={name} schema={field} file={file} path={[...path, name]} hint={hints?.[name]} />;
 

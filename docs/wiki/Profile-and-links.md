@@ -116,6 +116,8 @@ date = "2026-01"
 content = "I moved to London."
 ```
 
+An entry can also have a `title`, a `link` for it and the other fields of [items](All-fields#items).
+
 ## The like button
 
 The button below the photo is a small greeting. It only remembers the click in the browser of the visitor, and nothing is counted. To take it away, change this line below `[features]` in `content/config.toml`:

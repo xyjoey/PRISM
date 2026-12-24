@@ -8,7 +8,7 @@ import { runCheck, type CheckFormat } from '../../engine/node/check.ts';
 import { readContent } from '../../engine/node/content.ts';
 import { isClearDate } from '../../engine/schema/check-fields.ts';
 import { closest } from '../../engine/schema/closest.ts';
-import { aboutSchema, checkContent, configSchema, entrySchema, fieldMeta, newsSchema, pageSchemas, postSchema, translatedConfigSchema, unwrap } from '../../engine/schema/index.ts';
+import { aboutSchema, checkContent, configSchema, entrySchema, fieldMeta, itemsSchema, newsSchema, pageSchemas, postSchema, translatedConfigSchema, unwrap } from '../../engine/schema/index.ts';
 import { rules } from '../../engine/schema/rules.ts';
 import { edit, files, publicFiles, withFile, without } from './example-site.ts';
 
@@ -48,6 +48,15 @@ describe('checkContent', () => {
     const site = { ...edit('content/cv.toml', 'cv.md', 'resume.md'), 'content_zh/cv.toml': zh };
     assert.deepEqual(checkContent(site, { publicFiles }).map(({ file, line, code }) => [file, line, code]).slice(0, 1), [['content/cv.toml', 4, 'source-missing']]);
     assert.equal(codes(site, { publicFiles }).filter((code) => code === 'source-missing').length, 1);
+  });
+
+  test('knows all fields that news show, and checks them', () => {
+    const news = (fields: string) => withFile('content/news.toml', `[[news]]\ndate = "2026-01"\ncontent = "I won."\n${fields}`);
+    assert.deepEqual(codes(news('title = "Prize"\nsubtitle = "Royal Society"\nplace = "London"\nlink = "https://prize.example"\ntags = ["a"]\nbadges = ["b"]\n'), { publicFiles }), []);
+    assert.deepEqual(codes(news('title = "Prize"\nlink = "/gone.pdf"\n'), { publicFiles }), ['public-missing']);
+    assert.deepEqual(codes(news('tilte = "Prize"\n'), { publicFiles }), ['misspelt-field']);
+    const fieldsOf = (list: z.ZodType) => Object.keys((unwrap((unwrap(list) as z.ZodArray).element as z.ZodType) as z.ZodObject).shape);
+    assert.deepEqual(fieldsOf(newsSchema.shape.news).sort(), fieldsOf(itemsSchema.shape.items).sort());
   });
 
   test('says nothing about files in public/ when it does not know them', () => {

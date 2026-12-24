@@ -95,7 +95,10 @@ function reference(locale: Locale): string {
     return (inner instanceof z.ZodArray ? (unwrap(inner.element as z.ZodType) as z.ZodObject).shape : (inner as z.ZodObject).shape) as Fields;
   };
 
-  /** A block of a file with the blocks in it, such as [theme] and [theme.dark]. */
+  const sections = shapeOf(sectionsPageSchema.shape.sections);
+  const items = shapeOf(sections.items);
+
+  /** A block of a file with the blocks in it, such as [theme] and [theme.dark]. What it shares with items is explained there. */
   function block(name: string, field: z.ZodType): string[] {
     const { title, description } = inWords(fieldMeta(field)!);
     const fields = shapeOf(field);
@@ -104,7 +107,7 @@ function reference(locale: Locale): string {
     const contacts = Object.entries(fields).filter(([, part]) => fieldMeta(part)?.control === 'contact');
     return [
       `### ${title} \`${heading}\``, plain(description),
-      table(fields, (part) => ![...inner, ...contacts].some(([other]) => other === part)),
+      table(fields, (part) => fields[part] !== items[part] && ![...inner, ...contacts].some(([other]) => other === part)),
       ...(contacts.length > 0 ? [profiles(Object.fromEntries(contacts))] : []),
       ...inner.flatMap(([innerName, part]) => block(`${name}.${innerName}`, part)),
     ];
@@ -126,7 +129,6 @@ function reference(locale: Locale): string {
   }
 
   const settings = configSchema.shape as unknown as Fields;
-  const sections = shapeOf(sectionsPageSchema.shape.sections);
   const about = aboutSchema.shape;
 
   return `${[
