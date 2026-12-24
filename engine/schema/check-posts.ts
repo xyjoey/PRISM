@@ -1,5 +1,5 @@
 import { readDate } from '../site/lib/dates.ts';
-import { firstHeading, folderOf, readPostFile, tagsOf } from '../site/lib/postFiles.ts';
+import { firstHeading, folderOf, isOn, readPostFile, tagsOf } from '../site/lib/postFiles.ts';
 import { siteAddress } from '../site/lib/siteAddress.ts';
 import { papersIn, readBibtex } from './bibtex-reader.ts';
 import { checkFields, isClearDate } from './check-fields.ts';
@@ -15,6 +15,18 @@ import type { TomlFile } from './toml.ts';
 /** Keys of the papers that posts can name: those in all .bib files. */
 const paperKeys = (files: Site['files']) =>
   Object.keys(files).filter((file) => /^content\/.+\.bib$/.test(file)).flatMap((file) => papersIn(readBibtex(files[file]).entries, () => true).map(({ key }) => key));
+
+/** Whether the finished site leaves a post out. A translation that says nothing about it does as its original. */
+function isDraft(files: Site['files'], file: string): boolean {
+  const settingIn = (path: string) => {
+    const post = files[path]?.includes('draft') ? readPostFile(files[path]) : undefined;
+    return post?.ok ? post.settings.draft : undefined;
+  };
+  return isOn(settingIn(file) ?? settingIn(file.replace(/^content_[\w-]+(?=\/)/, 'content')));
+}
+
+/** Tomorrow, because it is already that day somewhere */
+const lastDay = () => new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
 /** Checks the posts of a blog in one language. */
 export function checkPosts(site: Site, folder: string, target: string, address: string) {
@@ -61,6 +73,7 @@ export function checkPosts(site: Site, folder: string, target: string, address: 
     // Without a date of its own, a translation has that of the original
     const hasDate = date === undefined || date === '' ? isTranslation || /(^|\/)\d{4}-\d{2}-\d{2}-/.test(name) : readDate(date) || !isClearDate(String(date));
     if (!hasDate) report('post-date', { file, line: lineOf(['date']) });
+    if ((readDate(date) ?? '') > lastDay() && !isDraft(files, file)) report('post-future', { file, path: ['date'], line: lineOf(['date']) });
 
     const wanted = tagsOf(settings.papers);
     const known = wanted.length > 0 ? paperKeys(files) : [];
@@ -70,6 +83,16 @@ export function checkPosts(site: Site, folder: string, target: string, address: 
     }
 
     references.checkMarkdown('\n'.repeat(settingLines.length - 1) + body, `${address}/${slug}`, { file }, []);
+  }
+}
+
+/** Everything in public/ gets onto the finished site, also what only drafts use. To know of one file is enough. */
+export function checkDraftFiles({ files, publicFiles = {}, report, used }: Site) {
+  const drafts = Object.keys(files).filter((file) => file.endsWith('.md') && used.has(file.slice(file.indexOf('/') + 1)) && isDraft(files, file));
+  const shown = Object.keys(files).filter((file) => !drafts.includes(file)).map((file) => files[file]);
+  for (const file of drafts) {
+    const address = Object.keys(publicFiles).map((name) => `/${name}`).find((name) => files[file].includes(name) && !shown.some((text) => text.includes(name)));
+    if (address) return report('post-draft-files', { file, line: files[file].slice(0, files[file].indexOf(address)).split('\n').length, params: { value: address } });
   }
 }
 

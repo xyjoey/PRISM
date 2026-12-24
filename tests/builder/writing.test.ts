@@ -3,7 +3,7 @@ import { describe, test } from 'node:test';
 import fc from 'fast-check';
 import { isInCode, readLines, readTokens } from '../../engine/builder/model/highlight.ts';
 import { changeBetween, placeAfter, withLineEnds } from '../../engine/builder/model/text-change.ts';
-import { addBox, addFootnote, addLink, addSource, changeIndent, continueBlock, insertBlock, insertFormatted, lengthOf, linkTo, pictureAt, toggleBlock, toggleMark, writePicture, type Writing } from '../../engine/builder/model/writing.ts';
+import { addBox, addFootnote, addFormula, addLink, addSource, changeIndent, continueBlock, insertBlock, insertFormatted, insertText, lengthOf, linkTo, pictureAt, toggleBlock, toggleMark, writePicture, type Writing } from '../../engine/builder/model/writing.ts';
 
 /** Square brackets in the examples show the selection, and one bar shows the cursor. */
 function read(marked: string): Writing {
@@ -66,6 +66,24 @@ describe('headings, lists and quotes', () => {
 
   test('do not run into the text around them', () => {
     assert.equal(block('- ')('Text.\non|e\nMore.'), 'Text.\n\n- on|e\n\nMore.');
+    assert.equal(block('- ')('- one\n- tw|o'), '- one\n\ntw|o');
+  });
+
+  test('stay in their quote or box, whose head is not part of them', () => {
+    const box = '> [!NOTE] Title\n> fir|st\n> second';
+    assert.equal(block('- ')(box), '> [!NOTE] Title\n> - fir|st\n>\n> second');
+    assert.equal(block('## ')(box), '> [!NOTE] Title\n> ## fir|st\n>\n> second');
+    assert.equal(block('1. ')('⟦> [!NOTE]\n> one\n> two⟧'), '⟦> [!NOTE]\n> 1. one\n> 2. two⟧');
+    assert.equal(block('1. ')('⟦> [!NOTE]\n> 1. one\n> 2. two⟧'), '⟦> [!NOTE]\n> one\n> two⟧');
+    assert.equal(block('- ')('> [!NOTE]\n> |'), '> [!NOTE]\n> - |');
+    assert.equal(block('- ')('> [!NO|TE]'), '> [!NO|TE]');
+  });
+
+  test('a quote goes around several paragraphs, and around a list', () => {
+    assert.equal(block('> ')('⟦one\n\ntwo⟧'), '⟦> one\n>\n> two⟧');
+    assert.equal(block('> ')('⟦> one\n>\n> two⟧'), '⟦one\n\ntwo⟧');
+    assert.equal(block('> ')('⟦- one\n  - two⟧'), '⟦> - one\n>   - two⟧');
+    assert.equal(bold('⟦> - one⟧'), '> - **⟦one⟧**');
   });
 });
 
@@ -94,6 +112,14 @@ describe('Enter and Tab', () => {
     assert.equal(tab('Text|'), undefined);
   });
 
+  test('indent code', () => {
+    assert.equal(tab('```\ndef f(x):\n|\n```'), '```\ndef f(x):\n    |\n```');
+    assert.equal(enter('```\n    y = x|\n```'), '```\n    y = x\n    |\n```');
+    assert.equal(back('```\n    |\n```'), '```\n|\n```');
+    assert.equal(tab('⟦```\na\n\nb\n```⟧'), '⟦```\n    a\n\n    b\n```⟧');
+    assert.equal(tab('```|\na\n```'), '```|\na\n```');
+  });
+
   test('move a point in and out, and count again', () => {
     assert.equal(tab('1. one\n2. two|'), '1. one\n   1. two|');
     assert.equal(back('1. one\n   1. two|'), '1. one\n2. two|');
@@ -118,6 +144,24 @@ describe('links, blocks and notes', () => {
     assert.equal(show(insertBlock(read('One sen|tence.\n\nMore.'), '![](/a.png)')), 'One sentence.\n\n![](/a.png)\n\n|More.');
     assert.equal(show(insertBlock(read('|'), '![](/a.png)')), '![](/a.png)\n\n|');
     assert.equal(show(insertBlock(read('One\n\n|- two'), '---')), 'One\n\n---\n\n|- two');
+  });
+
+  test('a block stays in the box where it is wanted', () => {
+    assert.equal(show(insertBlock(read('> [!NOTE]\n> on|e\n> two'), '![](/a.png)')), '> [!NOTE]\n> one\n>\n> ![](/a.png)\n>\n> |two');
+    assert.equal(show(insertBlock(read('> [!NOTE]\n> |\n\nAfter.'), '![](/a.png)')), '> [!NOTE]\n>\n> ![](/a.png)\n>\n> |\n\nAfter.');
+    assert.equal(show(addSource(read('> [!NOTE]\n> |'), 'formula', 'x')), '> [!NOTE]\n>\n> $$\n> ⟦x⟧\n> $$\n>\n> \n\n');
+    assert.equal(show(addSource(read('> ⟦a\n> b⟧\n> c'), 'code', 'x')), '> ```\n> a\n> b|\n> ```\n>\n> c');
+    assert.equal(pictureAt('> ![A](/a.png)', 5)?.alt, 'A');
+  });
+
+  test('a formula does not take its sentence apart', () => {
+    const formula = (marked: string) => show(addFormula(read(marked), 'x'));
+    assert.equal(formula('Some ⟦E=mc^2⟧ in a sentence.'), 'Some $⟦E=mc^2⟧$ in a sentence.');
+    assert.equal(formula('Some $⟦E=mc^2⟧$ in a sentence.'), 'Some ⟦E=mc^2⟧ in a sentence.');
+    assert.equal(formula('It is |.'), 'It is $⟦x⟧$.');
+    assert.equal(formula('One.\n\n|'), 'One.\n\n$$\n⟦x⟧\n$$\n\n');
+    assert.equal(formula('⟦E=mc^2⟧'), '$$\nE=mc^2|\n$$\n\n');
+    assert.equal(formula('- ⟦E=mc^2⟧'), '$$\nE=mc^2|\n$$\n\n');
   });
 
   test('a table or a line takes nothing away', () => {
@@ -146,6 +190,7 @@ describe('links, blocks and notes', () => {
     const lettersOf = (words: string) => words.replace(/[^a雪]/g, '');
     fc.assert(fc.property(text, fc.nat(), fc.nat(), (words, a, b) => {
       const [start, end] = [a % (words.length + 1), b % (words.length + 1)].sort((x, y) => x - y);
+      for (const mark of ['- ', '1. ', '## ', '> ']) assert.equal(lettersOf(toggleBlock({ text: words, start, end }, mark).text), lettersOf(words));
       for (const next of [insertBlock({ text: words, start, end }, 'X'), addSource({ text: words, start, end }, 'code', 'X'), addSource({ text: words, start, end }, 'formula', 'X'), addBox({ text: words, start, end }, 'X', 'X')]) {
         assert.equal(lettersOf(next.text), lettersOf(words));
         assert.ok(next.start >= 0 && next.start <= next.end && next.end <= next.text.length);
@@ -157,6 +202,30 @@ describe('links, blocks and notes', () => {
     assert.equal(show(insertFormatted(read('One| two'), '- a\n- b\n')), 'One\n\n- a\n- b|\n\ntwo');
     assert.equal(show(insertFormatted(read('One | two'), '**bold**')), 'One **bold**| two');
     assert.equal(show(insertFormatted(read('|'), '## Title\n\nText.')), '## Title\n\nText.|');
+  });
+
+  test('what is pasted into a box, a quote or a point stays in there', () => {
+    const plain = (marked: string, words: string) => show(insertText(read(marked), words));
+    assert.equal(plain('> [!NOTE] Theorem\n> |', 'First.\n\nSecond.'), '> [!NOTE] Theorem\n> First.\n>\n> Second.|');
+    assert.equal(show(insertFormatted(read('> [!NOTE] Theorem\n> |'), 'First.\n\n- a\n- b')), '> [!NOTE] Theorem\n> First.\n>\n> - a\n> - b|');
+    assert.equal(show(insertFormatted(read('> One| two'), '- a')), '> One\n>\n> - a|\n>\n> two');
+    assert.equal(plain('  - |', 'One\ntwo'), '  - One\n    two|');
+    assert.equal(plain('Text|', 'a\n\nb'), 'Texta\n\nb|');
+    assert.equal(plain('```\n> |\n```', 'a\nb'), '```\n> a\nb|\n```');
+    // Lines that bring their signs along do not get them twice
+    assert.equal(plain('> |', '> a\n> b'), '> a\n> b|');
+    assert.equal(plain('- |', 'a\n- b'), '- a\n- b|');
+  });
+
+  test('a pasted list or heading takes the place of a sign without words', () => {
+    const formatted = (marked: string, words: string) => show(insertFormatted(read(marked), words));
+    assert.equal(formatted('- |', '- x\n- y'), '- x\n- y|');
+    assert.equal(formatted('- a\n  - |', '- x\n- y'), '- a\n  - x\n  - y|');
+    assert.equal(formatted('- a|', '- x\n- y'), '- a\n- x\n- y|');
+    assert.equal(formatted('> 1. |', '1. x\n2. y'), '> 1. x\n> 2. y|');
+    assert.equal(formatted('## |', '## Copied heading'), '## Copied heading|');
+    assert.equal(formatted('- |', '```js\nx\n```'), '- ```js\n  x\n  ```|');
+    assert.equal(show(insertText(read('- |'), '- x\n- y')), '- x\n- y|');
   });
 
   test('a note gets the next number', () => {

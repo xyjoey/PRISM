@@ -50,11 +50,13 @@ export function postsOf(files: ProjectFiles, folder: string, language: Language)
   return posts.sort((a, b) => Number(b.isPinned) - Number(a.isPinned) || (times.get(a)! < times.get(b)! ? 1 : times.get(a)! > times.get(b)! ? -1 : 0));
 }
 
+const folderIn = (file: string) => file.slice(0, file.indexOf('/'));
+
 /** Folders of the languages in which visitors can read a post */
 export function publicIn(files: ProjectFiles, name: string): string[] {
   const settings = (file: string) => readTable(files, file) ?? {};
   const original = hasFile(files, `content/${name}`) ? settings(`content/${name}`).draft : undefined;
-  return versionsOf(files, name).filter((file) => !isOn(settings(file).draft ?? original)).map((file) => file.slice(0, file.indexOf('/')));
+  return versionsOf(files, name).filter((file) => !isOn(settings(file).draft ?? original)).map(folderIn);
 }
 
 /** The post at an address such as "blog/hello" */
@@ -69,30 +71,21 @@ export const setSettings = (files: ProjectFiles, file: string, change: (data: Da
 
 const putDraft = (files: ProjectFiles, file: string, value?: unknown) => setSettings(files, file, (data) => withValue(data, ['draft'], value));
 
-/** Starts a translation with a copy. It is a draft until somebody publishes it, and visitors go on reading what is there. */
-export function translatePost(files: ProjectFiles, name: string, folder: string, from = 'content'): ProjectFiles {
-  const next = putDraft(translateFiles(files, [name], folder, from), `${folder}/${name}`, true);
-  // The others would follow a new original
-  const hidden = publicIn(files, name).filter((each) => !publicIn(next, name).includes(each));
-  return hidden.reduce((all, each) => putDraft(all, `${each}/${name}`, false), next);
-}
+/** Lets visitors have the post in these languages only. A file is changed if it would say or, like its original, imply something else. */
+const showIn = (files: ProjectFiles, name: string, folders: string[]) =>
+  versionsOf(files, name).reduce((all, file) => {
+    const folder = folderIn(file);
+    return publicIn(all, name).includes(folder) === folders.includes(folder) ? all : putDraft(all, file, !folders.includes(folder));
+  }, files);
 
-/**
- * Hides a post in all languages, or publishes it: the whole post, or only this language if visitors have the post in
- * another one. A translation that says nothing about it does as the original in content/, and one that is a draft of its
- * own stays a draft, because it may not be finished.
- */
+/** Starts a translation with a copy. It is a draft until somebody publishes it, and visitors go on reading what is there. */
+export const translatePost = (files: ProjectFiles, name: string, folder: string, from = 'content'): ProjectFiles =>
+  showIn(putDraft(translateFiles(files, [name], folder, from), `${folder}/${name}`, true), name, publicIn(files, name));
+
+/** Hides a post in the language of the file, or publishes it there. The other languages stay as visitors have them. */
 export function setDraft(files: ProjectFiles, { name, file }: Pick<Post, 'name' | 'file'>, isDraft: boolean): ProjectFiles {
-  const original = `content/${name}`;
-  if (isDraft) {
-    return versionsOf(files, name).reduce((all, each) => {
-      const own = readTable(files, each)?.draft;
-      return putDraft(all, each, isOn(own) ? own : each === original || !hasFile(files, original) ? true : undefined);
-    }, files);
-  }
-  const isElsewhere = publicIn(files, name).length > 0;
-  const next = [...new Set(isElsewhere ? [file] : [original, file])].filter((each) => hasFile(files, each)).reduce((all, each) => putDraft(all, each), files);
-  return publicIn(next, name).includes(file.slice(0, file.indexOf('/'))) ? next : putDraft(next, file, false);
+  const others = publicIn(files, name).filter((folder) => folder !== folderIn(file));
+  return showIn(putDraft(files, file, isDraft || undefined), name, isDraft ? others : [...others, folderIn(file)]);
 }
 
 export function setTags(files: ProjectFiles, { file, tags }: Post, change: (tags: string[]) => string[]): ProjectFiles {
@@ -124,7 +117,7 @@ export function duplicatePost(files: ProjectFiles, name: string, titleOf: (title
     const copy = withFile(all, target, getFile(files, path));
     const post = read(files.texts[path]);
     const title = post.ok ? textOf(post.settings.title) : '';
-    return title ? setSettings(copy, target, (data) => ({ ...data, title: titleOf(title, path.slice(0, path.indexOf('/'))) })) : copy;
+    return title ? setSettings(copy, target, (data) => ({ ...data, title: titleOf(title, folderIn(path)) })) : copy;
   }, files);
-  return { files: setDraft(next, { name: free, file: `content/${free}` }, true), name: free };
+  return { files: versionsOf(next, free).reduce((all, file) => putDraft(all, file, true), next), name: free };
 }

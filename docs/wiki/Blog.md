@@ -61,7 +61,7 @@ Between the two lines `---` stand the settings. Only `title` and `date` are need
 | Setting | What it does |
 | --- | --- |
 | `title` | The heading. Put it into quotation marks if it has a colon in it |
-| `date` | The posts are sorted by it. Write it as year, month and day |
+| `date` | The posts are sorted by it. Write it as year, month and day. A post does not wait for its day: with a date in the future it is public at once, unless it is a draft |
 | `updated` | The day of a later change |
 | `description` | One or two sentences for the list, for shared links, and below the title. Without it, the list shows the beginning of the post |
 | `authors` | Names, for posts by several people or by a guest, such as `[Ada Lovelace, Mary Somerville]`. Without it, you are the author |
@@ -93,7 +93,7 @@ It was warm.
 
 The title can have formulas and emphasis too, such as `title: "Why $e^{i\\pi} = -1$"`. Write each `\` twice between quotation marks.
 
-If you publish on GitHub, note that everybody can read the drafts in a public repository.
+Only the text of a draft stays out of the website. The pictures and files that it uses are in `public/`, and everything in there is public. If nobody may see them yet, or know their names, add them when you publish the post. On GitHub, everybody can also read the drafts themselves in a public repository.
 
 ## What you can write
 
@@ -193,7 +193,7 @@ The website of the video learns about a visitor only when the visitor starts it.
 
 ## Translations
 
-A translation is a file with the same name in the folder of the other language, such as `content_zh/blog/my-first-post.md`. Settings that you leave out there, for example the date, come from the original. A post that has no translation is shown in its own language, with a note.
+A translation is a file with the same name in the folder of the other language, such as `content_zh/blog/my-first-post.md`. Settings that you leave out there, for example the date, come from the original. So does `draft: true`, and with `draft: false` a translation is published before its original. A post that has no translation is shown in its own language, with a note.
 
 ## RSS and the home page
 

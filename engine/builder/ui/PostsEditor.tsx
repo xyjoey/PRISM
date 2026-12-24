@@ -3,7 +3,7 @@ import { Eye, EyeOff, Pin, Plus, Tag, Trash2 } from 'lucide-react';
 import type { z } from 'zod';
 import { nameKey, namesIn } from '../model/names.ts';
 import { changeEach } from '../model/outcome.ts';
-import { newPostName, postsOf, publicIn, removePost, setDraft, setTags, versionsOf, type Post } from '../model/posts.ts';
+import { newPostName, postsOf, removePost, setDraft, setTags, versionsOf, type Post } from '../model/posts.ts';
 import { nameIn, withFile } from '../model/project.ts';
 import { postAddress, usesOfPages } from '../model/rename.ts';
 import { toAddressName } from '../model/site.ts';
@@ -32,7 +32,7 @@ const today = () => new Date().toLocaleDateString('sv-SE');
 
 /** The posts of a blog: one Markdown file for each. */
 export default function PostsEditor({ schema, page, folder, head, children }: PostsEditorProps) {
-  const { files, language, languages, readOnly, wanted, t, edit, editMany, goTo, show } = useStudio();
+  const { files, language, readOnly, wanted, t, edit, editMany, goTo, show } = useStudio();
   const [asking, setAsking] = useState<{ what: 'tags' | 'delete'; posts: Post[]; end: () => void } | null>(null);
   const [adding, setAdding] = useState<string | null>(null);
 
@@ -61,8 +61,8 @@ export default function PostsEditor({ schema, page, folder, head, children }: Po
   // The posts that were selected, as they are now
   const asked = asking?.posts.flatMap(({ name }) => posts.filter((post) => post.name === name)) ?? [];
   const setDrafts = (selected: Post[], isDraft: boolean) => {
-    const changed = selected.filter((post) => (isDraft ? publicIn(files, post.name).length > 0 : post.isDraft));
-    editMany(t(isDraft ? 'makeDrafts' : 'publishPosts'), (all) => changeEach(all, changed, ({ title }) => title, (each, post) => setDraft(each, post, isDraft), readOnly), t(isDraft && languages.length > 1 ? 'changedInAll' : 'changedCount', { count: changed.length }));
+    const changed = selected.filter((post) => post.isDraft !== isDraft);
+    editMany(t(isDraft ? 'makeDrafts' : 'publishPosts'), (all) => changeEach(all, changed, ({ title }) => title, (each, post) => setDraft(each, post, isDraft), readOnly), t('changedCount', { count: changed.length }));
   };
   const setTag = (name: string, isOn: boolean) => {
     const has = (tags: string[]) => tags.some((tag) => nameKey('tag', tag) === nameKey('tag', name));

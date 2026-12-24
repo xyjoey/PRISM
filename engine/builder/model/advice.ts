@@ -26,6 +26,14 @@ const texts: Partial<Record<IssueCode, Record<Locale, string>>> = {
     en: 'This post has no date, so it comes last.',
     zh: '文章没有日期，将排在最后。',
   },
+  'post-future': {
+    en: 'This date is in the future, but the post is public already. If it should wait, select “Back to draft”.',
+    zh: '日期晚于今天，但文章已经公开。如需延后发布，请点击“转为草稿”。',
+  },
+  'post-draft-files': {
+    en: 'Drafts are left out of the finished website, but their pictures and files are not, such as “{value}”. Add them later if nobody may see them yet.',
+    zh: '发布的网站不含草稿，但包含草稿使用的图片和文件，例如“{value}”。如需保密，请在发布文章时再添加。',
+  },
   'post-paper': {
     en: 'No paper has the citation key “{key}”, so the post shows none. Correct the key, or take it out.',
     zh: '没有引用键为“{key}”的论文，因此文章中不会显示。请改正或移除。',

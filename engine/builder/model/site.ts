@@ -3,6 +3,7 @@ import { folderOf as folderOfPosts, listPosts } from '../../site/lib/postFiles.t
 import { pageSchemas, type Path } from '../../schema/index.ts';
 import { nameIn, withFile, withoutFiles, type ProjectFiles } from './project.ts';
 import { arrangeList, hasFile, readTable, setValue, valueAt, without, writeTable, type Data } from './toml.ts';
+import { fold } from './words.ts';
 
 export const CONFIG = 'content/config.toml';
 export const HOME = 'about';
@@ -238,8 +239,11 @@ const usedNames = (files: ProjectFiles) =>
 
 const RESERVED = ['config', 'about', 'news', 'collaborators', '404', 'prism', 'index'];
 
-/** A name in Latin letters, for files and addresses. Nothing is left of other letters. */
-export const toAddressName = (title: string) => title.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+/** A name in Latin letters, for files and addresses. Nothing is left of other letters, and a number that stood among them says too little. */
+export function toAddressName(title: string): string {
+  const name = fold(title).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  return /[a-z]/.test(name) || !/\p{L}/u.test(title) ? name : '';
+}
 
 /** A file name for a page, made from its title. Titles without Latin letters get a number. */
 export function pageAddress(files: ProjectFiles, title: string, used = usedNames(files)): string {

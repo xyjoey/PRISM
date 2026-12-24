@@ -351,6 +351,15 @@ const examples: Record<IssueCode, Example | Example[]> = {
     { wrong: blog({ 'hello.md': '# Hello' }), right: blog({ '2025-11-18-hello.md': '# Hello' }), at: POST, line: '# Hello' },
     { wrong: blog({ 'hello.md': goodPost.replace('2025-11-18', 'Fall 2025') }), right: blog({ 'hello.md': goodPost.replace('2025-11-18', '2025年11月18日') }), at: POST, line: 'date: Fall 2025' },
   ],
+  'post-future': [
+    { wrong: blog({ 'hello.md': goodPost.replace('2025-11-18', '2999-05-01') }), right: blog({ 'hello.md': goodPost.replace('2025-11-18', '2999-05-01\ndraft: true') }), at: POST, line: 'date: 2999-05-01' },
+    { wrong: blog({ 'hello.md': goodPost.replace('2025-11-18', '2999') }), right: blog({ 'hello.md': goodPost.replace('2025-11-18', new Date().toLocaleDateString('sv-SE')) }), at: POST, line: 'date: 2999' },
+  ],
+  'post-draft-files': {
+    wrong: { ...blog({ 'hello.md': goodPost.replace('tags:', 'draft: true\ntags:') }), 'content_zh/notes/hello.md': '---\ntitle: 你好\n---\n![图](/secret.png)\n' },
+    right: blog({ 'hello.md': goodPost.replace('tags:', 'draft: true\ncover: /ada.jpg\ntags:') }),
+    at: 'content_zh/notes/hello.md', line: '![图](/secret.png)', publicFiles: { ...publicFiles, 'secret.png': 10 },
+  },
   'post-paper': { wrong: blog({ 'hello.md': goodPost.replace('tags:', 'papers: [nobody1900]\ntags:') }), right: { ...blog({ 'hello.md': goodPost.replace('tags:', `papers: [${KEY}, early]\ntags:`) }), 'content/preprints.bib': '@misc{early, title = {Early}}\n' }, at: POST, line: 'papers: [nobody1900]' },
   'post-paper-misspelt': { wrong: blog({ 'hello.md': goodPost.replace('tags:', `papers: [${KEY}x]\ntags:`) }), at: POST, line: `papers: [${KEY}x]` },
   'post-same-address': { wrong: blog({ 'hello.md': goodPost, 'Hello!.md': goodPost }), right: blog({ 'hello.md': goodPost, 'other.md': goodPost }), at: POST },

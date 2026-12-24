@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
+import { videoAddress } from '../../engine/site/lib/videos.ts';
 import { drawBlog, drawMarkdown, drawPost, drawSite } from './site.ts';
 
 const draw = (text: string) => drawMarkdown(text).trim();
@@ -100,6 +101,23 @@ describe('videos', () => {
 
   test('in public/ play on the page', () => {
     assert.match(draw('/talk.mp4'), /<figure class="video" data-address="\/talk\.mp4"><video src="\.\.\/talk\.mp4" controls playsinline preload="metadata"/i);
+  });
+
+  test('are found in what somebody pastes', () => {
+    const youtube = 'https://www.youtube.com/embed/aqz-KE-bpKQ';
+    const found: Record<string, string | undefined> = {
+      ' youtube.com/watch?v=aqz-KE-bpKQ ': 'https://youtube.com/watch?v=aqz-KE-bpKQ',
+      [`<iframe width="560" height="315" src="${youtube}?si=x&amp;start=5" title="Big"></iframe>`]: `${youtube}?si=x&start=5`,
+      '<iframe src="//player.bilibili.com/player.html?isOutside=true&aid=2&bvid=BV1xx411c7mD&p=1" scrolling="no"></iframe>': 'https://player.bilibili.com/player.html?isOutside=true&aid=2&bvid=BV1xx411c7mD&p=1',
+      '/files/film.mp4': '/files/film.mp4',
+      'https://example.org/film.webm': 'https://example.org/film.webm',
+      'https://b23.tv/abc123': undefined,
+      'https://www.youtube.com/playlist?list=PLxyz': undefined,
+      '/files/film.mov': undefined,
+      words: undefined,
+    };
+    for (const [pasted, address] of Object.entries(found)) assert.equal(videoAddress(pasted), address, pasted);
+    assert.equal(player(videoAddress(Object.keys(found)[2])!), 'https://player.bilibili.com/player.html?isOutside=true&bvid=BV1xx411c7mD&p=1&autoplay=1');
   });
 
   test('stay links in a sentence, with other words, and on other websites', () => {

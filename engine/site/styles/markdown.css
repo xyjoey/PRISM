@@ -51,7 +51,6 @@
 
   /* Shows up beside the heading that the pointer is on */
   .markdown .heading-link {
-    margin-left: 0.4em;
     color: var(--accent-text);
     font-family: var(--font-sans);
     font-weight: 400;
@@ -61,6 +60,9 @@
 
   .markdown .heading-link::before {
     content: "#";
+    /* Takes no place, so that it never has a line of its own */
+    position: absolute;
+    margin-left: 0.3em;
   }
 
   .markdown :hover > .heading-link {
@@ -69,6 +71,8 @@
 
   @media (hover: none) {
     .markdown .heading-link {
+      /* Small enough for the margin of the page, when a heading fills its line */
+      font-size: 0.6em;
       opacity: 0.5;
     }
   }

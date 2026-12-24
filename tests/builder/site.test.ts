@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { addLanguage, addMenuLink, addPage, addSection, arrangeSections, createPage, languagesOf, listOf, listPage, movePage, pagesOf, removeLanguage, removePage, removeSection, renamePage, setField, translateFiles, unlistedPages } from '../../engine/builder/model/site.ts';
+import { addLanguage, addMenuLink, addPage, addSection, arrangeSections, createPage, languagesOf, listOf, listPage, movePage, pagesOf, removeLanguage, removePage, removeSection, renamePage, setField, toAddressName, translateFiles, unlistedPages } from '../../engine/builder/model/site.ts';
 import { arrangeList, EditRefused, moved, readTable, rewriteFile } from '../../engine/builder/model/toml.ts';
 import type { ProjectFiles } from '../../engine/builder/model/project.ts';
 import { example, problemsIn } from './files.ts';
@@ -50,6 +50,11 @@ describe('pages', () => {
     assert.equal(menu(next).at(-1), 'Teaching');
     assert.equal(menu(next, chinese).at(-1), '教学');
     assert.deepEqual(problemsIn(next), []);
+  });
+
+  test('get an address in plain letters, or none if the title has a meaning only in others', () => {
+    const titles = ['Solving the Schrödinger equation in Zürich', 'Łódź, Straße & Ørsted', '2026', '2026 年终总结：我读了哪些论文', '年终总结（第 1 版）', '用 Python 画图'];
+    assert.deepEqual(titles.map(toAddressName), ['solving-the-schrodinger-equation-in-zurich', 'lodz-strasse-orsted', '2026', '', '', 'python']);
   });
 
   test('never take the address of another page', () => {
