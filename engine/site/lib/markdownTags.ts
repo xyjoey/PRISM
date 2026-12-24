@@ -20,13 +20,13 @@ declare module 'mdast' {
 export const tagged = (hName: string, children: RootContent[], hProperties: Record<string, string | boolean | string[]> = {}): Tagged => ({ type: 'tagged', data: { hName, hProperties }, children: children as PhrasingContent[] });
 
 /** Only the bare elements count, so nothing in them can run or load something. */
-const IN_TEXT = /(<\/?(?:sub|sup|kbd|mark|b|strong|i|em)>)/i;
+const IN_TEXT = /(<\/?(?:sub|sup|kbd|mark|b|strong|i|em|s|del)>)/i;
 const AROUND_TEXT = /(<(?:details(?:\s+open(?:="")?)?|summary)\s*>|<\/(?:details|summary)>)/i;
 const BREAK = /^<br\s*\/?>$/i;
 /** Lines behind a <br> are a paragraph for their author, but HTML for the parser. */
 const STARTS_WITH_BREAK = /^\s*<br\s*\/?>/i;
 /** The names that Markdown gives them */
-const SAME: Record<string, string> = { b: 'strong', i: 'em' };
+const SAME: Record<string, string> = { b: 'strong', i: 'em', s: 'del' };
 
 type Position = NonNullable<Html['position']>;
 

@@ -29,7 +29,7 @@ describe('HTML in a text', () => {
     const names = 'a abbr article aside audio b big blockquote button center cite code dd del details div dl dt em embed figcaption figure font footer form h1 h6 header hr i iframe img ins kbd label li mark nav object ol p picture pre q s samp script section small span strike strong style sub sup svg table td tr tt u ul video';
     for (const name of names.split(' ')) {
       for (const text of [`Some <${name}>words</${name}> here`, `<${name}>words</${name}>`, `<${name} class="x">words</${name}>`]) {
-        assert.ok(isReported(text) || draw(text).includes(`<${{ b: 'strong', i: 'em' }[name] ?? name}>`), `${text} became ${draw(text)}`);
+        assert.ok(isReported(text) || draw(text).includes(`<${{ b: 'strong', i: 'em', s: 'del' }[name] ?? name}>`), `${text} became ${draw(text)}`);
       }
     }
     for (const text of ['<time datetime="2025">2025</time>', '<A HREF="x">x</A>', '<IMG src=x>', '<br/>x']) assert.ok(isReported(text) || draw(text).includes('<br>'), text);

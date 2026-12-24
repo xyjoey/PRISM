@@ -35,6 +35,42 @@ test('raised, lowered and struck-out words keep their meaning', () => check({
   '<span style="vertical-align:baseline;text-decoration:none">Plain</span>': undefined,
 }));
 
+test('bold and italic words from Word are whole, although Word starts anew with each change of the script', () => {
+  const chinese = (words: string) => `<span style='font-family:宋体;mso-ascii-font-family:Calibri;mso-hansi-font-family:Calibri'>${words}</span>`;
+  const latin = (words: string) => `<span lang=EN-US>${words}</span>`;
+  const word = (words: string) => `<html xmlns:o="urn:schemas-microsoft-com:office:office"><head><style>p.MsoNormal {margin:0cm}</style></head><body lang=ZH-CN>\r\n<!--StartFragment--><p class=MsoNormal>${words}<span\r\nlang=EN-US><o:p></o:p></span></p><!--EndFragment--></body></html>`;
+  return check({
+    [word(`${chinese('获得')}<b style='mso-bidi-font-weight:normal'>${latin('2024')}</b><b\r\nstyle='mso-bidi-font-weight:normal'>${chinese('年度最佳论文奖')}</b>${chinese('。')}`)]: '获得**2024年度最佳论文奖**。',
+    [word(`<i>${chinese('方案')}</i><i>${latin('A')}</i>${chinese('的')}<i>${latin('p')}</i><i>${latin('-value')}</i>`)]: '*方案A*的*p-value*',
+    [word(`<b>${chinese('表')}</b><b>${latin('1')}</b><b>${chinese('：')}</b>${chinese('结果')}`)]: '**表1：**结果',
+    [word(`<b>${chinese('“最佳')}<i>${latin('Paper')}</i></b><b><s>${chinese('奖')}</s>${chinese('”')}</b>${chinese('的')}`)]: '**“最佳*Paper*~~奖~~”**的',
+    [word(`${latin('the')}<b>${latin('(new)')}</b>${latin('method')}`)]: 'the<b>(new)</b>method',
+  });
+});
+
+test('Google Docs, Pages, Notion and web pages may cut marked words into pieces, too', () => {
+  const docs = (words: string, style = 'font-weight:400') => `<span style="font-size:11pt;color:#000;${style};font-style:normal;text-decoration:none;vertical-align:baseline;white-space:pre-wrap">${words}</span>`;
+  return check({
+    [`<b style="font-weight:normal;" id="docs-internal-guid-1"><p dir="ltr">${docs('获得')}${docs('最佳', 'color:#f00;font-weight:700')}${docs('论文', 'color:#00f;font-weight:700')}${docs('奖')}</p></b>`]: '获得**最佳论文**奖',
+    [`<b style="font-weight:normal;" id="docs-internal-guid-1"><ul><li style="font-weight:700"><p>${docs('要点', 'font-weight:700')}${docs('：说明')}</p></li></ul></b>`]: '- **要点**：说明',
+    '<p class="p1"><span class="s1"><b>注意：</b></span><span class="s2"><b>two </b></span><b><i>words</i></b><span class="Apple-converted-space">&nbsp;</span>and</p>': '**注意：two *words*** and',
+    '<!-- notionvc: 1 --><p><strong>粗</strong><strong><em>斜</em></strong><em>体</em><s>旧</s><s>的</s></p>': '**粗*斜****体*~~旧的~~',
+    '<p><strong style="font-weight: 600">See <a href="https://a.org/b">the </a><a href="https://a.org/b"><em>page</em></a></strong>, or <a href="https://a.org/b">https://a.org/b</a>。</p>': '**See [the *page*](https://a.org/b)**, or https://a.org/b。',
+    '<div style="font-weight: 700"><p>Bold <span style="font-weight: 400">and not</span></p></div><blockquote style="font-style: italic"><p>Quoted</p></blockquote>': '**Bold** and not\n\n> Quoted',
+    '<h2><b>1. </b><span style="font-weight:400">标题</span></h2><table><tr><th style="font-weight: 700">A</th><th>B</th></tr><tr><td><b>1</b><b>年</b></td><td>2</td></tr></table>': '## 1. 标题\n\n| A | B |\n| --- | --- |\n| **1年** | 2 |',
+    '<p><code>f(</code><code>x)</code> or <code>`a`</code></p>': '`f(x)` or `` `a` ``',
+  });
+});
+
+test('words that look like signs of Markdown stay as they are', async () => {
+  for (const words of ['1. Introduction', '2) Two', '+ more', '- less', '## No heading', '&gt;5 of them', '---', '===', '~~~', '2020~2023', 'a[0](b)', '[1]: https://a.org', '&amp;copy; and AT&amp;T', '**kwargs', '_private and snake_case', 'a|b', '![x](y)', '&lt;b&gt;x&lt;/b&gt;', '10. Mai 2024']) {
+    const text = (await read(`<p>Above<br>${words}</p><p>${words}</p><p><b>x</b></p>`))!;
+    const drawn = drawPost(text).replace(/<br>|<\/?a[^>]*>/g, '').trim();
+    const plain = words.replace(/&(?!lt|gt|amp;)/g, '&amp;').replaceAll('&amp;', '&#x26;').replaceAll('&lt;', '&#x3C;').replaceAll('&gt;', '>');
+    assert.equal(drawn, `<p>Above\n${plain}</p>\n<p>${plain}</p>\n<p><strong>x</strong></p>`, text);
+  }
+});
+
 test('formulas are LaTeX again', () => {
   const [inline, displayed] = [katex.renderToString('E_{\\max}'), katex.renderToString('E=mc^2', { displayMode: true })];
   const withoutSource = (html: string) => html.replace(/<annotation.*?<\/annotation>/, '');
