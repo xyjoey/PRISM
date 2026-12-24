@@ -9,7 +9,7 @@ import { postOn } from '../model/posts.ts';
 import { postAddress } from '../model/rename.ts';
 import { isLarge } from '../model/search.ts';
 import { isTemplate } from '../model/starter.ts';
-import type { Place } from '../model/places.ts';
+import { followId, type Place } from '../model/places.ts';
 import { EditRefused, hasFile, readTable, rewriteFile } from '../model/toml.ts';
 import { followOpened, fromAddress, toAddress } from '../model/view-address.ts';
 import icon from '../icon.svg';
@@ -92,6 +92,12 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
     setPlaced({ ...placed, files, view: next.view, ...(hasMoved && { moved: next.post }) });
     setShownPage(next.shown);
     if (hasMoved) setWanted({ file: `${language.folder}/${next.post}` });
+    // Its new text was made before another program has written there
+    if (refusal && files.texts[refusal.error.file] !== placed.files.texts[refusal.error.file]) setRefusal(null);
+    setRefused(Object.fromEntries(Object.entries(refused).flatMap(([id, reason]) => {
+      const now = followId(placed.files, files, id);
+      return now === undefined ? [] : [[now, reason]];
+    })));
   }
   const setLanguage = useCallback((next: string) => {
     setCode(next);
@@ -226,6 +232,8 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
   }, [session, t, tell]);
 
   useEffect(() => {
+    // The website behind a dialog stays as it is
+    const step = (isRedo: boolean) => !document.querySelector('dialog[open]') && (isRedo ? redo : undo)();
     const press = (event: KeyboardEvent) => {
       if (!(event.metaKey || event.ctrlKey) || event.altKey || event.isComposing) return;
       const key = event.key.toLowerCase();
@@ -238,8 +246,7 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
       else if (key === 'z' || (key === 'y' && !event.metaKey)) {
         // The browser takes back what was typed there
         if (event.target === ownText.current) return;
-        // The website behind a dialog stays as it is
-        if (!document.querySelector('dialog[open]')) (key === 'y' || event.shiftKey ? redo : undo)();
+        step(key === 'y' || event.shiftKey);
       } else return;
       event.preventDefault();
     };
@@ -247,6 +254,15 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
     const type = (event: Event) => {
       const { inputType = '' } = event as InputEvent;
       if (event.type === 'compositionend' || (inputType && !inputType.includes('Composition'))) ownText.current = event.target;
+    };
+    // Many browsers have one history for all fields. It never goes on in another field than the one with the cursor.
+    const takeBack = (event: InputEvent) => {
+      if (!event.inputType.startsWith('history')) return;
+      const isOwn = document.activeElement === ownText.current;
+      if (isOwn && event.target === ownText.current) return;
+      event.preventDefault();
+      // It can come from the menu of the browser, too
+      if (!isOwn) step(event.inputType === 'historyRedo');
     };
     const leave = (event: BeforeUnloadEvent) => {
       if (!session.hasUnsaved()) return;
@@ -256,11 +272,13 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
     window.addEventListener('keydown', press, true);
     window.addEventListener('input', type, true);
     window.addEventListener('compositionend', type, true);
+    window.addEventListener('beforeinput', takeBack, true);
     window.addEventListener('beforeunload', leave);
     return () => {
       window.removeEventListener('keydown', press, true);
       window.removeEventListener('input', type, true);
       window.removeEventListener('compositionend', type, true);
+      window.removeEventListener('beforeinput', takeBack, true);
       window.removeEventListener('beforeunload', leave);
     };
   }, [session, undo, redo]);
@@ -297,7 +315,7 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
     localStorage.setItem(PREVIEW_KEY, isPreviewHidden ? 'shown' : 'hidden');
     setPreviewHidden(!isPreviewHidden);
   };
-  const studio: Studio = { files, languages, language, setLanguage, locale, t, view, show, edit, editMany, endStep: session.endStep, refused, round, readOnly: session.readOnly, issues, isChecked: pages !== undefined || failed, wanted, goTo, reveal, isPreviewHidden, togglePreview, preview: setShownPage, tell };
+  const studio: Studio = { files, latestFiles: () => session.store.getState().files, languages, language, setLanguage, locale, t, view, show, edit, editMany, endStep: session.endStep, refused, round, readOnly: session.readOnly, issues, isChecked: pages !== undefined || failed, wanted, goTo, reveal, isPreviewHidden, togglePreview, preview: setShownPage, tell };
   const page = view.kind === 'page' ? menu.find((other) => other.name === view.page && other.link === undefined) ?? menu.find(({ isHome }) => isHome) : undefined;
   const isPost = page?.type === 'blog' && wanted?.file.endsWith('.md') && nameIn(wanted.file).startsWith(`${blogFolder(files, page.name)}/`) && languages.some(({ folder }) => [folder, 'content'].some((each) => hasFile(files, `${each}/${nameIn(wanted.file)}`)));
   const post = isPost ? `${language.folder}/${nameIn(wanted!.file)}` : undefined;

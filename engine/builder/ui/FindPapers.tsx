@@ -1,5 +1,5 @@
 // Finds papers by DOI or arXiv number, or takes them from BibTeX that was pasted or is in a file.
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { FileUp } from 'lucide-react';
 import { decodeText } from '../../bundle/encoding.ts';
 import { readDate } from '../../schema/bibtex-reader.ts';
@@ -39,12 +39,15 @@ export default function FindPapers({ id, papers, found, onFound, collect }: Prop
   /** The text that was looked up last. Without a collection, only its answer is wanted. */
   const asked = useRef('');
 
-  /** Other papers can have come while these were looked up. */
+  /** The papers of the website at this moment, because others can come while some are looked up */
+  const present = useRef(papers);
+  useLayoutEffect(() => void (present.current = papers));
+
   const take = (entries: FoundEntry[]) => onFound((before) => {
     const all = collect ? [...before] : [];
     for (const entry of entries) {
       const same = all.findIndex((other) => isSamePaper(other.entry.fields, entry.fields));
-      const isKnown = same >= 0 || papers.some(({ fields }) => isSamePaper(fields, entry.fields));
+      const isKnown = same >= 0 || present.current.some(({ fields }) => isSamePaper(fields, entry.fields));
       if (collect && same >= 0) all[same] = { ...all[same], isKnown };
       if (!isKnown || !collect) all.push({ entry, isKnown, isWanted: (!isKnown || entries.length === 1) && !entry.isVolume });
     }

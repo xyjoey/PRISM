@@ -57,7 +57,7 @@ export default function PagesPanel() {
         id={`pages/${language.code}`}
         className="rows names"
         items={pages}
-        keyOf={({ index, name, link }) => `${index}/${name}/${link}`}
+        keyOf={({ name, link }) => link ?? `/${name}`}
         nameOf={({ title }) => title}
         wordsOf={(page) => [page.title, page.name, page.link ?? '', kindOf(page)]}
         filters={[{ value: 'hidden', name: t('hiddenPages'), test: ({ hidden }) => hidden }, ...kinds.map((kind) => ({ value: `kind/${kind}`, name: kind, group: t('kinds'), test: (page: Page) => kindOf(page) === kind }))]}
@@ -76,7 +76,7 @@ export default function PagesPanel() {
           </button>
         )}
       </Collection>
-      {deleting && (
+      {deleting && removable.length > 0 && (
         <DeletePages
           pages={removable}
           onAnswer={(yes) => {

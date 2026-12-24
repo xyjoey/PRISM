@@ -9,7 +9,7 @@ import { freePath, withFile, type ProjectFiles } from '../model/project.ts';
 import { changeBetween, placeAfter } from '../model/text-change.ts';
 import { addBox, addFootnote, addFormula, addLink, addSource, changeIndent, continueBlock, endCode, insertBlock, insertFormatted, insertText, isAddress, linkTo, pictureAt, toggleBlock, toggleMark, writePicture, type PictureLine, type Writing } from '../model/writing.ts';
 import ActionsMenu from './ActionsMenu.tsx';
-import { TextInput, useDraft } from './controls.tsx';
+import { TextInput, useDraft, writingIn } from './controls.tsx';
 import { findWord } from './cursor.ts';
 import { FileButton, LibraryDialog, toAssetPath, toSiteAddress, useUpload } from './files.tsx';
 import { BoxDialog, VideoDialog } from './InsertDialogs.tsx';
@@ -42,7 +42,7 @@ const isMac = /Mac|iP/.test(navigator.platform);
 
 /** A text with a few buttons for people who do not know Markdown. */
 export default function MarkdownEditor({ id, label, value, onChange, onFocus, onLine, placeholder, rows = 6, wanted, linesAbove = 0, isPage }: MarkdownEditorProps) {
-  const { files, round, t, endStep, tell } = useStudio();
+  const { latestFiles, round, t, endStep, tell } = useStudio();
   const area = useRef<HTMLTextAreaElement>(null);
   const places = useRef<Places>(null);
   const bar = useRef<HTMLDivElement>(null);
@@ -51,7 +51,7 @@ export default function MarkdownEditor({ id, label, value, onChange, onFocus, on
   const [preparing, setPreparing] = useState(0);
   const [asking, setAsking] = useState<'video' | 'box' | 'library' | null>(null);
   const prepare = useUpload();
-  const latest = useRef({ files, onLine, linesAbove });
+  const latest = useRef({ onLine, linesAbove });
   const isPlainPaste = useRef(false);
   const isTyping = useRef(false);
   const isComposing = useRef(false);
@@ -59,7 +59,7 @@ export default function MarkdownEditor({ id, label, value, onChange, onFocus, on
   const isLeaving = useRef(false);
 
   useLayoutEffect(() => {
-    latest.current = { files, onLine, linesAbove };
+    latest.current = { onLine, linesAbove };
   });
 
   /** Scrolls only if the place is out of sight, or to where it is easy to read if somebody asked for it. */
@@ -73,7 +73,7 @@ export default function MarkdownEditor({ id, label, value, onChange, onFocus, on
     panel.scrollTop += box.top - (isAsked ? frame.top + frame.height / 3 : box.top < top + 4 ? top + 40 : frame.bottom - 100);
   };
 
-  const writing = (): Writing => ({ text: area.current!.value, start: area.current!.selectionStart, end: area.current!.selectionEnd });
+  const writing = () => writingIn(area.current!);
 
   /** Takes over what a button or key has made of the text, as a step of its own for undo. */
   const apply = (next: Writing | undefined, isOwnStep = true) => {
@@ -110,6 +110,13 @@ export default function MarkdownEditor({ id, label, value, onChange, onFocus, on
     show(at, true);
   }, [wanted]);
 
+  // React does not tell when a click in the preview or a button has put the cursor somewhere
+  useEffect(() => {
+    const look = () => document.activeElement === area.current && setCursor(area.current!.selectionEnd);
+    document.addEventListener('selectionchange', look);
+    return () => document.removeEventListener('selectionchange', look);
+  }, []);
+
   useEffect(() => {
     if (document.activeElement !== area.current) return;
     const wasTyping = isTyping.current;
@@ -132,7 +139,7 @@ export default function MarkdownEditor({ id, label, value, onChange, onFocus, on
     setPreparing((count) => count - 1);
     if (!area.current) return ready.some(Boolean) ? tell(t('pictureLeft')) : undefined;
 
-    let all = latest.current.files;
+    let all = latestFiles();
     const blocks = ready.flatMap((file) => {
       if (!file) return [];
       const path = freePath(all, isPicture(file.name) ? 'public/images' : 'public/files', file.name);
@@ -287,10 +294,6 @@ export default function MarkdownEditor({ id, label, value, onChange, onFocus, on
           bind.onCompositionEnd(event);
         }}
         onInput={() => void (isTyping.current = true)}
-        onSelect={(event) => {
-          bind.onSelect(event);
-          setCursor(event.currentTarget.selectionEnd);
-        }}
         onKeyDown={press}
         onPaste={paste}
       />

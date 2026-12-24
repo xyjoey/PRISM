@@ -1015,6 +1015,122 @@ describe('in a folder', () => {
     }).finally(() => other.close());
   });
 
+  test('what is asked and noted stays right when another program changes the file', async () => {
+    const own = copyTemplate();
+    const paper = (key: string) => `@misc{${key}, title = {About ${key}}, author = {Ada}, year = {2020}}\n`;
+    const awards = (first: string) => `type = "card"\n\n[[items]]\ntitle = "${first}"\n\n[other]\nnote = "in between"\n\n[items.more]\nnote = "belongs to the first"\n\n[[items]]\ntitle = "Second"\n`;
+    write(own, 'content/publications.bib', ['one', 'two', 'three', 'four'].map(paper).join(''));
+    write(own, 'content/awards.toml', awards('First'));
+    const other = await serveBuilder({ root: own, app, port: 0 });
+    await visit(other.startUrl, async (page) => {
+      const outside = async (change: (before: string) => string) => {
+        await saved(page);
+        write(own, 'content/publications.bib', change(read(own, 'content/publications.bib')));
+        await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+      };
+      const dialog = page.locator('.dialog');
+      await page.locator('.rail').getByText('Publications').click();
+      for (const name of ['two', 'three']) await page.locator('.papers li', { hasText: `About ${name}` }).click({ modifiers: ['ControlOrMeta'] });
+
+      await page.locator('.bulk').getByRole('button', { name: 'Badges' }).click();
+      await outside((before) => paper('zero') + before);
+      await page.locator('.papers li', { hasText: 'About zero' }).waitFor({ state: 'attached' });
+      await dialog.getByLabel('Name').fill('Oral');
+      await page.keyboard.press('Enter');
+      await dialog.getByText('on all').waitFor();
+      await dialog.getByRole('button', { name: 'Done' }).click();
+      await saved(page);
+      assert.deepEqual([...read(own, 'content/publications.bib').matchAll(/\{(\w+), [^@]*badges = \{Oral\}/g)].map(([, key]) => key), ['two', 'three']);
+
+      await page.locator('.bulk').getByRole('button', { name: 'Delete' }).click();
+      await dialog.getByText('Delete 2 papers?').waitFor();
+      await outside((before) => paper('first') + before.replace(/@misc\{three[^@]*/, ''));
+      await dialog.getByText('Delete “About two”?').waitFor();
+      await dialog.locator('footer .danger').click();
+      await saved(page);
+      assert.deepEqual([...read(own, 'content/publications.bib').matchAll(/@misc\{(\w+)/g)].map(([, key]) => key), ['first', 'zero', 'one', 'four']);
+
+      // The question goes with the last of its papers
+      await page.locator('.papers li', { hasText: 'About four' }).click({ modifiers: ['ControlOrMeta'] });
+      await page.locator('.bulk').getByRole('button', { name: 'Delete' }).click();
+      await dialog.getByText('Delete “About four”?').waitFor();
+      await outside(() => ['zero', 'one'].map(paper).join(''));
+      await dialog.waitFor({ state: 'detached' });
+
+      await page.locator('.bulk').getByRole('button', { name: 'Done selecting' }).click();
+      await page.getByRole('button', { name: /About one/ }).click();
+      const title = page.getByLabel('Title', { exact: true });
+      await title.click();
+      await page.keyboard.press('End');
+      await page.keyboard.type(' of {A');
+      const note = page.getByText('The braces { } do not match');
+      await note.waitFor();
+      await outside((before) => paper('first') + before);
+      await page.waitForFunction(() => document.activeElement!.id.endsWith('/2/title'));
+      assert.deepEqual([await note.count(), await title.inputValue()], [1, 'About one of {A']);
+      await page.keyboard.type('}');
+      await note.waitFor({ state: 'detached' });
+      await until(() => assert.match(read(own, 'content/publications.bib'), /\{one, title = \{About one of \{A\}\}/));
+
+      await page.locator('.rail').getByText('Awards').click();
+      const remove = page.getByRole('button', { name: 'Delete: Second' });
+      const rewrite = page.getByRole('button', { name: 'Write it again' });
+      await remove.click();
+      await rewrite.waitFor();
+      write(own, 'content/awards.toml', awards('First of an agent'));
+      await rewrite.waitFor({ state: 'detached' });
+      await remove.click();
+      await rewrite.click();
+      await until(() => assert.match(read(own, 'content/awards.toml'), /First of an agent(?![^]*Second)/));
+    }).finally(() => other.close());
+  });
+
+  test('a picture gets to where it was added, whatever changes while it is made ready', async () => {
+    const own = copyTemplate();
+    const card = (name: string) => `[[items]]\ntitle = "${name}"\ndate = "2025"\n\n`;
+    const paper = (key: string) => `@misc{${key}, title = {About ${key}}, author = {Ada}, year = {2020}}\n`;
+    write(own, 'content/projects.toml', `type = "card"\ntitle = "Projects"\n\n${card('One')}${card('Two')}`);
+    write(own, 'content/publications.bib', paper('one') + paper('two'));
+    const other = await serveBuilder({ root: own, app, port: 0 });
+    await visit(other.startUrl, async (page) => {
+      const refresh = () => page.evaluate(() => window.dispatchEvent(new Event('focus')));
+      const expect = (name: string, words: RegExp) => until(() => assert.match(read(own, name), words));
+      // A large picture on a slow computer
+      await page.evaluate(() => {
+        const open = window.createImageBitmap.bind(window) as (...all: unknown[]) => Promise<ImageBitmap>;
+        window.createImageBitmap = async (...all: unknown[]) => {
+          await new Promise((done) => setTimeout(done, 1200));
+          return open(...all);
+        };
+      });
+      const choose = (area: playwright.Locator) => area.locator('input[type=file][accept^="image"]').first().setInputFiles(picture);
+      await page.locator('.rail').getByText('Projects').click();
+      await page.getByRole('button', { name: /^Two/ }).click();
+      await choose(page.locator('.item-body .picture-field'));
+      await page.getByRole('button', { name: 'Add an entry' }).first().click();
+      await page.locator('.item-body').getByLabel('Title', { exact: true }).fill('Zero');
+      await expect('content/projects.toml', /title = "Two"\ndate = "2025"\nimage = "\/bio/);
+      assert.equal(read(own, 'content/projects.toml').match(/image = /g)?.length, 1);
+
+      await page.locator('.rail').getByText('Publications').click();
+      await page.getByRole('button', { name: /About one/ }).click();
+      await choose(page.locator('.picture-field'));
+      write(own, 'content/publications.bib', paper('zero') + read(own, 'content/publications.bib'));
+      await refresh();
+      await expect('content/publications.bib', /\{zero, [^@]*@misc\{one, [^@]*preview = \{bio[^@]*@misc\{two, /);
+      assert.equal(read(own, 'content/publications.bib').match(/preview/g)?.length, 1);
+
+      await page.locator('.rail').getByText('Blog').click();
+      await page.locator('.posts .item-title').first().click();
+      const title = page.locator('.post-title textarea');
+      await choose(page.locator('.toolbar'));
+      await title.fill('A new title');
+      await page.getByText('Adding the picture').waitFor({ state: 'detached' });
+      await until(async () => assert.match(await page.locator('.writing-area textarea').inputValue(), /!\[\]\(\/images\/bio/));
+      assert.equal(await title.inputValue(), 'A new title');
+    }).finally(() => other.close());
+  });
+
   test('the cursor stays between the same words when another program changes the text, and goes where Undo has changed it', async () => {
     const own = copyTemplate();
     write(own, 'content/bio.md', 'The first paragraph.\n\nThe last one.\n');
@@ -1041,7 +1157,55 @@ describe('in a folder', () => {
     }).finally(() => other.close());
   });
 
-  test('Undo brings back what was typed into a dialog or a search, and leaves the website alone', { skip: engineName === 'webkit' && 'the WebKit of Playwright has no Undo of its own' }, async () => {
+  test('the cursor stays where a click in the preview, a button or an unfinished word has put it when another program changes the text', async () => {
+    const own = copyTemplate();
+    write(own, 'content/bio.md', 'The first paragraph.\n\nThe last one.\n');
+    const other = await serveBuilder({ root: own, app, port: 0 });
+    await visit(other.startUrl, async (page) => {
+      const text = page.locator('[id="content/bio.md"]');
+      const marked = () => text.evaluate(({ value, selectionStart, selectionEnd }: HTMLTextAreaElement) => `${value.slice(0, selectionStart)}[${value.slice(selectionStart, selectionEnd)}]${value.slice(selectionEnd)}`.trim());
+      const expect = (words: RegExp) => until(async () => assert.match(await marked(), words));
+      const file = () => read(own, 'content/bio.md');
+      const outside = async (change: (before: string) => string) => {
+        await saved(page);
+        write(own, 'content/bio.md', change(file()));
+      };
+      await preview(page).getByText('The first paragraph').click();
+      await expect(/^The .*\[\].*\n/);
+      const before = (await marked()).split('\n')[0];
+      await outside((all) => `One.\n\n${all}`);
+      await until(async () => assert.equal(await marked(), `One.\n\n${before}\n\nThe last one.`));
+
+      await text.evaluate((area: HTMLTextAreaElement) => area.setSelectionRange(10, 15));
+      await page.locator('.toolbar').getByRole('button', { name: 'Bold' }).click();
+      await expect(/The \*\*\[first\]\*\* paragraph/);
+      await outside((all) => `Two.\n\n${all}\n![End](/gallery/ising-critical.webp)\n`);
+      await expect(/^Two\.\n\nOne\.\n\nThe \*\*\[first\]\*\* paragraph[^]*!\[End\]\(.*\)$/);
+      assert.equal(await page.locator('.picture-bar').count(), 0);
+      await preview(page).getByAltText('End').click();
+      assert.equal(await page.locator('.picture-bar').getByLabel('What can be seen?').inputValue(), 'End');
+
+      if (engineName !== 'chromium') return;
+      const keyboard = await page.context().newCDPSession(page);
+      const compose = (letters: string) => keyboard.send('Input.imeSetComposition', { text: letters, selectionStart: letters.length, selectionEnd: letters.length });
+      await text.evaluate((area: HTMLTextAreaElement) => area.setSelectionRange(area.value.indexOf(' paragraph'), area.value.indexOf(' paragraph')));
+      for (const [word, change] of [['计算', (all: string) => `Zero.\n\n${all}`], ['量子', (all: string) => `${all}\nBy agent.\n`], ['中文', (all: string) => `Top.\n\n${all}\nBottom.\n`]] as const) {
+        await compose('n');
+        await compose('ni');
+        await outside(change);
+        await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+        await page.waitForTimeout(500);
+        await expect(/first\*\*.*ni\[\] paragraph/);
+        await keyboard.send('Input.insertText', { text: word });
+        await expect(new RegExp(`first\\*\\*.*${word}\\[\\] paragraph`));
+      }
+      await page.keyboard.type('!');
+      await saved(page);
+      assert.equal(file().trim(), 'Top.\n\nZero.\n\nTwo.\n\nOne.\n\nThe **first**计算量子中文! paragraph.\n\nThe last one.\n\n![End](/gallery/ising-critical.webp)\n\nBy agent.\n\nBottom.');
+    }).finally(() => other.close());
+  });
+
+  test('Undo brings back what was typed into a dialog or a search, and leaves the website alone', async () => {
     const own = copyTemplate();
     const other = await serveBuilder({ root: own, app, port: 0 });
     await visit(other.url, async (page) => {
@@ -1052,7 +1216,8 @@ describe('in a folder', () => {
         await page.keyboard.press('Backspace');
         assert.equal(await field.inputValue(), '');
         await page.keyboard.press('ControlOrMeta+z');
-        assert.equal(await field.inputValue(), words);
+        // The WebKit of Playwright takes back everything at once
+        if (engineName !== 'webkit') assert.equal(await field.inputValue(), words);
       };
       await page.getByRole('button', { name: 'Next' }).click();
       await retype(page.locator('#start-bio-en'), 'I build engines.');
@@ -1073,6 +1238,27 @@ describe('in a folder', () => {
       for (let count = 0; count < 8; count++) await page.keyboard.press('ControlOrMeta+z');
       await saved(page);
       assert.match(read(own, 'content/config.toml'), /title = "Countess"/);
+
+      // The browser has one history for all fields, and never goes on with that of another one
+      await page.getByLabel('Search this list').fill('');
+      await page.getByText('Page and buttons').click();
+      const name = page.getByLabel('Name in the menu');
+      await name.click();
+      await page.keyboard.press('End');
+      await page.keyboard.type(' ab');
+      const stars = page.locator('.papers .star[aria-pressed="false"]');
+      const count = await stars.count();
+      await stars.first().click();
+      await stars.first().click();
+      for (let index = 0; index < 2; index++) await page.getByRole('button', { name: 'Undo' }).click();
+      await page.getByLabel('Search this list').click();
+      await page.keyboard.type('r');
+      for (let index = 0; index < 4; index++) await page.keyboard.press('ControlOrMeta+z');
+      assert.deepEqual([await name.inputValue(), await page.getByLabel('Search this list').inputValue()], ['Publications ab', '']);
+      for (let index = 0; index < 2; index++) await page.getByRole('button', { name: 'Redo' }).click();
+      assert.equal(await stars.count(), count - 2);
+      for (let index = 0; index < 3; index++) await page.getByRole('button', { name: 'Undo' }).click();
+      assert.equal(await name.inputValue(), 'Publications');
 
       // What has become a part of the website is taken back there, whatever field has the cursor
       const authors = page.getByPlaceholder('Add authors');

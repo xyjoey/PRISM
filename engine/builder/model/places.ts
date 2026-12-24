@@ -1,11 +1,13 @@
 // Where things are edited: the way from a part of a page to its field, and back.
 import type { Path } from '../../schema/index.ts';
 import type { Origin } from '../../site/lib/origin.ts';
-import { findPaper, nameOfPaper, readPapers, venueFieldOf, venueOfKind, type Paper } from './papers.ts';
+import { isBlank } from '../../site/lib/translation.ts';
+import { follow } from './follow.ts';
+import { findPaper, followPaper, nameOfPaper, readPapers, venueFieldOf, venueOfKind, type Paper } from './papers.ts';
 import { postOn } from './posts.ts';
 import { nameIn, type ProjectFiles } from './project.ts';
-import { fileOfSetting, sourcesOf, type Language } from './site.ts';
-import { hasFile, shownFile, shownTable } from './toml.ts';
+import { fileOfSetting, listOf, sourcesOf, type Language } from './site.ts';
+import { hasFile, readTable, shownFile, shownTable, valueAt } from './toml.ts';
 
 /** Something that can be edited: a field of a TOML file or a post, a field of a paper, or a line of a text. */
 export interface Place {
@@ -73,6 +75,39 @@ export function originOf(files: ProjectFiles, { file, path = [], paper, field }:
   const name = nameIn(file);
   if (paper === undefined) return [name, ...path];
   return [name, ...nameOfPaper(readPapers(files.texts[file]), paper), ...(field ? field.split('/').map((part) => (/^\d+$/.test(part) ? Number(part) : part)) : [])];
+}
+
+/** A list as its form shows it. A translation without one shows that of the main language. */
+function listAt(files: ProjectFiles, file: string, path: Path) {
+  const own = valueAt(readTable(files, file), path);
+  return listOf(isBlank(own) ? valueAt(readTable(files, `content/${nameIn(file)}`), path) : own);
+}
+
+/**
+ * Where a field is after the files have changed, here or in another program, or nothing if its card, section or paper is
+ * gone. For those who had to wait, such as for a picture. In a .bib file, a path starts with the position of the paper.
+ */
+export function followPath(before: ProjectFiles, after: ProjectFiles, file: string, path: Path): Path | undefined {
+  if (before === after) return path;
+  if (file.endsWith('.bib')) {
+    const paper = followPaper(before.texts[file], after.texts[file], Number(path[0]));
+    return paper === undefined ? undefined : [paper, ...path.slice(1)];
+  }
+  const next: Path = [];
+  for (const part of path) {
+    const place = typeof part === 'number' ? follow(listAt(before, file, path.slice(0, next.length)), listAt(after, file, next), part) : part;
+    if (place === undefined) return undefined;
+    next.push(place);
+  }
+  return next;
+}
+
+/** The same for the id of a field */
+export function followId(before: ProjectFiles, after: ProjectFiles, id: string): string | undefined {
+  const [, file, rest] = /^(content.*?\.(?:toml|bib|md))\/(.+)$/.exec(id) ?? [];
+  if (!file) return id;
+  const path = followPath(before, after, file, rest.split('/').map((part) => (/^\d+$/.test(part) ? Number(part) : part)));
+  return path && [file, ...path].join('/');
 }
 
 /** The files with the texts of a page */

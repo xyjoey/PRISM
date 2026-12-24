@@ -118,6 +118,15 @@ export function movePage(files: ProjectFiles, from: number, to: number): Project
   }, files);
 }
 
+/** Adds an entry of the main menu to that of a translation that does not list it, below the same one as there. */
+function withEntry(files: ProjectFiles, file: string, index: number): ProjectFiles {
+  const [menu, theirs] = [menuIn(files), menuIn(files, file)];
+  const places = menu.slice(0, index + 1).map((_, entry) => placeIn(menu, entry, theirs));
+  if (places[index] >= 0) return files;
+  const order: Array<number | Data> = [...theirs.keys()];
+  return arrangeList(files, file, ['navigation'], order.toSpliced((places.findLast((place) => place >= 0) ?? -1) + 1, 0, menu[index]));
+}
+
 /** Names a page in one language: in the menu, and above the page if both names were the same. */
 export function renamePage(files: ProjectFiles, index: number, language: Language, title: string): ProjectFiles {
   // Somebody deletes the old name to type the new one
@@ -125,9 +134,10 @@ export function renamePage(files: ProjectFiles, index: number, language: Languag
   const menu = menuIn(files);
   const own = `${language.folder}/config.toml`;
   const file = menuIn(files, own).length > 0 ? own : CONFIG;
-  const position = placeIn(menu, index, menuIn(files, file));
-  const before = textOf(valueAt(readTable(files, file), ['navigation', position, 'title']));
-  const renamed = setValue(files, file, ['navigation', position, 'title'], title);
+  const listed = withEntry(files, file, index);
+  const path = ['navigation', placeIn(menu, index, menuIn(listed, file)), 'title'];
+  const before = textOf(valueAt(readTable(listed, file), path));
+  const renamed = setValue(listed, file, path, title);
 
   const page = `${language.folder}/${textOf(menu[index].target)}.toml`;
   return menu[index].type === 'page' && hasFile(files, page) && textOf(readTable(files, page)?.title) === before ? setValue(renamed, page, ['title'], title) : renamed;

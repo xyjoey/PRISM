@@ -29,7 +29,7 @@ export interface CollectionProps<Item> {
   id: string;
   /** In their usual order */
   items: Item[];
-  /** Has to change when the item at its place is another one */
+  /** What it is known by when others come and go. Two can have the same, such as two links to one address. */
   keyOf: (item: Item) => string;
   nameOf: (item: Item) => string;
   /** Everything that a search finds the item by */
@@ -56,13 +56,16 @@ interface Memory {
 const memories = new Map<string, Memory>();
 
 /** Papers, posts, pages or files. Search, filters and selection appear when there are many of them. */
-export default function Collection<Item>({ id, items, keyOf, nameOf, wordsOf: textsOf, filters = [], sortings = [], actions, className, children, search }: CollectionProps<Item>) {
+export default function Collection<Item>({ id, items, keyOf: textOf, nameOf, wordsOf: textsOf, filters = [], sortings = [], actions, className, children, search }: CollectionProps<Item>) {
   const { t, locale } = useStudio();
   const [memory, setMemory] = useState<Memory>(() => ({ query: '', filter: '', sorting: '', drawn: PART, top: 0, ...(search === undefined ? memories.get(id) : { query: search }) }));
   const [selected, setSelected] = useState<ReadonlySet<string> | null>(null);
   const last = useRef<string | null>(null);
   const list = useRef<HTMLUListElement>(null);
   const end = useRef<HTMLLIElement>(null);
+
+  const keys = keysOf(items, textOf);
+  const keyOf = (item: Item) => keys.get(item)!;
 
   // Typing goes on while a long list is searched
   const query = useDeferredValue(memory.query);
@@ -103,10 +106,10 @@ export default function Collection<Item>({ id, items, keyOf, nameOf, wordsOf: te
 
   /** Selects or releases an item. With Shift, everything from the last one to this one gets the same state. */
   const toggle = (item: Item, isRange: boolean) => {
-    const keys = shown.map(keyOf);
-    const [from, to] = [last.current === null ? -1 : keys.indexOf(last.current), keys.indexOf(keyOf(item))];
+    const order = shown.map(keyOf);
+    const [from, to] = [last.current === null ? -1 : order.indexOf(last.current), order.indexOf(keyOf(item))];
     const isOn = !selected?.has(keyOf(item));
-    const range = isRange && from >= 0 ? keys.slice(Math.min(from, to), Math.max(from, to) + 1) : [keyOf(item)];
+    const range = isRange && from >= 0 ? order.slice(Math.min(from, to), Math.max(from, to) + 1) : [keyOf(item)];
     const next = new Set(selected);
     range.forEach((key) => (isOn ? next.add(key) : next.delete(key)));
     last.current = keyOf(item);
@@ -177,6 +180,17 @@ export default function Collection<Item>({ id, items, keyOf, nameOf, wordsOf: te
       )}
     </div>
   );
+}
+
+/** Tells items with the same key apart by their order. */
+function keysOf<Item>(items: Item[], keyOf: (item: Item) => string): Map<Item, string> {
+  const counts = new Map<string, number>();
+  return new Map(items.map((item) => {
+    const key = keyOf(item);
+    const count = counts.get(key) ?? 0;
+    counts.set(key, count + 1);
+    return [item, count > 0 ? `${key} ${count}` : key];
+  }));
 }
 
 const folded = new Map<string, string>();

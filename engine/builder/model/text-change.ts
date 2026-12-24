@@ -36,6 +36,14 @@ export function samePlace(before: string, after: string, at: number): number {
   return placeAfter(change, at);
 }
 
+/** What somebody has typed into a text, typed at the same place of what another program has made of it in the meantime. */
+export function retype(before: string, typed: string, after: string): string {
+  const { start, removed, added } = changeBetween(before, typed);
+  const at = samePlace(before, after, start);
+  const isThere = after.startsWith(before.slice(start, start + removed), at);
+  return after.slice(0, at) + added + after.slice(at + (isThere ? removed : 0));
+}
+
 /** The text with the line ends of the old one, because an input has only one kind of them. */
 export const withLineEnds = (text: string, old: string) => (old.includes('\r\n') ? text.replace(/\r?\n/g, '\r\n') : text);
 

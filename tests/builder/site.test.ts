@@ -27,6 +27,18 @@ describe('pages', () => {
     assert.ok(menu(next, chinese).includes('我的论文'));
   });
 
+  test('get a name in a translation that does not list them, and with it their place in its menu', () => {
+    const added = [['Talks', 'page', 'target = "talks"\nhref = "/talks"'], ['Lab', 'link', 'href = "https://lab.example/"']].map(([title, type, rest]) => `[[navigation]]\ntitle = "${title}"\ntype = "${type}"\n${rest}\n\n`).join('');
+    const config = example.texts['content/config.toml'];
+    const at = config.lastIndexOf('[[navigation]]');
+    const files = withFile(example, 'content/config.toml', config.slice(0, at) + added + config.slice(at));
+    const talks = menu(files).indexOf('Talks');
+    const next = [...'实验室'].reduce((all, _, count, letters) => renamePage(all, talks + 1, chinese, letters.slice(0, count + 1).join('')), renamePage(files, talks, chinese, '报告'));
+    assert.deepEqual(menu(next, chinese).slice(talks), ['报告', '实验室', menu(example, chinese).at(-1)]);
+    assert.deepEqual(listOf(readTable(next, 'content_zh/config.toml')?.navigation).map(({ href }) => href), ['/publications', '/talks', 'https://lab.example/']);
+    assert.equal(next.texts['content/config.toml'], files.texts['content/config.toml']);
+  });
+
   test('keep their name while somebody types a new one, and are never without one', () => {
     const next = renamePage(example, 2, english, '');
     assert.equal(next, example);

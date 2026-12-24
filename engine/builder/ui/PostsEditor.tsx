@@ -120,8 +120,8 @@ export default function PostsEditor({ schema, page, folder, head, children }: Po
             </div>
           )}
         </Collection>
-        {asking?.what === 'tags' && <NamesDialog kind="tag" given={asked.map((post) => post.tags)} note={haveOwnTags ? t('ownTagsStay') : undefined} onChange={setTag} onClose={() => setAsking(null)} />}
-        {asking?.what === 'delete' && <DeletePosts posts={asked} onAnswer={(yes) => { setAsking(null); if (yes) asking.end(); }} />}
+        {asked.length > 0 && asking?.what === 'tags' && <NamesDialog kind="tag" given={asked.map((post) => post.tags)} note={haveOwnTags ? t('ownTagsStay') : undefined} onChange={setTag} onClose={() => setAsking(null)} />}
+        {asked.length > 0 && asking?.what === 'delete' && <DeletePosts posts={asked} onAnswer={(yes) => { setAsking(null); if (yes) asking.end(); }} />}
         {adding !== null && (
           <Dialog title={t('addPost')} onClose={() => setAdding(null)}>
             <form

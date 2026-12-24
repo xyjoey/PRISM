@@ -4,7 +4,7 @@ import type { Issue } from '../../schema/index.ts';
 import { editBibtex, removeBibtexEntries, scanBibtex, type NewBibEntry } from '../../edit/index.ts';
 import { parseBibTeXInline } from '../../site/lib/bibtexInline.ts';
 import { firstNameFirst, nameKeys, ownerKeys } from '../../site/lib/names.ts';
-import { follow } from './follow.ts';
+import { placesBefore } from './follow.ts';
 import type { Outcome } from './outcome.ts';
 import { isDeviceName, nameIn, withFile, type ProjectFiles } from './project.ts';
 import { HOME, listOf, tableOf, textOf } from './site.ts';
@@ -95,13 +95,17 @@ export function findPaper(papers: Paper[], [key, place]: PaperName): Paper | und
   return same[place] ?? same[0];
 }
 
-/** Where a paper stands after its file has changed, here or in another program. Nothing if it is gone. */
-export function followPaper(before: string | undefined, after: string | undefined, index: number): number | undefined {
+/** The papers as they are after their file has changed, here or in another program, without those that are gone */
+export function papersNow(before: string | undefined, after: string | undefined, indexes: number[]): Paper[] {
   const [old, now] = [before, after].map(readPapers);
-  if (old === now) return index;
+  if (old === now) return indexes.map((index) => now[index]);
   const toEntry = ({ key, type, fields }: Paper) => ({ ...fields, key, type });
-  return follow(old.map(toEntry), now.map(toEntry), index, (a, b) => a.key === b.key);
+  const places = placesBefore(old.map(toEntry), now.map(toEntry), (a, b) => a.key === b.key);
+  return indexes.flatMap((index) => now[places.indexOf(index)] ?? []);
 }
+
+/** Where a paper stands now, or nothing if it is gone */
+export const followPaper = (before: string | undefined, after: string | undefined, index: number) => papersNow(before, after, [index]).at(0)?.index;
 
 const toPlain = remembered((text) => parseBibTeXInline(text).plainText.replace(/\s+/g, ' ').trim(), 50_000);
 
