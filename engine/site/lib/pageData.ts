@@ -1,22 +1,29 @@
-// Turns the files in content/ into the props of each page.
+// Turns the files in content/ into the pages of the site, in one language at a time.
 import { getThemeSettings, type ThemeSettings } from '@/lib/theme/settings';
+import type { PageView } from '@/App';
 import type { HomeData } from '@/components/home/HomePageClient';
 import type { FooterData, MenuItem, PageContent } from '@/types/blocks';
-import type { I18nRuntimeConfig } from '@/types/i18n';
-import type { BasePageConfig } from '@/types/page';
+import type { PageLanguage } from '@/types/i18n';
+import type { BasePageConfig, SectionConfig } from '@/types/page';
 import { isPageConfig, loadBlocks } from './blocks';
 import { getConfig } from './config';
-import { getPageConfig } from './content';
-import { getRuntimeI18nConfig } from './i18n/config';
+import { getPageConfig, getTomlContent } from './content';
+import { getI18n, getLanguages, languagesOf } from './i18n/languages';
 import type { LocaleMessages } from './i18n/messages';
 import { resolveLinks, toIcon, toLinkAddress } from './links';
-import { renderLines, renderMarkdown } from './markdown';
-import { getHomeSlugs, HOME, pageAddress } from './pages';
+import { plainText, renderLines, renderMarkdown } from './markdown';
+import { getBlogPages, getHomeSlugs, getPageSlugs, HOME, pageAddress } from './pages';
 import { loadProfile } from './profile';
+import { siteAddress } from './siteAddress';
 import { hasOwnMessages, loadMessages } from './text';
-import { textOf, textsOf } from './values';
+import { tablesOf, textOf, textsOf } from './values';
 
-export interface LocaleLayout {
+export interface LayoutData {
+  language: PageLanguage;
+  theme: ThemeSettings;
+  favicon: string;
+  /** All pages below each other on the home page */
+  onePage: boolean;
   siteTitle: string;
   menu: MenuItem[];
   footer: FooterData;
@@ -24,19 +31,30 @@ export interface LocaleLayout {
   messages?: LocaleMessages;
 }
 
-export interface LayoutData {
-  i18n: I18nRuntimeConfig;
-  theme: ThemeSettings;
-  favicon: string;
-  /** All pages below each other on the home page */
-  onePage: boolean;
-  byLocale: Record<string, LocaleLayout>;
+export interface PageMeta {
+  title: string;
+  description?: string;
+  /** Title of the one thing that the page is about, for link previews. The site's title if left out. */
+  headline?: string;
+  /** More <meta> tags, as names and contents */
+  tags?: Array<[name: string, content: string]>;
+  /** Day of the last change */
+  modified?: string;
 }
 
-export type ByLocale<T> = { dataByLocale: Record<string, T>; defaultLocale: string };
+/** A page in one language, with everything that generate() needs for it. */
+export type SitePage = PageView & {
+  /** Path inside the site, such as "/cv/". It is the same in all languages. */
+  path: string;
+  /** The languages in which the page is written. The others show one of these. */
+  languages: string[];
+  meta: PageMeta;
+};
 
-const getI18n = () => getRuntimeI18nConfig(getConfig().i18n);
 const isOnePage = () => Boolean(getConfig().features.enable_one_page_mode);
+
+/** Whether there is an RSS feed. It needs the full address of the site. */
+export const hasFeed = () => siteAddress(getConfig().site.url) !== undefined && getBlogPages().length > 0;
 
 function loadMenu(locale: string): MenuItem[] {
   return getConfig(locale).navigation.filter(({ hidden }) => !hidden).map(({ title, type, target, href, icon }) => {
@@ -62,26 +80,31 @@ function loadFooter(locale: string): FooterData {
   };
 }
 
-export function loadLayoutData(): LayoutData {
-  const i18n = getI18n();
-  const loadLocale = (locale: string): LocaleLayout => ({
-    siteTitle: getConfig(locale).site.title,
-    menu: loadMenu(locale),
-    footer: loadFooter(locale),
-    messages: hasOwnMessages(locale) ? loadMessages(locale) : undefined,
-  });
+function loadLanguage(locale: string): PageLanguage {
+  const { persist, switcher } = getI18n();
+  const all = getLanguages();
+  if (all.length === 1) return { locale, all: [], pages: [], folders: [], switcher: false, persist: false };
 
-  return {
-    i18n,
-    theme: getThemeSettings(getConfig().theme),
-    favicon: getConfig().site.favicon,
-    onePage: isOnePage(),
-    byLocale: Object.fromEntries(i18n.locales.map((locale) => [locale, loadLocale(locale)])),
-  };
+  // In a link, "/简历" can also be written as "/%E7%AE%80%E5%8E%86"
+  const pages = [...getPageSlugs(), ...(hasFeed() ? ['rss.xml'] : [])].flatMap((page) => [page, encodeURI(page)]);
+  return { locale, all, pages: [...new Set(pages)], folders: [], switcher, persist };
 }
 
-/** A page with its blocks, or null if its file is missing or says nothing about what to show. */
-/** On the home page, the names of sections that other pages have already taken are given. */
+export const loadLayoutData = (locale: string): LayoutData => ({
+  language: loadLanguage(locale),
+  theme: getThemeSettings(getConfig().theme),
+  favicon: getConfig(locale).site.favicon,
+  onePage: isOnePage(),
+  siteTitle: getConfig(locale).site.title,
+  menu: loadMenu(locale),
+  footer: loadFooter(locale),
+  messages: hasOwnMessages(locale) ? loadMessages(locale) : undefined,
+});
+
+/**
+ * A page with its blocks, or null if its file is missing or says nothing about what to show.
+ * On the home page, the names of sections that other pages have already taken are given.
+ */
 function loadPage(slug: string, locale: string, takenIds?: Set<string>): PageContent | null {
   const config = getPageConfig<BasePageConfig>(slug, locale);
   if (!config || !isPageConfig(config)) return null;
@@ -94,27 +117,51 @@ function loadPage(slug: string, locale: string, takenIds?: Set<string>): PageCon
   };
 }
 
-export function loadHomeData(): ByLocale<HomeData> {
-  const { locales, defaultLocale } = getI18n();
+/** Names of the files that a page shows, its own first. */
+function filesOf(slug: string, locale: string): string[] {
+  const page = getTomlContent<Pick<SectionConfig, 'source'> & Pick<BasePageConfig, 'sections'>>(`${slug}.toml`, locale, { optional: true });
+  const sources = [page, ...tablesOf<SectionConfig>(page?.sections)].flatMap((part) => textOf(part?.source) ?? []);
+  return [`${slug}.toml`, ...sources];
+}
+
+export function loadHomePage(locale: string): SitePage {
   const onePage = isOnePage();
+  const slugs = getHomeSlugs(locale);
+  const takenIds = new Set(onePage ? slugs : []);
+  const props: HomeData = { profile: loadProfile(locale), onePage, pages: slugs.flatMap((slug) => loadPage(slug, locale, takenIds) ?? []) };
+  const { title, description } = getConfig(locale).site;
 
-  const loadLocale = (locale: string): HomeData => {
-    const slugs = getHomeSlugs(locale);
-    const takenIds = new Set(onePage ? slugs : []);
-    const pages = slugs.flatMap((slug) => loadPage(slug, locale, takenIds) ?? []);
-    return { profile: loadProfile(locale), onePage, pages };
+  return {
+    path: '/',
+    view: 'home',
+    props,
+    languages: languagesOf((language) => ['config.toml', ...getHomeSlugs(language).flatMap((slug) => filesOf(slug, language))]),
+    meta: { title, description },
   };
-
-  return { dataByLocale: Object.fromEntries(locales.map((locale) => [locale, loadLocale(locale)])), defaultLocale };
 }
 
-/** null means that the page has no usable content file, so visitors get the 404 page. */
-export function loadSubPageData(slug: string): ByLocale<PageContent> | null {
-  const { locales, defaultLocale } = getI18n();
-  const pages = locales.flatMap((locale) => {
-    const page = loadPage(slug, locale);
-    return page ? [[locale, page] as const] : [];
-  });
+/** A page of the menu. If it is missing in a language, visitors see it in another one, and if there is none, the 404 page. */
+export function loadSubPage(slug: string, locale: string): SitePage {
+  const { defaultLocale, locales } = getI18n();
+  const path = `/${slug}/`;
 
-  return pages.length > 0 ? { dataByLocale: Object.fromEntries(pages), defaultLocale } : null;
+  for (const candidate of new Set([locale, defaultLocale, ...locales])) {
+    const props = loadPage(slug, candidate);
+    if (!props) continue;
+
+    const { title, description } = getPageConfig<BasePageConfig>(slug, candidate)!;
+    const pageTitle = title === undefined ? '' : `${title} | ${getConfig(locale).site.title}`;
+    return {
+      path,
+      view: 'page',
+      props,
+      languages: languagesOf((language) => filesOf(slug, language)),
+      meta: { title: pageTitle, description: textsOf(description).map(plainText).join(' ') },
+    };
+  }
+
+  return { path, ...loadNotFound(locale) };
 }
+
+export const loadNotFound = (locale: string) =>
+  ({ view: 'not-found', props: null, languages: [], meta: { title: `404: ${loadMessages(locale).notFound.text}` } }) satisfies Omit<SitePage, 'path'>;

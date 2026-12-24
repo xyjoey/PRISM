@@ -5,7 +5,7 @@ export type ToFrame =
   | { type: 'page'; html: string; css?: string; targets: Target[] }
   /** Where the files in public/ are, by address. The frame cannot open addresses made from data by the Builder, so it gets the data. */
   | { type: 'files'; files: Record<string, string | Blob> }
-  | { type: 'look'; theme: 'light' | 'dark'; locale: string }
+  | { type: 'look'; theme: 'light' | 'dark' }
   /** Scrolls to the place that is being edited */
   | { type: 'reveal'; target: Target };
 
@@ -13,7 +13,6 @@ export type ToFrame =
 export type FromFrame =
   | { type: 'ready' }
   | { type: 'pick'; target: Target }
-  /** A click on a link to another page, such as "/publications/" */
+  /** A click on a link to another page, such as "/publications/", or to one in another language, such as "/zh/publications/" */
   | { type: 'go'; path: string }
-  | { type: 'locale'; locale: string }
   | { type: 'theme'; theme: 'light' | 'dark' };

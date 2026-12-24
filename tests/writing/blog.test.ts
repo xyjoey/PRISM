@@ -105,13 +105,13 @@ describe('a post', () => {
     assert.deepEqual([title, date, summary.html, tags[0].title, cover], ['甲', '2025年1月2日', '正文。', 'Music', '/a.png']);
     assert.deepEqual(list().posts.map(({ title, language }) => [title, language]), [['A', 'English'], ['只有中文', '中文']]);
     assert.match(pages['notes/only/index.html'], /This post is only available in 中文\./);
+    assert.doesNotMatch(pages['zh/notes/only/index.html'], /还没有中文版/);
   });
 
   test('has everything but its text in the language of the visitor', () => {
-    const { post: read, text } = drawBlog({ 'a.md': post('title: A\ndate: 2025-01-02\nupdated: 2025-02-03'), 'b.md': post('title: B\ndate: 2026'), 'zh:b.md': post('title: 乙') });
+    const { post: read } = drawBlog({ 'a.md': post('title: A\ndate: 2025-01-02\nupdated: 2025-02-03'), 'b.md': post('title: B\ndate: 2026'), 'zh:b.md': post('title: 乙') });
     const { title, date, updated, blog, newer, language } = read('a', 'zh');
     assert.deepEqual([title, date, updated, blog.title, newer?.title, language], ['A', '2025年1月2日', '2025年2月3日', 'Notes', '乙', 'English']);
-    assert.equal(text('a', 'zh'), undefined, 'the text is there once');
   });
 
   test('may have empty fields, and words that YAML wants in quotes', () => {

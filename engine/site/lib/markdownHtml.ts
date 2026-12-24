@@ -19,6 +19,10 @@ const FILE = /\.[^/?#]+(?:[?#]|$)/;
 const isElement = (node: ElementContent | undefined, name: string): node is Element => node?.type === 'element' && node.tagName === name;
 const isSpace = (node: ElementContent) => node.type === 'text' && !node.value.trim();
 
+/** Marks an address that depends on the page. Tables are visited twice, so it can be marked already. */
+export const fromRoot = (address: string) =>
+  /^(?:[/?#\uE000]|$)/.test(address) || HAS_SCHEME.test(address) ? toRelative(SITE_ROOT, address) : `${SITE_ROOT}./${address}`;
+
 /** Pages of this site open in the same tab, files and other sites in a new one. */
 function finishLink(link: Element) {
   const href = String(link.properties.href ?? '');
@@ -30,12 +34,12 @@ function finishLink(link: Element) {
 
   const isWebsite = /^(?:https?:)?\/\//i.test(href);
   if (isWebsite || (!HAS_SCHEME.test(href) && FILE.test(href))) Object.assign(link.properties, { target: '_blank', rel: 'noopener noreferrer' });
-  link.properties.href = toRelative(SITE_ROOT, href);
+  link.properties.href = fromRoot(href);
 }
 
 function finishImage(image: Element) {
   const src = String(image.properties.src ?? '');
-  image.properties.src = HAS_SCHEME.test(src) && !/^https?:/i.test(src) ? '' : toRelative(SITE_ROOT, src);
+  image.properties.src = HAS_SCHEME.test(src) && !/^https?:/i.test(src) ? '' : fromRoot(src);
   Object.assign(image.properties, { loading: 'lazy', decoding: 'async' });
 }
 

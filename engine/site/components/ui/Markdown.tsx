@@ -1,8 +1,7 @@
 import { useMemo, type MouseEvent, type SyntheticEvent } from 'react';
 import { opensElsewhere } from '@/Link';
-import { SITE_ROOT } from '@/lib/siteRoot';
 import { cn } from '@/lib/utils';
-import { isPageUrl, usePage } from '@/page-context';
+import { isPageUrl, placeHtml, usePage } from '@/page-context';
 import type { MarkdownHtml } from '@/types/markdown';
 
 interface MarkdownProps {
@@ -15,9 +14,10 @@ interface MarkdownProps {
 }
 
 export default function Markdown({ content, inline, className }: MarkdownProps) {
-    const { root, navigate, prefetch } = usePage();
+    const page = usePage();
+    const { root, navigate, prefetch } = page;
     // The same object each time, because React would load all pictures again for a new one
-    const html = useMemo(() => ({ __html: content.html.replaceAll(SITE_ROOT, root) }), [content.html, root]);
+    const html = useMemo(() => ({ __html: placeHtml(page, content.html) }), [content.html, page]);
 
     const pageOf = (event: SyntheticEvent) => {
         const anchor = (event.target as Element).closest('a');

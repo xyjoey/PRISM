@@ -11,6 +11,10 @@ export const COLLABORATORS = 'collaborators.toml';
 /** Name of the home page's file. It is always at the address "/". */
 export const HOME = 'about';
 
+/** The same addresses with a language in front, such as "zh/cv" for "cv". Links can name each language of the site, the default one too. */
+export const inAllLanguages = ({ locales }: I18nRuntimeConfig, addresses: string[]): string[] =>
+  locales.length === 1 ? addresses : [...addresses, ...locales.flatMap((locale) => ['', ...addresses].map((address) => addressOf(`${locale}/${address}`)))];
+
 export interface MenuEntry {
   index: number;
   title: string;
@@ -111,7 +115,7 @@ export function openSite(files: Record<string, string>, publicFiles: Record<stri
     pages,
     buttons,
     onePage: Boolean(tableOf(config.data.features).enable_one_page_mode),
-    references: new References(publicFiles, new Set([...pages.keys(), ...posts.published]), new Set(posts.drafts), report),
+    references: new References(publicFiles, new Set(inAllLanguages(i18n, [...pages.keys(), ...posts.published])), new Set(inAllLanguages(i18n, posts.drafts)), report),
     used: new Set(['config.toml', 'head.html', COLLABORATORS]),
     read,
     find: (folder, name) => [`${folder}/${name}`, `content/${name}`].find((file) => Object.hasOwn(files, file)),

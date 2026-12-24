@@ -5,6 +5,7 @@ import { resolveBadges } from './badges';
 import { getMarkdownContent, getTomlContent } from './content';
 import { readable, resolveLinks, toIcon, toImageAddress, toLinkAddress } from './links';
 import { renderInline, renderMarkdown } from './markdown';
+import { fromRoot } from './markdownHtml';
 import { DEFAULT_PAPERS, papersAddress } from './pages';
 import { orderPapers } from './paperList';
 import { choosePapers, listOptionsOf, loadPapers } from './papers';
@@ -55,6 +56,11 @@ function toItem({ title, subtitle, date, place, content, image, icon, link, link
 
 const showsSomething = (item: ItemData) => Object.values(item).some((value) => (Array.isArray(value) ? value.length > 0 : value));
 
+/** Finds the addresses in HTML of the owner. What data-src="x1" means only its script knows, and only a script fills in "${name}". */
+const markAddresses = (html: string) =>
+  html.replace(/([\s-])(src|href|poster)=(["'])([^"']*)\3/g, (text, before, name, quote, address) =>
+    !address.startsWith('/') && (before === '-' || address.includes('{')) ? text : `${before}${name}=${quote}${fromRoot(address)}${quote}`);
+
 /** Items stand in the section itself or in another file, such as news.toml or the file of a page with cards. */
 function loadItems({ type, items, source, limit }: SectionConfig, { locale }: Place): ItemData[] {
   const file = isEmpty(items) && textOf(source) ? getTomlContent<ItemsFile>(source!, locale) : null;
@@ -104,7 +110,7 @@ function loadBlock(section: SectionConfig, place: Place, isMain = false): BlockD
     }
     case 'embed': {
       const html = textOf(section.html) ?? (source && textOf(getMarkdownContent(source, place.locale)));
-      return html ? { type, html } : undefined;
+      return html ? { type, html: markAddresses(html) } : undefined;
     }
     default:
       warnOnce(`${place.page}.toml: there is no kind of section called "${type}", so it is left out.`);

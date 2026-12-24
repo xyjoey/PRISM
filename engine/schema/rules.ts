@@ -220,6 +220,16 @@ const siteRules = {
     en: 'PRISM needs the address /{address} itself, so give the page “{title}” another file name and target.',
     zh: 'PRISM 自己要用 /{address} 这个网址，请给页面“{title}”换一个文件名和 target。',
   },
+  'address-language': {
+    severity: 'error',
+    en: 'The page “{title}” cannot be at /{locale}/, because the pages in the language “{locale}” are there, so give it another file name and target.',
+    zh: '页面“{title}”不能放在 /{locale}/，因为那里是“{locale}”语言的页面，请给它换一个文件名和 target。',
+  },
+  'language-folder': {
+    severity: 'warning',
+    en: 'The pages in the language “{locale}” are at /{locale}/ and can replace your files in {folder}, so give {folder} another name.',
+    zh: '“{locale}”语言的页面都在 /{locale}/ 下面，可能会盖掉你放在 {folder} 里的文件，请给 {folder} 改名。',
+  },
   'address-taken': {
     severity: 'error',
     en: 'The pages “{title}” and “{other}” have the same address /{address}, so give one of them another file name and target.',
@@ -327,8 +337,8 @@ const siteRules = {
   // Blog
   'site-address': {
     severity: 'hint',
-    en: 'PRISM does not know the address of your site and leaves out sitemap.xml for search engines and the RSS feed of a blog, so add url = "https://…" below [site] once you know it.',
-    zh: 'PRISM 不知道网站的地址，所以不生成给搜索引擎的 sitemap.xml 和博客的 RSS，知道地址后请在 [site] 下面加上 url = "https://…"。',
+    en: 'PRISM does not know the address of your site and leaves out sitemap.xml and the links between translations for search engines, and the RSS feed of a blog, so add url = "https://…" below [site] once you know it.',
+    zh: 'PRISM 不知道网站的地址，所以不生成给搜索引擎的 sitemap.xml 和各语言页面的对应关系，也不生成博客的 RSS，知道地址后请在 [site] 下面加上 url = "https://…"。',
   },
   'blog-off': {
     severity: 'hint',
@@ -382,6 +392,11 @@ const siteRules = {
   },
 
   // Languages
+  'locale-code': {
+    severity: 'error',
+    en: '“{locale}” is not the code of a language, so write one such as en, zh or pt-br, and put its name below [i18n.labels].',
+    zh: '“{locale}”不是语言代码，请写 en、zh、pt-br 这样的代码，语言的名字写在 [i18n.labels] 下面。',
+  },
   'locale-default': {
     severity: 'warning',
     en: '{field} is “{value}”, which is not in the list of locales, so PRISM uses “{used}” until you add it or correct it.',

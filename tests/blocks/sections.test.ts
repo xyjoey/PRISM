@@ -128,7 +128,7 @@ describe('papers in a section', () => {
         'content/publications.bib': paper('One', 'poster = {one.pdf}'),
         'content/about.toml': `[[sections]]\ntype = "publications"\nsource = "${source}"\n`,
       });
-      const [block] = props('').dataByLocale.en.pages[0].blocks;
+      const [block] = props('').pages[0].blocks;
       return { more: block.more, buttons: block.publications[0].links.map(({ label }: { label: string }) => label) };
     };
     const full = 'title = "Papers"\n[[sections]]\ntype = "publications"\nview = "full"\n';

@@ -1,5 +1,8 @@
 import type { I18nConfig, I18nRuntimeConfig } from '@/types/i18n';
 
+/** Where the browser keeps the language that a visitor chose. PRISM 1.x used the same name. */
+export const LOCALE_STORAGE_KEY = 'locale-storage';
+
 const DEFAULT_LOCALE = 'en';
 
 function normalizeLocaleCode(locale: string): string {
@@ -53,20 +56,4 @@ export function getRuntimeI18nConfig(i18n?: I18nConfig): I18nRuntimeConfig {
     switcher: i18n?.switcher ?? true,
     labels,
   };
-}
-
-export function matchLocale(candidate: string | null | undefined, locales: string[]): string | null {
-  if (!candidate) return null;
-
-  const normalized = normalizeLocaleCode(candidate);
-  if (locales.includes(normalized)) {
-    return normalized;
-  }
-
-  const languageOnly = normalized.split('-')[0];
-  if (locales.includes(languageOnly)) {
-    return languageOnly;
-  }
-
-  return null;
 }

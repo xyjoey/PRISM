@@ -30,7 +30,7 @@ function failure(site: Files): string | undefined {
   console.error = console.warn = () => {};
   try {
     const pages = generate(site, assets, { base: '/' });
-    const missing = Object.keys(pages).find((page) => !page.startsWith('404') && pages[page].includes('"view":"not-found"'));
+    const missing = Object.keys(pages).find((page) => !/(^|\/)404/.test(page) && pages[page].includes('"view":"not-found"'));
     return missing && `${missing} says “not found”`;
   } catch (thrown) {
     return String(thrown);

@@ -69,15 +69,17 @@ export function drawSite(files: Record<string, string>) {
 
   const list = pages['publications/index.html'].split('<script id="prism-data"')[0];
   const home = pages['index.html'].split('<script id="prism-data"')[0];
-  const data = (page: string) => JSON.parse(pages[`${page}/index.html`].match(/<script id="prism-data" type="application\/json">([^<]*)<\/script>/)![1]);
+  // The default language has no folder
+  const data = (page: string, locale?: string) => JSON.parse((pages[`${locale}/${page}/index.html`] ?? pages[`${page}/index.html`]).match(/<script id="prism-data" type="application\/json">([^<]*)<\/script>/)![1]);
 
   return {
     pages,
     /** Markup of the list of papers, and of the selected papers on the homepage */
     list: list.slice(list.indexOf('<div class="space-y-6">'), list.indexOf('</main>')),
     home: home.slice(home.indexOf('<div class="space-y-4">'), home.indexOf('</section>')),
-    papers: (locale = 'en', page = 'publications') => data(page).props.dataByLocale[locale].blocks[0].publications as Publication[],
-    options: (locale = 'en') => data('publications').props.dataByLocale[locale].blocks[0].options as PaperListOptions,
+    /** The default language, unless another one is named */
+    papers: (locale?: string, page = 'publications') => data(page, locale).props.blocks[0].publications as Publication[],
+    options: (locale?: string) => data('publications', locale).props.blocks[0].options as PaperListOptions,
     warnings,
   };
 }

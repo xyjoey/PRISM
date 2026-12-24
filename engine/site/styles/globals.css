@@ -160,11 +160,6 @@
     letter-spacing: var(--heading-tracking);
   }
 
-  /* Set before first paint when the visitor's locale differs from the exported HTML */
-  html[data-locale-pending] body {
-    visibility: hidden;
-  }
-
   /* Entrance animations. Plain CSS, so content shows up without waiting for JavaScript. */
   @keyframes fade-up {
     from {

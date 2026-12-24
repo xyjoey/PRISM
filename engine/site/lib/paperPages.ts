@@ -1,27 +1,12 @@
-import type { ComponentProps } from 'react';
-import type PaperPage from '@/components/publications/PaperPage';
+import type { PaperPageData } from '@/components/publications/PaperPage';
 import type { PublicationPageConfig } from '@/types/page';
 import type { Publication } from '@/types/publication';
 import { getConfig } from './config';
 import { getPageConfig } from './content';
-import { getRuntimeI18nConfig } from './i18n/config';
+import { getI18n, languagesOf, originalOf } from './i18n/languages';
+import type { SitePage } from './pageData';
 import { venueOf } from './paperList';
 import { getPaperPages, loadPapers } from './papers';
-
-export interface ExtraPage<View, Props> {
-  /** Path from the site root, such as "/publications/li2024/" */
-  path: string;
-  view: View;
-  props: Props;
-  meta: {
-    title: string;
-    description?: string;
-    /** What link previews show as the title */
-    headline: string;
-    /** More <meta> tags, as names and contents */
-    tags: Array<[name: string, content: string]>;
-  };
-}
 
 /** The address of a file of this site, if the owner says in config.toml where the site is. */
 function fullAddress(address: string): string | undefined {
@@ -61,32 +46,39 @@ function scholarTags(paper: Publication): Array<[string, string]> {
 const shorten = (text: string) => (text.length > 200 ? `${text.slice(0, 200).replace(/\s+\S*$/, '')}…` : text);
 
 /** One page for each paper on a list with `paper_pages = true`. */
-export function loadPaperPages(): Array<ExtraPage<'paper', ComponentProps<typeof PaperPage>>> {
-  const { site, i18n } = getConfig();
-  const { enabled, locales, defaultLocale } = getRuntimeI18nConfig(i18n);
-  const languages = [...new Set([defaultLocale, ...(enabled ? locales : [])])];
-  const pages = new Map<string, Record<string, ComponentProps<typeof PaperPage>['dataByLocale'][string]>>();
+export function loadPaperPages(locale: string): SitePage[] {
+  // A paper can be missing in the list of one language
+  const pages = new Map<string, { languages: string[]; versions: Record<string, PaperPageData> }>();
 
   for (const { slug, config } of getPaperPages()) {
     if (config.paper_pages !== true) continue;
-    for (const locale of languages) {
-      const { title = '', source = config.source, filters } = getPageConfig<PublicationPageConfig>(slug, locale) ?? config;
+    const listIn = (language: string) => ({ ...config, ...getPageConfig<PublicationPageConfig>(slug, language) });
+    const languages = languagesOf((language) => [listIn(language).source]);
+
+    for (const language of getI18n().locales) {
+      const { title = '', source, filters } = listIn(language);
       const list = { title: String(title), href: `/${slug}`, hasKeywords: (filters ?? []).includes('keywords') };
 
-      for (const paper of loadPapers(source, locale, slug)) {
-        if (paper.page?.startsWith(`/${slug}/`)) pages.set(paper.page, { ...pages.get(paper.page), [locale]: { paper, list } });
+      for (const paper of loadPapers(source, language, slug)) {
+        if (!paper.page?.startsWith(`/${slug}/`)) continue;
+        const page = pages.get(paper.page) ?? { languages: [], versions: {} };
+        if (languages.includes(language)) page.languages.push(language);
+        page.versions[language] = { paper, list };
+        pages.set(paper.page, page);
       }
     }
   }
 
-  return [...pages].map(([path, dataByLocale]) => {
-    const { paper } = dataByLocale[defaultLocale] ?? Object.values(dataByLocale)[0];
+  return [...pages].map(([path, { languages, versions }]) => {
+    const props = versions[locale] ?? versions[originalOf(languages)];
+    const { paper } = props;
     return {
       path,
       view: 'paper',
-      props: { dataByLocale, defaultLocale },
+      props,
+      languages,
       meta: {
-        title: `${paper.title} | ${site.title}`,
+        title: `${paper.title} | ${getConfig(locale).site.title}`,
         description: shorten(paper.description || paper.abstract || [paper.authors.map(({ name }) => name).join(', '), venueOf(paper)].filter(Boolean).join('. ')) || undefined,
         headline: paper.title,
         tags: scholarTags(paper),

@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 import Image from '@/Image';
 import Link from '@/Link';
-import { useLocale } from '@/lib/i18n/useLocale';
 import { useMessages } from '@/lib/i18n/useMessages';
 import type { Publication } from '@/types/publication';
 import AuthorNames from './AuthorNames';
@@ -17,20 +16,14 @@ export interface PaperPageData {
     list: { title: string; href: string; hasKeywords: boolean };
 }
 
-interface PaperPageProps {
-    dataByLocale: Record<string, PaperPageData>;
-    defaultLocale: string;
-}
-
 /** "53(4), 1201–1245" */
 function details({ volume = '', issue, pages }: Publication): string {
     return [volume + (issue ? `(${issue})` : ''), pages].filter(Boolean).join(', ');
 }
 
 /** A page about one paper. */
-export default function PaperPage({ dataByLocale, defaultLocale }: PaperPageProps) {
+export default function PaperPage({ paper, list }: PaperPageData) {
     const messages = useMessages().publications;
-    const { paper, list } = dataByLocale[useLocale()] ?? dataByLocale[defaultLocale] ?? Object.values(dataByLocale)[0];
     const [noPicture, setNoPicture] = useState(false);
     const numbers = details(paper);
     const heading = 'text-2xl font-serif font-bold text-primary mb-4';

@@ -11,14 +11,12 @@ import ContentLink from '@/components/ui/ContentLink';
 import Icon from '@/components/ui/Icon';
 import { useMessages } from '@/lib/i18n/useMessages';
 import type { MenuItem } from '@/types/blocks';
-import type { I18nRuntimeConfig } from '@/types/i18n';
 
 interface NavigationProps {
   items: MenuItem[];
   siteTitle: string;
   /** The menu leads to places on the home page */
   onePage: boolean;
-  i18n: I18nRuntimeConfig;
 }
 
 /** Whether a menu entry leads to the page that is shown, or to one below it, such as "/blog/first-post/". */
@@ -36,7 +34,7 @@ function MenuText({ item }: { item: MenuItem }) {
   );
 }
 
-export default function Navigation({ items, siteTitle, onePage, i18n }: NavigationProps) {
+export default function Navigation({ items, siteTitle, onePage }: NavigationProps) {
   const { path: pathname } = usePage();
   const [scrolled, setScrolled] = useState(false);
   const [activeHash, setActiveHash] = useState('');
@@ -213,13 +211,13 @@ export default function Navigation({ items, siteTitle, onePage, i18n }: Navigati
                         );
                       })}
                     </div>
-                    <LanguageToggle i18n={i18n} />
+                    <LanguageToggle />
                     <ThemeToggle />
                   </div>
                 </div>
 
                 <div className="lg:hidden shrink-0 flex items-center space-x-2 ml-3">
-                  <LanguageToggle i18n={i18n} />
+                  <LanguageToggle />
                   <ThemeToggle />
                   <Disclosure.Button className="inline-flex items-center justify-center p-2 rounded-md text-neutral-600 hover:text-primary hover:bg-neutral-100 dark:hover:bg-neutral-800 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-accent transition-colors duration-200">
                     <span className="sr-only">{messages.navigation.openMainMenu}</span>

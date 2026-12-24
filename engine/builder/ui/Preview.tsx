@@ -46,7 +46,9 @@ export default function Preview({ pages, failed, page, onPage, revealed }: Previ
   const [size, setSize] = useState({ width: 0, height: 0 });
 
   const send = useCallback((message: ToFrame) => frame.current?.contentWindow?.postMessage(message, '*'), []);
-  const html = pages?.[page === HOME ? 'index.html' : `${page}/index.html`] ?? pages?.['index.html'];
+  // The first language is at "/cv/", every other one in a folder of its own, as in "/zh/cv/"
+  const folder = language === languages[0] ? '' : `${language.code}/`;
+  const html = pages?.[page === HOME ? `${folder}index.html` : `${folder}${page}/index.html`] ?? pages?.[`${folder}index.html`];
   const css = pages?.[CUSTOM_CSS];
   const isDrawn = html !== undefined;
 
@@ -55,20 +57,24 @@ export default function Preview({ pages, failed, page, onPage, revealed }: Previ
       if (source !== frame.current?.contentWindow) return;
       if (data.type === 'ready') setIsReady(true);
       if (data.type === 'pick') goTo(data.target.place);
-      if (data.type === 'go') onPage(data.path.replace(/^\/|\/$/g, '') || HOME);
-      if (data.type === 'locale') setLanguage(data.locale);
+      if (data.type === 'go') {
+        const address = data.path.replace(/^\/|\/$/g, '');
+        const { code } = languages.slice(1).find((other) => `${address}/`.startsWith(`${other.code}/`)) ?? languages[0];
+        setLanguage(code);
+        onPage((code === languages[0].code ? address : address.slice(code.length + 1)) || HOME);
+      }
       if (data.type === 'theme') setTheme(data.theme);
     };
     window.addEventListener('message', listen);
     return () => window.removeEventListener('message', listen);
-  }, [goTo, onPage, setLanguage]);
+  }, [goTo, onPage, setLanguage, languages]);
 
   useEffect(() => {
     if (isReady) send({ type: 'files', files: filesFor(files.assets) });
   }, [isReady, files.assets, send]);
   useEffect(() => {
-    if (isReady) send({ type: 'look', theme, locale: language.code });
-  }, [isReady, theme, language.code, send]);
+    if (isReady) send({ type: 'look', theme });
+  }, [isReady, theme, send]);
   // Read by the effects below, which must not run again with every letter that is typed
   const findTargets = useRef<() => Target[]>(() => []);
   useLayoutEffect(() => {

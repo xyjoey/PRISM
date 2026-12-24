@@ -69,7 +69,7 @@ for (const { name, root, base } of sites) {
       const page = await context.newPage();
       page.setDefaultTimeout(10_000);
       const problems: string[] = [];
-      const isExpected = (url: string) => url === server.url + address && address === 'no-such-page/';
+      const isExpected = (url: string) => url === server.url + address && address.endsWith('no-such-page/');
       page.on('pageerror', (error) => problems.push(String(error)));
       page.on('console', (message) => {
         const { url } = message.location();
@@ -86,7 +86,7 @@ for (const { name, root, base } of sites) {
       try {
         await page.goto(server.url + address);
         // The button only appears once the scripts run
-        if (isExample) await themeButton(page).waitFor();
+        if (isExample && options.javaScriptEnabled !== false) await themeButton(page).waitFor();
         await steps(page);
         assert.deepEqual(problems, []);
       } finally {
@@ -96,7 +96,11 @@ for (const { name, root, base } of sites) {
 
     const heading = (page: Page) => page.locator('main').locator('h1, h2').first().innerText();
     const pageLinks = (page: Page) => page.locator('nav a[href$="/"]:visible');
-    const themeButton = (page: Page) => page.locator('nav button[title*="theme" i]:visible');
+    const changeLanguage = async (page: Page, from: string, to: string) => {
+      await page.locator('nav summary:visible', { hasText: from }).click();
+      await page.locator('nav details[open] a:visible', { hasText: to }).click();
+    };
+    const themeButton = (page: Page) => page.locator('nav button:is([title*="theme" i], [title*="主题"]):visible');
 
     test('every page opens', async () => {
       assert.ok(addresses.length > 1);
@@ -144,17 +148,78 @@ for (const { name, root, base } of sites) {
         for (let clicks = 0; clicks < 3 && !(await page.locator('html.dark').count()); clicks += 1) await themeButton(page).click();
         await page.locator('html.dark').waitFor();
 
-        await page.locator('nav button:visible', { hasText: 'English' }).click();
-        await page.locator('nav button:visible', { hasText: '中文' }).click();
-        await page.locator('html[lang="zh"]').waitFor();
+        await changeLanguage(page, 'English', '中文');
+        await page.waitForURL(`${server.url}zh/`);
         const chinese = await heading(page);
 
-        await page.reload();
+        await page.goto(server.url);
+        await page.waitForURL(`${server.url}zh/`);
         await page.locator('html.dark[lang="zh"]').waitFor();
-        await page.locator('nav button:visible', { hasText: '中文' }).waitFor();
         assert.equal(await heading(page), chinese);
         await page.waitForFunction((old) => getComputedStyle(document.body).backgroundColor !== old, light);
       });
+    });
+
+    test('another language shows the same place of the same page', async () => {
+      await visit('publications/?q=paper#top', async (page) => {
+        const state = () => page.evaluate(() => [scrollY, document.querySelector<HTMLInputElement>('main input')!.value, document.querySelectorAll('main h3').length]);
+        await page.locator('main input').first().waitFor();
+        await page.evaluate(() => {
+          Object.assign(window, { isSamePage: true });
+          scrollTo({ top: 40, behavior: 'instant' });
+        });
+        const before = await state();
+
+        await changeLanguage(page, 'English', '中文');
+        await page.waitForURL(`${server.url}zh/publications/?q=paper#top`);
+        await page.locator('html[lang="zh"]').waitFor();
+        assert.deepEqual(await state(), before);
+        assert.ok((await page.title()).startsWith(await heading(page)));
+
+        await page.goBack();
+        await page.locator('html[lang="en"]').waitFor();
+        assert.ok(await page.evaluate(() => 'isSamePage' in window), 'the browser loaded a whole page');
+      });
+    });
+
+    test('without scripts, the links to the other language work', async () => {
+      await visit('publications/', async (page) => {
+        await changeLanguage(page, 'English', '中文');
+        await page.waitForURL(`${server.url}zh/publications/`);
+        assert.equal(await page.locator('html').getAttribute('lang'), 'zh');
+      }, { javaScriptEnabled: false });
+    });
+
+    test('the first visit starts in the language of the browser, once', async () => {
+      const chinese = { locale: 'zh-CN' };
+      await visit('?from=a#b', async (page) => {
+        await page.waitForURL(`${server.url}zh/?from=a#b`);
+        await changeLanguage(page, '中文', 'English');
+        await page.waitForURL(`${server.url}?from=a#b`);
+        await page.goto(server.url);
+        await page.locator('html[lang="en"]').waitFor();
+        assert.equal(page.url(), server.url, 'the choice counts more than the browser');
+      }, chinese);
+
+      await visit('zh/', async (page) => {
+        await page.evaluate((url) => { location.href = url; }, server.url);
+        await page.waitForURL(server.url);
+        await themeButton(page).waitFor();
+        assert.equal(page.url(), server.url, 'a link of the website itself leads where it says');
+      }, chinese);
+
+      await visit('cv/', async (page) => {
+        assert.equal(page.url(), `${server.url}cv/`);
+        await pageLinks(page).first().click();
+        await page.waitForURL(server.url);
+        await page.reload();
+        await themeButton(page).waitFor();
+        assert.equal(page.url(), server.url, 'a reload shows the same page');
+        await page.goto('about:blank');
+        await page.goBack();
+        await themeButton(page).waitFor();
+        assert.equal(page.url(), server.url, 'and so does the way back');
+      }, chinese);
     });
 
     test('the search finds papers', async () => {
@@ -176,6 +241,17 @@ for (const { name, root, base } of sites) {
     });
 
     test('an unknown address shows the 404 page with a menu that works', async () => {
+      await visit('zh/no-such-page/', async (page) => {
+        await page.locator('html[lang="zh"]').waitFor();
+        await page.locator('main').getByText('找不到这个页面').waitFor();
+        await page.locator('main a').click();
+        await page.waitForURL(`${server.url}zh/`);
+      });
+      await visit('/example.org/no-such-page/', async (page) => {
+        await page.waitForFunction(() => document.querySelector<HTMLAnchorElement>('nav details a')!.href.includes('example.org'));
+        const languages = await page.locator('nav details a').evaluateAll((links) => links.map((link) => (link as HTMLAnchorElement).href));
+        assert.ok(languages.every((url) => url.startsWith(server.url)), languages.join());
+      });
       await visit('no-such-page/', async (page) => {
         await page.getByText('404').first().waitFor();
         await pageLinks(page).last().click();
@@ -189,11 +265,11 @@ for (const { name, root, base } of sites) {
         const links = pageLinks(page);
         const closed = await links.count();
         await page.locator('nav button[aria-expanded="false"]:visible').last().click();
-        await page.waitForFunction((count) => [...document.querySelectorAll<HTMLElement>('nav a')].filter((link) => link.offsetParent).length > count, closed);
+        await page.waitForFunction((count) => [...document.querySelectorAll<HTMLElement>('nav a')].filter((link) => link.checkVisibility()).length > count, closed);
         const url = await links.last().evaluate((link: HTMLAnchorElement) => link.href);
         await links.last().click();
         await page.waitForURL(url);
-        await page.waitForFunction((count) => [...document.querySelectorAll<HTMLElement>('nav a')].filter((link) => link.offsetParent).length === count, closed);
+        await page.waitForFunction((count) => [...document.querySelectorAll<HTMLElement>('nav a')].filter((link) => link.checkVisibility()).length === count, closed);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the page is wider than the phone');
       }, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     });

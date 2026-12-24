@@ -1,17 +1,11 @@
 import { Rss } from 'lucide-react';
 import Markdown from '@/components/ui/Markdown';
-import { useLocale } from '@/lib/i18n/useLocale';
 import { useMessages } from '@/lib/i18n/useMessages';
 import Link from '@/Link';
-import { toRelative, usePage } from '@/page-context';
+import { toHref, usePage } from '@/page-context';
 import type { PostListData } from '@/types/post';
 import PostCard from './PostCard';
 import { TagLink } from './PostMeta';
-
-interface PostListProps {
-    dataByLocale: Record<string, PostListData>;
-    defaultLocale: string;
-}
 
 const pageLink = 'rounded-md px-3 py-1.5 text-sm font-medium transition-colors';
 
@@ -30,12 +24,9 @@ function Pages({ page, pages }: Pick<PostListData, 'page' | 'pages'>) {
 }
 
 /** The posts of a blog, or those with one tag. */
-export default function PostList({ dataByLocale, defaultLocale }: PostListProps) {
-    const locale = useLocale();
+export default function PostList({ blog, description, tag, tags, posts, page, pages, feed }: PostListData) {
     const messages = useMessages();
-    const { root } = usePage();
-    const data = dataByLocale[locale] ?? dataByLocale[defaultLocale] ?? Object.values(dataByLocale)[0];
-    const { blog, tag, tags, posts, page, pages } = data;
+    const context = usePage();
 
     return (
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 animate-fade-up">
@@ -43,15 +34,15 @@ export default function PostList({ dataByLocale, defaultLocale }: PostListProps)
                 <h1 className="text-4xl font-serif font-bold text-primary wrap-anywhere">
                     {tag ? <><span className="sr-only">{messages.blog.tag}: </span>{tag}</> : blog.title}
                 </h1>
-                {data.feed && (
-                    <a href={toRelative(root, '/rss.xml')} title={messages.blog.feed} aria-label={messages.blog.feed} className="mt-1 shrink-0 rounded-md p-2 text-neutral-500 hover:bg-accent/10 hover:text-accent transition-colors">
+                {feed && (
+                    <a href={toHref(context, '/rss.xml')} title={messages.blog.feed} aria-label={messages.blog.feed} className="mt-1 shrink-0 rounded-md p-2 text-neutral-500 hover:bg-accent/10 hover:text-accent transition-colors">
                         <Rss className="h-5 w-5" />
                     </a>
                 )}
             </div>
-            {data.description && (
+            {description && (
                 <div className="mb-6 max-w-2xl text-lg text-neutral-600 dark:text-neutral-500 leading-relaxed">
-                    <Markdown content={data.description} className="markdown-compact" />
+                    <Markdown content={description} className="markdown-compact" />
                 </div>
             )}
             {tags.length > 0 && (

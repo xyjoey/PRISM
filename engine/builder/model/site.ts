@@ -214,7 +214,8 @@ const RESERVED = ['config', 'about', 'news', 'collaborators', '404', 'prism', 'i
 export function pageAddress(files: ProjectFiles, title: string): string {
   const base = title.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'page';
   const used = usedNames(files);
-  const taken = (name: string) => RESERVED.includes(name) || used.has(name);
+  const languages = languagesOf(files).map(({ code }) => code);
+  const taken = (name: string) => RESERVED.includes(name) || languages.includes(name) || used.has(name);
   for (let number = 1; ; number++) {
     const name = number > 1 || base === 'page' ? `${base}-${number}` : base;
     if (!taken(name)) return name;

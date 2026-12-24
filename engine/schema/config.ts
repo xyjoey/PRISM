@@ -161,11 +161,11 @@ const i18n = z.strictObject({
     'Languages', 'Language codes such as en and zh.',
     '语言', '语言代码，例如 en 和 zh。')),
   default_locale: z.string().optional().meta(label(
-    'Main language', 'Shown when a visitor’s language is not available.',
-    '默认语言', '没有访客所用的语言时显示它。')),
+    'Main language', 'Its pages have the plain addresses, such as /cv/. Other languages are at addresses such as /zh/cv/.',
+    '默认语言', '它的页面直接用 /cv/ 这样的网址，其他语言在 /zh/cv/ 这样的网址。')),
   mode: z.enum(languageModes).optional().meta(label(
-    'First language', '“auto” follows the visitor’s browser, “fixed” always starts with one language.',
-    '初始语言', '“auto”跟随访客的浏览器，“fixed”固定用一种语言开始。')),
+    'First language', '“auto” opens the homepage in the language of the visitor’s browser, “fixed” always starts with one language.',
+    '初始语言', '“auto”按访客浏览器的语言打开首页，“fixed”固定用一种语言开始。')),
   fixed_locale: z.string().optional().meta(label(
     'Fixed language', 'The first language when the mode is “fixed”.',
     '固定语言', '模式是“fixed”时最先显示的语言。')),

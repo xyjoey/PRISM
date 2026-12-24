@@ -2,10 +2,24 @@ import { CONFIG, tableOf, textOf, type Site } from './site.ts';
 
 const normalize = (locale: string) => locale.trim().replace('_', '-').toLowerCase();
 
+/** Whether browsers know what to do with it. They would take "english" for the code of a rare language. */
+function isLanguageCode(locale: string): boolean {
+  try {
+    return /^[a-z]{2,3}(-|$)/.test(locale) && Intl.getCanonicalLocales(locale).length === 1;
+  } catch {
+    return false;
+  }
+}
+
 /** The languages in [i18n] and the folders with their translations. */
 export function checkLanguages({ files, config, i18n, translations, report }: Site) {
   const settings = tableOf(config.data.i18n);
   const at = (key: string) => ({ file: CONFIG, path: ['i18n', key], line: config.lineOf(['i18n', key]) });
+
+  const wrong = i18n.locales.filter((locale) => !isLanguageCode(locale));
+  for (const locale of wrong) report('locale-code', { ...at(i18n.enabled ? 'locales' : 'default_locale'), params: { locale } });
+  // The folders are named after the codes
+  if (wrong.length > 0) return;
 
   for (const key of ['default_locale', 'fixed_locale'] as const) {
     const value = textOf(settings[key]);

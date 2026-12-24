@@ -73,9 +73,10 @@ describe('formulas', () => {
     assert.match(html, /^<p>\$\$ x = 1<\/p>\n<p>Text<\/p>\n<span class="katex-display">[^]*<h2/);
   });
 
-  test('bring their styles only to pages that have some, in any language', () => {
+  test('bring their styles only to pages that have some', () => {
     const { pages } = drawSite({ 'content/cv.md': 'Text', 'content_zh/cv.md': '$x$', 'content/bio.md': 'x' });
-    assert.match(pages['cv/index.html'], /<link rel="stylesheet" href="\.\.\/math\.css"\/>/);
+    assert.match(pages['zh/cv/index.html'], /<link rel="stylesheet" href="\.\.\/\.\.\/math\.css"\/>/);
+    assert.doesNotMatch(pages['cv/index.html'], /math\.css/);
     assert.doesNotMatch(pages['index.html'], /math\.css/);
   });
 });

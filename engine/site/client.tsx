@@ -7,7 +7,7 @@ import { useAnnouncer } from './announcer';
 
 interface LoadedPage {
   data: PageData;
-  /** <title>, <meta>, and icon of the page */
+  /** <title>, <meta>, icon and addresses of the page for search engines */
   head: Element[];
   /** Whether it was on display since the last reload */
   shown?: boolean;
@@ -21,11 +21,8 @@ function readData(doc: Document): PageData {
   return JSON.parse(doc.querySelector('script#prism-data')!.textContent!);
 }
 
-/** The host shows 404.html at whatever address was asked for. */
-const isUnknownAddress = (page: PageData) => page.view === 'not-found' && page.root.startsWith('/');
-
 function headTags(doc: Document): Element[] {
-  return [...doc.head.querySelectorAll('title, meta[name]:not([name="viewport"]), meta[property], link[rel="icon"]:not([type])')];
+  return [...doc.head.querySelectorAll('title, meta[name]:not([name="viewport"]), meta[property], link[rel="icon"]:not([type]), link[rel="canonical"], link[rel="alternate"]')];
 }
 
 const stylesheets = new Map<string, Promise<unknown>>();
@@ -46,9 +43,15 @@ function loadStyles(doc: Document, address: string) {
   return Promise.all(files.map((href) => stylesheets.get(href)));
 }
 
+function replaceHead({ head, data }: LoadedPage) {
+  headTags(document).forEach((tag) => tag.remove());
+  document.head.append(...head.map((tag) => document.importNode(tag, true)));
+  document.documentElement.lang = data.layout.language.locale;
+}
+
 /** Links that start with "../" would point elsewhere once the address changes. */
-function resolveIcons(doc: Document, address: string) {
-  doc.querySelectorAll('head link[rel="icon"][href^="."]').forEach((link) => {
+function resolveLinks(doc: Document, address: string) {
+  doc.querySelectorAll('head link:is([rel="icon"], [rel="alternate"])[href^="."]').forEach((link) => {
     link.setAttribute('href', new URL(link.getAttribute('href')!, address).href);
   });
 }
@@ -70,7 +73,7 @@ function loadPage(url: URL): LoadedPage | Promise<LoadedPage> {
     // After an update of the site, this script may not understand the new pages
     if (!import.meta.env.DEV && (!script || new URL(script, response.url).href !== scriptUrl)) throw new Error(`New version: ${key}`);
 
-    resolveIcons(doc, key);
+    resolveLinks(doc, key);
     await loadStyles(doc, key);
     const page = { data: readData(doc), head: headTags(doc), hasScripts: hasScripts(doc) };
     pages.set(key, page);
@@ -81,6 +84,21 @@ function loadPage(url: URL): LoadedPage | Promise<LoadedPage> {
   loading.catch(() => {});
   pages.set(key, loading);
   return loading;
+}
+
+/** The host shows 404.html at whatever address was asked for. */
+const isUnknownAddress = (page: PageData) => page.view === 'not-found' && page.root.startsWith('/');
+
+/** The 404 page finds out where it is. Below "/zh/", it is the Chinese one that should be there. */
+async function findPlace(page: LoadedPage): Promise<LoadedPage> {
+  const { root, layout: { language } } = page.data;
+  // Somebody can write "//example.com/" behind the address of the site, but links must not lead there
+  const withoutSlashes = (path: string) => path.replace(/^\/+/, '');
+  const place = withoutSlashes(window.location.pathname.slice(root.length));
+  const { locale, folder } = language.all.find(({ folder }) => folder && `${place}/`.startsWith(folder)) ?? { locale: language.locale, folder: '' };
+  const right = locale === language.locale ? page : await loadPage(new URL(`${root}${folder}404.html`, window.location.href));
+
+  return { ...right, shown: true, data: { ...right.data, path: `/${withoutSlashes(place.slice(folder.length))}` } };
 }
 
 const hasScripts = (doc: Document) => doc.querySelector('#root script') !== null;
@@ -123,6 +141,15 @@ function scrollToTarget(hash: string, samePage: boolean, found: boolean) {
   root.style.scrollBehavior = '';
 }
 
+/** Texts are longer or shorter in another language. The section that visitors look at should not move because of that. */
+function keepPlace(change: () => void) {
+  const topOf = (element: Element) => element.getBoundingClientRect().top;
+  const above = [...document.querySelectorAll('main [id]')].map((element) => ({ id: element.id, top: topOf(element) })).filter(({ top }) => top < window.innerHeight / 2);
+  change();
+  const place = above.findLast(({ id }) => document.getElementById(id));
+  if (place) window.scrollBy({ top: topOf(document.getElementById(place.id)!) - place.top, behavior: 'instant' });
+}
+
 function Site({ first }: { first: PageData }) {
   const [page, setPage] = useState(first);
   const [scroll, setScroll] = useState<{ hash: string; samePage: boolean } | null>(null);
@@ -140,24 +167,26 @@ function Site({ first }: { first: PageData }) {
     const apply = (next: LoadedPage) => {
       const key = url.origin + url.pathname;
       const samePage = key === address.current;
+      // Visitors who change the language stay where they are on the page
+      const isTranslation = !samePage && (pages.get(address.current) as LoadedPage).data.path === next.data.path;
 
       if (push) {
         if (url.href === window.location.href) window.history.replaceState(null, '', url);
         else window.history.pushState(null, '', url);
       }
       address.current = key;
-      if (!samePage) {
-        headTags(document).forEach((tag) => tag.remove());
-        document.head.append(...next.head.map((tag) => document.importNode(tag, true)));
-      }
-      flushSync(() => {
-        // On the way back to a known page, the menu keeps its highlighted entry
-        setPage((now) => (!push && next.shown ? { ...next.data, layout: now.layout } : next.data));
-        setScroll(push ? { hash: url.hash, samePage } : null);
-      });
+      const draw = () => {
+        if (!samePage) replaceHead(next);
+        flushSync(() => {
+          setPage(next.data);
+          setScroll(push && !isTranslation ? { hash: url.hash, samePage } : null);
+        });
+      };
+      if (push && isTranslation) keepPlace(draw);
+      else draw();
       next.shown = true;
       // A page can keep things in its address, such as a search
-      if (samePage) window.dispatchEvent(new Event('prism:address'));
+      if (samePage || isTranslation) window.dispatchEvent(new Event('prism:address'));
     };
 
     try {
@@ -186,9 +215,17 @@ function Site({ first }: { first: PageData }) {
   useAnnouncer(page);
 
   useEffect(() => {
-    // The first title of the 404 page is for visitors without JavaScript
-    if (isUnknownAddress(first)) document.title = first.layout.byLocale[first.layout.i18n.defaultLocale].siteTitle;
-    pages.set(address.current, { data: first, head: headTags(document).map((tag) => tag.cloneNode(true) as Element), shown: true, hasScripts: hasScripts(document) });
+    const start = { data: first, head: headTags(document).map((tag) => tag.cloneNode(true) as Element), shown: true, hasScripts: hasScripts(document) };
+    pages.set(address.current, start);
+    if (isUnknownAddress(first)) {
+      findPlace(start).then((found) => {
+        // The visitor may have left already
+        if (latest.current > 0) return;
+        pages.set(address.current, found);
+        replaceHead(found);
+        setPage(found.data);
+      }, () => {});
+    }
 
     const onPopState = () => void show(new URL(window.location.href), false);
     window.addEventListener('popstate', onPopState);
@@ -203,9 +240,6 @@ function Site({ first }: { first: PageData }) {
   return <App page={page} navigate={navigate} prefetch={prefetch} />;
 }
 
-const data = readData(document);
-if (isUnknownAddress(data)) data.path = `/${window.location.pathname.slice(data.root.length)}`;
+resolveLinks(document, window.location.href);
 
-resolveIcons(document, window.location.href);
-
-hydrateRoot(document.getElementById('root')!, <Site first={data} />);
+hydrateRoot(document.getElementById('root')!, <Site first={readData(document)} />);

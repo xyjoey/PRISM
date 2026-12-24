@@ -171,6 +171,12 @@ const examples: Record<IssueCode, Example | Example[]> = {
     { wrong: { ...config('target = "cv"\nhref = "/cv"', 'target = "c#"\nhref = "/c#"'), 'content/c#.toml': files[CV] }, at: CONFIG, line: 'target = "c#"' },
   ],
   'address-reserved': { wrong: { ...config('target = "cv"\nhref = "/cv"', 'target = "prism"\nhref = "/prism"'), 'content/prism.toml': files[CV] }, at: CONFIG, line: 'target = "prism"' },
+  'address-language': {
+    wrong: { ...config('target = "cv"\nhref = "/cv"', 'target = "zh"\nhref = "/zh"'), 'content/zh.toml': files[CV] },
+    right: { ...config('target = "cv"\nhref = "/cv"', 'target = "fr"\nhref = "/fr"'), 'content/fr.toml': files[CV] },
+    at: CONFIG, line: 'target = "zh"',
+  },
+  'language-folder': { wrong: files, publicFiles: { ...publicFiles, 'zh/map.png': 10 }, at: 'public/zh/map.png' },
   'address-taken': [
     {
       wrong: { ...config('target = "awards"\nhref = "/awards/"', 'target = "CV"\nhref = "/CV"'), 'content/CV.toml': files[AWARDS] },
@@ -289,6 +295,10 @@ const examples: Record<IssueCode, Example | Example[]> = {
   'post-same-address': { wrong: blog({ 'hello.md': goodPost, 'Hello!.md': goodPost }), right: blog({ 'hello.md': goodPost, 'other.md': goodPost }), at: POST },
 
   // Languages
+  'locale-code': [
+    { wrong: config('"en", "zh"', '"en", "中文"'), right: withFile('content/config.toml', files[CONFIG].replaceAll('"zh"', '"zh_CN"').replace('zh =', 'zh-cn =')), at: CONFIG, line: 'locales = ["en", "中文"]' },
+    { wrong: config('"en", "zh"', '"English", "zh"'), at: CONFIG, line: 'locales = ["English", "zh"]' },
+  ],
   'locale-default': { wrong: config('default_locale = "en"', 'default_locale = "fr"'), at: CONFIG, line: 'default_locale = "fr"' },
   'locale-folder': { wrong: config('"en", "zh"', '"en", "zh", "fr"'), right: { ...config('default_locale = "en"', 'default_locale = "zh"') }, at: CONFIG, line: 'locales = ["en", "zh", "fr"]' },
 

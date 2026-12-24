@@ -1,7 +1,6 @@
 import Block from '@/components/blocks/Block';
 import Profile from '@/components/home/Profile';
 import Markdown from '@/components/ui/Markdown';
-import { useLocale } from '@/lib/i18n/useLocale';
 import type { PageContent, ProfileData } from '@/types/blocks';
 
 export interface HomeData {
@@ -11,15 +10,7 @@ export interface HomeData {
   pages: PageContent[];
 }
 
-interface HomePageClientProps {
-  dataByLocale: Record<string, HomeData>;
-  defaultLocale: string;
-}
-
-export default function HomePageClient({ dataByLocale, defaultLocale }: HomePageClientProps) {
-  const locale = useLocale();
-  const { profile, onePage, pages } = dataByLocale[locale] ?? dataByLocale[defaultLocale];
-
+export default function HomePageClient({ profile, onePage, pages }: HomeData) {
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 bg-background min-h-screen">
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">

@@ -1,17 +1,9 @@
 import Block from '@/components/blocks/Block';
 import Markdown from '@/components/ui/Markdown';
-import { useLocale } from '@/lib/i18n/useLocale';
 import { cn } from '@/lib/utils';
 import type { PageContent } from '@/types/blocks';
 
-interface DynamicPageClientProps {
-  dataByLocale: Record<string, PageContent>;
-  defaultLocale: string;
-}
-
-export default function DynamicPageClient({ dataByLocale, defaultLocale }: DynamicPageClientProps) {
-  const locale = useLocale();
-  const { title, description, blocks } = dataByLocale[locale] ?? dataByLocale[defaultLocale] ?? Object.values(dataByLocale)[0];
+export default function DynamicPageClient({ title, description, blocks }: PageContent) {
   // Several lists cannot share one address
   const firstList = blocks.findIndex((block) => block.type === 'publications' && block.view === 'full');
   // Long lines are hard to read

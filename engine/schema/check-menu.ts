@@ -1,6 +1,6 @@
 import { closest } from './closest.ts';
 import type { Place } from './issue.ts';
-import { addressOf, CONFIG, HOME, isPageEntry, type MenuEntry, type PageEntry, type Site } from './site.ts';
+import { addressOf, CONFIG, HOME, inAllLanguages, isPageEntry, type MenuEntry, type PageEntry, type Site } from './site.ts';
 import type { TomlFile } from './toml.ts';
 
 /** Addresses that the engine writes itself. */
@@ -46,10 +46,11 @@ export function checkMenu(site: Site, file: string, toml: TomlFile, menu: MenuEn
   }
 }
 
-function checkHref({ publicFiles, references, report }: Site, href: string, expected: string, title: string, place: Place) {
+function checkHref({ i18n, publicFiles, references, report }: Site, href: string, expected: string, title: string, place: Place) {
   const path = href.replace(/[?#].*$/, '');
   // “/#papers” is a place on the home page
-  if (isWebAddress(href) || path === expected || path === `${expected}/` || (path === '/' && href.includes('#'))) return;
+  const isRight = path.startsWith('/') && inAllLanguages(i18n, [addressOf(expected)]).includes(addressOf(path));
+  if (isWebAddress(href) || isRight || (path === '/' && href.includes('#'))) return;
 
   const leadsElsewhere = path.startsWith('/') && path !== '/' && publicFiles && references.exists(path);
   if (!leadsElsewhere) report('page-address', { ...place, params: { title, href, expected } });
@@ -63,7 +64,8 @@ function unusedPages({ files, pages }: Site): string[] {
 }
 
 /** Whether every page has an address of its own. */
-export function checkAddresses({ config, menu, onePage, publicFiles = {}, report }: Site) {
+export function checkAddresses({ config, i18n, menu, onePage, publicFiles = {}, report }: Site) {
+  const folders = i18n.locales.filter((locale) => locale !== i18n.defaultLocale);
   const taken = new Map<string, PageEntry>();
 
   for (const entry of menu.filter(isPageEntry)) {
@@ -77,11 +79,17 @@ export function checkAddresses({ config, menu, onePage, publicFiles = {}, report
     const [sign] = address.match(addressSign) ?? [];
     if (sign && !onePage) report('address-sign', { ...place, params: { title, sign } });
     if (reservedAddresses.includes(id)) report('address-reserved', { ...place, params: { title, address } });
+    if (folders.includes(id.split('/')[0])) report('address-language', { ...place, params: { title, locale: id.split('/')[0] } });
     const other = taken.get(id);
     // Several entries can lead to the same page
     if (other && other.target !== target) report('address-taken', { ...place, params: { title, other: other.title, address } });
     else if (Object.hasOwn(publicFiles, address)) report('address-file', { ...place, params: { title, found: `public/${address}` } });
     else if (Object.hasOwn(publicFiles, replaced)) report('address-public', { ...place, params: { title, found: `public/${replaced}` } });
     taken.set(id, entry);
+  }
+
+  for (const locale of folders) {
+    const found = Object.keys(publicFiles).find((name) => name.split('/')[0].toLowerCase() === locale);
+    if (found) report('language-folder', { file: `public/${found}`, params: { folder: `public/${found.split('/')[0]}`, locale } });
   }
 }

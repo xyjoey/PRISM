@@ -5,7 +5,6 @@ import './frame.css';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import App, { type PageData } from '../../site/App';
-import { useLocaleStore } from '@/lib/stores/localeStore';
 import { useThemeStore } from '@/lib/stores/themeStore';
 import { HINT_MARK } from '../model/hints.ts';
 import { compact, findTarget, type Spot, type Target } from '../model/targets.ts';
@@ -36,7 +35,7 @@ function applyHead(doc: Document, css: string) {
   own.textContent = withFiles(css);
   document.head.append(own);
   for (const { name, value } of doc.documentElement.attributes) {
-    if (!['lang', 'class', 'data-locale', 'data-theme'].includes(name)) document.documentElement.setAttribute(name, value);
+    if (!['class', 'data-theme'].includes(name)) document.documentElement.setAttribute(name, value);
   }
 }
 
@@ -120,15 +119,9 @@ window.addEventListener('message', ({ data, source }: MessageEvent<ToFrame>) => 
     targets = data.targets;
     showPage(data.html, data.css);
   }
-  if (data.type === 'look') {
-    useThemeStore.getState().setTheme(data.theme);
-    document.documentElement.setAttribute('data-locale', data.locale);
-    localStorage.setItem('locale-storage', data.locale);
-    if (useLocaleStore.getState().isReady) useLocaleStore.getState().setLocale(data.locale);
-  }
+  if (data.type === 'look') useThemeStore.getState().setTheme(data.theme);
 });
 
-useLocaleStore.subscribe((now, before) => now.isReady && before.isReady && now.locale !== before.locale && send({ type: 'locale', locale: now.locale }));
 useThemeStore.subscribe((now, before) => now.theme !== before.theme && (now.theme === 'light' || now.theme === 'dark') && send({ type: 'theme', theme: now.theme }));
 
 send({ type: 'ready' });

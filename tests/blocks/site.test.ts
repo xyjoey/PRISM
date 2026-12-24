@@ -114,10 +114,9 @@ describe('own words and own code', () => {
     assert.match(textIn(main()), /Everything/);
     assert.match(textIn(footer()), /Changed: 2025/);
 
-    const { props, pages } = withConfig(config, { ...files, 'content_zh/config.toml': '[text]\nhome.viewAll = "所有"\n' });
-    assert.doesNotMatch(pages['index.html'].split('<script id="prism-data"')[0], /所有/);
-    assert.match(pages['index.html'], /所有/);
-    assert.ok(props(''));
+    const { pages } = withConfig(config, { ...files, 'content_zh/config.toml': '[text]\nhome.viewAll = "所有"\n' });
+    assert.doesNotMatch(pages['index.html'], /所有/);
+    assert.match(pages['zh/index.html'].split('<script id="prism-data"')[0], /所有/);
   });
 
   it('adds code to the head of every page only when there is some', () => {

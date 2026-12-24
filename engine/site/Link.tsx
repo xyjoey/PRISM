@@ -1,5 +1,5 @@
 import { useEffect, useImperativeHandle, useRef, type AnchorHTMLAttributes, type MouseEvent, type Ref } from 'react';
-import { isPageUrl, toRelative, usePage } from './page-context';
+import { isPageUrl, toHref, usePage } from './page-context';
 
 interface LinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
   href: string;
@@ -21,10 +21,11 @@ export function opensElsewhere(event: MouseEvent, anchor: HTMLAnchorElement): bo
 }
 
 export default function Link({ href, prefetch = true, onClick, onMouseEnter, onTouchStart, ref, ...rest }: LinkProps) {
-  const { root, navigate, prefetch: load } = usePage();
+  const context = usePage();
+  const { root, navigate, prefetch: load } = context;
   const anchor = useRef<HTMLAnchorElement>(null);
   const page = useRef<URL>(null);
-  const target = toRelative(root, href);
+  const target = toHref(context, href);
   useImperativeHandle(ref, () => anchor.current!);
 
   const preload = () => {

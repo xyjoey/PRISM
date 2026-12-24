@@ -1,0 +1,162 @@
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import { drawSite } from '../writing/site.ts';
+
+const HOME = 'https://ada.example.org/home/';
+const { 'content/config.toml': config } = drawSite.site;
+const chinese = { 'content_zh/config.toml': '[site]\ntitle = "阿达"\ndescription = "笔记"\n', 'content_zh/cv.toml': 'title = "简历"\ndescription = "经历"\n' };
+
+const headOf = (html: string) => html.split('</head>')[0];
+const mainOf = (html: string) => html.match(/<main[^]*<\/main>/)![0];
+const dataOf = (html: string) => JSON.parse(html.match(/<script id="prism-data" type="application\/json">([^<]*)</)![1]);
+const linksOf = (html: string) => [...html.matchAll(/<a(?: [^>]*?)? href="([^"]*)"/g)].map(([, address]) => address);
+const canonical = (html: string) => html.match(/<link rel="canonical" href="([^"]*)"/)?.[1];
+const alternates = (html: string) => Object.fromEntries([...html.matchAll(/<link rel="alternate" hreflang="([^"]*)" href="([^"]*)"/g)].map(([, language, url]) => [language, url.replace(HOME, '/')]));
+
+describe('a site in two languages', () => {
+  const { pages } = drawSite(chinese);
+
+  test('has every page at an address of its own in each language', () => {
+    for (const page of ['index.html', 'cv/index.html', 'notes/index.html', '404.html', 'rss.xml']) {
+      assert.ok(pages[page], page);
+      assert.ok(pages[`zh/${page}`], `zh/${page}`);
+    }
+    assert.ok(!Object.keys(pages).some((file) => file.startsWith('en/')));
+  });
+
+  test('says everything about a page in its language', () => {
+    const head = headOf(pages['zh/cv/index.html']);
+    for (const piece of ['<html lang="zh"', '<title>简历 | 阿达</title>', '<meta name="description" content="经历"/>', '<meta property="og:locale" content="zh_CN"/>', '<meta property="og:title" content="阿达"/>', '<meta property="og:site_name" content="阿达"/>']) {
+      assert.ok(head.includes(piece), piece);
+    }
+    assert.match(headOf(pages['cv/index.html']), /<html lang="en"[^]*<title>CV \| Ada<\/title>[^]*content="en_US"/);
+    assert.match(pages['zh/404.html'], /<title>404: 找不到这个页面。<\/title>/);
+  });
+
+  test('carries only one language in each page', () => {
+    assert.doesNotMatch(pages['cv/index.html'], /简历|阿达/);
+    assert.equal(dataOf(pages['zh/cv/index.html']).props.title, '简历');
+    assert.equal(dataOf(pages['zh/cv/index.html']).path, '/cv/', 'the path is the same in all languages');
+  });
+
+  test('tells search engines about the other language', () => {
+    assert.equal(canonical(pages['zh/cv/index.html']), `${HOME}zh/cv/`);
+    for (const page of ['cv/index.html', 'zh/cv/index.html']) assert.deepEqual(alternates(pages[page]), { en: '/cv/', zh: '/zh/cv/', 'x-default': '/cv/' }, page);
+    assert.ok(pages['sitemap.xml'].includes(
+      `<url><loc>${HOME}zh/cv/</loc><xhtml:link rel="alternate" hreflang="en" href="${HOME}cv/"/><xhtml:link rel="alternate" hreflang="zh" href="${HOME}zh/cv/"/></url>`,
+    ));
+
+    const withoutAddress = drawSite({ ...chinese, 'content/config.toml': config.replace(/url = .*/, '') }).pages;
+    assert.doesNotMatch(withoutAddress['zh/cv/index.html'], /canonical|hreflang=/, 'relative addresses are not valid there');
+    assert.match(linksOf(withoutAddress['zh/cv/index.html']).join(' '), /\.\.\/\.\.\/cv\//);
+  });
+
+  test('has a feed for each language', () => {
+    const { pages } = drawSite({ ...chinese, 'content/posts/a.md': '---\ntitle: A\n---\nText', 'content_zh/posts/a.md': '---\ntitle: 甲\n---\n正文' });
+    assert.match(pages['rss.xml'], /<title>A<\/title>\n<link>https:\/\/ada\.example\.org\/home\/notes\/a\/</);
+    assert.match(pages['zh/rss.xml'], /<title>阿达<\/title>\n<link>https:\/\/ada\.example\.org\/home\/zh\/<[^]*<title>甲<\/title>\n<link>https:\/\/ada\.example\.org\/home\/zh\/notes\/a\/</);
+    assert.match(headOf(pages['zh/notes/a/index.html']), /type="application\/rss\+xml" title="阿达" href="\.\.\/\.\.\/\.\.\/zh\/rss\.xml"/);
+    assert.ok(linksOf(pages['zh/notes/index.html']).includes('../../zh/rss.xml'));
+  });
+
+  test('sends visitors to their language only from the home page of the default one', () => {
+    assert.deepEqual(Object.keys(pages).filter((file) => pages[file].includes('location.replace(')), ['index.html']);
+  });
+});
+
+test('what is written in one language only shows in the other one too, and names the original', () => {
+  const { pages } = drawSite({
+    ...chinese,
+    'content/about.toml': 'type = "about"\n[[sections]]\ntype = "posts"\n',
+    'content/config.toml': `${config}[[navigation]]\ntitle = "Lab"\ntype = "page"\ntarget = "lab"\n`,
+    'content/lab.toml': 'type = "text"\ntitle = "Lab"\nsource = "lab.md"\n',
+    'content/lab.md': 'Our lab',
+    'content/posts/en.md': '---\ntitle: English\n---\nText',
+    'content_zh/posts/zh.md': '---\ntitle: 中文\n---\n正文',
+  });
+
+  for (const [copy, original] of [['zh/lab', 'lab'], ['zh/notes/en', 'notes/en'], ['notes/zh', 'zh/notes/zh']]) {
+    assert.equal(canonical(pages[`${copy}/index.html`]), encodeURI(`${HOME}${original}/`), copy);
+    assert.deepEqual(alternates(pages[`${copy}/index.html`]), {}, copy);
+    assert.equal(canonical(pages[`${original}/index.html`]), encodeURI(`${HOME}${original}/`), original);
+    assert.ok(!pages['sitemap.xml'].includes(`<loc>${encodeURI(`${HOME}${copy}/`)}</loc>`) && pages['sitemap.xml'].includes(`<loc>${encodeURI(`${HOME}${original}/`)}</loc>`), copy);
+  }
+  assert.match(mainOf(pages['zh/lab/index.html']), /Our lab/);
+
+  const translated = drawSite({ 'content_zh/cv.md': '正文' }).pages;
+  assert.equal(canonical(translated['zh/cv/index.html']), `${HOME}zh/cv/`, 'the text of a page can be translated alone');
+});
+
+describe('links', () => {
+  const draw = (text: string, files = {}) => {
+    const { pages } = drawSite({ ...chinese, 'content/cv.md': text, ...files });
+    const of = (file: string) => [...mainOf(pages[file]).matchAll(/(?:href|src)="([^"]*)"/g)].map(([, address]) => address);
+    return { en: of('cv/index.html'), zh: of('zh/cv/index.html') };
+  };
+
+  test('stay in the language of the reader, unless they name one', () => {
+    const { en, zh } = draw('[a](/notes) [b](/notes/x/?q=1&r=2#top) [c](/) [d](/zh/notes) [e](/en/notes) [f](/zh) [g](#x) [h](https://example.org/notes)', { 'content/posts/x.md': 'Text' });
+    assert.deepEqual(en, ['../notes/', '../notes/x/?q=1&#x26;r=2#top', '../', '../zh/notes/', '../notes/', '../zh/', '#x', 'https://example.org/notes']);
+    assert.deepEqual(zh, ['../../zh/notes/', '../../zh/notes/x/?q=1&#x26;r=2#top', '../../zh/', '../../zh/notes/', '../../notes/', '../../zh/', '#x', 'https://example.org/notes']);
+  });
+
+  test('to files lead to the one that there is, also when they are written from the page itself', () => {
+    const { en, zh } = draw('[a](/R&D.pdf) [b](/demo) ![c](/c.png) [d](../d.pdf#page=2) ![e](../img/e.png) [f](../notes/)');
+    assert.deepEqual(zh, ['../../R&#x26;D.pdf', '../../demo/', '../../c.png', '../../d.pdf#page=2', '../../img/e.png', '../../zh/notes/']);
+    assert.deepEqual(en, ['../R&#x26;D.pdf', '../demo/', '../c.png', '../d.pdf#page=2', '../img/e.png', '../notes/']);
+  });
+
+  test('to files and folders below a page do so too', () => {
+    const { en, zh } = draw('[a](/cv/cv.pdf) [b](cv.pdf) ![c](/notes/c.jpg) [d](/notes/demo/) [e](../notes/demo) [f](/zh/notes/tags/a)', { 'content/posts/x.md': '---\ntags: [a]\n---\n![](x.jpg)' });
+    assert.deepEqual(zh, ['../../cv/cv.pdf', '../../cv/cv.pdf', '../../notes/c.jpg', '../../notes/demo/', '../../notes/demo', '../../zh/notes/tags/a/']);
+    assert.deepEqual(en, ['../cv/cv.pdf', '../cv/cv.pdf', '../notes/c.jpg', '../notes/demo/', '../notes/demo', '../zh/notes/tags/a/']);
+
+    const { pages } = drawSite({ 'content/posts/x.md': '![](x.jpg)', 'content/cv.toml': `type = "card"\ntitle = "CV"\nitems = [{ title = "A", link = "/notes/demo" }, { title = "B", link = "/notes/x" }]\n` });
+    assert.match(mainOf(pages['zh/notes/x/index.html']), /src="\.\.\/\.\.\/\.\.\/notes\/x\/x\.jpg"/);
+    assert.deepEqual(linksOf(mainOf(pages['zh/cv/index.html'])).sort(), ['../../notes/demo/', '../../zh/notes/x/']);
+  });
+
+  test('in HTML of the owner do so too', () => {
+    const html = `<iframe src="../map.html"></iframe><img src='/notes/a.png' data-src="a1"><a class="x" href="/notes?q=1">A</a><a href="#b">B</a><script>f(\`<img src="${'${url}'}">\`)</script>`;
+    const { pages } = drawSite({ 'content/cv.toml': 'title = "CV"\n[[sections]]\ntype = "embed"\nsource = "map.html"\n', 'content/map.html': html });
+    assert.ok(mainOf(pages['zh/cv/index.html']).includes(html.replace('../map', '../../map').replace('/notes/a', '../../notes/a').replace('/notes?', '../../zh/notes/?')));
+    assert.ok(mainOf(pages['cv/index.html']).includes(html.replace('/notes/a', '../notes/a').replace('/notes?', '../notes/?')));
+  });
+
+  test('work for pages with a Chinese name', () => {
+    const files = {
+      'content/config.toml': `${config}[[navigation]]\ntitle = "论文"\ntype = "page"\ntarget = "论文"\n`, 'content/论文.toml': 'type = "text"\ntitle = "论文"\nsource = "cv.md"\n',
+      'content/posts/你好.md': 'Text',
+    };
+    assert.deepEqual(draw('[a](/论文) [b](/notes/你好)', files).zh, ['../../zh/%E8%AE%BA%E6%96%87/', '../../zh/notes/%E4%BD%A0%E5%A5%BD/']);
+  });
+
+  test('of the menu and the switch lead to the same language and to the same page', () => {
+    const { pages } = drawSite(chinese);
+    const nav = (file: string) => linksOf(pages[file].match(/<nav[^]*?<\/nav>/)![0]);
+    assert.deepEqual([...new Set(nav('zh/cv/index.html'))], ['../../zh/', '../../zh/cv/', '../../zh/notes/', '../../cv/']);
+    assert.deepEqual([...new Set(nav('index.html'))], ['./', './cv/', './notes/', './zh/']);
+  });
+});
+
+test('a third language has addresses of its own, too', () => {
+  const { pages } = drawSite({ ...chinese, 'content/config.toml': config.replace('"en", "zh"', '"en", "zh", "de"'), 'content_de/cv.toml': 'title = "Lebenslauf"\n' });
+  assert.match(headOf(pages['de/cv/index.html']), /<html lang="de"[^]*<title>Lebenslauf \| Ada<\/title>/);
+  assert.deepEqual(alternates(pages['de/cv/index.html']), { en: '/cv/', zh: '/zh/cv/', de: '/de/cv/', 'x-default': '/cv/' });
+  assert.equal(canonical(pages['de/notes/index.html']), `${HOME}notes/`, 'what is not translated names the original');
+  assert.deepEqual(linksOf(pages['de/cv/index.html'].match(/<details[^]*?<\/details>/)![0]), ['../../cv/', '../../zh/cv/', '../../de/cv/']);
+});
+
+test('a site in one language has no addresses for others', () => {
+  const files = { ...chinese, 'content/config.toml': config.replace('enabled = true', 'enabled = false'), 'content/cv.md': '[a](/zh/cv) [b](../d.pdf)' };
+  const { pages } = drawSite(files);
+  assert.ok(!Object.keys(pages).some((file) => file.startsWith('zh/')));
+  assert.doesNotMatch(Object.values(pages).join(), /hreflang|canonical|location\.replace\(|简历/);
+  assert.match(mainOf(pages['cv/index.html']), /href="\.\.\/zh\/cv\/"[^]*href="\.\.\/d\.pdf"/);
+});
+
+test('all pages below each other have one address for each language', () => {
+  const { pages } = drawSite({ ...chinese, 'content/config.toml': config.replace('[features]', '[features]\nenable_one_page_mode = true') });
+  assert.match(mainOf(pages['zh/index.html']), /<section id="cv"[^]*简历/);
+  assert.ok(linksOf(pages['zh/index.html']).includes('../zh/#cv'));
+});

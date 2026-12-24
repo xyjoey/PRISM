@@ -9,10 +9,8 @@ import type { PlaceLink, PostContent, PostData } from '@/types/post';
 import { PostFacts, TagLink } from './PostMeta';
 
 interface PostPageProps {
-    dataByLocale: Record<string, PostData>;
-    /** Has only the languages in which the post is written */
-    contentByLocale: Record<string, PostContent>;
-    defaultLocale: string;
+    post: PostData;
+    content: PostContent;
 }
 
 /** Shorter posts do not need a list of their headings. */
@@ -43,11 +41,9 @@ function Neighbour({ post, label, className }: { post?: PlaceLink; label: string
     );
 }
 
-export default function PostPage({ dataByLocale, contentByLocale, defaultLocale }: PostPageProps) {
+export default function PostPage({ post, content: { headings, ...content } }: PostPageProps) {
     const locale = useLocale();
     const { blog: messages } = useMessages();
-    const post = dataByLocale[locale] ?? dataByLocale[defaultLocale];
-    const { headings, ...content } = contentByLocale[post.locale];
     const hasContents = headings.length >= MIN_HEADINGS;
 
     return (

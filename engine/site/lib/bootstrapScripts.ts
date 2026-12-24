@@ -1,6 +1,9 @@
 // Inline scripts for <head>. They run before the first paint.
+import { LOCALE_STORAGE_KEY } from '@/lib/i18n/config';
 import type { ThemeSettings } from '@/lib/theme/settings';
 import type { I18nRuntimeConfig } from '@/types/i18n';
+
+const inlineJson = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
 
 /** Sets the class that lib/stores/themeStore.ts keeps up to date later. */
 export function buildThemeBootstrapScript({ mode, switcher }: ThemeSettings): string {
@@ -22,61 +25,32 @@ export function buildThemeBootstrapScript({ mode, switcher }: ThemeSettings): st
 `;
 }
 
-export function buildLocaleBootstrapScript(config: I18nRuntimeConfig): string {
-  const serialize = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
-  const serializedConfig = serialize(config);
+/**
+ * Opens the home page in the language that a visitor chose earlier or that the browser asks for. It is only for the home
+ * page of the default language, because every other address says which language it means, and so does a link on the site.
+ */
+export function buildFirstVisitScript({ locales, defaultLocale, mode, fixedLocale, persist }: I18nRuntimeConfig): string {
+  const chosen = persist ? `localStorage.getItem('${LOCALE_STORAGE_KEY}')` : 'null';
+  const wanted = mode === 'fixed' ? inlineJson([fixedLocale]) : 'navigator.languages';
 
   return `
-    try {
-      const cfg = ${serializedConfig};
-      const storageKey = 'locale-storage';
-      const normalize = (value) => typeof value === 'string' ? value.trim().replace('_', '-').toLowerCase() : '';
-      const matchLocale = (candidate) => {
-        const normalized = normalize(candidate);
-        if (!normalized) return null;
-        if (cfg.locales.includes(normalized)) return normalized;
-        const language = normalized.split('-')[0];
-        if (cfg.locales.includes(language)) return language;
-        return null;
-      };
-
-      let resolved = null;
-
-      if (!cfg.enabled) {
-        resolved = cfg.defaultLocale;
-      } else if (cfg.persist) {
-        resolved = matchLocale(localStorage.getItem(storageKey));
-      }
-
-      if (!resolved) {
-        if (cfg.mode === 'fixed') {
-          resolved = cfg.fixedLocale;
-        } else {
-          resolved = matchLocale(navigator.language);
-        }
-      }
-
-      if (!resolved) {
-        resolved = cfg.defaultLocale;
-      }
-
-      const root = document.documentElement;
-      root.lang = resolved;
-      root.setAttribute('data-locale', resolved);
-
-      // The exported HTML is in the default locale. Hide it until LocaleProvider
-      // has switched languages, so visitors don't see a flash of the wrong one.
-      if (resolved !== cfg.defaultLocale) {
-        root.setAttribute('data-locale-pending', '');
-      }
-
-      if (cfg.persist) {
-        localStorage.setItem(storageKey, resolved);
-      }
-    } catch (e) {
-      const root = document.documentElement;
-      root.lang = ${serialize(config.defaultLocale)};
-      root.setAttribute('data-locale', ${serialize(config.defaultLocale)});
-    }
-  `;
+(function () {
+  // Search engines see each page as it is, and so does whoever shows it in a frame, such as a preview
+  if (self !== top || /bot|crawl|spider|inspection/i.test(navigator.userAgent)) return;
+  // Reload and Back show what was there before. In a folder on the disk, the browser would list the files of the language.
+  if (/reload|back/.test(performance.getEntriesByType('navigation')[0]?.type) || location.protocol === 'file:') return;
+  if (document.referrer.indexOf(new URL('.', document.baseURI).href) === 0) return;
+  var locales = ${inlineJson(locales)};
+  var match = function (language) {
+    var code = String(language).trim().replace('_', '-').toLowerCase();
+    return [code, code.split('-')[0]].find(function (locale) { return locales.includes(locale); });
+  };
+  var chosen;
+  try {
+    chosen = match(${chosen});
+  } catch (e) {}
+  var locale = chosen || ${wanted}.map(match).find(Boolean);
+  if (locale && locale !== ${inlineJson(defaultLocale)}) location.replace(locale + '/' + location.search + location.hash);
+})();
+`;
 }

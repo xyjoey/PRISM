@@ -77,14 +77,15 @@ export function drawMarkdown(text: string): string {
 export function drawBlog(posts: Record<string, string>, options?: { drafts?: boolean }) {
   const files = Object.fromEntries(Object.entries(posts).map(([file, text]) => [file.startsWith('zh:') ? `content_zh/posts/${file.slice(3)}` : `content/posts/${file}`, text]));
   const { pages, warnings } = drawSite(files, options);
+  const props = (address: string, locale: string) => propsOf(pages[`${locale === 'en' ? '' : `${locale}/`}notes/${address}index.html`]);
 
   return {
     pages,
     warnings,
     /** Addresses of all pages of the blog */
     addresses: Object.keys(pages).filter((file) => file.startsWith('notes/')).map((file) => file.replace(/^notes\/|\/?index\.html$/g, '')).sort(),
-    list: (address = '', locale = 'en') => propsOf(pages[`notes/${address}index.html`]).dataByLocale[locale] as PostListData,
-    post: (address: string, locale = 'en') => propsOf(pages[`notes/${address}/index.html`]).dataByLocale[locale] as PostData,
-    text: (address: string, locale = 'en') => propsOf(pages[`notes/${address}/index.html`]).contentByLocale[locale] as PostContent,
+    list: (address = '', locale = 'en') => props(address, locale) as PostListData,
+    post: (address: string, locale = 'en') => props(`${address}/`, locale).post as PostData,
+    text: (address: string, locale = 'en') => props(`${address}/`, locale).content as PostContent,
   };
 }

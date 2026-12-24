@@ -62,7 +62,7 @@ const commands = {
     const { buildEngine, siteBase, writeSite } = await import('./node/build.ts');
     const folder = path.resolve(root, out);
     const options = { root, out: folder, base: siteBase(root, base) };
-    const pages = writeSite(await buildEngine(), options).filter((file) => file.endsWith('.html') && !file.startsWith('404'));
+    const pages = writeSite(await buildEngine(), options).filter((file) => file.endsWith('index.html') && !file.startsWith('404'));
     const seconds = ((performance.now() - start) / 1000).toFixed(1);
     console.log(`Built ${pages.length} ${pages.length === 1 ? 'page' : 'pages'} into ${folder} in ${seconds} s`);
   },

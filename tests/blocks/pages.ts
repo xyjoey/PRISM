@@ -16,13 +16,13 @@ href = "/${slug}"
 export function drawPage(toml: string, files: Record<string, string> = {}) {
   const { menu = config, ...others } = files;
   const site = drawFiles({ 'content/config.toml': menu + menuEntry('extra'), 'content/extra.toml': toml, ...others });
-  return { ...site, main: site.main('extra'), page: (locale = 'en') => site.props('extra').dataByLocale[locale] as PageContent };
+  return { ...site, main: site.main('extra'), page: (locale = 'en') => site.props('extra', locale) as PageContent };
 }
 
 export function drawFiles(files: Record<string, string>) {
   const { pages, warnings } = drawSite(files);
-  const file = (page: string) => pages[page ? `${page}/index.html` : 'index.html'];
-  const data = (page: string) => JSON.parse(file(page).match(/<script id="prism-data" type="application\/json">([^<]*)<\/script>/)![1]);
+  const file = (page: string, locale = 'en') => pages[[locale === 'en' ? '' : locale, page, 'index.html'].filter(Boolean).join('/')];
+  const data = (page: string, locale?: string) => JSON.parse(file(page, locale).match(/<script id="prism-data" type="application\/json">([^<]*)<\/script>/)![1]);
   const between = (page: string, start: string, end: string) => {
     const html = file(page).split('<script id="prism-data"')[0];
     return html.slice(html.indexOf(start), html.indexOf(end));
@@ -31,9 +31,9 @@ export function drawFiles(files: Record<string, string>) {
   return {
     pages,
     warnings,
-    props: (page: string) => data(page).props,
-    layout: (locale = 'en', page = '') => data(page).layout.byLocale[locale] as { siteTitle: string; menu: MenuItem[]; footer: FooterData },
-    profile: (locale = 'en') => data('').props.dataByLocale[locale].profile as ProfileData,
+    props: (page: string, locale?: string) => data(page, locale).props,
+    layout: (locale = 'en', page = '') => data(page, locale).layout as { siteTitle: string; menu: MenuItem[]; footer: FooterData },
+    profile: (locale = 'en') => data('', locale).props.profile as ProfileData,
     main: (page = '') => between(page, '<main', '</main>'),
     menu: (page = '') => between(page, '<nav', '</nav>'),
     footer: (page = '') => between(page, '<footer', '</footer>'),

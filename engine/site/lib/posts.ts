@@ -1,16 +1,16 @@
-// Loads the posts of the blog, in all languages, with the pages that show them.
-import type { BlogPageConfig, PlaceLink, PostContent, PostData, PostListData, PostSettings, PostSummary, PostTag } from '@/types/post';
+// Loads the posts of the blog, with the pages that show them.
+import type { BlogPageConfig, PlaceLink, PostListData, PostSettings, PostSummary, PostTag } from '@/types/post';
 import { resolveBadges } from './badges';
 import { getConfig } from './config';
 import { getPageConfig } from './content';
 import { formatDate, readDate } from './dates';
 import { listFiles, readFile, remember } from './files';
-import { getRuntimeI18nConfig } from './i18n/config';
+import { getI18n, languagesOf, mainLocale, originalOf } from './i18n/languages';
 import { resolveLinks, toImageAddress } from './links';
 import { readExcerpt, readMarkdown, renderMarkdown, type Excerpt, type MarkdownText } from './markdown';
+import { hasFeed, type SitePage } from './pageData';
 import { getBlogPages } from './pages';
 import { firstHeading, folderOf, isOn, listPosts, readPost, tagsOf, toSlug } from './postFiles';
-import { siteAddress } from './siteAddress';
 import { warnOnce } from './warnOnce';
 
 const POSTS_PER_PAGE = 10;
@@ -46,13 +46,9 @@ interface Blog {
   /** Newest first */
   posts: Post[];
   lists: Record<string, List>;
+  /** Languages in which its page or a post is written */
+  languages: string[];
 }
-
-/** A page that has no file of its own in content/, with everything that generate() needs for it. */
-export type PostPage = { path: string; meta: { title: string; description?: string; headline?: string; modified?: string } } & (
-  | { view: 'post-list'; props: { dataByLocale: Record<string, PostListData>; defaultLocale: string } }
-  | { view: 'post'; props: { dataByLocale: Record<string, PostData>; contentByLocale: Record<string, PostContent>; defaultLocale: string } }
-);
 
 export interface FeedItem {
   title: string;
@@ -67,16 +63,6 @@ let showDrafts = false;
 /** The preview shows drafts, the finished website does not. */
 export function setShowDrafts(show: boolean) {
   showDrafts = show;
-}
-
-const languages = () => getRuntimeI18nConfig(getConfig().i18n);
-
-/** The language of content/ itself: the default one, unless that has a folder of its own. */
-function mainLocale(): string {
-  const { defaultLocale, locales } = languages();
-  const hasFolder = (locale: string) => listFiles().some((file) => file.startsWith(`content_${locale}/`));
-
-  return hasFolder(defaultLocale) ? locales.find((locale) => !hasFolder(locale)) ?? defaultLocale : defaultLocale;
 }
 
 /** A date that PRISM cannot read is shown as it is written. */
@@ -109,14 +95,14 @@ function readVersions(name: string, locales: string[], main: string): Record<str
 
 /** The language in which a visitor sees the post, and what it says there. */
 function versionFor(versions: Post['versions'], locale: string): [string, Version] {
-  const best = [locale, languages().defaultLocale].find((candidate) => versions[candidate]) ?? Object.keys(versions)[0];
+  const best = versions[locale] ? locale : originalOf(Object.keys(versions));
   return [best, versions[best]];
 }
 
 const loadBlog = (page: string) => remember(`blog ${page} ${showDrafts}`, () => drawBlog(page));
 
 function drawBlog(page: string): Blog {
-  const { locales, labels, defaultLocale } = languages();
+  const { locales, labels, defaultLocale } = getI18n();
   const main = mainLocale();
   const href = `/${page}`;
 
@@ -163,43 +149,38 @@ function drawBlog(page: string): Blog {
     }];
   }));
 
-  return { href, posts, lists };
+  const languages = new Set([...languagesOf(() => [`${page}.toml`]), ...posts.flatMap(({ versions }) => Object.keys(versions))]);
+  return { href, posts, lists, languages: locales.filter((locale) => languages.has(locale)) };
 }
 
-function postPages({ href, posts, lists }: Blog): PostPage[] {
-  const { defaultLocale, locales } = languages();
-  const neighbour = (post: Post | undefined, locale: string): PlaceLink | undefined => post && { title: post.summaries[locale].title, href: post.href };
+function postPages({ href, posts, lists }: Blog, locale: string): SitePage[] {
+  const neighbour = (post?: Post): PlaceLink | undefined => post && { title: post.summaries[locale].title, href: post.href };
 
   return posts.map((post, index) => {
-    const [, { title, settings, summary }] = versionFor(post.versions, defaultLocale);
+    const { title, settings, text, summary } = versionFor(post.versions, locale)[1];
 
     return {
       path: `${post.href}/`,
       view: 'post',
       props: {
-        dataByLocale: Object.fromEntries(locales.map((locale) => {
-          const { settings } = versionFor(post.versions, locale)[1];
-          return [locale, {
-            ...post.summaries[locale],
-            blog: { title: lists[locale].title, href },
-            updated: showDate(settings.updated, locale),
-            links: resolveLinks(settings.links),
-            newer: neighbour(posts[index - 1], locale),
-            older: neighbour(posts[index + 1], locale),
-          }];
-        })),
-        contentByLocale: Object.fromEntries(Object.entries(post.versions).map(([locale, { text }]) =>
-          [locale, { html: text.html, headings: text.headings.filter(({ level }) => level <= 3) }])),
-        defaultLocale,
+        post: {
+          ...post.summaries[locale],
+          blog: { title: lists[locale].title, href },
+          updated: showDate(settings.updated, locale),
+          links: resolveLinks(settings.links),
+          newer: neighbour(posts[index - 1]),
+          older: neighbour(posts[index + 1]),
+        },
+        content: { html: text.html, headings: text.headings.filter(({ level }) => level <= 3) },
       },
-      meta: { title: `${title} | ${getConfig().site.title}`, description: summary.text, headline: title, modified: readDate(settings.updated) ?? post.date },
+      languages: Object.keys(post.versions),
+      meta: { title: `${title} | ${getConfig(locale).site.title}`, description: summary.text, headline: title, modified: readDate(settings.updated) ?? post.date },
     };
   });
 }
 
-/** The posts in one language, ten on each page, for the whole blog or for the tag at an address. */
-function listPages({ href, lists }: Blog, tagHref?: string): PostPage[] {
-  const { defaultLocale } = languages();
+/** The posts, ten on each page, for the whole blog or for the tag at an address. */
+function listPages({ href, lists, languages }: Blog, language: string, tagHref?: string): SitePage[] {
   const pages: Array<Record<string, PostListData>> = [];
 
   for (const [locale, { title, description, tags, posts: all }] of Object.entries(lists)) {
@@ -218,35 +199,36 @@ function listPages({ href, lists }: Blog, tagHref?: string): PostPage[] {
         posts: posts.slice(index * POSTS_PER_PAGE, (index + 1) * POSTS_PER_PAGE),
         page: index + 1,
         pages: addresses,
-        feed: siteAddress(getConfig().site.url) !== undefined,
+        feed: hasFeed(),
       };
     });
   }
 
-  const { description } = lists[defaultLocale];
-  return pages.map((dataByLocale, index) => {
-    const data = dataByLocale[defaultLocale] ?? Object.values(dataByLocale)[0];
+  return pages.map((versions, index) => {
+    const written = languages.filter((locale) => versions[locale]);
+    const data = versions[language] ?? versions[originalOf(written)];
+    const { description } = lists[language];
     return {
       path: `${data.pages[index]}/`,
       view: 'post-list',
-      props: { dataByLocale, defaultLocale },
-      meta: { title: [data.tag, data.blog.title, getConfig().site.title].filter(Boolean).join(' | '), description: description && readExcerpt(description).text },
+      props: data,
+      languages: written,
+      meta: { title: [data.tag, data.blog.title, getConfig(language).site.title].filter(Boolean).join(' | '), description: description && readExcerpt(description).text },
     };
   });
 }
 
-/** Lists, tags and single posts of all blogs, and the newest posts in the default language for RSS. */
-export function loadPosts(): { pages: PostPage[]; feed: FeedItem[] } {
-  const { defaultLocale } = languages();
+/** Lists, tags and single posts of all blogs for the visitors of one language, and the newest posts for RSS. */
+export function loadPosts(locale: string): { pages: SitePage[]; feed: FeedItem[] } {
   const blogs = getBlogPages().map(loadBlog);
 
   const pages = blogs.flatMap((blog) => {
     const tags = new Set(Object.values(blog.lists).flatMap((list) => list.tags.map((tag) => tag.href)));
-    return [...listPages(blog), ...[...tags].flatMap((tag) => listPages(blog, tag)), ...postPages(blog)];
+    return [...listPages(blog, locale), ...[...tags].flatMap((tag) => listPages(blog, locale, tag)), ...postPages(blog, locale)];
   });
   const feed = blogs.flatMap(({ posts }) => posts).map(({ href, date, versions, summaries }): FeedItem => {
-    const { title, tags } = summaries[defaultLocale];
-    return { title, href, date, summary: versionFor(versions, defaultLocale)[1].summary.text, tags: tags.map((tag) => tag.title) };
+    const { title, tags } = summaries[locale];
+    return { title, href, date, summary: versionFor(versions, locale)[1].summary.text, tags: tags.map((tag) => tag.title) };
   });
 
   return { pages, feed: feed.sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '')).slice(0, 30) };
@@ -259,7 +241,7 @@ export interface LatestPostsData {
 }
 
 /** The newest posts of a blog, for a block on any page. Nothing if the site has no blog. */
-export function loadLatestPosts({ page = getBlogPages()[0], limit = 3, tag, locale = languages().defaultLocale }: { page?: string; limit?: number; tag?: string; locale?: string } = {}): LatestPostsData | undefined {
+export function loadLatestPosts({ page = getBlogPages()[0], limit = 3, tag, locale = getI18n().defaultLocale }: { page?: string; limit?: number; tag?: string; locale?: string } = {}): LatestPostsData | undefined {
   if (!page || !getBlogPages().includes(page)) return undefined;
 
   const { href, posts } = loadBlog(page);

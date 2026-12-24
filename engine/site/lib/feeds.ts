@@ -7,11 +7,19 @@ const escapeXml = (text: string) =>
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, ''); // eslint-disable-line no-control-regex
 
 /** Full address of a page, such as "/blog/hello". */
-const pageUrl = (address: string, path: string) => address + encodeURI(path.replace(/^\/|\/$/g, '')).replace(/[?#]/g, encodeURIComponent) + (path.replace(/\//g, '') && '/');
+export const pageUrl = (address: string, path: string) => address + encodeURI(path.replace(/^\/|\/$/g, '')).replace(/[?#]/g, encodeURIComponent) + (path.replace(/\//g, '') && '/');
 
-export function drawFeed(address: string, { title, description, language }: { title: string; description?: string; language: string }, posts: FeedItem[]): string {
+interface FeedSettings {
+  title: string;
+  description?: string;
+  language: string;
+  /** Full address of the home page in this language */
+  home: string;
+}
+
+export function drawFeed({ title, description, language, home }: FeedSettings, posts: FeedItem[]): string {
   const items = posts.map((post) => {
-    const url = escapeXml(pageUrl(address, post.href));
+    const url = escapeXml(pageUrl(home, post.href));
     return [
       '<item>',
       `<title>${escapeXml(post.title)}</title>`,
@@ -29,24 +37,34 @@ export function drawFeed(address: string, { title, description, language }: { ti
     '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
     '<channel>',
     `<title>${escapeXml(title)}</title>`,
-    `<link>${escapeXml(address)}</link>`,
+    `<link>${escapeXml(home)}</link>`,
     `<description>${escapeXml(description || title)}</description>`,
     `<language>${escapeXml(language)}</language>`,
-    `<atom:link href="${escapeXml(address)}rss.xml" rel="self" type="application/rss+xml"/>`,
+    `<atom:link href="${escapeXml(home)}rss.xml" rel="self" type="application/rss+xml"/>`,
     ...items,
     '</channel>',
     '</rss>\n',
   ].join('\n');
 }
 
-/** Lists all pages. The days of the last change are known for posts only. */
-export function drawSitemap(address: string, paths: string[], modified: Map<string, string | undefined>): string {
-  const urls = paths.map((path) => {
-    const day = modified.get(path);
-    return `<url><loc>${escapeXml(pageUrl(address, path))}</loc>${day ? `<lastmod>${day}</lastmod>` : ''}</url>`;
-  });
+export interface SitemapEntry {
+  url: string;
+  /** Known for posts only */
+  modified?: string;
+  /** The page in each language, this one included. Empty if there is only one. */
+  translations: Array<[locale: string, url: string]>;
+}
 
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`;
+export function drawSitemap(entries: SitemapEntry[]): string {
+  const urls = entries.map(({ url, modified, translations }) => [
+    `<url><loc>${escapeXml(url)}</loc>`,
+    modified ? `<lastmod>${modified}</lastmod>` : '',
+    ...translations.map(([locale, address]) => `<xhtml:link rel="alternate" hreflang="${escapeXml(locale)}" href="${escapeXml(address)}"/>`),
+    '</url>',
+  ].join(''));
+  const xhtml = entries.some(({ translations }) => translations.length > 0) ? ' xmlns:xhtml="http://www.w3.org/1999/xhtml"' : '';
+
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"${xhtml}>\n${urls.join('\n')}\n</urlset>\n`;
 }
 
 export const drawRobots = (address: string) => `User-agent: *\nAllow: /\n\nSitemap: ${address}sitemap.xml\n`;
