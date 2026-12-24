@@ -6,6 +6,8 @@ import ts from 'typescript';
 import { z } from 'zod';
 import { textCommands } from '../../engine/schema/bibtex.ts';
 import { aboutSchema, blogPageSchema, cardPageSchema, collaboratorsSchema, configSchema, entrySchema, entryTypes, fieldMeta, itemsSchema, newsSchema, pageSchemas, postSchema, publicationPageSchema, unwrap } from '../../engine/schema/index.ts';
+import { getRuntimeI18nConfig } from '../../engine/site/lib/i18n/config.ts';
+import { getThemeSettings } from '../../engine/site/lib/theme/settings.ts';
 import { socialPresets } from '../../engine/site/lib/socialLinks.ts';
 
 // Reads the source code with the TypeScript compiler, so that no component can use a content field that the schema,
@@ -210,6 +212,13 @@ describe('the schema fits the code', () => {
     const list = readFileSync(new URL('../../engine/site/components/publications/PublicationsList.tsx', import.meta.url), 'utf8');
     const [, usual] = list.match(/DEFAULT_FILTERS[^=]*= \[([^\]]*)\]/)!;
     assert.deepEqual(fieldMeta(publicationPageSchema.shape.filters)?.usual, usual.match(/\w+/g));
+  });
+
+  test('it knows the switches that are on without a setting', () => {
+    const { footer, theme, i18n } = configSchema.shape;
+    const isOn = (block: unknown) => Object.entries(objectIn(block)!.shape).filter(([, field]) => unwrap(field as z.ZodType) instanceof z.ZodBoolean).map(([name, field]) => [name, fieldMeta(field as z.ZodType)?.usual === true]);
+    const { persist, switcher } = getRuntimeI18nConfig({ enabled: true });
+    assert.deepEqual([isOn(footer), isOn(theme), isOn(i18n)], [[['show_date', true]], [['switcher', getThemeSettings().switcher]], [['enabled', false], ['persist', persist], ['switcher', switcher]]]);
   });
 
   test('it knows the entry types and LaTeX commands of the parser', () => {

@@ -80,8 +80,8 @@ For sites in more than one language.
 | `default_locale` | **Main language**. Its pages have the plain addresses, such as /cv/. Other languages are at addresses such as /zh/cv/. | text |
 | `mode` | **First language**. “auto” opens the homepage in the language of the visitor’s browser, “fixed” always starts with one language. | `auto`, `fixed` |
 | `fixed_locale` | **Fixed language**. The first language when the mode is “fixed”. | text |
-| `persist` | **Remember the choice**. Visitors see the language they chose last time. | `true` or `false` |
-| `switcher` | **Language switcher**. Shows a button to change the language. | `true` or `false` |
+| `persist` | **Remember the choice**. Visitors see the language they chose last time. | `true` (default) or `false` |
+| `switcher` | **Language switcher**. Shows a button to change the language. | `true` (default) or `false` |
 | `labels` | **Language names**. Names in the language switcher, one per language code. A language without one shows its own name, such as Deutsch. | block |
 
 ### Look `[theme]`
@@ -101,7 +101,7 @@ Colours, fonts and shape of the whole site.
 | `cards` | **Cards**. Look of papers, projects and posts: with a line and a shadow, with a line, on a colour, or without a box and with lines between them. | `raised`, `outlined`, `filled`, `plain` |
 | `menu` | **Current menu entry**. How the menu marks the page that is open: on a tint of the accent colour, on grey, underlined, or only darker. | `tint`, `grey`, `underline`, `plain` |
 | `mode` | **Light or dark**. What visitors see first. “system” follows their device. | `system`, `light`, `dark` |
-| `switcher` | **Light and dark button**. Shows a button to change between light and dark. | `true` or `false` |
+| `switcher` | **Light and dark button**. Shows a button to change between light and dark. | `true` (default) or `false` |
 | `css` | **Your own CSS**. File in content/ with your own styles. custom.css is used without being named here. | text |
 
 ### Colours in dark mode `[theme.dark]`
@@ -134,7 +134,7 @@ Your own text and links.
 | Field | What it is | Value |
 | --- | --- | --- |
 | `text` | **Text**. Such as a copyright note. Links such as `[text](https://example.com)` work here. | text |
-| `show_date` | **Show the date**. When the site was last updated. On if left empty. | `true` or `false` |
+| `show_date` | **Show the date**. When the site was last updated. | `true` (default) or `false` |
 | `links` | **Links**. Such as a privacy note or your group. | [Links](#links) |
 
 ### Code for every page `[head]`
