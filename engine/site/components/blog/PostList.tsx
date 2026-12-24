@@ -48,7 +48,7 @@ export default function PostList({ blog, description, tag, tags, posts, layout, 
                     </div>
                 )}
                 {search && <SearchField label={messages.search} value={query} onFocus={prepare} onChange={setQuery} />}
-                {tags.length > 0 && <TagRow blog={blog} tag={tag} tags={tags} />}
+                {tags.length > 0 && <TagRow blog={blog} tag={found ? undefined : tag} tags={tags} />}
                 {(found || hasFailed) && (
                     <div role="status" className="mb-2 text-sm text-neutral-500">
                         {!found ? messages.noSearch : found.length === 0 ? messages.noResults : found.length === 1 ? messages.countOne : messages.count.replace('{n}', String(found.length))}

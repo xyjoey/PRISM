@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { addressWith, everything, readChoice, type PaperChoice, type PaperFilter } from '@/lib/paperList';
+import { keepPlace } from '@/place';
 
 /** What visitors chose above a list of papers. The address keeps it, so that they can share it and come back to it. */
 export function usePaperChoice(filters: PaperFilter[], inAddress: boolean): [PaperChoice, (change: Partial<PaperChoice>) => void] {
@@ -28,7 +29,7 @@ export function usePaperChoice(filters: PaperFilter[], inAddress: boolean): [Pap
     if (!inAddress) return;
     // Safari allows only some changes of the address in a short time
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => window.history.replaceState(window.history.state, '', addressWith(window.location.href, next)), 300);
+    timer.current = setTimeout(() => keepPlace(addressWith(window.location.href, next)), 300);
   };
 
   return [choice, change];

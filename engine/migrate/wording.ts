@@ -13,7 +13,7 @@ const MOVED: Record<string, string> = { 'publications.code': 'publications.butto
 
 /** What PRISM writes at the bottom of its pages, which may stand in one line with words of the owner */
 const PRISM_WORDS = [
-  /\[?(?:(?:built|made|powered|created|generated|designed)\s+(?:with|by|using|on)|由|使用|基于)\s*\[?PRISM\b\]?(?:\([^)]*\))?\s*(?:构建|驱动|搭建|制作|生成|模板)?\]?(?:\([^)]*\))?/giu,
+  /\[?(?:(?:built|made|powered|created|generated|designed)\s+(?:with|by|using|on)|由|使用|基于)\s*\[?PRISM\b\]?(?:\([^)]*\))?\s*(?:构建|驱动|搭建|制作|生成|模板)?\]?(?:\([^)]*\))?\s*🚀?/giu,
   /(?:last updated|最近更新|最后更新|更新(?:于|时间|日期)(?=\s*[:：]))\s*[:：]?\s*(?:\p{L}+ \d{1,2}, \d{4}|\d{4}[-/.年]\d{1,2}(?:[-/.月]\d{1,2}日?)?)?/giu,
 ];
 const withoutPrism = (line: string) => PRISM_WORDS.reduce((text, words) => text.replace(words, ''), line).replace(/^[\s|·•,，:：–—-]+|[\s|·•,，:：–—-]+$/g, '');
