@@ -132,13 +132,40 @@ function scrollToTarget(hash: string, samePage: boolean, found: boolean) {
   root.style.scrollBehavior = '';
 }
 
+const topOf = (element: Element) => element.getBoundingClientRect().top;
+
+/** Where visitors are on the page: the sections that they have reached, with their distance from the top of the window. */
+const readPlace = () => ({
+  scrolled: window.scrollY,
+  reached: [...document.querySelectorAll('main [id]')].map((element) => ({ id: element.id, top: topOf(element) })).filter(({ top }) => top < window.innerHeight / 2),
+});
+
 /** Texts are longer or shorter in another language. The section that visitors look at should not move because of that. */
-function keepPlace(change: () => void) {
-  const topOf = (element: Element) => element.getBoundingClientRect().top;
-  const above = [...document.querySelectorAll('main [id]')].map((element) => ({ id: element.id, top: topOf(element) })).filter(({ top }) => top < window.innerHeight / 2);
-  change();
-  const place = above.findLast(({ id }) => document.getElementById(id));
+function goToPlace({ scrolled, reached }: ReturnType<typeof readPlace>) {
+  window.scrollTo({ top: scrolled, behavior: 'instant' });
+  const place = reached.findLast(({ id }) => document.getElementById(id));
   if (place) window.scrollBy({ top: topOf(document.getElementById(place.id)!) - place.top, behavior: 'instant' });
+}
+
+const PLACE_KEY = 'prism-place';
+
+/** Where the last page was when the browser had to load its translation. It counts once. */
+function takePlace(): ReturnType<typeof readPlace> | undefined {
+  try {
+    const { url, place } = JSON.parse(sessionStorage.getItem(PLACE_KEY)!) ?? {};
+    sessionStorage.removeItem(PLACE_KEY);
+    return url === window.location.href ? place : undefined;
+  } catch {
+    // Some browsers allow no storage in private windows
+  }
+}
+
+function leavePlace(url: string) {
+  try {
+    sessionStorage.setItem(PLACE_KEY, JSON.stringify({ url, place: readPlace() }));
+  } catch {
+    // The next page starts at its top
+  }
 }
 
 function Site({ first }: { first: PageData }) {
@@ -149,35 +176,34 @@ function Site({ first }: { first: PageData }) {
 
   const show = useCallback(async (url: URL, push: boolean) => {
     const request = ++latest.current;
-    const needsBrowser = (next: LoadedPage) => next.hasScripts && url.origin + url.pathname !== address.current;
+    const key = url.origin + url.pathname;
+    const samePage = key === address.current;
+    const needsBrowser = (next: LoadedPage) => next.hasScripts && !samePage;
+    // Visitors who change the language stay where they are on the page
+    const isTranslation = (next: LoadedPage) => !samePage && (pages.get(address.current) as LoadedPage).data.path === next.data.path;
     const leaveTo = (place: string) => {
       if (push) window.location.href = place;
       else window.location.reload();
     };
 
     const apply = (next: LoadedPage) => {
-      const key = url.origin + url.pathname;
-      const samePage = key === address.current;
-      // Visitors who change the language stay where they are on the page
-      const isTranslation = !samePage && (pages.get(address.current) as LoadedPage).data.path === next.data.path;
+      const translated = isTranslation(next);
+      const place = push && translated ? readPlace() : undefined;
 
       if (push) {
         if (url.href === window.location.href) window.history.replaceState(null, '', url);
         else window.history.pushState(null, '', url);
       }
       address.current = key;
-      const draw = () => {
-        if (!samePage) replaceHead(next);
-        flushSync(() => {
-          setPage(next.data);
-          setScroll(push && !isTranslation ? { hash: url.hash, samePage } : null);
-        });
-      };
-      if (push && isTranslation) keepPlace(draw);
-      else draw();
+      if (!samePage) replaceHead(next);
+      flushSync(() => {
+        setPage(next.data);
+        setScroll(push && !translated ? { hash: url.hash, samePage } : null);
+      });
+      if (place) goToPlace(place);
       next.shown = true;
       // A page can keep things in its address, such as a search
-      if (samePage || isTranslation) window.dispatchEvent(new Event('prism:address'));
+      if (samePage || translated) window.dispatchEvent(new Event('prism:address'));
     };
 
     try {
@@ -186,7 +212,11 @@ function Site({ first }: { first: PageData }) {
       if (!push && 'shown' in loaded && !needsBrowser(loaded)) return apply(loaded);
 
       const next = await loaded;
-      if (needsBrowser(next)) return request === latest.current && leaveTo(url.href);
+      if (needsBrowser(next)) {
+        if (request !== latest.current) return;
+        if (push && isTranslation(next)) leavePlace(url.href);
+        return leaveTo(url.href);
+      }
       // After a click, the phone menu moves the focus as it closes, which would stop smooth scrolling. On the way back,
       // the browser restores the position in the next frame at the latest.
       await (push ? nextFrame() : nextTask());
@@ -208,6 +238,8 @@ function Site({ first }: { first: PageData }) {
   useEffect(() => {
     const start = { data: first, head: headTags(document).map((tag) => tag.cloneNode(true) as Element), shown: true, hasScripts: hasScripts(document) };
     pages.set(address.current, start);
+    const place = takePlace();
+    if (place) goToPlace(place);
     if (isUnknownAddress(first)) {
       findPlace(start).then((found) => {
         // The visitor may have left already
