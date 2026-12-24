@@ -265,6 +265,7 @@ select:focus {
   gap: 2px;
   padding: 14px 10px;
   overflow-y: auto;
+  position: relative;
   border-right: 1px solid var(--line);
   background: var(--side);
 }
@@ -376,6 +377,8 @@ select:focus {
   gap: 20px;
   padding: 20px 22px 80px;
   overflow-y: auto;
+  /* Otherwise hidden inputs far below would make the whole window scroll */
+  position: relative;
   background: var(--sheet);
 }
 
@@ -1358,7 +1361,7 @@ li[data-dragged] > * {
   color: var(--faint);
 }
 
-.item[data-open] .item-title svg {
+.item[data-open] > .item-head .item-title svg {
   transform: rotate(180deg);
 }
 

@@ -6,8 +6,8 @@ PRISM 2 is a new version from the ground up. Your content files stay valid. [Mov
 
 ### New ways to work
 - [PRISM Builder](https://prism-builder.jialeliu.com) edits your website in the browser, online without an account or on your computer with `npm run builder`. A downloaded website can be opened and changed again.
-- `npm run check` names mistakes with file, line, and what to do. A website with a serious mistake is not published.
-- `npm run upgrade` brings later versions and leaves your content alone. `npm run migrate` takes over a PRISM 1 website.
+- `npm run check` names mistakes with file, line, and what to do, also in posts and other texts. A website with a serious mistake is not published.
+- `npm run upgrade` brings later versions, with their manual, and leaves your content alone. `npm run migrate` takes over a PRISM 1 website.
 - The website works in every folder and at every address without a setting. PRISM no longer uses Next.js, and builds the example website in a few seconds.
 - The documentation is in the [Wiki](https://github.com/xyjoey/PRISM/wiki), in English and Chinese.
 
@@ -17,13 +17,15 @@ PRISM 2 is a new version from the ground up. Your content files stay valid. [Mov
 - Badges, such as `badges = {Best Paper, Oral}`, and a status for papers that are not published yet, such as `status = {under-review}`.
 - Options for order, headings by year or type, filters, numbers, pictures, long lists of authors and short names of venues.
 - With `paper_pages = true`, a page for each paper that Google Scholar can find.
-- All common BibTeX and BibLaTeX is understood. A paper with a mistake is left out with a warning, and the others are shown. The search also finds keywords, and books without authors show their editors.
+- All common BibTeX and BibLaTeX is understood. A paper with a mistake is left out with a warning, and the others are shown. Books show their publisher, and those without authors their editors. Copies from arXiv, DBLP, Google Scholar and Zotero can be added as they are.
+- The search also covers keywords, summaries, abstracts and publishers, finds names with letters such as ø and ł when they are typed without them, and says how many papers it has found.
+- Large collaborations: a list shows 30 authors at first, or as many as `max_authors` says, and names the `collaboration`.
 - The BibTeX that visitors copy is your own text, without the fields that only PRISM uses.
 - Your name stands out only where it is the whole name. Add other spellings with `aliases`.
 
 ### Pages
 - Every page can have `[[sections]]`: text, papers, lists, cards, timelines, galleries, posts, buttons, and code from other websites, such as maps and videos.
-- Tables, footnotes, task lists, formulas, coloured code with a copy button, boxes for notes and theorems, videos, and pictures with captions in all texts.
+- Tables, footnotes, task lists, formulas, coloured code with a copy button, boxes for notes and theorems, videos, and pictures with captions in all longer texts.
 - Cards can have a picture, a link, buttons, tags, and up to three columns. Single cards and pictures can be as wide as the page or half of it, and two sections with half the width stand side by side.
 - Components of your own in `custom/sections/`, for people who write React.
 - The example website shows all of this once: nine papers with badges, buttons and pages of their own, projects with a gallery and a small simulation, timelines in the CV, and a blog with three posts. PRISM Builder takes it out when you start.
@@ -33,11 +35,13 @@ PRISM 2 is a new version from the ground up. Your content files stay valid. [Mov
 - Posts are set like articles, with a table of contents that follows the reader, captions for tables, and pictures side by side that open larger.
 - A post can name the papers it is about. It shows them at the end, and each paper gets a button that leads to the post.
 - Shared links to a post show its picture, title and summary.
-- PRISM Builder has a quiet page for writing, with the finished post next to it. Pasted text keeps its headings, lists, links and tables, and the original is shown while you translate.
+- PRISM Builder has a quiet page for writing, with the finished post next to it. Text pasted from websites, Word and Google Docs keeps its headings, lists, links, tables and formulas, and the original is shown while you translate.
 
 ### Look
 - Eight themes in light and dark: classic, clay, mono, silver, indigo, paper, ivy and rosewood. Set your own colours, font, corners, width, spacing, cards and menu in `[theme]`, and write CSS into `content/custom.css`.
-- Texts are easier to read in light and dark mode, long names fit on phones, and printed pages are black on white without the menu.
+- Texts are easier to read in light and dark mode, long names and words fit on phones, and printed pages are black on white without the menu.
+- A menu with many entries folds up behind a button on windows of any width.
+- Everything can be used with a keyboard and a screen reader, and the menu also works without JavaScript.
 
 ### Profile, menu and footer
 - Many more profiles, such as Bluesky, Mastodon, Semantic Scholar, DBLP, Zhihu and WeChat, and links of your own with `[[links]]`.
@@ -46,6 +50,7 @@ PRISM 2 is a new version from the ground up. Your content files stay valid. [Mov
 - The footer, the words of the interface, and code for the head of every page are settings in `content/config.toml`.
 
 ### Languages and search engines
+- Shared links show the title and description of the page they lead to.
 - Each language has addresses of its own, such as `/zh/cv`, so you can send a link to one of them.
 - A translation needs only what is different. Everything else comes from `content/`.
 - With `url` below `[site]`, the website gets a `sitemap.xml` and `robots.txt`.

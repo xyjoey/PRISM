@@ -181,7 +181,7 @@ function expected([file, ...rest]: Click['origin']): string[] {
 }
 
 async function withBuilder(address: string, steps: (page: playwright.Page, frame: playwright.FrameLocator) => Promise<void>, options: playwright.BrowserContextOptions = {}) {
-  const context = await browser.newContext({ locale: 'en-US', viewport: { width: 1400, height: 900 }, ...options });
+  const context = await browser.newContext({ locale: 'en-US', viewport: { width: 1400, height: 520 }, ...options });
   const page = await context.newPage();
   page.setDefaultTimeout(Number(process.env.WAIT ?? 15_000));
   await context.route((url) => url.hostname !== '127.0.0.1', (route) => route.abort());
@@ -226,6 +226,8 @@ async function clickAll(page: playwright.Page, frame: playwright.FrameLocator) {
     };
     const end = Date.now() + 2000;
     while (!(await isThere()) && Date.now() < end) await page.waitForTimeout(20);
+    // Only the form scrolls, and the top of the window stays in sight
+    if (await page.evaluate(() => scrollY > 0)) wrong.push(`${mark} scrolled the window`);
     if (!(await isThere())) wrong.push(`${mark} opened ${(await cursor(page)).places.join(', ') || 'nothing'}`);
   }
   assert.deepEqual(wrong, []);

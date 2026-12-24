@@ -191,9 +191,9 @@ const sections = z.array(z.unknown()).optional().meta({ ...label(
 export const configSchema = z.strictObject({
   site,
   author,
-  social,
+  social: social.optional(),
   links,
-  features,
+  features: features.optional(),
   i18n: i18n.optional(),
   theme: themeSchema.optional(),
   navigation,

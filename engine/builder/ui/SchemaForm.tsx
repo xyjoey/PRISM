@@ -315,8 +315,11 @@ export function NotTranslated({ names, isPost }: { names: string[]; isPost?: boo
   );
 }
 
+/** Markdown as words, for the short line of an entry */
+const wordsOf = (text: string) => text.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/(\*\*|[*`])(\S(?:.*?\S)?)\1/g, '$2');
+
 const summaryOf = (item: Data) => {
-  const [title, ...rest] = ['title', 'label', 'name', 'content', 'subtitle', 'date', 'url'].map((name) => textOf(item[name])).filter(Boolean);
+  const [title, ...rest] = ['title', 'label', 'name', 'content', 'subtitle', 'date', 'url'].map((name) => (name === 'content' ? wordsOf(textOf(item[name])) : textOf(item[name]))).filter(Boolean);
   return { title: title ?? '', detail: rest.at(textOf(item.date) ? rest.indexOf(textOf(item.date)) : 0) ?? '' };
 };
 

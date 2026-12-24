@@ -150,3 +150,11 @@ html = 5
   const { main } = drawPage('title = "Extra"\nsections = [{ type = "cards", items = [{ title = 5, tags = "x", links = "x" }] }, { type = "links", links = 5 }, { type = 7 }]', { menu: wrong });
   assert.match(textIn(main), /Extra 5/);
 });
+
+describe('a short config.toml', () => {
+  it('needs no [social] and no [features]', () => {
+    const { pages, warnings } = withConfig(config.replace(/\[(social|features)\][^[]*/g, ''));
+    assert.match(pages['index.html'], /<h1/);
+    assert.deepEqual(warnings, []);
+  });
+});

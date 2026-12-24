@@ -42,7 +42,7 @@ export interface SiteConfig {
   };
   links?: ProfileLinkConfig[];
   features: {
-    enable_likes: boolean;
+    enable_likes?: boolean;
     enable_one_page_mode?: boolean;
   };
   navigation: Array<{
@@ -117,7 +117,7 @@ function getDefaultConfig(): SiteConfig {
     throw new Error('Failed to load content/config.toml');
   }
 
-  return parsed as SiteConfig;
+  return { social: {}, features: {}, ...parsed } as SiteConfig;
 }
 
 export function getConfig(locale?: string): SiteConfig {

@@ -102,7 +102,7 @@ const examples: Record<IssueCode, Example | Example[]> = {
     { wrong: edit(CV, 'source = "cv.md"\n', ''), at: CV },
   ],
   'missing-block': [
-    { wrong: config('[features]\nenable_likes = true\nenable_one_page_mode = false\n', ''), at: CONFIG },
+    { wrong: config('[site]\ntitle = "Ada Lovelace"\n', ''), right: config('[features]\nenable_likes = true\nenable_one_page_mode = false\n', ''), at: CONFIG },
     { wrong: withFile(AWARDS, 'type = "card"\ntitle = "Awards"\n'), right: withFile(AWARDS, 'type = "card"\ntitle = "Awards"\nitems = []\n'), at: AWARDS },
   ],
   'expects-text': [
