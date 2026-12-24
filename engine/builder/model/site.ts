@@ -118,7 +118,7 @@ export function movePage(files: ProjectFiles, from: number, to: number): Project
   }, files);
 }
 
-/** With an entry of the main menu in that of a translation, below the same one as there. Not every translation lists it. */
+/** Adds an entry of the main menu to that of a translation that does not list it, below the same one as there. */
 function withEntry(files: ProjectFiles, file: string, index: number): ProjectFiles {
   const [menu, theirs] = [menuIn(files), menuIn(files, file)];
   const places = menu.slice(0, index + 1).map((_, entry) => placeIn(menu, entry, theirs));
