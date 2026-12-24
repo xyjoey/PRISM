@@ -26,6 +26,14 @@ Element.prototype.setAttribute = function (name, value) {
   return setAttribute.call(this, name, value);
 };
 
+// React sets this address once more to be told when the picture is there
+Object.defineProperty(HTMLImageElement.prototype, 'src', {
+  ...Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src'),
+  set(value) {
+    this.setAttribute('src', value);
+  },
+});
+
 /** For pictures inside of ready-made HTML, and for those on display when a file changes. */
 function refresh(root: Element) {
   for (const element of root.querySelectorAll('[src], [data-site-address]')) {

@@ -7,14 +7,15 @@
   Permissions-Policy: camera=(), geolocation=(), microphone=(), payment=(), usb=()
 
 # The Builder. It talks to nobody except the services that know the data of papers.
+# With "no-transform", Cloudflare adds no script for its statistics, which the rules below would stop.
 /
-  Cache-Control: no-cache
+  Cache-Control: no-cache, no-transform
   Cross-Origin-Opener-Policy: same-origin
   Content-Security-Policy: default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:; font-src 'self'; connect-src 'self' https://doi.org https://api.crossref.org https://data.crosscite.org; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
 
 # The preview can contain any code, so it is cut off from the Builder, also when somebody opens it by itself. Its pages may show pictures and videos of other websites.
 /frame
-  Cache-Control: no-cache
+  Cache-Control: no-cache, no-transform
   X-Robots-Tag: noindex
   Content-Security-Policy: sandbox allow-scripts; default-src 'none'; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; media-src data: blob: https:; font-src 'self' data: https:; frame-src https:; connect-src 'none'; form-action 'none'; frame-ancestors 'self'
 
@@ -22,14 +23,13 @@
 /template/*
   X-Robots-Tag: noindex
 
-# These have a new name whenever they change. For the browser, the preview is another website, so it needs permission to load them.
-# A week and not a year, because browsers also remember for that long that a file was missing.
+# For the browser, the preview is another website, so it needs permission to load these files.
+# They have no Cache-Control, so browsers ask each time whether they are still right. The rules hold for missing files, too:
+# whoever opens the Builder during an update would otherwise be told for days that a file is missing.
 /assets/*
-  Cache-Control: public, max-age=604800, immutable
   Access-Control-Allow-Origin: *
   X-Robots-Tag: noindex
 
 /engine/*
-  Cache-Control: public, max-age=604800, immutable
   Access-Control-Allow-Origin: *
   X-Robots-Tag: noindex
