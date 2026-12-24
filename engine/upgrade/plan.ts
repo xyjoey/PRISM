@@ -1,5 +1,5 @@
 // Compares the project with another version of PRISM and decides what happens to each file. Changes nothing itself.
-import { ENGINE, fileId, isFromPrism, KNOWN, knownBy, type Files } from './files.ts';
+import { ENGINE, fileId, isAlwaysReplaced, isFromPrism, KNOWN, knownBy, type Files } from './files.ts';
 import { mergeLock, mergePackage, type PackageFile } from './package-file.ts';
 
 export const PACKAGE = 'package.json';
@@ -15,9 +15,9 @@ export interface Plan {
   write: Files;
   /** Files outside of engine/ that the new version does without */
   remove: string[];
-  /** Files in engine/ that the owner has changed or added. The new version replaces them, so they need another place. */
+  /** Files in engine/ and docs/ that the owner has changed, and that need another place because the new version replaces them. */
   changed: string[];
-  /** Files outside of engine/ that both the owner and PRISM have changed. Those of the owner stay. */
+  /** Other files that both the owner and PRISM have changed. Those of the owner stay. */
   kept: string[];
   keptScripts: string[];
   replacedPackages: string[];
@@ -56,7 +56,7 @@ export async function planUpgrade(mine: Files, next: Files, { installed, ownCode
   for (const path of Object.keys(mine).filter(isFromPrism).sort()) {
     if (path === KNOWN || (await isUntouched(path))) {
       if (!has(next, path) && !path.startsWith(ENGINE)) remove.push(path);
-    } else if (path.startsWith(ENGINE)) {
+    } else if (path.startsWith(ENGINE) || (isAlwaysReplaced(path) && has(next, path))) {
       changed.push(path);
     } else if (has(next, path)) {
       delete write[path];

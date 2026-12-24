@@ -83,8 +83,8 @@ function prepare(root: string, next: string, { write, remove, needsInstall, to }
 /** What the owner has to know about files that both sides have changed. */
 function describe({ changed, kept, keptScripts, replacedPackages, to }: Plan, folder: string, isDone: boolean): string {
   return paragraphs(
-    list(`You have changed or added these files in engine/. ${isDone ? `The new version has replaced them, and yours are in ${folder}/` : `The new version replaces them, and yours go to ${folder}/`}:`, changed),
-    changed.length > 0 ? 'Look first whether content/config.toml, content/custom.css or a component in custom/ can do the same. They stay when you upgrade.' : '',
+    list(`You have changed or added these files of PRISM. ${isDone ? `The new version has replaced them, and yours are in ${folder}/` : `The new version replaces them, and yours go to ${folder}/`}:`, changed),
+    changed.some((file) => file.startsWith(ENGINE)) ? 'Look first whether content/config.toml, content/custom.css or a component in custom/ can do the same. They stay when you upgrade.' : '',
     list(`You have changed these files, so they stay as they are. The new ones are at ${REPOSITORY}/tree/v${to}:`, kept),
     list('You have changed these commands in package.json, so they stay as they are:', keptScripts),
     list('PRISM needs other versions of these packages than you had set in package.json:', replacedPackages),

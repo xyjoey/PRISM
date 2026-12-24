@@ -33,6 +33,8 @@ describe('an upgrade', () => {
     write(root, 'engine/site/mine.ts', 'export const mine = 1;\n');
     replace(root, '.github/workflows/deploy.yml', 'name: Deploy to GitHub Pages', 'name: My website');
     fs.rmSync(path.join(root, 'tests'), { recursive: true });
+    write(root, 'docs/wiki/All-fields.md', 'I know them all.\n');
+    write(root, 'docs/wiki/My-notes.md', 'Mine\n');
     // As git on Windows does it
     write(root, 'AGENTS.md', read(root, 'AGENTS.md').replaceAll('\n', '\r\n'));
     const packageFile = JSON.parse(read(root, 'package.json'));
@@ -47,14 +49,15 @@ describe('an upgrade', () => {
     assert.equal((await run(root, ['--version'])).output.trim(), NEW);
 
     const after = snapshot(root);
-    for (const file of Object.keys(before).filter((name) => /^(content|public|custom|README|\.github\/workflows\/deploy)/.test(name))) assert.equal(after[file], before[file], file);
+    for (const file of Object.keys(before).filter((name) => /^(content|public|custom|README|docs\/wiki\/My-notes|\.github\/workflows\/deploy)/.test(name))) assert.equal(after[file], before[file], file);
     const newOnes = snapshot(next);
-    for (const file of Object.keys(newOnes).filter((name) => /^(engine\/|AGENTS|CHANGELOG|\.github\/workflows\/ci)/.test(name))) assert.equal(after[file], newOnes[file], file);
-    assert.ok(!exists(root, 'engine/site/announcer.ts') && !exists(root, 'tests'));
+    for (const file of Object.keys(newOnes).filter((name) => /^(engine\/|docs\/|AGENTS|CHANGELOG|\.github\/workflows\/ci)/.test(name))) assert.equal(after[file], newOnes[file], file);
+    assert.ok(!exists(root, 'engine/site/announcer.ts') && !exists(root, 'docs/wiki/Home.md') && !exists(root, 'tests'));
+    assert.deepEqual(fs.readdirSync(path.join(root, 'my-changes/docs/wiki')), ['All-fields.md']);
 
     assert.deepEqual(fs.readdirSync(path.join(root, 'my-changes/engine/site')).sort(), ['NotFound.tsx', 'mine.ts'], 'and nothing that PRISM itself has changed');
     assert.match(read(root, 'my-changes/engine/site/NotFound.tsx'), /Oh no/);
-    assert.match(output, /my-changes\/:\n {2}engine\/site\/NotFound\.tsx\n {2}engine\/site\/mine\.ts\n/);
+    assert.match(output, /my-changes\/:\n {2}docs\/wiki\/All-fields\.md\n {2}engine\/site\/NotFound\.tsx\n {2}engine\/site\/mine\.ts\n/);
     assert.match(output, /stay as they are\. The new ones are at .*v9\.1\.0:\n {2}\.github\/workflows\/deploy\.yml\n\n/);
     assert.match(output, /The footer has a satellite/);
     assert.doesNotMatch(output, /Old news/);
@@ -132,7 +135,7 @@ describe('an upgrade', () => {
     assert.equal(code, 0, output);
     assert.ok(!fs.readdirSync(root).some((name) => /my-changes|\.zip$/.test(name)));
     const changed = git(root, 'status', '--porcelain', '-uall').trim().split('\n').map((line) => line.trim().split(' ').at(-1)!);
-    assert.deepEqual(changed.filter((file) => !/^(engine\/|package(-lock)?\.json$|AGENTS\.md$|CHANGELOG\.md$|\.github\/workflows\/(ci|deploy)\.yml$)/.test(file)), []);
+    assert.deepEqual(changed.filter((file) => !/^(engine\/|"?docs\/wiki\/|package(-lock)?\.json$|AGENTS\.md$|CHANGELOG\.md$|\.github\/workflows\/(ci|deploy)\.yml$)/.test(file)), []);
   });
 
   test('changes nothing if the new version cannot build the website', async () => {
