@@ -1,32 +1,52 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ChangeEvent, type CompositionEvent, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject, type SyntheticEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ChangeEvent, type CompositionEvent, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { Check, ChevronDown, CircleHelp } from 'lucide-react';
 import type { Issue } from '../../schema/index.ts';
 import { advice } from '../model/advice.ts';
-import { changeBetween, samePlace } from '../model/text-change.ts';
+import { changeBetween, retype, samePlace } from '../model/text-change.ts';
+import type { Writing } from '../model/writing.ts';
 import { useStudio } from './studio.ts';
 
 /** Texts whose cursor is remembered, as many as there are steps to take back */
 const REMEMBERED = 200;
 
+type TextElement = HTMLInputElement | HTMLTextAreaElement;
+
+/** What stands in an input, with its cursor. Some browsers do not tell when a click in the preview or a button has moved it. */
+const writingIn = ({ value, selectionStart, selectionEnd }: TextElement): Writing => ({ text: value, start: selectionStart ?? 0, end: selectionEnd ?? 0 });
+
+interface Draft {
+  draft: string;
+  /** The text of the website that the draft belongs to */
+  value: string;
+  round: number;
+  /** It was typed a moment ago, and the next value is the answer to it */
+  isTyped?: boolean;
+  /** A Chinese word is made of several letters, and is still without its characters */
+  isComposing?: boolean;
+  /** The last change that did not come from this input, which moves the cursor */
+  moved?: { from: Writing; to: string; isUndo?: boolean };
+}
+
 /**
  * What stands in an input: exactly what was typed, even if the content keeps it without the space at its end, or cannot
- * take it yet. Changes from elsewhere replace it, such as undo.
+ * take it yet. Changes from elsewhere replace it, such as undo, but not while a word is being composed.
  */
-export function useDraft<Extra extends unknown[]>(element: RefObject<HTMLInputElement | HTMLTextAreaElement | null>, given: string, commit: (value: string, ...extra: Extra | []) => void) {
+export function useDraft<Extra extends unknown[]>(element: RefObject<TextElement | null>, given: string, commit: (value: string, ...extra: Extra | []) => void) {
   const { round } = useStudio();
   // Inputs know only one kind of line end, and would lose the cursor over the other one
   const value = given.includes('\r') ? given.replace(/\r\n?/g, '\n') : given;
-  const [state, setState] = useState({ draft: value, value, round, isTyped: false });
-  if (state.isTyped || state.value !== value || state.round !== round) {
-    setState({ draft: state.isTyped && state.round === round ? state.draft : value, value, round, isTyped: false });
+  const [state, setState] = useState<Draft>({ draft: value, value, round });
+  if (state.isTyped && state.round === round) setState({ ...state, value, isTyped: false });
+  else if (!state.isComposing && (state.isTyped || state.value !== value || state.round !== round)) {
+    setState({ draft: value, value, round, moved: { from: writingIn(element.current!), to: value, isUndo: state.round !== round } });
   }
 
   /** Where the cursor was in each text before it was changed */
   const places = useRef(new Map<string, [number, number]>());
   const remember = () => {
-    const { value: text, selectionStart, selectionEnd } = element.current!;
+    const { text, start, end } = writingIn(element.current!);
     places.current.delete(text);
-    places.current.set(text, [selectionStart ?? 0, selectionEnd ?? 0]);
+    places.current.set(text, [start, end]);
     if (places.current.size > REMEMBERED) places.current.delete(places.current.keys().next().value!);
   };
   useEffect(() => {
@@ -35,31 +55,23 @@ export function useDraft<Extra extends unknown[]>(element: RefObject<HTMLInputEl
     return () => input?.removeEventListener('beforeinput', remember);
   });
 
-  const own = useRef(state.draft);
-  const shown = useRef(state);
-  /** Where the cursor is now, if it has been in this field */
-  const cursor = useRef<number[]>(undefined);
+  const { moved } = state;
   useLayoutEffect(() => {
-    const before = shown.current;
-    shown.current = state;
     const input = element.current;
-    if (!input || before.draft === state.draft || own.current === state.draft) return;
-    // The browser moves the cursor to the end when a text changes from elsewhere
-    own.current = state.draft;
-    if (input.type !== 'text' && !(input instanceof HTMLTextAreaElement)) return;
-    // Undo and Redo show what they have changed. Another program leaves the cursor between the same words.
-    const { start, added } = changeBetween(before.draft, state.draft);
-    const end = start + added.length;
-    const next = before.round === state.round ? cursor.current?.map((at) => samePlace(before.draft, state.draft, at)) : places.current.get(state.draft) ?? [end, end];
-    if (!next) return;
-    cursor.current = next;
-    if (document.activeElement === input || input instanceof HTMLTextAreaElement) input.setSelectionRange(next[0], next[1]);
-  }, [element, state]);
+    if (!moved || moved.from.text === moved.to || !input || input.selectionStart === null) return;
+    if (document.activeElement !== input && !(input instanceof HTMLTextAreaElement)) return;
+    // The browser moves the cursor to the end. Undo and Redo show what they have changed, and another program leaves it between the same words.
+    const { from: { text, start, end }, to, isUndo } = moved;
+    const change = changeBetween(text, to);
+    const last = change.start + change.added.length;
+    const [first, second] = isUndo ? places.current.get(to) ?? [last, last] : [start, end].map((at) => samePlace(text, to, at));
+    input.setSelectionRange(first, second);
+  }, [element, moved]);
 
-  const take = (draft: string, ...extra: Extra | []) => {
-    own.current = draft;
-    // The next value is the answer to this change
-    setState({ draft, value, round, isTyped: true });
+  const take = (typed: string, ...extra: Extra | []) => {
+    // Another program can have changed the text while the word was composed
+    const draft = state.value === value ? typed : retype(state.value, typed, value);
+    setState({ draft, value, round, isTyped: true, ...(draft !== typed && { moved: { from: writingIn(element.current!), to: draft } }) });
     commit(draft, ...extra);
   };
 
@@ -69,15 +81,11 @@ export function useDraft<Extra extends unknown[]>(element: RefObject<HTMLInputEl
     remember,
     bind: {
       value: state.draft,
-      onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-        // Chinese characters are made of several letters, and count when they are complete
-        if ((event.nativeEvent as InputEvent).isComposing) {
-          own.current = event.target.value;
-          setState({ ...state, draft: event.target.value });
-        } else take(event.target.value);
+      onChange: ({ target, nativeEvent }: ChangeEvent<TextElement>) => {
+        if ((nativeEvent as InputEvent).isComposing) setState({ ...state, draft: target.value, isComposing: true });
+        else take(target.value);
       },
-      onCompositionEnd: (event: CompositionEvent<HTMLInputElement | HTMLTextAreaElement>) => take(event.currentTarget.value),
-      onSelect: ({ currentTarget: { selectionStart, selectionEnd } }: SyntheticEvent<HTMLInputElement | HTMLTextAreaElement>) => void (cursor.current = [selectionStart ?? 0, selectionEnd ?? 0]),
+      onCompositionEnd: ({ currentTarget }: CompositionEvent<TextElement>) => take(currentTarget.value),
     },
   };
 }

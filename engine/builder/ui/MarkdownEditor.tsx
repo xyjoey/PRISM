@@ -109,6 +109,13 @@ export default function MarkdownEditor({ id, label, value, onChange, onFocus, on
     show(at, true);
   }, [wanted]);
 
+  // React does not tell when a click in the preview or a button has put the cursor somewhere
+  useEffect(() => {
+    const look = () => document.activeElement === area.current && setCursor(area.current!.selectionEnd);
+    document.addEventListener('selectionchange', look);
+    return () => document.removeEventListener('selectionchange', look);
+  }, []);
+
   useEffect(() => {
     if (document.activeElement !== area.current) return;
     const wasTyping = isTyping.current;
@@ -286,10 +293,6 @@ export default function MarkdownEditor({ id, label, value, onChange, onFocus, on
           bind.onCompositionEnd(event);
         }}
         onInput={() => void (isTyping.current = true)}
-        onSelect={(event) => {
-          bind.onSelect(event);
-          setCursor(event.currentTarget.selectionEnd);
-        }}
         onKeyDown={press}
         onPaste={paste}
       />

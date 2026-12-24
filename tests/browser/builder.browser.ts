@@ -998,6 +998,51 @@ describe('in a folder', () => {
     }).finally(() => other.close());
   });
 
+  test('the cursor stays where a click in the preview, a button or an unfinished word has put it when another program changes the text', async () => {
+    const own = copyTemplate();
+    write(own, 'content/bio.md', 'The first paragraph.\n\nThe last one.\n');
+    const other = await serveBuilder({ root: own, app, port: 0 });
+    await visit(other.startUrl, async (page) => {
+      const text = page.locator('[id="content/bio.md"]');
+      const marked = () => text.evaluate(({ value, selectionStart, selectionEnd }: HTMLTextAreaElement) => `${value.slice(0, selectionStart)}[${value.slice(selectionStart, selectionEnd)}]${value.slice(selectionEnd)}`.trim());
+      const expect = (words: RegExp) => until(async () => assert.match(await marked(), words));
+      const file = () => read(own, 'content/bio.md');
+      const outside = async (change: (before: string) => string) => {
+        await saved(page);
+        write(own, 'content/bio.md', change(file()));
+      };
+      await preview(page).getByText('The first paragraph').click();
+      await expect(/^The .*\[\].*\n/);
+      const before = (await marked()).split('\n')[0];
+      await outside((all) => `One.\n\n${all}`);
+      await until(async () => assert.equal(await marked(), `One.\n\n${before}\n\nThe last one.`));
+
+      await text.evaluate((area: HTMLTextAreaElement) => area.setSelectionRange(10, 15));
+      await page.locator('.toolbar').getByRole('button', { name: 'Bold' }).click();
+      await expect(/The \*\*\[first\]\*\* paragraph/);
+      await outside((all) => `Two.\n\n${all}\nEnd.\n`);
+      await expect(/^Two\.\n\nOne\.\n\nThe \*\*\[first\]\*\* paragraph[^]*End\.$/);
+
+      if (engineName !== 'chromium') return;
+      const keyboard = await page.context().newCDPSession(page);
+      const compose = (letters: string) => keyboard.send('Input.imeSetComposition', { text: letters, selectionStart: letters.length, selectionEnd: letters.length });
+      await text.evaluate((area: HTMLTextAreaElement) => area.setSelectionRange(area.value.indexOf(' paragraph'), area.value.indexOf(' paragraph')));
+      for (const [word, change] of [['计算', (all: string) => `Zero.\n\n${all}`], ['量子', (all: string) => `${all}\nBy agent.\n`], ['中文', (all: string) => `Top.\n\n${all}\nBottom.\n`]] as const) {
+        await compose('n');
+        await compose('ni');
+        await outside(change);
+        await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+        await page.waitForTimeout(500);
+        await expect(/first\*\*.*ni\[\] paragraph/);
+        await keyboard.send('Input.insertText', { text: word });
+        await expect(new RegExp(`first\\*\\*.*${word}\\[\\] paragraph`));
+      }
+      await page.keyboard.type('!');
+      await saved(page);
+      assert.equal(file().trim(), 'Top.\n\nZero.\n\nTwo.\n\nOne.\n\nThe **first**计算量子中文! paragraph.\n\nThe last one.\n\nEnd.\n\nBy agent.\n\nBottom.');
+    }).finally(() => other.close());
+  });
+
   test('Undo brings back what was typed into a dialog or a search, and leaves the website alone', { skip: engineName === 'webkit' && 'the WebKit of Playwright has no Undo of its own' }, async () => {
     const own = copyTemplate();
     const other = await serveBuilder({ root: own, app, port: 0 });

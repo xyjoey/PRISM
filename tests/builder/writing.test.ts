@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import fc from 'fast-check';
 import { isInCode, readLines, readTokens } from '../../engine/builder/model/highlight.ts';
-import { changeBetween, placeAfter, samePlace, withLineEnds } from '../../engine/builder/model/text-change.ts';
+import { changeBetween, placeAfter, retype, samePlace, withLineEnds } from '../../engine/builder/model/text-change.ts';
 import { addBox, addFootnote, addFormula, addLink, addSource, changeIndent, continueBlock, endCode, insertBlock, insertFormatted, insertText, lengthOf, linkTo, pictureAt, toggleBlock, toggleMark, writePicture, type Writing } from '../../engine/builder/model/writing.ts';
 
 /** Square brackets in the examples show the selection, and one bar shows the cursor. */
@@ -375,4 +375,15 @@ test('the cursor stays between the same words when another program changes the t
   ];
   for (const [marked, after] of cases) assert.equal(place(after, marked), after);
   assert.equal(samePlace(before, before, 7), 7);
+});
+
+test('a word that is ready after another program has changed the text stands at its place, and nothing else is lost', () => {
+  const before = 'One.\n\nTwo is here.\n\nThree.\n';
+  const cases = [
+    ['One.\n\nTwo 中文is here.\n\nThree.\n', 'Zero.\n\nOne.\n\nTwo is here.\n\nThree.\n\nFour.\n', 'Zero.\n\nOne.\n\nTwo 中文is here.\n\nThree.\n\nFour.\n'],
+    ['One.\n\n中文 is here.\n\nThree.\n', 'Zero.\n\nOne.\n\nTwo is here.\n\nThree.\n', 'Zero.\n\nOne.\n\n中文 is here.\n\nThree.\n'],
+    ['One.\n\n中文 is here.\n\nThree.\n', 'One.\n\nSomething else.\n\nThree.\n', 'One.\n\n中文Something else.\n\nThree.\n'],
+    [before, 'New.\n', 'New.\n'],
+  ];
+  for (const [typed, after, both] of cases) assert.equal(retype(before, typed, after), both);
 });
