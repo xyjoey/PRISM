@@ -76,6 +76,26 @@ export function readPapers(text = ''): Paper[] {
   return known.get(text)!;
 }
 
+/** The .bib file of a page. It has no translations unless somebody made one. */
+export function bibFileOf(files: ProjectFiles, page: string, folder: string): string {
+  const table = readTable(files, `${folder}/${page}.toml`)?.source ? readTable(files, `${folder}/${page}.toml`) : readTable(files, `content/${page}.toml`);
+  const source = textOf(table?.source) || 'publications.bib';
+  return hasFile(files, `${folder}/${source}`) ? `${folder}/${source}` : `content/${source}`;
+}
+
+/** A paper by its key, and by how many with the same key stand before it. Both stay the same when other papers come and go. */
+export type PaperName = [key: string, place: number];
+
+export function nameOfPaper(papers: Paper[], index: number): PaperName {
+  const key = papers[index]?.key ?? '';
+  return [key, papers.slice(0, index).filter((other) => other.key === key).length];
+}
+
+export function findPaper(papers: Paper[], [key, place]: PaperName): Paper | undefined {
+  const same = papers.filter((paper) => paper.key === key);
+  return same[place] ?? same[0];
+}
+
 const isSame = (a: Paper, b: Paper) => a.key === b.key && a.type === b.type && Object.keys({ ...a.fields, ...b.fields }).every((field) => a.fields[field] === b.fields[field]);
 
 /** Where a paper stands after its file has changed, here or in another program. Nothing if it is gone. */

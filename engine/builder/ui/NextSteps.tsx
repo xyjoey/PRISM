@@ -1,9 +1,8 @@
 import { ArrowRight } from 'lucide-react';
-import { readPapers } from '../model/papers.ts';
+import { bibFileOf, readPapers } from '../model/papers.ts';
 import { postsOf } from '../model/posts.ts';
 import { blogFolder, CONFIG, HOME, listOf, pagesOf, tableOf, textOf } from '../model/site.ts';
 import { hasFile, readTable } from '../model/toml.ts';
-import { bibFileOf } from './PapersPanel.tsx';
 import { useStudio } from './studio.ts';
 
 /** What a new website still needs. Goes away when there is a text and a paper. */

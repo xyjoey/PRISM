@@ -96,6 +96,14 @@ export function setTags(files: ProjectFiles, { file, tags }: Post, change: (tags
 /** All language versions of a post */
 export const versionsOf = (files: ProjectFiles, name: string) => Object.keys(files.texts).filter((path) => /^content(_[\w-]+)?\//.test(path) && nameIn(path) === name);
 
+/** The name of a post after a change of the files. One with a new address is known by its text. */
+export function followPost(before: ProjectFiles, after: ProjectFiles, name: string): string | undefined {
+  if (versionsOf(after, name).length > 0) return name;
+  const texts = versionsOf(before, name).map((file) => before.texts[file]);
+  const moved = Object.keys(after.texts).find((file) => file.endsWith('.md') && !hasFile(before, file) && texts.includes(after.texts[file]));
+  return moved && nameIn(moved);
+}
+
 export const removePost = (files: ProjectFiles, name: string) => withoutFiles(files, versionsOf(files, name));
 
 /** A name that no text has in any language, apart from one that is about to give its name away */

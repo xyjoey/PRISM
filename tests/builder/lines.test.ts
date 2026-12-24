@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { linesOf } from '../../engine/builder/model/blocks.ts';
-import { postOn, postsOf, publicIn } from '../../engine/builder/model/posts.ts';
+import { readPapers } from '../../engine/builder/model/papers.ts';
+import { postOn, postsOf, publicIn, removePost } from '../../engine/builder/model/posts.ts';
+import type { ProjectFiles } from '../../engine/builder/model/project.ts';
 import { languagesOf } from '../../engine/builder/model/site.ts';
 import { textsOn } from '../../engine/builder/model/places.ts';
-import { fromAddress, toAddress } from '../../engine/builder/model/view-address.ts';
+import { renamePageAddress, renamePaper, renamePost } from '../../engine/builder/model/rename.ts';
+import { followOpened, fromAddress, toAddress, type OnDisplay } from '../../engine/builder/model/view-address.ts';
 import { blogSite, withTexts } from './big-changes.ts';
 
 const [english, chinese] = languagesOf(blogSite);
@@ -39,7 +42,61 @@ test('a post is public in each language on its own', () => {
 
 test('what is open stands in the address', () => {
   const opened = { view: { kind: 'page' as const, page: 'blog' }, post: 'content_zh/blog/雪.md', language: 'zh' };
-  assert.deepEqual(fromAddress(toAddress(opened)), opened);
-  assert.deepEqual(fromAddress(toAddress({ view: { kind: 'look' } })), { view: { kind: 'look' }, post: undefined, language: undefined });
-  assert.equal(fromAddress('#key=abc'), undefined);
+  assert.deepEqual(fromAddress(blogSite, toAddress(blogSite, opened)), opened);
+  assert.deepEqual(fromAddress(blogSite, toAddress(blogSite, { view: { kind: 'look' } })), { view: { kind: 'look' }, post: undefined, language: undefined });
+  assert.equal(fromAddress(blogSite, '#key=abc'), undefined);
+});
+
+test('the address of an open paper leads to it after others came and went, and in each language', () => {
+  const entry = (key: string, title: string) => `@misc{${key}, title = {${title}}}\n`;
+  const [a, b, twin, unnamed] = [entry('a', 'A'), entry('DBLP:conf/x/B&C+D', 'B'), entry('a', 'Twin'), entry('', 'Unnamed')];
+  const site = (bib: string, more: Record<string, string> = {}) => withTexts({ 'content/publications.bib': bib, ...more });
+  const titleAt = (files: ProjectFiles, address: string) => {
+    const { view } = fromAddress(files, address)!;
+    return view.kind === 'page' && view.paper !== undefined ? readPapers(files.texts[view.bib!])[view.paper].fields.title : undefined;
+  };
+  const before = site(a + b + twin + unnamed);
+  const addresses = [0, 1, 2, 3].map((paper) => toAddress(before, { view: { kind: 'page', page: 'publications', paper }, language: 'en' }));
+  assert.equal(addresses[0], '#page=publications&paper=a&language=en');
+  const seen = (files: ProjectFiles) => addresses.map((address) => titleAt(files, address));
+  assert.deepEqual(seen(before), ['A', 'B', 'Twin', 'Unnamed']);
+  assert.deepEqual(seen(site(entry('new', 'New') + unnamed + a + twin + b)), ['A', 'B', 'Twin', 'Unnamed']);
+  assert.deepEqual(seen(site(a + twin)), ['A', undefined, 'Twin', undefined]);
+
+  const translated = site(a + b, { 'content_zh/publications.bib': entry('DBLP:conf/x/B&C+D', '乙') + entry('a', '甲') });
+  assert.deepEqual(['en', 'zh'].map((language) => titleAt(translated, addresses[0].replace('=en', `=${language}`))), ['A', '甲']);
+});
+
+test('what is open goes along when it gets another address, and so does the preview', () => {
+  const follow = (before: ProjectFiles, after: ProjectFiles, given: OnDisplay, folder = 'content') => {
+    const { view, post, shown } = followOpened(before, after, given, folder);
+    return view.kind === 'page' ? [view.page, view.paper, post, shown] : [];
+  };
+  const bib = 'content/publications.bib';
+  const paper = (index: number, shown: string) => ({ view: { kind: 'page' as const, page: 'publications', paper: index, bib }, shown });
+  const [{ key }] = readPapers(blogSite.texts[bib]);
+  const renamed = renamePaper(blogSite, bib, readPapers(blogSite.texts[bib])[0], 'new2026key').files;
+  assert.deepEqual(follow(blogSite, renamed, paper(0, `publications/${key}`)), ['publications', 0, undefined, 'publications/new2026key']);
+  assert.deepEqual(follow(renamed, blogSite, paper(0, 'publications/new2026key')), ['publications', 0, undefined, `publications/${key}`]);
+  assert.deepEqual(follow(blogSite, renamed, paper(0, 'cv')), ['publications', 0, undefined, 'cv']);
+  assert.deepEqual(follow(blogSite, withTexts({ ...blogSite.texts, [bib]: '' }), paper(0, `publications/${key}`)), ['publications', undefined, undefined, 'publications']);
+
+  const post = (name: string, shown: string, page = 'blog') => ({ view: { kind: 'page' as const, page }, post: name, shown });
+  const moved = renamePost(blogSite, 'blog/engine.md', 'blog/machine.md').files;
+  assert.deepEqual(follow(blogSite, moved, post('blog/engine.md', 'blog/engine')), ['blog', undefined, 'blog/machine.md', 'blog/machine']);
+  assert.deepEqual(follow(moved, blogSite, post('blog/machine.md', 'blog/machine')), ['blog', undefined, 'blog/engine.md', 'blog/engine']);
+  assert.deepEqual(follow(blogSite, removePost(blogSite, 'blog/engine.md'), post('blog/engine.md', 'blog/engine')), ['blog', undefined, undefined, 'blog']);
+
+  const journal = renamePageAddress(blogSite, 'blog', 'journal').files;
+  assert.deepEqual(follow(journal, blogSite, post('blog/engine.md', 'journal/engine', 'journal')), ['blog', undefined, 'blog/engine.md', 'blog/engine']);
+  assert.deepEqual(follow(blogSite, journal, { view: { kind: 'page', page: 'blog' }, shown: 'blog' }), ['journal', undefined, undefined, 'journal']);
+});
+
+test('another language with papers in another order shows the same paper', () => {
+  const [english, chinese] = ['content/publications.bib', 'content_zh/publications.bib'];
+  const site = withTexts({ [english]: '@misc{a, title = {A}}\n@misc{b, title = {B}}\n@misc{c, title = {C}}\n', [chinese]: '@misc{b, title = {乙}}\n@misc{a, title = {甲}}\n' });
+  const open = (paper: number, bib: string) => ({ view: { kind: 'page' as const, page: 'publications', paper, bib }, shown: 'publications' });
+  assert.deepEqual(followOpened(site, site, open(0, english), 'content_zh').view, open(1, chinese).view);
+  assert.deepEqual(followOpened(site, site, open(0, chinese), 'content').view, open(1, english).view);
+  assert.deepEqual(followOpened(site, site, open(2, english), 'content_zh').view, { kind: 'page', page: 'publications' });
 });

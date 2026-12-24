@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Globe, Redo2, Search, Undo2 } from 'lucide-react';
 import { useStore } from 'zustand';
-import { followPaper } from '../model/papers.ts';
+import { bibFileOf } from '../model/papers.ts';
 import { changedPaths, getFile, nameIn, type ProjectFiles } from '../model/project.ts';
 import type { Session } from '../model/session.ts';
 import { blogFolder, CONFIG, HOME, languagesOf, listOf, pagesOf, textOf } from '../model/site.ts';
@@ -11,7 +11,7 @@ import { isLarge } from '../model/search.ts';
 import { isTemplate } from '../model/starter.ts';
 import type { Place } from '../model/places.ts';
 import { EditRefused, hasFile, readTable, rewriteFile } from '../model/toml.ts';
-import { fromAddress, toAddress } from '../model/view-address.ts';
+import { followOpened, fromAddress, toAddress } from '../model/view-address.ts';
 import icon from '../icon.svg';
 import logo from '../logo.svg';
 import ActionsMenu from './ActionsMenu.tsx';
@@ -21,7 +21,7 @@ import { SkippedDialog } from './ManageDialogs.tsx';
 import NamesPanel from './NamesPanel.tsx';
 import PagePanel, { LinkPanel } from './PagePanel.tsx';
 import PagesPanel from './PagesPanel.tsx';
-import PapersPanel, { bibFileOf } from './PapersPanel.tsx';
+import PapersPanel from './PapersPanel.tsx';
 import PeoplePanel from './PeoplePanel.tsx';
 import LookPanel from './LookPanel.tsx';
 import Preview, { type Revealed } from './Preview.tsx';
@@ -41,10 +41,15 @@ interface OpenPlace {
   view: View;
   /** The files in which a paper has this position */
   files: ProjectFiles;
-  /** Another one with everything that is opened, but not when the open paper gets another position */
+  /** Another one with everything that is opened, but not when what is open gets another address */
   count: number;
-  hasMoved?: boolean;
+  /** The open post after it got another address */
+  moved?: string;
 }
+
+/** Steps of the browser differ in more than the language. */
+const withoutLanguage = (address: string) => address.replace(/&language=.*$/, '');
+const postIn = (address: string) => nameIn(new URLSearchParams(address.slice(1)).get('post') ?? '');
 
 interface BuilderProps {
   session: Session;
@@ -55,7 +60,7 @@ interface BuilderProps {
 export default function Builder({ session, inBrowser }: BuilderProps) {
   const { files, past, future, status, clashes, updated, failed: unsaved, legacy } = useStore(session.store);
   const [locale, setLocale] = useState(firstLocale);
-  const [opened] = useState(() => fromAddress(window.location.hash));
+  const [opened] = useState(() => fromAddress(files, window.location.hash));
   const [code, setCode] = useState(opened?.language ?? '');
   const [placed, setPlaced] = useState<OpenPlace>(() => ({ view: opened?.view ?? { kind: 'page', page: HOME }, files, count: 0 }));
   const { view } = placed;
@@ -76,10 +81,15 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
   const t = useMemo(() => translator(locale), [locale]);
   const languages = useMemo(() => languagesOf(files), [files]);
   const language = languages.find((other) => other.code === code) ?? languages.find((other) => other.code === locale && !code) ?? languages[0];
-  if (view.kind === 'page' && view.paper !== undefined && placed.files !== files) {
-    const bib = bibFileOf(files, view.page, language.folder);
-    const paper = followPaper(placed.files.texts[bib], files.texts[bib], view.paper);
-    setPlaced({ ...placed, files, ...(paper !== view.paper && { view: { ...view, paper }, hasMoved: true }) });
+  // A language can have a file of its own, with the papers in another order
+  const hasOtherBib = view.kind === 'page' && view.paper !== undefined && view.bib !== bibFileOf(files, view.page, language.folder);
+  if (placed.files !== files || hasOtherBib) {
+    const post = view.kind === 'page' && wanted?.file.endsWith('.md') ? nameIn(wanted.file) : undefined;
+    const next = followOpened(placed.files, files, { view, post, shown: shownPage }, language.folder);
+    const hasMoved = next.post !== undefined && next.post !== post;
+    setPlaced({ ...placed, files, view: next.view, ...(hasMoved && { moved: next.post }) });
+    setShownPage(next.shown);
+    if (hasMoved) setWanted({ file: `${language.folder}/${next.post}` });
   }
   const { pages, issues, onPage, failed } = useRender(files, languages, shownPage, language);
   const menu = pagesOf(files, language);
@@ -96,10 +106,14 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
     localStorage.setItem(LOCALE_KEY, locale);
   }, [locale]);
 
-  const setView = useCallback((next: View) => setPlaced((before) => {
-    const isSame = before.view.kind === 'page' && next.kind === 'page' && before.view.page === next.page && before.view.paper === next.paper;
-    return { view: next, files: session.store.getState().files, count: before.count + (isSame ? 0 : 1) };
-  }), [session]);
+  const setView = useCallback((wanted: View) => {
+    const { files } = session.store.getState();
+    const next = wanted.kind === 'page' && wanted.paper !== undefined ? { bib: bibFileOf(files, wanted.page, language.folder), ...wanted } : wanted;
+    setPlaced((before) => {
+      const isSame = before.view.kind === 'page' && next.kind === 'page' && before.view.page === next.page && before.view.paper === next.paper && before.view.bib === next.bib;
+      return { view: next, files, count: before.count + (isSame ? 0 : 1) };
+    });
+  }, [session, language.folder]);
   const show = useCallback((next: View) => {
     setView(next);
     setRefused({});
@@ -122,7 +136,7 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
     if (file.endsWith('.bib')) {
       const page = all.find((other) => other.type === 'publication' && nameIn(bibFileOf(current, other.name, 'content')) === name);
       // The papers of a single section have no form, only their text
-      setView(page ? { kind: 'page', page: page.name, paper } : { kind: 'problems' });
+      setView(page ? { kind: 'page', page: page.name, ...(paper !== undefined && { paper, bib: file }) } : { kind: 'problems' });
       if (follows && page) setShownPage(page.name);
     } else if (name === 'config.toml') {
       const [part, index] = path ?? [];
@@ -141,8 +155,9 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
       if (follows && page) setShownPage(postAddress(current, name) ?? page.name);
     }
     const language = languagesOf(current).find(({ folder }) => file.startsWith(`${folder}/`));
-    // Some settings are in content/config.toml for all languages
-    if (follows && language && !file.endsWith('.bib') && file !== CONFIG) setCode(language.code);
+    // Some settings are in content/config.toml for all languages, and most papers are in one file
+    const isBib = file.endsWith('.bib');
+    if (language && (isBib ? language.folder !== 'content' : follows && file !== CONFIG)) setCode(language.code);
     setRefused({});
     setWanted(place);
     setPane('edit');
@@ -269,18 +284,22 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
   const isPost = page?.type === 'blog' && wanted?.file.endsWith('.md') && nameIn(wanted.file).startsWith(`${blogFolder(files, page.name)}/`) && languages.some(({ folder }) => [folder, 'content'].some((each) => hasFile(files, `${each}/${nameIn(wanted.file)}`)));
   const post = isPost ? `${language.folder}/${nameIn(wanted!.file)}` : undefined;
 
-  const address = toAddress({ view, post, language: languages.length > 1 ? language.code : undefined });
+  const address = toAddress(files, { view, post, language: languages.length > 1 ? language.code : undefined });
+  const last = useRef({ count: placed.count, isBack: false });
   useEffect(() => {
-    if (window.location.hash === address) return;
-    // The first address, another language and a paper that has moved are no steps to go back to
-    const [before, now] = [fromAddress(window.location.hash), fromAddress(address)];
-    const isStep = before && !placed.hasMoved && (JSON.stringify(before.view) !== JSON.stringify(now?.view) || (before.post && nameIn(before.post)) !== (now?.post && nameIn(now.post)));
-    window.history[isStep ? 'pushState' : 'replaceState'](null, '', address);
-  }, [address, placed.hasMoved]);
+    const { count, isBack } = last.current;
+    last.current = { count: placed.count, isBack: false };
+    const { hash } = window.location;
+    if (hash === address) return;
+    // The first address, what somebody goes back to, another language and another address of what is open are no steps to go back to
+    const isOther = placed.count === count ? ![postIn(hash), placed.moved].includes(postIn(address)) : withoutLanguage(hash) !== withoutLanguage(address);
+    window.history[hash && !isBack && isOther ? 'pushState' : 'replaceState'](null, '', address);
+  }, [address, placed]);
   useEffect(() => {
     const goBack = () => {
-      const before = fromAddress(window.location.hash);
+      const before = fromAddress(session.store.getState().files, window.location.hash);
       if (!before) return;
+      last.current.isBack = true;
       setView(before.view);
       setWanted(before.post ? { file: before.post } : undefined);
       if (before.language) setCode(before.language);

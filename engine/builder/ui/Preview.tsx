@@ -60,7 +60,9 @@ export default function Preview({ pages, texts, failed, page, onPage, onSearch, 
   const send = useCallback((message: ToFrame) => frame.current?.contentWindow?.postMessage(message, '*'), []);
   // The first language is at "/cv/", every other one in a folder of its own, as in "/zh/cv/"
   const folder = language === languages[0] ? '' : `${language.code}/`;
-  const html = pages?.[page === HOME ? `${folder}index.html` : `${folder}${page}/index.html`] ?? pages?.[`${folder}index.html`];
+  const drawn = (name: string) => pages?.[name === HOME ? `${folder}index.html` : `${folder}${name}/index.html`];
+  // What is on display stays until a new page is drawn. For one that is gone, it is the page above it.
+  const html = drawn(page) ?? (texts && (drawn(page.replace(/\/.*$/, '')) ?? drawn(HOME)));
   const css = pages?.[CUSTOM_CSS];
   const isDrawn = html !== undefined;
   const original = post && [`content/${nameIn(post)}`, ...languages.map((other) => `${other.folder}/${nameIn(post)}`)].find((file) => file !== post && hasFile(files, file));
