@@ -6,7 +6,7 @@ import { isInCode } from '../model/highlight.ts';
 import { isVideoFile } from '../../site/lib/videos.ts';
 import { freePath, withFile, type ProjectFiles } from '../model/project.ts';
 import { changeBetween, placeAfter } from '../model/text-change.ts';
-import { addBox, addFootnote, addFormula, addLink, addSource, changeIndent, continueBlock, insertBlock, insertFormatted, insertText, isAddress, linkTo, pictureAt, toggleBlock, toggleMark, writePicture, type PictureLine, type Writing } from '../model/writing.ts';
+import { addBox, addFootnote, addFormula, addLink, addSource, changeIndent, continueBlock, endCode, insertBlock, insertFormatted, insertText, isAddress, linkTo, pictureAt, toggleBlock, toggleMark, writePicture, type PictureLine, type Writing } from '../model/writing.ts';
 import ActionsMenu from './ActionsMenu.tsx';
 import { TextInput, useDraft } from './controls.tsx';
 import { FileButton, LibraryDialog, toAssetPath, toSiteAddress, useUpload } from './files.tsx';
@@ -217,7 +217,8 @@ export default function MarkdownEditor({ id, label, value, onChange, onFocus, on
       event.preventDefault();
       return run();
     }
-    const next = event.altKey ? undefined : event.key === 'Enter' && !event.shiftKey ? continueBlock(writing()) : event.key === 'Tab' && !isLast ? changeIndent(writing(), !event.shiftKey) : undefined;
+    const change = { Enter: event.shiftKey ? undefined : continueBlock, Tab: isLast ? undefined : (here: Writing) => changeIndent(here, !event.shiftKey), '`': endCode, '~': endCode }[event.key];
+    const next = event.altKey ? undefined : change?.(writing(), event.key);
     if (!next) return;
     event.preventDefault();
     apply(next);

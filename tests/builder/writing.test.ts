@@ -3,7 +3,7 @@ import { describe, test } from 'node:test';
 import fc from 'fast-check';
 import { isInCode, readLines, readTokens } from '../../engine/builder/model/highlight.ts';
 import { changeBetween, placeAfter, withLineEnds } from '../../engine/builder/model/text-change.ts';
-import { addBox, addFootnote, addFormula, addLink, addSource, changeIndent, continueBlock, insertBlock, insertFormatted, insertText, lengthOf, linkTo, pictureAt, toggleBlock, toggleMark, writePicture, type Writing } from '../../engine/builder/model/writing.ts';
+import { addBox, addFootnote, addFormula, addLink, addSource, changeIndent, continueBlock, endCode, insertBlock, insertFormatted, insertText, lengthOf, linkTo, pictureAt, toggleBlock, toggleMark, writePicture, type Writing } from '../../engine/builder/model/writing.ts';
 
 /** Square brackets in the examples show the selection, and one bar shows the cursor. */
 function read(marked: string): Writing {
@@ -120,6 +120,31 @@ describe('Enter and Tab', () => {
     assert.equal(tab('```|\na\n```'), '```|\na\n```');
   });
 
+  test('indent code that is in a box, a quote or a list', () => {
+    assert.equal(tab('> [!NOTE]\n> ```\n> def f(x):\n> |\n> ```'), '> [!NOTE]\n> ```\n> def f(x):\n>     |\n> ```');
+    assert.equal(back('> ```\n>     x|\n> ```'), '> ```\n> x|\n> ```');
+    assert.equal(enter('> ```\n>     x|\n> ```'), '> ```\n>     x\n>     |\n> ```');
+    assert.equal(enter('> ```python|\n> x\n> ```'), '> ```python\n> |\n> x\n> ```');
+    const list = '- one\n    - two\n        ```\n        x';
+    assert.equal(tab(`${list}|`), '- one\n    - two\n        ```\n            x|');
+    // Code never leaves its list
+    assert.equal(back('- one\n  ```\n    x|'), '- one\n  ```\n  x|');
+    assert.equal(enter(`${list}|`), `${list}\n        |`);
+    assert.equal(enter('1. ```python|'), '1. ```python\n   |');
+    assert.equal(tab('⟦> ```\n> a\n>\n> b\n> ```⟧'), '⟦> ```\n>     a\n>\n>     b\n> ```⟧');
+  });
+
+  test('code ends where its last signs are typed, also below an indented line', () => {
+    const end = (marked: string, typed?: string) => show(endCode(read(marked), typed));
+    assert.equal(end('```python\ndef f():\n    return 1\n    ``|', '`'), '```python\ndef f():\n    return 1\n```|');
+    assert.equal(end('> ~~~\n>     x\n>     ~~|', '~'), '> ~~~\n>     x\n> ~~~|');
+    assert.equal(end('- ```\n      x\n      ``|\n\nText', '`'), '- ```\n      x\n  ```|\n\nText');
+    for (const other of ['```\n    a``|', '```\n    `|', '````\n    ``|', 'Text ``|', '``|']) assert.equal(end(other, '`'), undefined, other);
+    // On a phone, only Enter can be heard
+    assert.equal(enter('```\n    x\n    ```|'), '```\n    x\n```\n|');
+    assert.equal(enter('> ```\n>     x\n>     ```|'), '> ```\n>     x\n> ```\n> |');
+  });
+
   test('move a point in and out, and count again', () => {
     assert.equal(tab('1. one\n2. two|'), '1. one\n   1. two|');
     assert.equal(back('1. one\n   1. two|'), '1. one\n2. two|');
@@ -217,6 +242,32 @@ describe('links, blocks and notes', () => {
     assert.equal(plain('- |', 'a\n- b'), '- a\n- b|');
   });
 
+  test('what is pasted into code stays in its box or list', () => {
+    const paste = (marked: string, pasted: string) => show(insertText(read(marked), pasted));
+    assert.equal(paste('> ```\n> |\n> ```', 'a\n    b'), '> ```\n> a\n>     b|\n> ```');
+    assert.equal(paste('> ```\n> |\n> ```', 'a\n> b'), '> ```\n> a\n> b|\n> ```');
+    assert.equal(paste('- ```\n  |\n  ```', 'a\nb'), '- ```\n  a\n  b|\n  ```');
+    assert.equal(paste('```\n|\n```', 'a\n\nb'), '```\na\n\nb|\n```');
+  });
+
+  test('what is pasted into a cell never breaks the table', () => {
+    // The bar is a sign of tables, so here a caret is the cursor
+    const paste = (marked: string, pasted: string, insert = insertText) => {
+      const start = marked.indexOf('^');
+      const next = insert({ text: marked.replace('^', ''), start, end: start }, pasted);
+      return `${next.text.slice(0, next.end)}^${next.text.slice(next.end)}`;
+    };
+    const head = '| A | B |\n| --- | --- |\n';
+    assert.equal(paste(`${head}| 1^ | 2 |`, '0.12\n'), `${head}| 10.12^ | 2 |`);
+    assert.equal(paste(`${head}| ^ | 2 |`, ' a\n\nb'), `${head}| a b^ | 2 |`);
+    assert.equal(paste('| A^ | B |\n| --- | --- |', 'a\nb'), '| Aa b^ | B |\n| --- | --- |');
+    assert.equal(paste('> A | B\n> --- | ---\n> 1 | ^', 'a\nb'), '> A | B\n> --- | ---\n> 1 | a b^');
+    assert.equal(paste(`${head}| ^ | 2 |`, 'One\n\nTwo', insertFormatted), `${head}| One Two^ | 2 |`);
+    // Another table does not fit into a cell, so it goes behind this one
+    assert.equal(paste(`${head}| ^ | 2 |\n| 3 | 4 |\n\nText`, '| 5 |\n| --- |', insertFormatted), `${head}|  | 2 |\n| 3 | 4 |\n\n| 5 |\n| --- |\n\n^Text`);
+    for (const other of ['A | B^\n\nText', `Text^\n${head}`, `${head}| 1 | 2 |\n\nText^`]) assert.equal(paste(other, 'a\nb'), other.replace('^', 'a\nb^'));
+  });
+
   test('a pasted list or heading takes the place of a sign without words', () => {
     const formatted = (marked: string, words: string) => show(insertFormatted(read(marked), words));
     assert.equal(formatted('- |', '- x\n- y'), '- x\n- y|');
@@ -255,6 +306,20 @@ describe('the drawn copy', () => {
       assert.equal(lines.map((line) => line.text).join('\n'), text);
       for (const line of lines) assert.equal(readTokens(line).map((token) => token.text).join(''), line.text);
     }), { numRuns: 1000 });
+  });
+
+  test('knows code in lists, quotes and boxes, and where it ends', () => {
+    const kinds = (text: string) => readLines(text).map(({ kind }) => kind[0]).join('');
+    assert.equal(kinds('> ```\n> a\n>\n> ```\n> b'), 'fccft');
+    assert.equal(kinds('- a\n    - b\n        ```\n        c\n        ```\n- d'), 'ttfcft');
+    assert.equal(kinds('1. ```js\n   c\n   ```'), 'fcf');
+    assert.equal(kinds('> $$\n> x\n> $$\n> a'), 'fmft');
+    // Code ends with the quote or the point that it is in
+    assert.equal(kinds('> ```\n> a\nText'), 'fct');
+    assert.equal(kinds('- ```\n  a\nText'), 'fct');
+    // Four spaces make code of another kind, which has no signs
+    assert.equal(kinds('    ```\n    a'), 'tt');
+    assert.deepEqual(readTokens(readLines('> ```\n> a')[1]), [{ text: '> ', kind: 'sign' }, { text: 'a', kind: 'code' }]);
   });
 
   test('knows code', () => {

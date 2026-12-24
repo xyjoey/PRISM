@@ -1,5 +1,5 @@
 // What the buttons and keys of a text do: from a text with its selection to the next one.
-import { isInCode, readLines, type Line } from './highlight.ts';
+import { isInCode, isSignOf, lineAt, QUOTE, readLines, type Line } from './highlight.ts';
 
 /** A text with its cursor, or with a selection from `start` to `end`. */
 export interface Writing {
@@ -11,7 +11,6 @@ export interface Writing {
 /** Signs at the start of a line that make it a heading, a point of a list or a quote */
 const BLOCK = /^([ \t]*)(#{1,6}[ \t]+|[-*+][ \t]+(?:\[[ xX]\][ \t]+)?|\d{1,9}[.)][ \t]+|>[ \t]?)/;
 const POINT = /^([ \t]*)([-*+]|(\d{1,9})([.)]))([ \t]+)(\[[ xX]\][ \t]+)?/;
-const QUOTE = /^(?:[ \t]*>[ \t]?)+/;
 const ADDRESS = /^(?:https?:\/\/|mailto:)\S+$/i;
 /** The start of an address, which may still wait for its rest */
 const SCHEME = /^\s*(?:https?:\/\/|mailto:)/i;
@@ -178,13 +177,29 @@ const pointIn = (line: string): Point | undefined => {
   return all === undefined ? undefined : { indent: indent.length, width: all.length - box.length, ...(number && { number: Number(number) }) };
 };
 
+/**
+ * Signs that end code go below those that start it. Below indented code they would stand further to the right, and be code themselves.
+ * `typed` is the key that is about to complete them.
+ */
+export function endCode({ text, start, end }: Writing, typed = ''): Writing | undefined {
+  const { kind, quote = '', block } = lineAt(text, start);
+  const from = lineStart(text, start) + quote.length;
+  const words = text.slice(from, start) + typed + text.slice(end, lineEnd(text, end));
+  if (kind !== 'code' || start < from || !isSignOf(block!.sign, words)) return undefined;
+  return put({ text, start: from, end: lineEnd(text, end) }, ' '.repeat(block!.width) + words.trim());
+}
+
 /** Enter in a list or quote starts the next point, and in an empty one it ends the list. Code keeps its indent. Nothing if Enter does what it always does. */
 export function continueBlock(writing: Writing): Writing | undefined {
   const { text, start, end } = writing;
   const from = lineStart(text, start);
   if (isInCode(text, start)) {
-    const [space] = /^[ \t]*/.exec(text.slice(from, start))!;
-    return space ? put(writing, `\n${space}`) : undefined;
+    const { quote = '', block } = lineAt(text, start);
+    if (start < from + quote.length) return undefined;
+    const ended = endCode(writing);
+    const [space] = ended ? [''] : /^[ \t]*/.exec(text.slice(from + quote.length, start))!;
+    const next = quote + space.padEnd(block!.width);
+    return ended || next ? put(ended ?? writing, `\n${next}`) : undefined;
   }
   if (start !== end) return undefined;
   const line = text.slice(from, lineEnd(text, start));
@@ -234,7 +249,13 @@ function movePoints(above: string[], lines: string[], isDeeper: boolean): string
 
 /** Lines of code further to the right or left. The signs around the code stay where they are. */
 const moveCode = (lines: Line[], isDeeper: boolean) =>
-  lines.map(({ text, kind }) => (kind !== 'code' && kind !== 'math' ? text : isDeeper ? (text.trim() || lines.length === 1 ? `    ${text}` : text) : text.replace(/^(?:\t| {1,4})/, '')));
+  lines.map(({ text, kind, quote = '', block }) => {
+    if (kind !== 'code' && kind !== 'math') return text;
+    const from = quote.length + block!.width;
+    const [around, words] = [text.slice(0, from), text.slice(from)];
+    if (isDeeper) return words.trim() || lines.length === 1 ? `${around.padEnd(from)}    ${words}` : text;
+    return around + words.replace(/^(?:\t| {1,4})/, '');
+  });
 
 /** Tab makes a point of a list part of the one above, and Shift+Tab takes it out again. Both move lines of code, too. Nothing elsewhere. */
 export function changeIndent({ text, start, end }: Writing, isDeeper: boolean): Writing | undefined {
@@ -286,19 +307,35 @@ function putBlock(text: string, { start, end }: Piece, block: string, select?: [
   return { text: before + written + gap + below, start: from ?? behind, end: to ?? behind };
 }
 
-/** Puts something into a paragraph of its own. It never cuts a sentence, a selection or code in two, but goes behind it. In a quote or box it stays in there, unless it is a box itself. */
+const DASHES = /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/;
+
+/** The end of the table that has a row at this place. A table goes from the line above its dashes to the next empty line. */
+function tableEnd(text: string, at: number): number | undefined {
+  const row = text.slice(0, at).split('\n').length - 1;
+  const lines = text.split('\n').map((line) => line.replace(QUOTE, ''));
+  const first = lines.slice(0, row).findLastIndex((line) => !line.trim()) + 1;
+  const behind = lines.findIndex((line, index) => index >= row && !line.trim());
+  const dashes = lines.slice(first, behind < 0 ? undefined : behind).findIndex((line) => line.includes('|') && DASHES.test(line)) + first;
+  if (dashes <= first || row < dashes - 1 || isInCode(text, at)) return undefined;
+  return behind < 0 ? text.length : text.split('\n').slice(0, behind).join('\n').length;
+}
+
+/** The end of the code, formula or table around a place */
+function blockEnd(text: string, at: number): number | undefined {
+  if (!isInCode(text, at)) return tableEnd(text, at);
+  const row = text.slice(0, at).split('\n').length;
+  const behind = readLines(text).findIndex(({ kind }, index) => index >= row && kind === 'text');
+  return behind < 0 ? text.length : text.split('\n').slice(0, behind).join('\n').length;
+}
+
+/** Puts something into a paragraph of its own. It never cuts a sentence, a selection, a table or code in two, but goes behind it. In a quote or box it stays in there, unless it is a box itself. */
 export function insertBlock({ text, end }: Writing, block: string, select?: [number, number]): Writing {
-  let from = lineStart(text, end);
-  let to = lineEnd(text, end);
-  if (isInCode(text, end)) {
-    const lines = readLines(text);
-    const behind = lines.findIndex(({ kind }, index) => index >= text.slice(0, end).split('\n').length && kind === 'text');
-    from = to = behind < 0 ? text.length : text.split('\n').slice(0, behind).join('\n').length;
-    return putBlock(text, { start: from, end: to }, block, select);
-  }
-  const quote = quoteAt(text, end);
-  const words = Math.max(end, from + quote.length);
-  if (text.slice(from + quote.length, words).trim()) from = to;
+  const at = blockEnd(text, end) ?? end;
+  let from = lineStart(text, at);
+  let to = lineEnd(text, at);
+  const quote = quoteAt(text, at);
+  const words = Math.max(at, from + quote.length);
+  if (at !== end || text.slice(from + quote.length, words).trim()) from = to;
   else if (text.slice(words, to).trim()) to = from;
   return putBlock(text, { start: from, end: to }, block, select, QUOTE.test(block) ? '' : quote);
 }
@@ -344,10 +381,16 @@ export function addBox(writing: Writing, head: string, example: string): Writing
 
 const isBlock = (line: string) => BLOCK.test(line) || /^\s*(?:\||```|\$\$)/.test(line);
 
-/** Writes a text at the cursor. In a quote, a box or a list, all of its lines stay in there. A list takes the place of a point that is still empty, and so does any block with a heading. */
+/** Writes a text at the cursor. In a cell of a table it becomes one line. In a quote, a box or a list, all of its lines stay in there. A list takes the place of a point that is still empty, and so does any block with a heading. */
 export function insertText(writing: Writing, pasted: string): Writing {
   const { text, start, end } = writing;
-  if (isInCode(text, start)) return put(writing, pasted);
+  if (isInCode(text, start)) {
+    const { quote = '', block } = lineAt(text, start);
+    const [, ...others] = pasted.split('\n');
+    const isWhole = others.every((line) => line.startsWith(quote.trimEnd()));
+    return put(writing, quote && isWhole ? pasted : pasted.replaceAll('\n', `\n${quote}${' '.repeat(block!.width)}`));
+  }
+  if (tableEnd(text, start) !== undefined) return put(writing, pasted.trim().replace(/\s*\n\s*/g, ' '));
   const from = lineStart(text, start);
   const { quote, space, signs, words, indent } = startOf(text.slice(from, start));
   const [first, ...rest] = (quote ? pasted.replace(QUOTE, '') : pasted).split('\n');
@@ -364,6 +407,7 @@ export function insertFormatted(writing: Writing, markdown: string): Writing {
   const { text, start, end } = writing;
   const pasted = markdown.trim();
   const [first, last] = [pasted.split('\n')[0], pasted.split('\n').at(-1)!];
+  if (tableEnd(text, start) !== undefined) return isBlock(first) && first !== last ? insertBlock(writing, pasted) : insertText(writing, pasted);
   const { quote, space, signs, words, indent } = startOf(text.slice(lineStart(text, start), start));
   const gap = `\n${quote.trimEnd()}\n${quote}${indent}`;
   const apart = POINT.test(signs) && POINT.test(first) ? `\n${quote}${space}- ` : gap;

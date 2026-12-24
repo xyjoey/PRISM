@@ -16,8 +16,8 @@ interface WritingAreaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   rows: number;
 }
 
-const Line = memo(function Line({ text, kind }: { text: string; kind: LineKind }) {
-  const line = { text, kind };
+const Line = memo(function Line({ text, kind, quote }: { text: string; kind: LineKind; quote?: string }) {
+  const line = { text, kind, quote };
   return (
     <div data-kind={kind === 'text' ? (isHeading(line) ? 'heading' : undefined) : 'code'}>
       {text === '' ? <br /> : readTokens(line).map((token, index) => (token.kind ? <span key={index} className={`token-${token.kind}`}>{token.text}</span> : token.text))}
@@ -109,7 +109,7 @@ export default function WritingArea({ area, places, value, rows, className = '',
   return (
     <div className={`writing-area ${className}`} data-plain={isPlain ? '' : undefined}>
       <div ref={copy} className="writing-copy" aria-hidden style={{ '--rows': rows } as React.CSSProperties}>
-        {lines.map((line, index) => <Line key={index} {...line} />)}
+        {lines.map(({ text, kind, quote }, index) => <Line key={index} text={text} kind={kind} quote={quote} />)}
       </div>
       <textarea ref={area} value={value} {...rest} />
     </div>
