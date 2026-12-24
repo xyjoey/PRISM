@@ -46,7 +46,7 @@ export default function PagePanel({ page }: { page: Page }) {
     tell(t('duplicatedHidden'));
   };
   const changeAddress = (address: string) => {
-    if (editMany(t('changeAddress'), (all) => renamePageAddress(all, page.name, address, readOnly), t('newAddress', { address }))) show({ kind: 'page', page: address });
+    editMany(t('changeAddress'), (all) => renamePageAddress(all, page.name, address, readOnly), t('newAddress', { address }));
   };
   const actions = [
     ...(canDuplicate(page) ? [{ name: t('duplicate'), icon: CopyPlus, run: duplicate }] : []),
@@ -167,14 +167,15 @@ function PageContent({ page, file, head }: { page: Page; file: string; head: Rea
 function SectionsEditor({ page, file, schema }: { page: string; file: string; schema: z.ZodType }) {
   const { files, language, locale, t, edit, goTo, reveal } = useStudio();
   const [adding, setAdding] = useState(false);
-  const [deleting, setDeleting] = useState<number | null>(null);
-  const [open, setOpen] = useOpenItem(file, ['sections']);
+  const { keys, open, setOpen } = useOpenItem(file, ['sections']);
+  const [askingFor, setAskingFor] = useState<number>();
+  const deleting = askingFor === undefined ? -1 : keys.indexOf(askingFor);
   const sections = listOf(readTable(files, file)?.sections);
   const element = (unwrap(schema) as z.ZodArray<z.ZodType>).element;
   const nameOf = (index: number) => textOf(sections[index].title) || optionName(textOf(sections[index].type), locale);
   const remove = (index: number, onlyHere?: boolean) => {
-    setDeleting(null);
-    if (edit(t('deleted', { what: nameOf(index) }), (all) => removeSection(all, page, language.folder, index, onlyHere))) setOpen(null);
+    setAskingFor(undefined);
+    edit(t('deleted', { what: nameOf(index) }), (all) => removeSection(all, page, language.folder, index, onlyHere));
   };
   if (isBorrowed(files, file, 'sections')) return <div className="items"><div className="items-head"><h3>{t('sections')}</h3></div><NotTranslated names={[`${page}.toml`]} list="sections" /></div>;
 
@@ -187,11 +188,8 @@ function SectionsEditor({ page, file, schema }: { page: string; file: string; sc
       {sections.length === 0 && <EmptyList file={file} path={['sections']} label={t('sections')} />}
       <Sortable
         names={sections.map((_, index) => nameOf(index))}
-        onMove={(from, to) => {
-          if (!edit(t('sections'), (all) => arrangeSections(all, page, language.folder, moved(sections.length, from, to)))) return false;
-          if (open !== null) setOpen(moved(sections.length, from, to).indexOf(open));
-          return true;
-        }}
+        keys={keys}
+        onMove={(from, to) => edit(t('sections'), (all) => arrangeSections(all, page, language.folder, moved(sections.length, from, to)))}
       >
         {(index, handle) => {
           const type = textOf(sections[index].type);
@@ -213,26 +211,26 @@ function SectionsEditor({ page, file, schema }: { page: string; file: string; sc
                   <small>{optionName(type, locale)}</small>
                   <ChevronDown size={16} />
                 </button>
-                <button type="button" className="quiet square" aria-label={`${t('delete')}: ${nameOf(index)}`} onClick={() => (othersWithSection(files, page, language.folder, index).length > 0 ? setDeleting(index) : remove(index))}>
+                <button type="button" className="quiet square" aria-label={`${t('delete')}: ${nameOf(index)}`} onClick={() => (othersWithSection(files, page, language.folder, index).length > 0 ? setAskingFor(keys[index]) : remove(index))}>
                   <Trash2 size={16} />
                 </button>
               </div>
               {isOpen && (
                 <div className="item-body">
                   <SchemaForm schema={element} file={file} path={['sections', index]} skip={['type']} />
-                  <button type="button" className="quiet copy" onClick={() => edit(t('duplicated', { what: nameOf(index) }), (all) => duplicateSection(all, page, language.folder, index, copyName)) && setOpen(index + 1)}><CopyPlus size={16} />{t('duplicate')}</button>
+                  <button type="button" className="quiet copy" onClick={() => edit(t('duplicated', { what: nameOf(index) }), (all) => duplicateSection(all, page, language.folder, index, copyName)) && goTo({ file, path: ['sections', index + 1, 'title'] })}><CopyPlus size={16} />{t('duplicate')}</button>
                 </div>
               )}
             </div>
           );
         }}
       </Sortable>
-      {deleting !== null && (
-        <Dialog title={t('deleteWhat', { what: t('quoted', { what: nameOf(deleting) }) })} onClose={() => setDeleting(null)}>
+      {deleting >= 0 && (
+        <Dialog title={t('deleteWhat', { what: t('quoted', { what: nameOf(deleting) }) })} onClose={() => setAskingFor(undefined)}>
           <p>{t('sectionElsewhere', { languages: othersWithSection(files, page, language.folder, deleting).map((other) => languageIn(other, locale)).join(t('listSign')) })}</p>
           <p className="note">{t('deleteManyText')}</p>
           <footer>
-            <button type="button" onClick={() => setDeleting(null)}>{t('cancel')}</button>
+            <button type="button" onClick={() => setAskingFor(undefined)}>{t('cancel')}</button>
             <button type="button" className="danger" onClick={() => remove(deleting, true)}>{t('onlyInOne', { language: languageIn(language, locale) })}</button>
             <button type="button" className="danger" onClick={() => remove(deleting)}>{t('inAllLanguages')}</button>
           </footer>
@@ -275,8 +273,8 @@ function kindsOf(schema: z.ZodType): string[] {
 export function LinkPanel({ index }: { index: number }) {
   const { files, language, t } = useStudio();
   const [isAsking, setAsking] = useState(false);
-  const page = pagesOf(files, language).find((entry) => entry.index === index);
-  if (!page) return null;
+  const page = pagesOf(files, language)[index];
+  if (page?.link === undefined) return null;
   const navigation = (unwrap(configSchema.shape.navigation) as z.ZodArray<z.ZodType>).element;
 
   return (

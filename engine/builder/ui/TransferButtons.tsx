@@ -12,9 +12,12 @@ import PublishDialog from './PublishDialog.tsx';
 import { useStudio } from './studio.ts';
 import type { WordKey } from './words.ts';
 
-/** Opens a zip file that was chosen somewhere else. */
+/** What other parts of the Builder ask for */
 export interface Opener {
+  /** Opens a zip file that was chosen somewhere else. */
   open: (file: File) => void;
+  /** Asks before a change that takes the place of the whole website. */
+  replace: (title: WordKey, change: () => void) => void;
 }
 
 /** Takes the project in and out as one file, and says what the user should know about it. */
@@ -22,7 +25,7 @@ export default function TransferButtons({ ref, session, inBrowser }: { ref: Ref<
   const { files, locale, t } = useStudio();
   const { manifest } = files;
   const isOnline = useMemo(() => onlineOf({ manifest }) !== undefined, [manifest]);
-  const [question, setQuestion] = useState<OpenedFiles | null>(null);
+  const [question, setQuestion] = useState<{ title: WordKey; change: (about: string) => void } | null>(null);
   const [message, setMessage] = useState<{ title: WordKey; notes: Note[]; about: string[] } | null>(null);
   const [published, setPublished] = useState<{ notes: Note[]; count: number } | null>(null);
   const [moved, setMoved] = useState<{ moved: Moved; notes: Note[]; about: string[] } | null>(null);
@@ -55,21 +58,30 @@ export default function TransferButtons({ ref, session, inBrowser }: { ref: Ref<
   const open = async (file: File) => {
     const opened = await openZip(file);
     if (isUntouched(files)) show(opened);
-    else setQuestion(opened);
+    else setQuestion({ title: 'openProject', change: (about) => show(opened, about) });
   };
-  const replace = async (opened: OpenedFiles) => {
+  const replace = async ({ title, change }: NonNullable<typeof question>) => {
     setQuestion(null);
     let folder: string | undefined;
     try {
       folder = await session.keep();
     } catch {
-      return setMessage({ title: 'openProject', notes: [], about: [t('notReplaced')] });
+      return setMessage({ title, notes: [], about: [t('notReplaced')] });
     }
-    show(opened, folder ? t('replacedFolder', { folder }) : t('replacedBrowser'));
+    change(folder ? t('replacedFolder', { folder }) : t('replacedBrowser'));
   };
 
   const openFile = (file: File) => void run('openProject', () => open(file));
-  useImperativeHandle(ref, () => ({ open: openFile }));
+  useImperativeHandle(ref, () => ({
+    open: openFile,
+    replace: (title, change) => setQuestion({
+      title,
+      change: (about) => {
+        change();
+        setMessage({ title, notes: [], about: [about] });
+      },
+    }),
+  }));
 
   return (
     <>

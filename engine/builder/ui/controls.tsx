@@ -1,8 +1,8 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ChangeEvent, type CompositionEvent, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ChangeEvent, type CompositionEvent, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject, type SyntheticEvent } from 'react';
 import { Check, ChevronDown, CircleHelp } from 'lucide-react';
 import type { Issue } from '../../schema/index.ts';
 import { advice } from '../model/advice.ts';
-import { changeBetween } from '../model/text-change.ts';
+import { changeBetween, samePlace } from '../model/text-change.ts';
 import { useStudio } from './studio.ts';
 
 /** Texts whose cursor is remembered, as many as there are steps to take back */
@@ -36,19 +36,25 @@ export function useDraft<Extra extends unknown[]>(element: RefObject<HTMLInputEl
   });
 
   const own = useRef(state.draft);
-  const shown = useRef(state.draft);
+  const shown = useRef(state);
+  /** Where the cursor is now, if it has been in this field */
+  const cursor = useRef<number[]>(undefined);
   useLayoutEffect(() => {
     const before = shown.current;
-    shown.current = state.draft;
+    shown.current = state;
     const input = element.current;
-    if (!input || before === state.draft || own.current === state.draft) return;
-    // The browser moves the cursor to the end when a text changes from elsewhere, such as undo. It belongs to the place of the change.
+    if (!input || before.draft === state.draft || own.current === state.draft) return;
+    // The browser moves the cursor to the end when a text changes from elsewhere
     own.current = state.draft;
     if (input.type !== 'text' && !(input instanceof HTMLTextAreaElement)) return;
-    const { start, added } = changeBetween(before, state.draft);
-    const [from, to] = places.current.get(state.draft) ?? [start + added.length, start + added.length];
-    if (document.activeElement === input || input instanceof HTMLTextAreaElement) input.setSelectionRange(from, to);
-  }, [element, state.draft]);
+    // Undo and Redo show what they have changed. Another program leaves the cursor between the same words.
+    const { start, added } = changeBetween(before.draft, state.draft);
+    const end = start + added.length;
+    const next = before.round === state.round ? cursor.current?.map((at) => samePlace(before.draft, state.draft, at)) : places.current.get(state.draft) ?? [end, end];
+    if (!next) return;
+    cursor.current = next;
+    if (document.activeElement === input || input instanceof HTMLTextAreaElement) input.setSelectionRange(next[0], next[1]);
+  }, [element, state]);
 
   const take = (draft: string, ...extra: Extra | []) => {
     own.current = draft;
@@ -71,6 +77,7 @@ export function useDraft<Extra extends unknown[]>(element: RefObject<HTMLInputEl
         } else take(event.target.value);
       },
       onCompositionEnd: (event: CompositionEvent<HTMLInputElement | HTMLTextAreaElement>) => take(event.currentTarget.value),
+      onSelect: ({ currentTarget: { selectionStart, selectionEnd } }: SyntheticEvent<HTMLInputElement | HTMLTextAreaElement>) => void (cursor.current = [selectionStart ?? 0, selectionEnd ?? 0]),
     },
   };
 }

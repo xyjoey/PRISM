@@ -67,10 +67,10 @@ const paste = (text: playwright.Locator, data: Record<string, string>) => text.e
   area.dispatchEvent(Object.defineProperty(new ClipboardEvent('paste', { bubbles: true, cancelable: true }), 'clipboardData', { value: clipboardData }));
 }, data);
 /** Tries it again until it is right. */
-async function until(check: () => void) {
+async function until(check: () => void | Promise<void>) {
   for (let wait = 0; ; wait += 1) {
     try {
-      return check();
+      return await check();
     } catch (error) {
       if (wait > 50) throw error;
       await new Promise((done) => setTimeout(done, 100));
@@ -839,6 +839,240 @@ describe('in a folder', () => {
       await page.waitForURL(/post=content\/blog\/engine\.md/);
       await page.locator('.post-paper textarea').first().fill('The first engine');
       await preview(page).getByRole('heading', { level: 1, name: 'The first engine' }).waitFor();
+    }).finally(() => other.close());
+  });
+
+  test('a link stays open while the menu changes, and nothing else gets into its form', async () => {
+    const own = copyTemplate();
+    const other = await serveBuilder({ root: own, app, port: 0 });
+    await visit(other.startUrl, async (page) => {
+      await page.getByRole('button', { name: 'Look at the example first' }).click();
+      const title = page.locator('.panel-head h2');
+      const address = page.locator('.panel').getByLabel('Address');
+      const lab = page.locator('.rail').getByRole('button', { name: 'Lab', exact: true });
+      const addLab = async () => {
+        await page.getByRole('button', { name: 'Add page' }).click();
+        await page.getByRole('button', { name: 'Link to a file or another website' }).click();
+        await page.locator('#page-name-en').fill('Lab');
+        await page.locator('#page-name-zh').fill('实验室');
+        await page.locator('#page-link').fill('https://lab.example/');
+        await page.locator('.dialog footer .main').click();
+        await page.waitForURL(/#link=/);
+      };
+      await addLab();
+      await page.getByRole('button', { name: 'Undo' }).click();
+      await page.waitForURL(/#page=about/);
+      await page.locator('.rail [aria-current]', { hasText: 'About' }).last().waitFor();
+
+      await addLab();
+      const handle = page.getByRole('button', { name: /^Move “Lab/ });
+      const [from, to] = [(await handle.boundingBox())!, (await page.getByRole('button', { name: /^Move “Teaching/ }).boundingBox())!];
+      await page.mouse.move(from.x + 8, from.y + 8);
+      await page.mouse.down();
+      await page.mouse.move(to.x + 8, to.y + 4, { steps: 8 });
+      await page.mouse.up();
+      await saved(page);
+      assert.match(read(own, 'content/config.toml'), /"Lab"[^]*"Teaching"[^]*"CV"/);
+      assert.equal(await title.innerText(), 'Lab');
+      await address.click();
+      await page.keyboard.press('End');
+      await page.keyboard.type('new');
+      await saved(page);
+      for (const file of ['content/config.toml', 'content_zh/config.toml']) assert.match(read(own, file), /type = "link"\nhref = "https:\/\/lab\.example\/new"/);
+
+      // Another program puts an entry above it, and the cursor stays
+      write(own, 'content/config.toml', read(own, 'content/config.toml').replace('[[navigation]]', '[[navigation]]\ntitle = "Slides"\ntype = "link"\nhref = "/slides.pdf"\n\n[[navigation]]'));
+      await page.getByText('Updated by another program').waitFor();
+      await page.keyboard.type('er');
+      await saved(page);
+      assert.match(read(own, 'content/config.toml'), /title = "Lab"\ntype = "link"\nhref = "https:\/\/lab\.example\/newer"/);
+
+      await page.locator('.rail').getByText('CV').click();
+      await page.goBack();
+      assert.equal(await title.innerText(), 'Lab');
+      assert.equal(await lab.getAttribute('aria-current'), 'page');
+      const files = fs.readdirSync(path.join(own, 'content'));
+      await page.locator('.panel-head').getByRole('button', { name: 'Delete' }).click();
+      await lab.waitFor({ state: 'detached' });
+      await saved(page);
+      assert.deepEqual(fs.readdirSync(path.join(own, 'content')), files);
+    }).finally(() => other.close());
+  });
+
+  test('the back button knows the pages before one that got another address', async () => {
+    const other = await serveBuilder({ root: copyTemplate(), app, port: 0 });
+    await visit(other.startUrl, async (page) => {
+      const open = (name: string) => page.locator('.rail').getByText(name, { exact: true }).click();
+      await page.getByRole('button', { name: 'Look at the example first' }).click();
+      await open('CV');
+      await open('Teaching');
+      await page.locator('.panel-head').getByRole('button', { name: 'More actions' }).click();
+      await page.getByRole('menuitem', { name: 'Change address' }).click();
+      await page.locator('#new-address').fill('courses');
+      await page.keyboard.press('Enter');
+      await page.waitForURL(/#page=courses/);
+      await open('Awards');
+      await page.waitForURL(/#page=awards/);
+      for (const [name, title] of [['courses', 'Teaching'], ['cv', 'CV']]) {
+        await page.goBack();
+        await page.waitForURL(new RegExp(`#page=${name}`));
+        await page.getByRole('heading', { level: 2, name: title }).waitFor();
+        await preview(page).getByRole('heading', { level: 1, name: title === 'CV' ? /CV|Curriculum/ : title }).waitFor();
+      }
+    }).finally(() => other.close());
+  });
+
+  test('an entry of a list stays open with its cursor, whatever comes, goes and moves', async () => {
+    const own = copyTemplate();
+    const card = (name: string) => `[[items]]\ntitle = "${name}"\ncontent = "About ${name}."\n\n`;
+    const head = 'type = "card"\ntitle = "Projects"\n\n';
+    write(own, 'content/projects.toml', head + ['One', 'Two', 'Three'].map(card).join(''));
+    const other = await serveBuilder({ root: own, app, port: 0 });
+    await visit(other.startUrl, async (page) => {
+      const openTitle = page.locator('.item-body').getByLabel('Title', { exact: true });
+      const titles = () => [...read(own, 'content/projects.toml').matchAll(/^title = "(.*)"$/gm)].map(([, name]) => name).slice(1);
+      const expect = (names: string[]) => until(() => assert.deepEqual(titles(), names));
+      await page.locator('.rail').getByText('Projects').click();
+      await page.getByRole('button', { name: /^Two/ }).click();
+      await openTitle.click();
+      await page.keyboard.press('End');
+      write(own, 'content/projects.toml', head + ['Zero', 'One', 'Two', 'Three'].map(card).join(''));
+      await page.getByText('Updated by another program').waitFor();
+      await page.keyboard.type(' and more');
+      await expect(['Zero', 'One', 'Two and more', 'Three']);
+
+      await page.getByRole('button', { name: /^Move “Two/ }).focus();
+      await page.keyboard.press('ArrowUp');
+      await expect(['Zero', 'Two and more', 'One', 'Three']);
+      assert.equal(await openTitle.inputValue(), 'Two and more');
+      for (const [button, names] of [['Undo', ['Zero', 'One', 'Two and more', 'Three']], ['Redo', ['Zero', 'Two and more', 'One', 'Three']]] as const) {
+        await page.getByRole('button', { name: button }).click();
+        await expect([...names]);
+        assert.equal(await openTitle.inputValue(), 'Two and more');
+      }
+      await page.getByRole('button', { name: 'Delete: Zero' }).click();
+      await expect(['Two and more', 'One', 'Three']);
+      assert.equal(await openTitle.inputValue(), 'Two and more');
+
+      // The copy is the one that is open
+      await page.locator('.item-body .copy').click();
+      await expect(['Two and more', 'Two and more', 'One', 'Three']);
+      await page.locator('.item-body input:focus').waitFor();
+      await openTitle.fill('Copy');
+      await expect(['Two and more', 'Copy', 'One', 'Three']);
+      await page.getByRole('button', { name: 'Delete: Copy' }).click();
+      await expect(['Two and more', 'One', 'Three']);
+      assert.equal(await page.locator('.item-body').count(), 0);
+    }).finally(() => other.close());
+  });
+
+  test('the cursor stays between the same words when another program changes the text, and goes where Undo has changed it', async () => {
+    const own = copyTemplate();
+    write(own, 'content/bio.md', 'The first paragraph.\n\nThe last one.\n');
+    const other = await serveBuilder({ root: own, app, port: 0 });
+    await visit(other.startUrl, async (page) => {
+      const text = page.locator('[id="content/bio.md"]');
+      const at = () => text.evaluate((area: HTMLTextAreaElement) => `${area.value.slice(0, area.selectionStart)}|${area.value.slice(area.selectionEnd)}`.trim());
+      await preview(page).getByText('The first paragraph').click();
+      await text.evaluate((area: HTMLTextAreaElement) => area.setSelectionRange(9, 9));
+      await page.keyboard.type(' long');
+      await saved(page);
+      write(own, 'content/bio.md', `From an agent.\n\n${read(own, 'content/bio.md').trim()}\n\nAnother one.\n`);
+      await page.getByText('Updated by another program').waitFor();
+      await until(async () => assert.equal(await at(), 'From an agent.\n\nThe first long| paragraph.\n\nThe last one.\n\nAnother one.'));
+      await page.keyboard.type('er');
+      await saved(page);
+      assert.match(read(own, 'content/bio.md'), /^The first longer paragraph\.$/m);
+      await text.evaluate((area: HTMLTextAreaElement) => area.setSelectionRange(0, 0));
+      await page.keyboard.press('ControlOrMeta+z');
+      assert.match(await at(), /The first long\| paragraph/);
+      await text.evaluate((area: HTMLTextAreaElement) => area.setSelectionRange(0, 0));
+      await page.keyboard.press('ControlOrMeta+Shift+z');
+      assert.match(await at(), /The first longer\| paragraph/);
+    }).finally(() => other.close());
+  });
+
+  test('Undo brings back what was typed into a dialog or a search, and leaves the website alone', { skip: engineName === 'webkit' && 'the WebKit of Playwright has no Undo of its own' }, async () => {
+    const own = copyTemplate();
+    const other = await serveBuilder({ root: own, app, port: 0 });
+    await visit(other.url, async (page) => {
+      const retype = async (field: playwright.Locator, words: string) => {
+        await field.click();
+        await page.keyboard.type(words);
+        await page.keyboard.press('ControlOrMeta+a');
+        await page.keyboard.press('Backspace');
+        assert.equal(await field.inputValue(), '');
+        await page.keyboard.press('ControlOrMeta+z');
+        assert.equal(await field.inputValue(), words);
+      };
+      await page.getByRole('button', { name: 'Next' }).click();
+      await retype(page.locator('#start-bio-en'), 'I build engines.');
+      await retype(page.locator('#start-names-en'), 'Ada');
+      await page.keyboard.press('Escape');
+
+      await page.locator('.rail').getByText('About you').click();
+      await page.getByLabel('Position').first().fill('Countess');
+      await saved(page);
+      await page.locator('.rail').getByText('Blog').click();
+      await page.getByRole('button', { name: 'New post' }).click();
+      await retype(page.locator('#post-title'), 'Notes');
+      for (let count = 0; count < 8; count++) await page.keyboard.press('ControlOrMeta+z');
+      await page.keyboard.press('Escape');
+
+      await page.locator('.rail').getByText('Publications').click();
+      await retype(page.getByLabel('Search this list'), 'spin');
+      for (let count = 0; count < 8; count++) await page.keyboard.press('ControlOrMeta+z');
+      await saved(page);
+      assert.match(read(own, 'content/config.toml'), /title = "Countess"/);
+
+      // What has become a part of the website is taken back there, whatever field has the cursor
+      const authors = page.getByPlaceholder('Add authors');
+      await page.getByLabel('Search this list').fill('');
+      await page.locator('.papers .paper').first().click();
+      await authors.fill('Grace Hopper');
+      await page.keyboard.press('Enter');
+      const added = page.getByRole('button', { name: 'Remove: Grace Hopper' });
+      await added.waitFor();
+      await page.keyboard.press('ControlOrMeta+z');
+      await added.waitFor({ state: 'detached' });
+      await page.keyboard.press('ControlOrMeta+z');
+      await saved(page);
+      assert.doesNotMatch(read(own, 'content/config.toml'), /title = "Countess"/);
+    }).finally(() => other.close());
+  });
+
+  test('Quick start asks before it takes the place of a website that is no longer the example', async () => {
+    const own = copyTemplate();
+    const other = await serveBuilder({ root: own, app, port: 0 });
+    const texts = { 'content/bio.md': 'Written by an agent.\n', 'content/publications.bib': '@misc{own, title = {My own paper}, year = {2025}}\n' };
+    const start = (steps: (page: playwright.Page) => Promise<void>) => visit(other.url, async (page) => {
+      await page.getByRole('button', { name: 'Next' }).click();
+      await steps(page);
+    });
+    await start(async (page) => {
+      await page.getByLabel('Your name').fill('Grace Hopper');
+      for (const [file, text] of Object.entries(texts)) write(own, file, text);
+      await page.getByText('Updated by another program').waitFor();
+      await page.getByRole('button', { name: 'Finish now' }).click();
+      const question = page.getByRole('dialog', { name: 'Replace your website?' });
+      await question.getByRole('button', { name: 'Cancel' }).click();
+      assert.equal(await page.getByLabel('Your name').inputValue(), 'Grace Hopper');
+      for (const [file, text] of Object.entries(texts)) assert.equal(read(own, file), text);
+
+      await page.getByRole('button', { name: 'Finish now' }).click();
+      await question.getByRole('button', { name: 'Replace' }).click();
+      await page.getByText('Your earlier website is in the folder old-content.').waitFor();
+      await page.locator('.dialog').getByLabel('Close').click();
+      await saved(page);
+      assert.match(read(own, 'content/config.toml'), /name = "Grace Hopper"/);
+      for (const [file, text] of Object.entries(texts)) assert.equal(read(own, `old-content/${file}`), text);
+    });
+    for (const name of ['content', 'content_zh', 'public']) fs.cpSync(path.join(repository, name), path.join(own, name), { recursive: true });
+    await start(async (page) => {
+      // Without an answer, there is nothing to lose
+      write(own, 'content/bio.md', texts['content/bio.md']);
+      await page.locator('.dialog').waitFor({ state: 'detached' });
+      await preview(page).getByText('Written by an agent.').waitFor();
     }).finally(() => other.close());
   });
 

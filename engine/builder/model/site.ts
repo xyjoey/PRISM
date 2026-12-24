@@ -2,7 +2,7 @@ import { getRuntimeI18nConfig, labelOf } from '../../site/lib/i18n/config.ts';
 import { folderOf as folderOfPosts, listPosts } from '../../site/lib/postFiles.ts';
 import { isShared, pageSchemas, type Path } from '../../schema/index.ts';
 import { isDeviceName, nameIn, withFile, withoutFiles, type ProjectFiles } from './project.ts';
-import { arrangeList, hasFile, isBorrowed, isEmpty, readTable, setValue, shownFile, shownTable, valueAt, without, writeTable, type Data } from './toml.ts';
+import { arrangeList, hasFile, isBorrowed, isEmpty, moved, readTable, setValue, shownFile, shownTable, valueAt, without, writeTable, type Data } from './toml.ts';
 import { fold } from './words.ts';
 
 export const CONFIG = 'content/config.toml';
@@ -58,15 +58,18 @@ function typeOf(files: ProjectFiles, name: string, folder = 'content'): string {
   return page ? textOf(page.type ?? 'page') : '';
 }
 
+/** The menu in one config.toml. The one in content/ says which entries there are. */
+export const menuIn = (files: ProjectFiles, file = CONFIG) => listOf(readTable(files, file)?.navigation);
+
 /** Menu entries in the order of the menu, with their names in one language. */
 export function pagesOf(files: ProjectFiles, language: Language): Page[] {
-  const menu = listOf(readTable(files, CONFIG)?.navigation);
-  const translated = listOf(readTable(files, `${language.folder}/config.toml`)?.navigation);
+  const menu = menuIn(files);
+  const translated = menuIn(files, `${language.folder}/config.toml`);
 
   return menu.map((entry, index) => {
     const name = textOf(entry.target);
     const isPage = entry.type === 'page';
-    const own = translated.find((other) => sameEntry(entry, other)) ?? entry;
+    const own = translated[placeIn(menu, index, translated)] ?? entry;
     const type = isPage ? typeOf(files, name, language.folder) : '';
 
     return { index, name, title: textOf(own.title).trim() || titleOf(files, language, entry), type, isHome: isPage && name === HOME, hidden: entry.hidden === true, ...(!isPage && { link: textOf(entry.href) }) };
@@ -77,35 +80,41 @@ export function pagesOf(files: ProjectFiles, language: Language): Page[] {
 const titleOf = (files: ProjectFiles, { folder }: Language, { type, target, href }: Data) =>
   (type === 'page' ? textOf(shownTable(files, folder, `${textOf(target)}.toml`).title) || textOf(target) : textOf(href) || textOf(target));
 
-const sameEntry = (a: Data, b: Data) => (a.type === 'page' ? b.type === 'page' && a.target === b.target : b.type !== 'page' && a.href === b.href);
+/** Whether two entries of menus lead to the same page or address */
+export const sameEntry = (a: Data, b: Data) => (a.type === 'page' ? b.type === 'page' && a.target === b.target : b.type !== 'page' && a.href === b.href);
+
+/** Where an entry of a menu stands in the menu of a translation, or -1. Two links can have the same address, and then their order counts. */
+function placeIn(menu: Data[], index: number, theirs: Data[]): number {
+  const isIt = (other: Data) => sameEntry(menu[index], other);
+  const before = menu.slice(0, index).filter(isIt).length;
+  return theirs.flatMap((other, place) => (isIt(other) ? [place] : []))[before] ?? -1;
+}
+
+/** The page or link that stands at a place of one of the menus */
+export const pageAt = (files: ProjectFiles, file: string, place: number) =>
+  pagesOf(files, languagesOf(files)[0]).find(({ index }) => placeIn(menuIn(files), index, menuIn(files, file)) === place);
 
 /** Every config.toml that has a menu, because each translation lists the whole menu again. */
 export const menuFiles = (files: ProjectFiles) =>
-  Object.keys(files.texts).filter((path) => /^content(_[\w-]+)?\/config\.toml$/.test(path) && listOf(readTable(files, path)?.navigation).length > 0);
+  Object.keys(files.texts).filter((path) => /^content(_[\w-]+)?\/config\.toml$/.test(path) && menuIn(files, path).length > 0);
 
-function changeMenus(files: ProjectFiles, edit: (files: ProjectFiles, file: string, position: number, count: number) => ProjectFiles, entry: Data): ProjectFiles {
+/** Changes one entry in all menus that have it. */
+function changeMenus(files: ProjectFiles, index: number, edit: (files: ProjectFiles, file: string, position: number, count: number) => ProjectFiles): ProjectFiles {
+  const menu = menuIn(files);
   return menuFiles(files).reduce((all, file) => {
-    const menu = listOf(readTable(all, file)?.navigation);
-    const position = menu.findIndex((other) => sameEntry(entry, other));
-    return position < 0 ? all : edit(all, file, position, menu.length);
+    const theirs = menuIn(all, file);
+    const position = placeIn(menu, index, theirs);
+    return position < 0 ? all : edit(all, file, position, theirs.length);
   }, files);
 }
 
-const menuEntry = (files: ProjectFiles, index: number) => listOf(readTable(files, CONFIG)?.navigation)[index] ?? {};
-
 export function movePage(files: ProjectFiles, from: number, to: number): ProjectFiles {
-  const menu = listOf(readTable(files, CONFIG)?.navigation);
-  const wanted = [...menu];
-  wanted.splice(to, 0, ...wanted.splice(from, 1));
-
+  const menu = menuIn(files);
   return menuFiles(files).reduce((all, file) => {
-    const own = listOf(readTable(all, file)?.navigation);
-    const place = (entry: Data) => {
-      const position = wanted.findIndex((other) => sameEntry(other, entry));
-      return position < 0 ? own.length : position;
-    };
-    const order = own.map((_, index) => index).sort((a, b) => place(own[a]) - place(own[b]) || a - b);
-    return arrangeList(all, file, ['navigation'], order);
+    const theirs = menuIn(all, file);
+    const order = moved(menu.length, from, to).map((index) => placeIn(menu, index, theirs)).filter((place) => place >= 0);
+    // Entries that only this translation has stay at the end
+    return arrangeList(all, file, ['navigation'], [...order, ...[...theirs.keys()].filter((place) => !order.includes(place))]);
   }, files);
 }
 
@@ -113,19 +122,19 @@ export function movePage(files: ProjectFiles, from: number, to: number): Project
 export function renamePage(files: ProjectFiles, index: number, language: Language, title: string): ProjectFiles {
   // Somebody deletes the old name to type the new one
   if (!title.trim()) return files;
-  const entry = menuEntry(files, index);
+  const menu = menuIn(files);
   const own = `${language.folder}/config.toml`;
-  const file = listOf(readTable(files, own)?.navigation).length > 0 ? own : CONFIG;
-  const position = listOf(readTable(files, file)?.navigation).findIndex((other) => sameEntry(entry, other));
+  const file = menuIn(files, own).length > 0 ? own : CONFIG;
+  const position = placeIn(menu, index, menuIn(files, file));
   const before = textOf(valueAt(readTable(files, file), ['navigation', position, 'title']));
   const renamed = setValue(files, file, ['navigation', position, 'title'], title);
 
-  const page = `${language.folder}/${textOf(entry.target)}.toml`;
-  return entry.type === 'page' && hasFile(files, page) && textOf(readTable(files, page)?.title) === before ? setValue(renamed, page, ['title'], title) : renamed;
+  const page = `${language.folder}/${textOf(menu[index].target)}.toml`;
+  return menu[index].type === 'page' && hasFile(files, page) && textOf(readTable(files, page)?.title) === before ? setValue(renamed, page, ['title'], title) : renamed;
 }
 
 export const setHidden = (files: ProjectFiles, index: number, hidden: boolean): ProjectFiles =>
-  changeMenus(files, (all, file, position) => setValue(all, file, ['navigation', position, 'hidden'], hidden || undefined), menuEntry(files, index));
+  changeMenus(files, index, (all, file, position) => setValue(all, file, ['navigation', position, 'hidden'], hidden || undefined));
 
 /** Files that a page names, in one language or all. */
 export const sourcesOf = (data: Data | null) => [data, ...listOf(data?.sections)].map((part) => textOf(part?.source)).filter(Boolean);
@@ -154,8 +163,8 @@ export function postsOnlyOn(files: ProjectFiles, page: string): string[] {
 
 /** Takes a page out of the menu and deletes its files and posts, unless another page uses them too. */
 export function removePage(files: ProjectFiles, index: number): ProjectFiles {
-  const entry = menuEntry(files, index);
-  const fromMenu = changeMenus(files, (all, file, position, count) => arrangeList(all, file, ['navigation'], without(count, position)), entry);
+  const entry = menuIn(files)[index];
+  const fromMenu = changeMenus(files, index, (all, file, position, count) => arrangeList(all, file, ['navigation'], without(count, position)));
   if (entry.type !== 'page') return fromMenu;
 
   const name = textOf(entry.target);
@@ -210,6 +219,9 @@ export function createPage(files: ProjectFiles, { name, type, titles }: NewPage)
 
 /** Changes one field. The title of the website follows the name of its owner for as long as both are the same. */
 export function setField(files: ProjectFiles, file: string, path: Path, value: unknown): ProjectFiles {
+  const [part, index, ...field] = path;
+  // The address of a link is the same in all languages
+  if (file === CONFIG && part === 'navigation' && typeof index === 'number') return changeMenus(files, index, (all, menu, position) => setValue(all, menu, [part, position, ...field], value));
   const next = setValue(files, file, path, value);
   const before = readTable(files, file);
   const isShared = path.join('.') === 'author.name' && textOf(valueAt(before, ['site', 'title'])) === textOf(valueAt(before, path));
@@ -236,7 +248,7 @@ function addToMenus(files: ProjectFiles, entry: Data, titles: Named): ProjectFil
   const menus = [...new Set([CONFIG, ...menuFiles(files)])];
   return menus.reduce((all, file) => {
     const code = languages.find(({ folder }) => file === `${folder}/config.toml`)?.code ?? languages[0].code;
-    const count = listOf(readTable(all, file)?.navigation).length;
+    const { length: count } = menuIn(all, file);
     return arrangeList(all, file, ['navigation'], [...Array.from({ length: count }, (_, i) => i), { title: nameFor(titles, code), ...entry }]);
   }, files);
 }

@@ -9,6 +9,7 @@ import { translatePost } from '../model/posts.ts';
 import { CONFIG, fileOfSetting, listOf, setField, tableOf, textOf, translateFiles } from '../model/site.ts';
 import type { Place } from '../model/places.ts';
 import { duplicateItem } from '../model/duplicate.ts';
+import { placesBefore } from '../model/follow.ts';
 import { withLineEnds } from '../model/text-change.ts';
 import { arrangeList, hasFile, isBorrowed, moved, readTable, removeEntry, setValue, shownFile, valueAt, writeText, type Data } from '../model/toml.ts';
 import { isBlank } from '../../site/lib/translation.ts';
@@ -400,7 +401,7 @@ export function ItemsEditor({ schema, file, path, label }: ItemsEditorProps) {
   const { files, t, edit, goTo, reveal } = useStudio();
   const items = listOf(shownAt(files, file, path));
   const change = (name: string, arrange: (all: ProjectFiles) => ProjectFiles) => edit(name, (all) => arrange(withOwnList(all, file, path)));
-  const [open, setOpen] = useOpenItem(file, path);
+  const { keys, open, setOpen } = useOpenItem(file, path);
   // Lists with dates start with the newest entry
   const addsFirst = 'date' in shapeOf(schema, {});
   const order = items.map((_, index) => index);
@@ -424,11 +425,8 @@ export function ItemsEditor({ schema, file, path, label }: ItemsEditorProps) {
       {items.length === 0 && <EmptyList file={file} path={path} label={label} />}
       <Sortable
         names={items.map((item) => summaryOf(item).title)}
-        onMove={(from, to) => {
-          if (!change(label, (all) => arrangeList(all, file, path, moved(items.length, from, to)))) return false;
-          if (open !== null) setOpen(moved(items.length, from, to).indexOf(open));
-          return true;
-        }}
+        keys={keys}
+        onMove={(from, to) => change(label, (all) => arrangeList(all, file, path, moved(items.length, from, to)))}
       >
         {(index, handle) => {
           const { title, detail } = summaryOf(items[index]);
@@ -454,9 +452,7 @@ export function ItemsEditor({ schema, file, path, label }: ItemsEditorProps) {
                   type="button"
                   className="quiet square"
                   aria-label={`${t('delete')}: ${title || t('untitled')}`}
-                  onClick={() => {
-                    if (change(t('deleted', { what: title || t('untitled') }), (all) => removeEntry(all, file, path, index))) setOpen(null);
-                  }}
+                  onClick={() => change(t('deleted', { what: title || t('untitled') }), (all) => removeEntry(all, file, path, index))}
                 >
                   <Trash2 size={16} />
                 </button>
@@ -464,7 +460,7 @@ export function ItemsEditor({ schema, file, path, label }: ItemsEditorProps) {
               {isOpen && (
                 <div className="item-body">
                   <SchemaForm schema={schema} file={file} path={[...path, index]} />
-                  <button type="button" className="quiet copy" onClick={() => change(t('duplicated', { what: title || t('untitled') }), (all) => duplicateItem(all, file, path, index, items)) && setOpen(index + 1)}><CopyPlus size={16} />{t('duplicate')}</button>
+                  <button type="button" className="quiet copy" onClick={() => change(t('duplicated', { what: title || t('untitled') }), (all) => duplicateItem(all, file, path, index, items)) && goTo({ file, path: [...path, index + 1] })}><CopyPlus size={16} />{t('duplicate')}</button>
                 </div>
               )}
             </div>
@@ -475,19 +471,33 @@ export function ItemsEditor({ schema, file, path, label }: ItemsEditorProps) {
   );
 }
 
-/** Which item of a list is open. Opens the one that holds the place that was asked for, or that shows its file. */
-export function useOpenItem(file: string, path: Path): [number | null, (index: number | null) => void] {
+/**
+ * Which item of a list is open. It stays open when others come, go or move, and closes when it is gone itself. `keys` are
+ * the names that the items keep while the list is shown.
+ */
+export function useOpenItem(file: string, path: Path): { keys: number[]; open: number | null; setOpen: (index: number | null) => void } {
   const { files, wanted } = useStudio();
-  const [open, setOpen] = useState<number | null>(null);
+  const list = shownAt(files, file, path);
+  const items = listOf(list);
+  const [known, setKnown] = useState(() => ({ list, items, keys: [...items.keys()], count: items.length }));
+  const [openKey, setOpenKey] = useState<number>();
   const [answered, setAnswered] = useState<Place>();
 
+  let { keys } = known;
+  if (known.list !== list) {
+    let { count } = known;
+    keys = placesBefore(known.items, items).map((place) => (place < 0 ? count++ : known.keys[place]));
+    setKnown({ list, items, keys, count });
+  }
+
+  // Opens the one that holds the place that was asked for, or that shows its file
   if (wanted && wanted !== answered) {
     setAnswered(wanted);
     const isHere = wanted.file === file && path.every((part, index) => wanted.path?.[index] === part);
-    const items = listOf(valueAt(readTable(files, file), path));
     const index = isHere ? wanted.path?.[path.length] : items.findIndex(({ source }) => source && wanted.file.endsWith(`/${textOf(source)}`));
-    if (typeof index === 'number' && index >= 0) setOpen(index);
+    if (typeof index === 'number' && index >= 0) setOpenKey(keys[index]);
   }
 
-  return [open, setOpen];
+  const open = openKey === undefined ? -1 : keys.indexOf(openKey);
+  return { keys, open: open < 0 ? null : open, setOpen: (index) => setOpenKey(index === null ? undefined : keys[index]) };
 }

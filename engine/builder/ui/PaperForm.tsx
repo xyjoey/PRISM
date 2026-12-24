@@ -184,7 +184,7 @@ interface TypedName {
 function AuthorsEditor({ id, value, onFocus, onChange }: { id: string; value: string; onFocus: () => void; onChange: (value: string) => boolean }) {
   const { files, refused, round, t, edit } = useStudio();
   const [input, setInput] = useState('');
-  const [linking, setLinking] = useState<number | null>(null);
+  const [linking, setLinking] = useState<string | null>(null);
   const [last, setTyped] = useState<TypedName | null>(null);
   const typed = last?.value === value && last.round === round ? last : null;
   const authors = typed ? typed.before.with(typed.index, typed.author) : splitAuthors(value);
@@ -243,10 +243,10 @@ function AuthorsEditor({ id, value, onFocus, onChange }: { id: string; value: st
                 </span>
                 <button type="button" className="mark" aria-pressed={author.equal} title={t('equal')} aria-label={`${author.name}: ${t('equal')}`} onClick={() => change(index, { equal: !author.equal })}>#</button>
                 <button type="button" className="mark" aria-pressed={author.corresponding} title={t('corresponding')} aria-label={`${author.name}: ${t('corresponding')}`} onClick={() => change(index, { corresponding: !author.corresponding })}>*</button>
-                <button type="button" className="mark" disabled={isOwn} aria-pressed={Boolean(homepage)} title={t('homepage')} aria-label={t('homepageOf', { name: author.name })} onClick={() => setLinking(linking === index ? null : index)}><Link2 size={15} /></button>
+                <button type="button" className="mark" disabled={isOwn} aria-pressed={Boolean(homepage)} title={t('homepage')} aria-label={t('homepageOf', { name: author.name })} onClick={() => setLinking(linking === author.name ? null : author.name)}><Link2 size={15} /></button>
                 <RemoveButton name={author.name} onClick={() => save(authors.filter((other) => other !== author))} />
               </div>
-              {linking === index && (
+              {linking === author.name && (
                 <div className="author-link">
                   <TextInput type="url" label={t('homepageOf', { name: author.name })} placeholder={t('homepageOf', { name: author.name })} value={homepage ?? ''} onChange={(address) => edit(t('homepage'), (all) => setHomepage(all, author.name, address), `homepage/${author.name}`)} />
                 </div>

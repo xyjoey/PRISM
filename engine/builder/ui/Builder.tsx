@@ -4,7 +4,7 @@ import { useStore } from 'zustand';
 import { bibFileOf } from '../model/papers.ts';
 import { changedPaths, getFile, nameIn, type ProjectFiles } from '../model/project.ts';
 import type { Session } from '../model/session.ts';
-import { blogFolder, CONFIG, HOME, languagesOf, listOf, pagesOf, textOf } from '../model/site.ts';
+import { blogFolder, CONFIG, HOME, languagesOf, listOf, pageAt, pagesOf, textOf } from '../model/site.ts';
 import { postOn } from '../model/posts.ts';
 import { postAddress } from '../model/rename.ts';
 import { isLarge } from '../model/search.ts';
@@ -39,7 +39,7 @@ const PREVIEW_KEY = 'prism-builder-preview';
 
 interface OpenPlace {
   view: View;
-  /** The files in which a paper has this position */
+  /** The files in which a paper or link has this position */
   files: ProjectFiles;
   /** Another one with everything that is opened, but not when what is open gets another address */
   count: number;
@@ -77,6 +77,8 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
   const [searching, setSearching] = useState(false);
   const [welcome, setWelcome] = useState(() => isTemplate(files));
   const opener = useRef<Opener>(null);
+  /** The field that somebody types in, as long as its text does not belong to the website, such as a search */
+  const ownText = useRef<EventTarget | null>(null);
 
   const t = useMemo(() => translator(locale), [locale]);
   const languages = useMemo(() => languagesOf(files), [files]);
@@ -91,6 +93,11 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
     setShownPage(next.shown);
     if (hasMoved) setWanted({ file: `${language.folder}/${next.post}` });
   }
+  const setLanguage = useCallback((next: string) => {
+    setCode(next);
+    // A place in a list is only right until the list changes. An open post stays open.
+    setWanted((before) => (before?.path && !before.file.endsWith('.md') ? undefined : before));
+  }, []);
   const { pages, issues, onPage, failed } = useRender(files, languages, shownPage, language);
   const menu = pagesOf(files, language);
   const tell = useCallback((text: string) => setMessage({ text, key: Date.now() }), []);
@@ -140,7 +147,7 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
       if (follows && page) setShownPage(page.name);
     } else if (name === 'config.toml') {
       const [part, index] = path ?? [];
-      const entry = part === 'navigation' && typeof index === 'number' ? all[index] : undefined;
+      const entry = part === 'navigation' && typeof index === 'number' ? pageAt(current, file, index) : undefined;
       if (entry) setView(entry.link === undefined ? { kind: 'page', page: entry.name } : { kind: 'link', index: entry.index });
       else setView({ kind: ['author', 'social', 'links'].includes(String(part)) ? 'profile' : part === 'i18n' ? 'languages' : part === 'theme' ? 'look' : 'settings' });
     } else if (name === 'collaborators.toml') {
@@ -164,6 +171,7 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
   }, [session, setView]);
 
   const edit = useCallback<Studio['edit']>((label, change, merge) => {
+    ownText.current = null;
     const refuse = (text: string) => {
       if (merge) setRefused((before) => ({ ...before, [merge]: text }));
       return false;
@@ -205,16 +213,14 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
   }, [edit, tell]);
 
   const undo = useCallback(() => {
+    setRound((before) => before + 1);
     // The last thing that was typed is not part of the content yet
-    if (Object.keys(refused).length > 0) {
-      setRefused({});
-      setRound((before) => before + 1);
-      return;
-    }
+    if (Object.keys(refused).length > 0) return setRefused({});
     const what = session.undo();
     if (what) tell(t('undone', { what }));
   }, [session, t, tell, refused]);
   const redo = useCallback(() => {
+    setRound((before) => before + 1);
     const what = session.redo();
     if (what) tell(t('redone', { what }));
   }, [session, t, tell]);
@@ -229,10 +235,18 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
         event.stopPropagation();
         setSearching((before) => !before && !document.querySelector('dialog[open]'));
       } else if (key === 's') void session.save();
-      else if (key === 'z') (event.shiftKey ? redo : undo)();
-      else if (key === 'y' && !event.metaKey) redo();
-      else return;
+      else if (key === 'z' || (key === 'y' && !event.metaKey)) {
+        // The browser takes back what was typed there
+        if (event.target === ownText.current) return;
+        // The website behind a dialog stays as it is
+        if (!document.querySelector('dialog[open]')) (key === 'y' || event.shiftKey ? redo : undo)();
+      } else return;
       event.preventDefault();
+    };
+    // This comes before the answer of the field, so a change of the website has the last word. A Chinese word counts when it is complete.
+    const type = (event: Event) => {
+      const { inputType = '' } = event as InputEvent;
+      if (event.type === 'compositionend' || (inputType && !inputType.includes('Composition'))) ownText.current = event.target;
     };
     const leave = (event: BeforeUnloadEvent) => {
       if (!session.hasUnsaved()) return;
@@ -240,9 +254,13 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
       event.preventDefault();
     };
     window.addEventListener('keydown', press, true);
+    window.addEventListener('input', type, true);
+    window.addEventListener('compositionend', type, true);
     window.addEventListener('beforeunload', leave);
     return () => {
       window.removeEventListener('keydown', press, true);
+      window.removeEventListener('input', type, true);
+      window.removeEventListener('compositionend', type, true);
       window.removeEventListener('beforeunload', leave);
     };
   }, [session, undo, redo]);
@@ -279,7 +297,7 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
     localStorage.setItem(PREVIEW_KEY, isPreviewHidden ? 'shown' : 'hidden');
     setPreviewHidden(!isPreviewHidden);
   };
-  const studio: Studio = { files, languages, language, setLanguage: setCode, locale, t, view, show, edit, editMany, endStep: session.endStep, refused, round, readOnly: session.readOnly, issues, isChecked: pages !== undefined || failed, wanted, goTo, reveal, isPreviewHidden, togglePreview, preview: setShownPage, tell };
+  const studio: Studio = { files, languages, language, setLanguage, locale, t, view, show, edit, editMany, endStep: session.endStep, refused, round, readOnly: session.readOnly, issues, isChecked: pages !== undefined || failed, wanted, goTo, reveal, isPreviewHidden, togglePreview, preview: setShownPage, tell };
   const page = view.kind === 'page' ? menu.find((other) => other.name === view.page && other.link === undefined) ?? menu.find(({ isHome }) => isHome) : undefined;
   const isPost = page?.type === 'blog' && wanted?.file.endsWith('.md') && nameIn(wanted.file).startsWith(`${blogFolder(files, page.name)}/`) && languages.some(({ folder }) => [folder, 'content'].some((each) => hasFile(files, `${each}/${nameIn(wanted.file)}`)));
   const post = isPost ? `${language.folder}/${nameIn(wanted!.file)}` : undefined;
@@ -359,7 +377,7 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
           )}
           {readOnlyHere && <div className="notice"><p>{t('readOnly', { file: readOnlyHere })}</p></div>}
           {hasLanguages && <LanguageTabs studio={studio} />}
-          <Panel key={`${view.kind === 'page' ? 'page' : JSON.stringify(view)}-${page?.name ?? ''}-${language.code}`} view={view} count={placed.count} page={page} />
+          <Panel key={`${view.kind === 'page' ? 'page' : view.kind === 'link' ? `link-${placed.count}` : JSON.stringify(view)}-${page?.name ?? ''}-${language.code}`} view={view} count={placed.count} page={page} />
         </main>
         <Preview
           pages={pages}
@@ -389,6 +407,7 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
             setWelcome(false);
             opener.current?.open(file);
           }}
+          onReplace={(change) => opener.current?.replace('quickStart', change)}
         />
         {clashes.length > 0 && <ClashDialog key={clashes[0].path} clash={clashes[0]} mine={getFile(files, clashes[0].path)} onChoose={(choice) => session.resolve(clashes[0].path, choice)} />}
         {refusal && (

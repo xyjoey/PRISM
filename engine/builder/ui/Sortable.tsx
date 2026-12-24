@@ -4,6 +4,8 @@ import { useStudio } from './studio.ts';
 
 interface SortableProps {
   names: string[];
+  /** Something that stays the same for an item in another place, so that its fields and the cursor go along */
+  keys?: number[];
   /** Returns whether the item was moved. */
   onMove: (from: number, to: number) => boolean;
   children: (index: number, handle: ReactNode) => ReactNode;
@@ -20,10 +22,12 @@ interface Drag {
 }
 
 /** A list whose items can be dragged by a handle, or moved with the arrow keys while the handle has the focus. */
-export default function Sortable({ names, onMove, children, className }: SortableProps) {
+export default function Sortable({ names, keys, onMove, children, className }: SortableProps) {
   const { t, tell } = useStudio();
   const list = useRef<HTMLUListElement>(null);
-  const [drag, setDrag] = useState<Drag | null>(null);
+  const [current, setDrag] = useState<Drag | null>(null);
+  // Another program can change the list in the meantime
+  const drag = current?.items.length === names.length ? current : null;
 
   const place = (from: number, items: Drag['items'], shift: number) => {
     const middle = items[from].middle + shift;
@@ -73,7 +77,7 @@ export default function Sortable({ names, onMove, children, className }: Sortabl
   return (
     <ul ref={list} className={className} data-dragging={drag ? '' : undefined}>
       {names.map((name, index) => (
-        <li key={index} data-dragged={drag?.from === index ? '' : undefined} style={drag ? { transform: `translateY(${shiftOf(index)}px)` } : undefined}>
+        <li key={keys?.[index] ?? index} data-dragged={drag?.from === index ? '' : undefined} style={drag ? { transform: `translateY(${shiftOf(index)}px)` } : undefined}>
           {children(
             index,
             <button

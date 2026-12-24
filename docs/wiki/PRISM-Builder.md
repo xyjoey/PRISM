@@ -25,7 +25,7 @@ On your computer, the Builder opens only with the address that `npm run builder`
 2. **Next steps** shows what is still missing: a text about yourself, a paper, your links.
 3. Click on anything in the preview to edit it. The buttons above the preview show your website as on a phone, and in light and dark.
 
-Everything can be undone with the arrows at the top, or with Ctrl+Z (Command+Z on a Mac). Changes are saved by themselves. The globe at the top right changes the language of PRISM Builder.
+Everything can be undone with the arrows at the top, or with Ctrl+Z (Command+Z on a Mac). In a dialog or a search field, these keys only change the text there. Changes are saved by themselves. The globe at the top right changes the language of PRISM Builder.
 
 ## Where to find things
 
@@ -67,4 +67,4 @@ On your computer, the files are in the folder already. Commit and push them, or 
 
 ## Together with an editor or an AI agent
 
-You can edit the same folder with other programs while the Builder is open. It takes over their changes. If you and another program change the same file at the same moment, it shows you both changes and asks which one you want to keep. If they are in different places of the file, you can keep both.
+You can edit the same folder with other programs while the Builder is open. It takes over their changes, and what you are working on stays open. If you and another program change the same file at the same moment, it shows you both changes and asks which one you want to keep. If they are in different places of the file, you can keep both. **Quick start** asks before it replaces what another program has written, and keeps a copy in the folder `old-content`.

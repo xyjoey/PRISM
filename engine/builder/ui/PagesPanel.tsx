@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { ArrowRight, Eye, EyeOff, Trash2 } from 'lucide-react';
 import { changeEach } from '../model/outcome.ts';
+import type { ProjectFiles } from '../model/project.ts';
 import { postAddress, sectionsWith, usesOfPages } from '../model/rename.ts';
 import { pagesOf, postsOnlyOn, removePage, setHidden, type Page } from '../model/site.ts';
+import { followEntry } from '../model/view-address.ts';
 import Collection from './Collection.tsx';
 import { DeleteDialog } from './ManageDialogs.tsx';
 import { nameAll, useStudio } from './studio.ts';
@@ -37,15 +39,16 @@ export function DeletePages({ pages, onAnswer }: { pages: Page[]; onAnswer: (yes
 /** The pages as a list, for a menu that has grown long. Their order is changed in the menu itself. */
 export default function PagesPanel() {
   const { files, language, locale, readOnly, t, editMany, show } = useStudio();
-  const [deleting, setDeleting] = useState<{ pages: Page[]; end: () => void } | null>(null);
+  const [deleting, setDeleting] = useState<{ files: ProjectFiles; pages: Page[]; end: () => void } | null>(null);
   const pages = pagesOf(files, language);
   const kindOf = ({ type, link, isHome }: Page) => (link !== undefined ? t('menuLink') : isHome || type === 'page' ? t('sections') : type ? optionName(type, locale) : '');
   const kinds = [...new Set(pages.map(kindOf))].filter(Boolean);
 
   const change = (selected: Page[], hidden: boolean) =>
     editMany(t(hidden ? 'hidePage' : 'showPage'), (all) => changeEach(all, selected.filter(({ isHome }) => !isHome), ({ title }) => title, (each, { index }) => setHidden(each, index, hidden), readOnly), t('changedCount', { count: selected.filter((page) => !page.isHome && page.hidden !== hidden).length }));
-  // The home page has to be there
-  const removable = deleting?.pages.filter(({ isHome }) => !isHome) ?? [];
+  // The pages that were selected, where they are now. The home page has to be there.
+  const selected = deleting?.pages.map(({ index }) => followEntry(deleting.files, files, index));
+  const removable = pages.filter(({ index, isHome }) => !isHome && selected?.includes(index));
 
   return (
     <>
@@ -62,7 +65,7 @@ export default function PagesPanel() {
           <>
             {selected.some(({ hidden }) => hidden) && <button type="button" onClick={() => change(selected, false)}><Eye size={16} />{t('showPages')}</button>}
             {selected.some(({ hidden, isHome }) => !hidden && !isHome) && <button type="button" onClick={() => change(selected, true)}><EyeOff size={16} />{t('hidePages')}</button>}
-            {selected.some(({ isHome }) => !isHome) && <button type="button" className="danger" onClick={() => setDeleting({ pages: selected, end })}><Trash2 size={16} />{t('delete')}</button>}
+            {selected.some(({ isHome }) => !isHome) && <button type="button" className="danger" onClick={() => setDeleting({ files, pages: selected, end })}><Trash2 size={16} />{t('delete')}</button>}
           </>
         )}
       >

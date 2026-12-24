@@ -16,7 +16,7 @@ export type View =
   | { kind: 'names'; name?: { kind: NameKind; name: string } }
   /** A page by its file name. With `paper`, the form of the paper at this position in `bib` is open, or in the file of the language on display. */
   | { kind: 'page'; page: string; paper?: number; bib?: string }
-  /** A menu entry that is no page */
+  /** A menu entry that is no page, by its position in the menu */
   | { kind: 'link'; index: number };
 
 export interface Studio {
@@ -41,7 +41,7 @@ export interface Studio {
   endStep: () => void;
   /** Why the text in a field is not part of the content yet, by the id of the field */
   refused: Record<string, string>;
-  /** Counts how often such texts were given up */
+  /** Counts Undo and Redo, to tell them from what another program has changed */
   round: number;
   /** Files that can be read but not changed */
   readOnly: string[];
