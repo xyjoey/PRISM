@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import Link from '@/Link';
 import { holds, type HasOrigin } from '@/lib/origin';
+import type { HeadingLevel } from '@/lib/utils';
 import type { PostSummary } from '@/types/post';
 import Cover from './Cover';
 import { Draft } from './PostMeta';
@@ -8,7 +9,7 @@ import PostTitle from './PostTitle';
 
 interface PostRowProps {
     post: Pick<PostSummary, 'title' | 'titleHtml' | 'href' | 'locale' | 'date' | 'draft' | 'cover'> & HasOrigin;
-    heading: 'h3' | 'h4';
+    heading: HeadingLevel;
     summary?: ReactNode;
     /** Below the heading of a year, where the title has to be enough */
     short?: boolean;
@@ -21,7 +22,7 @@ export default function PostRow({ post, heading: Heading, summary, short, withCo
         <article {...holds(post)} className={`blog-row group ${short ? 'blog-row-short' : ''}`}>
             <p className="blog-row-date text-neutral-500">{post.date}</p>
             <div className="min-w-0 flex-1">
-                <Heading lang={post.locale} className="font-semibold leading-snug text-primary wrap-anywhere">
+                <Heading lang={post.locale} className="font-semibold leading-snug text-primary">
                     <Link href={post.href} className="after:absolute after:inset-0 group-hover:text-accent transition-colors"><PostTitle post={post} /></Link>
                     {post.draft && <span className="ml-2"><Draft /></span>}
                 </Heading>

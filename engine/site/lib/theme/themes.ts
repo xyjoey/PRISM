@@ -70,7 +70,7 @@ export const themes = [
       greys: ['#f8fafc', '#f1f5f9', '#e2e8f0', '#cbd5e1', '#94a3b8', '#64748b', '#475569', '#334155', '#1e293b'],
     },
     dark: {
-      background: '#0f172a', text: '#f8fafc', accent: '#e4b976', surface: '#0f172a', card: '#1e293b',
+      background: '#0f172a', text: '#f8fafc', accent: '#e4b976', surface: '#0f172a', card: '#1e293b', chip: '#2b384c',
       greys: ['#0f172a', '#1e293b', '#334155', '#475569', '#64748b', '#94a3b8', '#cbd5e1', '#e2e8f0', '#f8fafc'],
     },
     font: 'georgia', radius: 'medium', width: 'normal', density: 'normal', cards: 'raised', menu: 'tint', pills: false, links: 'accent', role: 'accent', photo: 'rounded',

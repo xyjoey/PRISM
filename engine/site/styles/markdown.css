@@ -2,7 +2,6 @@
 @layer components {
   .markdown {
     --gap: 1rem;
-    overflow-wrap: break-word;
   }
 
   .markdown-compact {
@@ -16,7 +15,6 @@
   .markdown :is(h1, h2, h3, h4, h5, h6) {
     color: var(--primary);
     letter-spacing: var(--heading-tracking);
-    scroll-margin-top: 6rem;
   }
 
   .markdown :is(h1, h2) {
@@ -703,9 +701,9 @@
     font-size: 0.875em;
   }
 
-  /* Below the menu, and easy to find for the eye */
+  /* Easy to find for the eye */
   .markdown :is(a[data-footnote-ref], .footnotes li) {
-    scroll-margin-top: 8rem;
+    scroll-margin-top: 2rem;
   }
 
   .markdown :is(a[data-footnote-ref], .footnotes li):target {

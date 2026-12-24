@@ -64,7 +64,7 @@ function Bubble({ link: { label, heading = label, detail = [], url, icon, action
             <div className="flex items-center justify-center space-x-2 mb-1">
                 <p className="font-semibold">{heading}</p>
                 {!pinned && (
-                    <div className="flex items-center space-x-0.5 text-xs text-neutral-400 opacity-60">
+                    <div className="flex items-center space-x-0.5 text-xs opacity-80">
                         <Pin className="h-2.5 w-2.5" />
                         <span className="hidden sm:inline">{messages.profile.click}</span>
                     </div>

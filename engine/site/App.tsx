@@ -55,12 +55,15 @@ export default function App({ page, navigate, prefetch }: AppProps) {
   const { language, siteTitle, titleOrigin, menu, footer, onePage, messages } = layout;
   const context = useMemo(() => ({ path, root, language, navigate, prefetch }), [path, root, language, navigate, prefetch]);
 
+  const words = messages ?? getMessages(language.locale);
+
   return (
     <PageContext.Provider value={context}>
       <ThemeProvider {...layout.theme}>
-        <MessagesContext.Provider value={messages ?? getMessages(language.locale)}>
+        <MessagesContext.Provider value={words}>
+          <a href="#main-content" className="fixed left-4 top-4 z-60 rounded-md bg-background px-4 py-2 font-medium text-accent shadow-lg not-focus:-translate-y-20 print:hidden">{words.navigation.skipToContent}</a>
           <Navigation items={menu} siteTitle={siteTitle} titleOrigin={titleOrigin} onePage={onePage} />
-          <main className="min-h-screen pt-16 lg:pt-20">
+          <main id="main-content" className="min-h-screen pt-16 lg:pt-20">
             {/* The key starts each page afresh, entrance animation included. The same page in another language only changes its words. */}
             <View key={path} {...content} />
           </main>

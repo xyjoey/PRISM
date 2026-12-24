@@ -47,7 +47,7 @@ export interface PageArticle {
 export interface PageMeta {
   title: string;
   description?: string;
-  /** Title of the one thing that the page is about, for link previews. The site's title if left out. */
+  /** Title of the page alone, for link previews. The site's title if left out. */
   headline?: string;
   /** More <meta> tags, as names and contents */
   tags?: Array<[name: string, content: string]>;
@@ -176,7 +176,7 @@ export function loadSubPage(slug: string, locale: string): SitePage {
       view: 'page',
       props,
       languages: languagesOf((language) => filesOf(slug, language)),
-      meta: { title: pageTitle, description: textsOf(description).map(plainText).join(' ') },
+      meta: { title: pageTitle, headline: textOf(title), description: textsOf(description).map(plainText).join(' ') },
     };
   }
 

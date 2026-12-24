@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useMessages } from '@/lib/i18n/useMessages';
 import { holds } from '@/lib/origin';
 import { filterPapers, groupPapers, type PaperFilter } from '@/lib/paperList';
-import { cn } from '@/lib/utils';
+import { cn, levelBelow, type HeadingLevel } from '@/lib/utils';
 import type { PaperListOptions } from '@/types/page';
 import type { Publication } from '@/types/publication';
 import PaperCard from './PaperCard';
@@ -17,9 +17,11 @@ interface PublicationsListProps {
     embedded?: boolean;
     /** The address of the page keeps search and filters */
     keepsChoice?: boolean;
+    /** Level of the titles, or of the years above them */
+    heading: HeadingLevel;
 }
 
-export default function PublicationsList({ publications: papers, options, embedded = false, keepsChoice = false }: PublicationsListProps) {
+export default function PublicationsList({ publications: papers, options, embedded = false, keepsChoice = false, heading: Heading }: PublicationsListProps) {
     const messages = useMessages().publications;
     const { filters = DEFAULT_FILTERS, numbering } = options;
     const [choice, choose] = usePaperChoice(filters, keepsChoice);
@@ -53,9 +55,9 @@ export default function PublicationsList({ publications: papers, options, embedd
             <div className="card-list">
                 {groups.flatMap(({ name, papers: members }) => [
                     name && (
-                        <h2 key={`group ${name}`} className={`${embedded ? "text-xl" : "text-2xl"} font-serif font-bold text-primary pt-4 first:pt-0`}>
+                        <Heading key={`group ${name}`} className={`${embedded ? "text-xl" : "text-2xl"} font-serif font-bold text-primary pt-4 first:pt-0`}>
                             {groupTitle(name)}
-                        </h2>
+                        </Heading>
                     ),
                     ...members.map((paper) => (
                         <div
@@ -70,6 +72,7 @@ export default function PublicationsList({ publications: papers, options, embedd
                                 options={options}
                                 number={numbering === 'up' || numbering === 'down' ? numbers.get(paper.id) : undefined}
                                 embedded={embedded}
+                                heading={name ? levelBelow(Heading) : Heading}
                                 onKeyword={filters.includes('keywords') ? (keyword) => choose({ keyword }) : undefined}
                             />
                         </div>

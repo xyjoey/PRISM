@@ -129,8 +129,8 @@ const features = z.strictObject({
     'Like button', 'Only remembered in the visitor’s own browser. Nothing is counted.',
     '点赞按钮', '仅记录在访客的浏览器中，不统计数量。')),
   enable_one_page_mode: z.boolean().optional().meta(label(
-    'One-page mode', 'Shows all pages below each other on the home page.',
-    '单页模式', '所有页面依次显示在首页。')),
+    'One-page mode', 'Shows all pages below each other on the home page. The blog keeps its own page.',
+    '单页模式', '所有页面依次显示在首页，博客仍为独立页面。')),
 }).meta(label('Features', 'Things to switch on or off.', '功能', '可开启或关闭的功能。'));
 
 export const navigationTypes = ['page', 'section', 'link'] as const;

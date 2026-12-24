@@ -6,7 +6,7 @@ import LinkButton from '@/components/ui/LinkButton';
 import Markdown from '@/components/ui/Markdown';
 import { useMessages } from '@/lib/i18n/useMessages';
 import { holds, shows } from '@/lib/origin';
-import { cn } from '@/lib/utils';
+import { cn, levelBelow, type HeadingLevel } from '@/lib/utils';
 import type { BlockData } from '@/types/blocks';
 import Cards from './Cards';
 import Custom from './Custom';
@@ -31,24 +31,29 @@ interface BlockProps extends LookProps {
     keepsChoice?: boolean;
 }
 
-function BlockBody({ block, compact, keepsChoice }: Pick<BlockProps, 'block' | 'compact' | 'keepsChoice'>) {
+interface BlockBodyProps extends Pick<BlockProps, 'block' | 'compact' | 'keepsChoice'> {
+    /** Level of the titles in it */
+    heading: HeadingLevel;
+}
+
+function BlockBody({ block, compact, keepsChoice, heading }: BlockBodyProps) {
     switch (block.type) {
         case 'markdown':
             return <Markdown {...shows(block.text)} content={block.content} className="leading-relaxed text-neutral-700 dark:text-neutral-600" />;
         case 'publications':
             return block.view === 'full'
-                ? <PublicationsList publications={block.publications} options={block.options} embedded={compact} keepsChoice={keepsChoice} />
-                : <SelectedPublications publications={block.publications} options={block.options} />;
+                ? <PublicationsList publications={block.publications} options={block.options} embedded={compact} keepsChoice={keepsChoice} heading={heading} />
+                : <SelectedPublications publications={block.publications} options={block.options} heading={heading} />;
         case 'list':
             return <NewsList items={block.items} />;
         case 'cards':
-            return <Cards items={block.items} columns={block.columns} imageFit={block.imageFit} compact={compact} />;
+            return <Cards items={block.items} columns={block.columns} imageFit={block.imageFit} compact={compact} heading={heading} />;
         case 'timeline':
-            return <Timeline items={block.items} />;
+            return <Timeline items={block.items} heading={heading} />;
         case 'gallery':
             return <Gallery items={block.items} columns={block.columns} imageFit={block.imageFit} />;
         case 'posts':
-            return <Posts posts={block.posts} layout={block.layout} heading="h3" small />;
+            return <Posts posts={block.posts} layout={block.layout} heading={heading} small />;
         case 'links':
             return (
                 <div className="flex flex-wrap gap-3">
@@ -73,7 +78,7 @@ function Block({ block, index, compact, nested, keepsChoice }: BlockProps) {
 
     return (
         // The place to scroll to stays outside of the animation, which moves its content
-        <section {...holds(block)} id={id} className={cn('min-w-0 scroll-mt-24', !isHalf && '@xl:col-span-2')}>
+        <section {...holds(block)} id={id} className={cn('min-w-0', !isHalf && '@xl:col-span-2')}>
             <div className="animate-fade-up" style={{ animationDelay: `${Math.min(0.2 + 0.1 * index, 0.5)}s` }}>
                 {(title || more) && (
                     <div className="flex items-center justify-between mb-4">
@@ -90,7 +95,7 @@ function Block({ block, index, compact, nested, keepsChoice }: BlockProps) {
                     </div>
                 )}
                 {description && <Markdown {...shows(block, 'description')} content={description} className="markdown-compact leading-relaxed text-neutral-600 dark:text-neutral-500 max-w-2xl mb-4" />}
-                <BlockBody block={block} compact={compact || isHalf} keepsChoice={keepsChoice} />
+                <BlockBody block={block} compact={compact || isHalf} keepsChoice={keepsChoice} heading={title ? levelBelow(Heading) : Heading} />
             </div>
         </section>
     );

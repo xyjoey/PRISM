@@ -2,7 +2,7 @@ import Image from '@/Image';
 import Badges from '@/components/ui/Badges';
 import Icon from '@/components/ui/Icon';
 import { holds, shows } from '@/lib/origin';
-import { cn } from '@/lib/utils';
+import { cn, type HeadingLevel } from '@/lib/utils';
 import type { ItemData } from '@/types/blocks';
 import { ItemLinks, ItemSubtitle, ItemTitle } from './ItemParts';
 import Markdown from '@/components/ui/Markdown';
@@ -19,7 +19,7 @@ function Marker({ item }: { item: ItemData }) {
 }
 
 /** Steps with a period, such as education and positions, along a line. */
-export default function Timeline({ items }: { items: ItemData[] }) {
+export default function Timeline({ items, heading: Heading }: { items: ItemData[]; heading: HeadingLevel }) {
     const hasPictures = items.some(({ image, icon }) => image || icon);
 
     return (
@@ -40,9 +40,9 @@ export default function Timeline({ items }: { items: ItemData[] }) {
                         <Marker item={item} />
                         <div className="flex flex-col-reverse sm:flex-row sm:items-baseline sm:justify-between gap-x-4">
                             {(title || badges.length > 0) && (
-                                <h3 className="text-lg font-semibold text-primary">
+                                <Heading className="text-lg font-semibold text-primary">
                                     {title && <span {...shows(item, 'title')}><ItemTitle title={title} link={link} /></span>} {badges.length > 0 && <span {...shows(item, 'badges')}><Badges badges={badges} className="ml-1" /></span>}
-                                </h3>
+                                </Heading>
                             )}
                             {date && <span {...shows(item, 'date')} className="text-sm text-neutral-500 font-medium sm:shrink-0">{date}</span>}
                         </div>

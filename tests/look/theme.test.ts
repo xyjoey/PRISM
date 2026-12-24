@@ -35,6 +35,13 @@ function unreadable(colors: Record<string, string>, { ownBackground = false } = 
   return problems;
 }
 
+test('buttons and tags on cards have a shape in every theme', () => {
+  for (const { name, palette } of modes) {
+    const { chip, card, surface } = resolveColors(palette);
+    assert.ok(chip !== card && chip !== surface, `${name}: ${chip}`);
+  }
+});
+
 describe('text is readable', () => {
   test('in every theme', () => {
     for (const { name, palette } of modes) assert.deepEqual(unreadable(resolveColors(palette)), [], name);

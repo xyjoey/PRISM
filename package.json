@@ -17,7 +17,6 @@
     "test:browser": "node --test \"tests/browser/*.browser.ts\""
   },
   "dependencies": {
-    "@headlessui/react": "^2.2.4",
     "@heroicons/react": "^2.2.0",
     "clsx": "^2.1.1",
     "fflate": "^0.8.4",

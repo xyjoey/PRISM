@@ -67,7 +67,7 @@ Things to switch on or off.
 | Field | What it is | Value |
 | --- | --- | --- |
 | `enable_likes` | **Like button**. Only remembered in the visitor’s own browser. Nothing is counted. | `true` or `false` |
-| `enable_one_page_mode` | **One-page mode**. Shows all pages below each other on the home page. | `true` or `false` |
+| `enable_one_page_mode` | **One-page mode**. Shows all pages below each other on the home page. The blog keeps its own page. | `true` or `false` |
 
 ### Languages `[i18n]`
 
@@ -450,6 +450,8 @@ Put your own words below `[text]`, for example `profile.like = "Say hi"`: in `co
 | `common.all` | All | 全部 |
 | `common.copyToClipboard` | Copy to clipboard | 复制到剪贴板 |
 | `common.copied` | Copied | 已复制 |
+| `navigation.skipToContent` | Skip to content | 跳到正文 |
+| `navigation.mainMenu` | Main menu | 主菜单 |
 | `navigation.openMainMenu` | Open main menu | 打开主菜单 |
 | `theme.system` | System | 跟随系统 |
 | `theme.light` | Light | 浅色 |
@@ -460,7 +462,7 @@ Put your own words below `[text]`, for example `profile.like = "Say hi"`: in `co
 | `profile.location` | Location | 地址 |
 | `profile.workAddress` | Work Address | 办公地址 |
 | `profile.click` | Click | 点击 |
-| `profile.googleMap` | Google Map | 谷歌地图 |
+| `profile.googleMap` | Open map | 打开地图 |
 | `profile.open` | Open | 打开 |
 | `profile.sendEmail` | Send Email | 发送邮件 |
 | `profile.researchInterests` | Research Interests | 研究兴趣 |

@@ -142,12 +142,27 @@
 }
 
 @layer base {
+  /* Places on the page come to rest below the menu bar, and so does what the Tab key leads to */
+  html {
+    scroll-padding-top: calc(var(--spacing) * 24);
+  }
+
   body {
     background: var(--background);
     color: var(--foreground);
     font-family: var(--font-body);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    overflow-wrap: break-word;
+  }
+
+  /* Unlike "break-word", this also lets the boxes around a long word get narrower */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5 {
+    overflow-wrap: anywhere;
   }
 
   :lang(zh) body {
@@ -226,6 +241,7 @@
 
   .card-list {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: calc(var(--spacing) * 6 * var(--card-gap));
   }
 
@@ -298,6 +314,16 @@
 
   .animate-slide-down {
     animation: slide-down 0.6s ease-out backwards;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .menu::details-content {
+      transition: opacity 0.2s, content-visibility 0.2s allow-discrete;
+    }
+
+    .menu:not([open])::details-content {
+      opacity: 0;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -374,7 +400,9 @@
 
   h1,
   h2,
-  h3 {
+  h3,
+  h4,
+  h5 {
     break-after: avoid;
   }
 

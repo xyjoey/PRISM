@@ -20,11 +20,12 @@ export function ThemeToggle() {
 
   if (!switcher) return null;
 
-  const shape = 'flex items-center justify-center w-10 h-10 rounded-control-lg border border-line bg-background dark:bg-neutral-800';
+  const shape = 'flex shrink-0 items-center justify-center w-10 h-10 rounded-control-lg border border-line bg-background dark:bg-neutral-800';
 
   if (!mounted) {
     return (
-      <div className={shape}>
+      // Without scripts, there is no button
+      <div className={cn(shape, 'noscript:hidden')}>
         <div className="w-4 h-4 rounded-full bg-neutral-300 animate-pulse" />
       </div>
     );
@@ -34,16 +35,14 @@ export function ThemeToggle() {
   const label = `${messages.currentTheme}: ${messages[theme]}. ${messages.cycleTheme}.`;
 
   return (
-    <motion.button
-      whileHover={{ scale: 1.05 }}
-      whileTap={{ scale: 0.95 }}
+    <button
       type="button"
       onMouseDown={(e) => e.preventDefault()}
       onClick={() => setTheme(order[(order.indexOf(theme) + 1) % order.length])}
       className={cn(
         shape,
-        'transition-all duration-200 hover:bg-neutral-50',
-        'text-neutral-600 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50',
+        'transition duration-200 hover:bg-neutral-50 hover:scale-105 active:scale-95',
+        'text-neutral-600 hover:text-primary',
       )}
       title={label}
       aria-label={label}
@@ -56,6 +55,6 @@ export function ThemeToggle() {
       >
         <Icon className="h-4 w-4" />
       </motion.div>
-    </motion.button>
+    </button>
   );
 }
