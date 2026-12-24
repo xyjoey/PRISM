@@ -172,10 +172,13 @@
     font-style: normal;
   }
 
-  /* Emphasis as in Chinese and Japanese books */
+  /* Emphasis as in Chinese and Japanese books, with one dot for each letter. With text-emphasis, Chrome leaves a gap below formulas. */
   em.dotted {
-    text-emphasis: filled dot;
-    text-emphasis-position: under right;
+    padding-bottom: 0.2em;
+    background: radial-gradient(circle, currentColor 0.07em, transparent 0.09em) 0 100% / 1em 0.2em round no-repeat;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    print-color-adjust: exact;
   }
 
   .markdown blockquote {

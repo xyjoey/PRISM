@@ -16,6 +16,7 @@ let engine: Engine;
 let browser: Browser;
 
 const paper = (title: string) => `@article{same, title = {${title}}, author = {Ada Lovelace}, year = {1850}, abstract = {${'About looms. '.repeat(50)}}}\n`;
+const formulas = '$E = mc^2$、$x_i^2$、$\\hat\\psi$ 与 $\\frac{a}{b}$';
 const longWord = 'Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft';
 const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 
@@ -38,6 +39,7 @@ function writeExample() {
     // So many that the blog has a search
     ...Object.fromEntries(Array.from({ length: 15 }, (_, index) => [`content/blog/post-${index}.md`, `---\ntitle: Post ${index}\ndate: 2025-01-02\n${index < 5 ? 'tags: [Tea]\n' : ''}---\n\nAbout looms.\n`])),
     ...Object.fromEntries(Object.keys(publicFiles).map((name) => [`public/${name}`, pixel])),
+    'content/blog/emphasis.md': `---\ntitle: 为什么强调\ndate: 2024-01-02\n---\n\n这是*强调*与${formulas}的一行。\n\n这是强调与${formulas}的一行。\n\n## 为什么*强调*与 $x^2$\n\n## 为什么强调与 $x^2$\n`,
     'public/icon.svg': '<svg xmlns="http://www.w3.org/2000/svg"/>',
   };
   for (const [file, content] of Object.entries(site)) {
@@ -330,6 +332,14 @@ for (const { name, root, base } of sites) {
           await isOpaque();
         }
       }, { viewport: { width: 1280, height: 500 } });
+    });
+
+    test('Chinese emphasis leaves the height of its line as it is', async () => {
+      await visit('blog/emphasis/', async (page) => {
+        const heights = (selector: string) => page.locator(`.markdown ${selector}`).evaluateAll((lines) => lines.map((line) => Math.round(line.getBoundingClientRect().height)));
+        assert.equal(await page.locator('.markdown em.dotted').count(), 2);
+        for (const [dotted, plain] of [await heights('p'), await heights('h2')]) assert.equal(dotted, plain);
+      });
     });
 
     test('a search on the page of a tag looks through all posts and says so', async () => {

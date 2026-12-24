@@ -59,7 +59,7 @@ const cellKind = (text: string) => (NUMBER.test(text.trim()) ? 'number' : text.l
 
 const EAST_ASIAN = '[\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}]';
 const EAST_ASIAN_LETTER = new RegExp(EAST_ASIAN, 'gu');
-const FEW_CHARACTERS = new RegExp(`^${EAST_ASIAN}{1,12}\\p{P}?$`, 'u');
+const FEW_CHARACTERS = new RegExp(`^${EAST_ASIAN}{1,12}$`, 'u');
 
 /** Chinese and Japanese characters have no italics. In a post, a few of them get the dots that books use instead. */
 function emphasisKind(text: string, isPost: boolean): string[] | undefined {
@@ -67,6 +67,15 @@ function emphasisKind(text: string, isPost: boolean): string[] | undefined {
   const letters = text.match(/\p{L}/gu)?.length ?? 0;
   if (letters === 0) return ['number'];
   return (text.match(EAST_ASIAN_LETTER)?.length ?? 0) >= letters / 3 ? ['upright'] : undefined;
+}
+
+/** Only characters have a dot, so a mark at the end of them stands behind the emphasis. */
+function takeOutMark(node: Element, index: number, parent: HtmlRoot | Element) {
+  const last = node.children.at(-1);
+  const [, words, mark] = /^(.+)(\p{P})$/u.exec(wordsOf(node)) ?? [];
+  if (!mark || !FEW_CHARACTERS.test(words) || last?.type !== 'text') return;
+  last.value = last.value.slice(0, -mark.length);
+  parent.children.splice(index + 1, 0, { type: 'text', value: mark });
 }
 
 const OPENING = /[([“‘«（「『《【]+$/;
@@ -129,7 +138,10 @@ function finishHtml(tree: HtmlRoot, { messages = getMessages('en'), isPost = fal
       return index!;
     } else if (tagName === 'td') properties.className = [cellKind(wordsOf(node))];
     else if (tagName === 'th' && cellKind(wordsOf(node)) === 'long') properties.className = ['long'];
-    else if (tagName === 'em') properties.className = emphasisKind(wordsOf(node), isPost);
+    else if (tagName === 'em') {
+      if (isPost) takeOutMark(node, index!, parent as HtmlRoot | Element);
+      properties.className = emphasisKind(wordsOf(node), isPost);
+    }
     else if (tagName === 'blockquote') {
       const last = children.findLast((child) => child.type === 'element');
       if (last?.tagName === 'p' && last !== children.find((child) => child.type === 'element') && DASH.test(wordsOf(last))) last.properties.className = ['quote-source'];
