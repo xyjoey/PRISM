@@ -17,7 +17,7 @@ name = "Jiale Liu"
 # Other spellings of your name in papers, so that they stand out too
 aliases = ["J. Liu", "刘嘉乐"]
 title = "PhD Student in Computational Physics"
-institution = "[University of Example](https://example.com/university)"
+institution = "University of Example"
 avatar = "/bio.jpg"
 # avatar_shape = "circle"       # or "rounded" (as now), "square"
 # avatar_position = "50% 20%"   # which part of a photo that is not square stays visible

@@ -8,7 +8,7 @@
     "content/blog/time-steps-for-schroedinger.md": "6199-lnsgiq",
     "content/blog.toml": "102-1n5rwyt",
     "content/collaborators.toml": "1078-nbt4c7",
-    "content/config.toml": "5362-1c09tie",
+    "content/config.toml": "5328-17gqzm2",
     "content/cv.md": "228-al9cpq",
     "content/cv.toml": "1996-1qhjwt7",
     "content/ising.html": "4772-1gowhby",
@@ -23,7 +23,7 @@
     "content_zh/blog/hello-world.md": "1120-17t5r77",
     "content_zh/blog/time-steps-for-schroedinger.md": "3772-1uzkakl",
     "content_zh/blog.toml": "74-k6h0br",
-    "content_zh/config.toml": "1712-1ho13h0",
+    "content_zh/config.toml": "1678-rldaa2",
     "content_zh/cv.md": "78-iwnow3",
     "content_zh/cv.toml": "1283-9rkzoq",
     "content_zh/news.toml": "569-1j4y61n",
@@ -78,7 +78,7 @@
           "刘嘉乐"
         ],
         "title": "PhD Student in Computational Physics",
-        "institution": "[University of Example](https://example.com/university)",
+        "institution": "University of Example",
         "avatar": "/bio.jpg"
       },
       "social": {
@@ -129,7 +129,7 @@
       "author": {
         "name": "刘嘉乐",
         "title": "计算物理方向博士生",
-        "institution": "[某某大学](https://example.com/university)"
+        "institution": "某某大学"
       },
       "social": {
         "location": "城市，国家",

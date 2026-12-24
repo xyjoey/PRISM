@@ -12,7 +12,7 @@ description = "刘嘉乐，某某大学计算物理方向博士生。"
 [author]
 name = "刘嘉乐"
 title = "计算物理方向博士生"
-institution = "[某某大学](https://example.com/university)"
+institution = "某某大学"
 
 [social]
 location = "城市，国家"
