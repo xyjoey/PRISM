@@ -46,6 +46,12 @@ test('a link has the marks around it, and is one link', () => {
   check([['见'], [address, 'b', address], ['的说明']], `见**<${address}>**的说明`);
 });
 
+test('an address among the words stays as it is', () => {
+  const plain = (words: string) => writeRuns([{ words, marks: [] }]);
+  assert.equal(plain('https://en.wikipedia.org/wiki/Ada_(programming_language), 5*3'), String.raw`https://en.wikipedia.org/wiki/Ada_(programming_language), 5\*3`);
+  assert.equal(plain('见 https://a.org/x*y，重*要'), String.raw`见 https://a.org/x*y，重\*要`);
+});
+
 test('all words look as they did, whatever they are next to', () => {
   const words = fc.array(fc.constantFrom('a', 'B2', '2024', ' ', '年', '方案', 'か', '한', '“', '”', '（', '）', '。', '：', '、', '(', ')', ',', '%', '-', '*', '**', '_', '~', '~~', '`', '\\', '<b>', '<', '&lt;', '[1]', '€', 'é'), { minLength: 1, maxLength: 3 }).map((parts) => parts.join(''));
   const marks = fc.subarray(['b', 'b', 'i', 'i', 'del', 'sup', 'mark']).map((some) => MARKS.filter((mark) => some.includes(mark)));

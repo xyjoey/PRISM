@@ -71,7 +71,8 @@ function emphasisKind(text: string, isPost: boolean): string[] | undefined {
 
 /** Only characters have a dot, so a mark at the end of them stands behind the emphasis. */
 function takeOutMark(node: Element, index: number, parent: HtmlRoot | Element) {
-  const last = node.children.at(-1);
+  let last = node.children.at(-1);
+  while (last?.type === 'element') last = last.children.at(-1);
   const [, words, mark] = /^(.+)(\p{P})$/u.exec(wordsOf(node)) ?? [];
   if (!mark || !FEW_CHARACTERS.test(words) || last?.type !== 'text') return;
   last.value = last.value.slice(0, -mark.length);

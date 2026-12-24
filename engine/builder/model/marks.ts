@@ -21,7 +21,10 @@ export interface Run {
 const FORMULA = /(\$\$?(?=\S)(?:[^$\n]*[\\^_{}=][^$\n]*|[a-z]\w?)(?<=\S)\$\$?(?!\d))/i;
 /** Letters that would mean something in Markdown */
 const SPECIAL = /[\\`*$]|(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])|<(?=[a-z/!])|&(?=#?\w+;)|~(?=~)|\[(?=[^[\]]*\][(:])|(?<=\[[^[\]]*)\](?=[(:])/giu;
-const escape = (text: string) => text.split(FORMULA).map((part, index) => (index % 2 ? part : part.replace(SPECIAL, String.raw`\$&`))).join('');
+/** An address, in which a backslash would be a part of it */
+const ADDRESS = /(https?:\/\/(?:[^\s<>\p{Script=Han}\u3000-\u303f\uff00-\uffef]*[\p{L}\p{N}/])?)/iu;
+const inPlain = (text: string, pattern: RegExp, change: (part: string) => string) => text.split(pattern).map((part, index) => (index % 2 ? part : change(part))).join('');
+const escape = (text: string) => inPlain(text, ADDRESS, (words) => inPlain(words, FORMULA, (part) => part.replace(SPECIAL, String.raw`\$&`)));
 
 function toMarkdown({ words, kind }: Run): string {
   if (kind === 'markdown') return words;

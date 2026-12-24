@@ -48,6 +48,14 @@ test('bold and italic words from Word are whole, although Word starts anew with 
   });
 });
 
+test('points of a list from Word are one list', () => {
+  const point = (sign: string, words: string, level = 1) => `<p class=MsoListParagraph style='text-indent:-18.0pt;mso-list:l0 level${level} lfo1'><![if !supportLists]><span lang=EN-US style='mso-list:Ignore'>${sign}<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp; </span></span><![endif]><span lang=EN-US>${words}<o:p></o:p></span></p>`;
+  return check({
+    [`<p class=MsoNormal>Before</p>\r\n\r\n${[point('·', 'One'), point('o', 'Inner', 2), point('·', '<b>Two</b>')].join('\r\n\r\n')}\r\n\r\n<p class=MsoNormal>After</p>`]: 'Before\n\n- One\n   - Inner\n- **Two**\n\nAfter',
+    [point('1.', 'One') + point('2.', 'Two')]: '1. One\n2. Two',
+  });
+});
+
 test('Google Docs, Pages, Notion and web pages may cut marked words into pieces, too', () => {
   const docs = (words: string, style = 'font-weight:400') => `<span style="font-size:11pt;color:#000;${style};font-style:normal;text-decoration:none;vertical-align:baseline;white-space:pre-wrap">${words}</span>`;
   return check({

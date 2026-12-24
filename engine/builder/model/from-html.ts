@@ -162,7 +162,9 @@ function blocks(parent: Node, marks: Mark[] = []): string[] {
     if (text) found.push(text);
   };
   const flush = () => {
-    add(line(write(runs)));
+    const words = line(write(runs));
+    // What stands between two points of a list does not end it, as long as it is empty
+    if (words) add(words);
     runs = [];
   };
 
