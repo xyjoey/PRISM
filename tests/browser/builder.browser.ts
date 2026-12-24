@@ -941,6 +941,55 @@ describe('in a folder', () => {
     }).finally(() => other.close());
   });
 
+  test('Undo brings back what was typed into a dialog or a search, and leaves the website alone', { skip: engineName === 'webkit' && 'the WebKit of Playwright has no Undo of its own' }, async () => {
+    const own = copyTemplate();
+    const other = await serveBuilder({ root: own, app, port: 0 });
+    await visit(other.url, async (page) => {
+      const retype = async (field: playwright.Locator, words: string) => {
+        await field.click();
+        await page.keyboard.type(words);
+        await page.keyboard.press('ControlOrMeta+a');
+        await page.keyboard.press('Backspace');
+        assert.equal(await field.inputValue(), '');
+        await page.keyboard.press('ControlOrMeta+z');
+        assert.equal(await field.inputValue(), words);
+      };
+      await page.getByRole('button', { name: 'Next' }).click();
+      await retype(page.locator('#start-bio-en'), 'I build engines.');
+      await retype(page.locator('#start-names-en'), 'Ada');
+      await page.keyboard.press('Escape');
+
+      await page.locator('.rail').getByText('About you').click();
+      await page.getByLabel('Position').first().fill('Countess');
+      await saved(page);
+      await page.locator('.rail').getByText('Blog').click();
+      await page.getByRole('button', { name: 'New post' }).click();
+      await retype(page.locator('#post-title'), 'Notes');
+      for (let count = 0; count < 8; count++) await page.keyboard.press('ControlOrMeta+z');
+      await page.keyboard.press('Escape');
+
+      await page.locator('.rail').getByText('Publications').click();
+      await retype(page.getByLabel('Search this list'), 'spin');
+      for (let count = 0; count < 8; count++) await page.keyboard.press('ControlOrMeta+z');
+      await saved(page);
+      assert.match(read(own, 'content/config.toml'), /title = "Countess"/);
+
+      // What has become a part of the website is taken back there, whatever field has the cursor
+      const authors = page.getByPlaceholder('Add authors');
+      await page.getByLabel('Search this list').fill('');
+      await page.locator('.papers .paper').first().click();
+      await authors.fill('Grace Hopper');
+      await page.keyboard.press('Enter');
+      const added = page.getByRole('button', { name: 'Remove: Grace Hopper' });
+      await added.waitFor();
+      await page.keyboard.press('ControlOrMeta+z');
+      await added.waitFor({ state: 'detached' });
+      await page.keyboard.press('ControlOrMeta+z');
+      await saved(page);
+      assert.doesNotMatch(read(own, 'content/config.toml'), /title = "Countess"/);
+    }).finally(() => other.close());
+  });
+
   test('goes on in the same tab after the program was started again', () => visit(server.url, async (page) => {
     await page.locator('.rail').getByText('About you').click();
     const port = Number(new URL(server.url).port);

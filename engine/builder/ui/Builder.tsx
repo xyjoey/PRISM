@@ -77,6 +77,8 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
   const [searching, setSearching] = useState(false);
   const [welcome, setWelcome] = useState(() => isTemplate(files));
   const opener = useRef<Opener>(null);
+  /** The field that somebody types in, as long as its text does not belong to the website, such as a search */
+  const ownText = useRef<EventTarget | null>(null);
 
   const t = useMemo(() => translator(locale), [locale]);
   const languages = useMemo(() => languagesOf(files), [files]);
@@ -169,6 +171,7 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
   }, [session, setView]);
 
   const edit = useCallback<Studio['edit']>((label, change, merge) => {
+    ownText.current = null;
     const refuse = (text: string) => {
       if (merge) setRefused((before) => ({ ...before, [merge]: text }));
       return false;
@@ -232,10 +235,18 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
         event.stopPropagation();
         setSearching((before) => !before && !document.querySelector('dialog[open]'));
       } else if (key === 's') void session.save();
-      else if (key === 'z') (event.shiftKey ? redo : undo)();
-      else if (key === 'y' && !event.metaKey) redo();
-      else return;
+      else if (key === 'z' || (key === 'y' && !event.metaKey)) {
+        // The browser takes back what was typed there
+        if (event.target === ownText.current) return;
+        // The website behind a dialog stays as it is
+        if (!document.querySelector('dialog[open]')) (key === 'y' || event.shiftKey ? redo : undo)();
+      } else return;
       event.preventDefault();
+    };
+    // This comes before the answer of the field, so a change of the website has the last word. A Chinese word counts when it is complete.
+    const type = (event: Event) => {
+      const { inputType = '' } = event as InputEvent;
+      if (event.type === 'compositionend' || (inputType && !inputType.includes('Composition'))) ownText.current = event.target;
     };
     const leave = (event: BeforeUnloadEvent) => {
       if (!session.hasUnsaved()) return;
@@ -243,9 +254,13 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
       event.preventDefault();
     };
     window.addEventListener('keydown', press, true);
+    window.addEventListener('input', type, true);
+    window.addEventListener('compositionend', type, true);
     window.addEventListener('beforeunload', leave);
     return () => {
       window.removeEventListener('keydown', press, true);
+      window.removeEventListener('input', type, true);
+      window.removeEventListener('compositionend', type, true);
       window.removeEventListener('beforeunload', leave);
     };
   }, [session, undo, redo]);
