@@ -4,10 +4,11 @@ import { tagsOf, toSlug } from '../../site/lib/postFiles.ts';
 import { moveAddresses, usesIn } from './addresses.ts';
 import { changeEach, type Outcome } from './outcome.ts';
 import { changePapers, plain, readPapers } from './papers.ts';
+import type { Path } from '../../schema/index.ts';
 import type { ProjectFiles } from './project.ts';
 import { listOf, textOf } from './site.ts';
 import type { Place } from './places.ts';
-import { arrangeList, readTable, setValue, writeTable, type Data } from './toml.ts';
+import { arrangeList, readTable, setValue, wouldBorrow, writeTable, type Data } from './toml.ts';
 
 export const nameKinds = ['tag', 'badge', 'keyword'] as const;
 export type NameKind = (typeof nameKinds)[number];
@@ -76,9 +77,14 @@ function mapFile(files: ProjectFiles, file: string, kind: NameKind, change: Chan
 
   const table = readTable(files, file);
   if (!table) return files;
-  const next = mapLists(table, kind, { file }, change) as Data;
+  const emptied: Path[] = [];
+  const next = mapLists(table, kind, { file }, (names, place) => {
+    const changed = change(names, place);
+    if (names.length > 0 && changed.length === 0) emptied.push(place.path!);
+    return changed;
+  }) as Data;
   if (next === table) return files;
-  return writeTable(files, file, next);
+  return emptied.filter((path) => wouldBorrow(files, file, path)).reduce((all, path) => setValue(all, file, path, false), writeTable(files, file, next));
 }
 
 const answers = new WeakMap<object, KnownName[]>();

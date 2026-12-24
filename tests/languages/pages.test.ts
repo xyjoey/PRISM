@@ -147,10 +147,28 @@ describe('what is empty in a translation is not translated yet', () => {
     assert.deepEqual(shown('', ''), ['Oral', 'Oral']);
   });
 
+  test('and `false` says that there is nothing', () => {
+    const { pages } = drawSite({
+      ...english,
+      'content_zh/config.toml': 'links = false\n[author]\ntitle = false\n[social]\nlinkedin = false\n[footer]\ntext = false\n',
+      'content_zh/about.toml': '[profile]\nresearch_interests = false\n',
+      'content_zh/news.toml': 'news = false\n',
+      'content_zh/talks.toml': 'title = false\nitems = false\n',
+      'content/posts/b.md': '---\ntitle: B\ntags: [Steam]\n---\nText', 'content_zh/posts/b.md': '---\ntitle: 乙\ntags: false\n---\n正文',
+      'content/posts/c.md': '---\ntitle: C\ntags: [Steam]\n---\nText', 'content_zh/posts/c.md': '---\ntitle: 丙\ntags: []\n---\n正文',
+    });
+    assert.deepEqual(isIn(pages['index.html'], everything), everything);
+    assert.deepEqual(isIn(pages['zh/index.html'], everything), ['I like engines.']);
+    assert.deepEqual(isIn(pages['zh/talks/index.html'], ['On engines', 'Talks</h1>', 'false']), []);
+    assert.deepEqual(['b', 'c'].map((name) => mainOf(pages[`zh/notes/${name}/index.html`]).includes('Steam')), [false, true]);
+  });
+
   test('and no filter at all is a choice', () => {
     const list = (filters = '') => ({ 'content/cv.toml': 'type = "publication"\ntitle = "CV"\nsource = "a.bib"\n', 'content/a.bib': '@misc{a, title={A}, year={2020}}\n@misc{b, title={B}, year={2021}}', 'content_zh/cv.toml': `title = "论文"\n${filters}` });
     const filtersIn = (files: Record<string, string>) => dataOf(drawSite(files).pages['zh/cv/index.html']).props.blocks[0].options.filters;
     assert.deepEqual([filtersIn(list()), filtersIn(list('filters = []\n'))], [undefined, []]);
+    const withYears = (filters = '') => ({ ...list(filters), 'content/cv.toml': 'type = "publication"\ntitle = "CV"\nsource = "a.bib"\nfilters = ["year"]\n' });
+    assert.deepEqual([filtersIn(withYears()), filtersIn(withYears('filters = false\n'))], [['year'], []]);
   });
 });
 

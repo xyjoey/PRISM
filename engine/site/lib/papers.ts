@@ -23,7 +23,7 @@ export function getPaperPages(): Array<{ slug: string; config: PublicationPageCo
 
 /** What a page or a section says about the look of its list. */
 export const listOptionsOf = ({ order, group_by, filters, numbering, previews, max_authors, short_venues }: PaperListOptions): PaperListOptions => ({
-  order, group_by, filters, numbering, previews, max_authors, short_venues,
+  order, group_by, filters: Array.isArray(filters) ? filters : undefined, numbering, previews, max_authors, short_venues,
 });
 
 /** Adds a button for each post of the blog that is about a paper. */

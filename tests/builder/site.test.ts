@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { addLanguage, addMenuLink, addPage, addSection, arrangeSections, createPage, languagesOf, listOf, listPage, movePage, pagesOf, removeLanguage, removePage, removeSection, renamePage, setField, toAddressName, translateFiles, unlistedPages } from '../../engine/builder/model/site.ts';
-import { arrangeList, EditRefused, moved, readTable, rewriteFile, writeText } from '../../engine/builder/model/toml.ts';
+import { arrangeList, EditRefused, moved, readTable, removeEntry, rewriteFile, setValue, writeText } from '../../engine/builder/model/toml.ts';
 import { duplicateSection } from '../../engine/builder/model/duplicate.ts';
 import { withFile, type ProjectFiles } from '../../engine/builder/model/project.ts';
 import { example, problemsIn } from './files.ts';
@@ -159,6 +159,25 @@ test('a translation starts with a copy, also where an empty file was', () => {
   assert.equal(next.texts['content_zh/news.toml'], example.texts['content/news.toml']);
   assert.equal(next.texts['content_zh/about.toml'], example.texts['content/about.toml']);
   assert.equal(next.texts['content_zh/bio.md'], example.texts['content_zh/bio.md']);
+});
+
+test('the last entry of a list in a translation does not bring back the original', () => {
+  const news = withFile(example, 'content_zh/news.toml', '[[news]] # first\ncontent = "一"\n\n[[news]]\ncontent = "二"\n');
+  const one = removeEntry(news, 'content_zh/news.toml', ['news'], 1);
+  assert.equal(one.texts['content_zh/news.toml'], '[[news]] # first\ncontent = "一"\n');
+  const none = removeEntry(one, 'content_zh/news.toml', ['news'], 0);
+  assert.match(none.texts['content_zh/news.toml'], /^news = false\b/);
+  assert.deepEqual(problemsIn(none), []);
+  assert.match(arrangeList(none, 'content_zh/news.toml', ['news'], [{ content: '三' }]).texts['content_zh/news.toml'], /^news = \[\s*\{ content = "三" \}/);
+  // The main language has no original
+  assert.deepEqual(readTable(removeEntry(withFile(news, 'content/news.toml', '[[news]]\ncontent = "1"\n'), 'content/news.toml', ['news'], 0), 'content/news.toml')?.news, []);
+
+  const config = 'content_zh/config.toml';
+  const links = setValue(withFile(example, 'content/config.toml', `${example.texts['content/config.toml']}\n[[links]]\nurl = "/cv"\n`), config, ['links'], [{ url: '/cv' }]);
+  const without = removeEntry(links, config, ['links'], 0);
+  assert.equal(readTable(without, config)?.links, false);
+  assert.deepEqual(readTable(arrangeList(without, config, ['links'], [{ url: '/cv' }]), config), readTable(links, config));
+  assert.deepEqual(problemsIn(without), []);
 });
 
 test('a text without words is no translation, so its file goes away', () => {

@@ -2,7 +2,7 @@ import { readDate } from '../../site/lib/dates.ts';
 import { isOn, listPosts, readPostFile, tagsOf, titleOf, toSlug } from '../../site/lib/postFiles.ts';
 import { beside, freeName, getFile, nameIn, toFileStem, withFile, withoutFiles, type ProjectFiles } from './project.ts';
 import { blogFolder, textOf, translateFiles, type Language } from './site.ts';
-import { hasFile, readTable, shownFile, withValue, writeTable, type Data } from './toml.ts';
+import { hasFile, readTable, shownFile, withValue, wouldBorrow, writeTable, type Data } from './toml.ts';
 import { remembered } from './words.ts';
 
 export interface Post {
@@ -94,7 +94,7 @@ export function setDraft(files: ProjectFiles, { name, file }: Pick<Post, 'name' 
 
 export function setTags(files: ProjectFiles, { file, tags }: Post, change: (tags: string[]) => string[]): ProjectFiles {
   const next = change(tags);
-  return setSettings(files, file, (data) => (next.length > 0 || !file.startsWith('content/') ? { ...data, tags: next } : { ...data, tags: undefined }));
+  return setSettings(files, file, (data) => ({ ...data, tags: next.length > 0 ? next : wouldBorrow(files, file, ['tags']) ? false : undefined }));
 }
 
 /** All language versions of a post */

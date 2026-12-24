@@ -578,12 +578,28 @@ describe('in a folder', () => {
         await saved(page);
         assert.match(read(site, 'content_zh/awards.toml'), /^type = "card"\ntitle = "奖项"\n[^]*\[\[items\]\]/);
 
+        // Without its last card, the page is empty and does not show the English ones again
+        for (const remove = page.locator('.panel .items').first().getByRole('button', { name: /^Delete: / }); await remove.count() > 0;) await remove.first().click();
+        await page.getByText('Left out in Chinese').waitFor();
+        await saved(page);
+        assert.match(read(site, 'content_zh/awards.toml'), /^items = false$/m);
+        await page.getByRole('button', { name: 'As in English' }).click();
+        await page.getByRole('button', { name: 'Start with a copy of the English text' }).first().waitFor();
+
         await page.getByRole('button', { name: 'Site settings' }).click();
         await page.getByText('The same in all languages').first().waitFor();
         await page.getByLabel('Site address', { exact: true }).fill('https://lin.example');
         await saved(page);
         assert.match(read(site, 'content/config.toml'), /url = "https:\/\/lin\.example"/);
         assert.doesNotMatch(read(site, 'content_zh/config.toml'), /lin\.example/);
+
+        await page.getByRole('button', { name: 'About you' }).click();
+        const mail = page.getByLabel('E-mail', { exact: true });
+        await mail.click();
+        await page.locator('.schema-field', { has: mail }).last().getByRole('button', { name: 'Leave out in Chinese' }).click();
+        assert.deepEqual([await mail.inputValue(), await mail.getAttribute('placeholder')], ['', 'Left out in Chinese']);
+        await saved(page);
+        assert.match(read(site, 'content_zh/config.toml'), /^email = false$/m);
       });
     } finally {
       await own.close();

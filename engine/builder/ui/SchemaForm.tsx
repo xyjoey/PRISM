@@ -10,7 +10,8 @@ import { CONFIG, fileOfSetting, listOf, setField, tableOf, textOf, translateFile
 import type { Place } from '../model/places.ts';
 import { duplicateItem } from '../model/duplicate.ts';
 import { withLineEnds } from '../model/text-change.ts';
-import { arrangeList, hasFile, isBorrowed, moved, readTable, setValue, shownFile, valueAt, without, writeText, type Data } from '../model/toml.ts';
+import { arrangeList, hasFile, isBorrowed, moved, readTable, removeEntry, setValue, shownFile, valueAt, writeText, type Data } from '../model/toml.ts';
+import { isBlank } from '../../site/lib/translation.ts';
 import BadgesField from './BadgesField.tsx';
 import { Checks, Field, Lines, LongText, More, Problems, Segments, Select, Switch, TextInput } from './controls.tsx';
 import DateField from './DateField.tsx';
@@ -64,41 +65,76 @@ const isTableSchema = (schema: z.ZodType) => {
   return inner instanceof z.ZodObject || (inner instanceof z.ZodUnion && (inner.options as z.ZodType[]).every((option) => unwrap(option) instanceof z.ZodObject));
 };
 
+/** Whether a field holds words that somebody writes, or a list of them */
+function isTextOrTexts(schema: z.ZodType): boolean {
+  const inner = unwrap(schema);
+  if (fieldMeta(schema)?.control === 'file') return false;
+  return inner instanceof z.ZodArray ? isTextOrTexts(inner.element as z.ZodType) : inner instanceof z.ZodString || (inner instanceof z.ZodUnion && !isTableSchema(inner));
+}
+
 const originalOf = (file: string) => `content/${nameIn(file)}`;
 
+/** What stands in for an empty field of a translation. The words of the website, and the title and summary of a post, are only right in their own language. */
+function originalAt(files: ProjectFiles, file: string, path: Path): unknown {
+  const isOwn = file.endsWith('.md') ? ['title', 'description'].includes(String(path[0])) : nameIn(file) === nameIn(CONFIG) && path[0] === 'text';
+  // No part of an entry in a list comes from the main language either
+  return isOwn || file === originalOf(file) || path.some((part) => typeof part === 'number') ? undefined : valueAt(readTable(files, originalOf(file)), path);
+}
+
+/** The way to the list that a place is in */
+const toList = (path: Path) => path.slice(0, [...path, 0].findIndex((part) => typeof part === 'number'));
+
 /** The links that the website shows in a translation without links of its own. The first change of them starts with a copy. */
-function borrowedList(files: ProjectFiles, file: string, [name]: Path): unknown[] | undefined {
-  const isPost = file.endsWith('.md');
-  if (!isPost && nameIn(file) !== nameIn(CONFIG)) return undefined;
-  if (isPost ? readTable(files, file)?.[name] !== undefined : !isBorrowed(files, file, String(name))) return undefined;
-  const list = readTable(files, originalOf(file))?.[name];
-  return Array.isArray(list) ? list : undefined;
+function borrowedList(files: ProjectFiles, file: string, path: Path): unknown[] | undefined {
+  if (!file.endsWith('.md') && nameIn(file) !== nameIn(CONFIG)) return undefined;
+  const list = toList(path);
+  const theirs = originalAt(files, file, list);
+  return listOf(theirs).some((entry) => Object.keys(entry).length > 0) && isBorrowed(files, file, ...list) ? (theirs as unknown[]) : undefined;
 }
 const withOwnList = (files: ProjectFiles, file: string, path: Path) => {
   const list = borrowedList(files, file, path);
-  return list ? setValue(files, file, path.slice(0, 1), list) : files;
+  return list ? setValue(files, file, toList(path), list) : files;
 };
-const shownAt = (files: ProjectFiles, file: string, path: Path) => valueAt(borrowedList(files, file, path) ?? valueAt(readTable(files, file), path.slice(0, 1)), path.slice(1));
+const shownAt = (files: ProjectFiles, file: string, path: Path) => {
+  const list = toList(path);
+  return valueAt(borrowedList(files, file, path) ?? valueAt(readTable(files, file), list), path.slice(list.length));
+};
 
 /** How to show and change one field of a TOML file or of a post. */
 export function useField(file: string, path: Path) {
-  const { files, issues, edit, language } = useStudio();
+  const { files, issues, edit, language, locale, t } = useStudio();
   const value = path.length > 1 ? shownAt(files, file, path) : valueAt(readTable(files, file), path);
-  // What a translation leaves out comes from the main language, but no part of an entry in a list does
-  const original = file === originalOf(file) || path.some((part) => typeof part === 'number') ? undefined : valueAt(readTable(files, originalOf(file)), path);
+  const theirs = originalAt(files, file, path);
+  const isLeftOut = value === false && !isBlank(theirs) && typeof theirs !== 'boolean';
+  const original = isLeftOut ? undefined : theirs;
   const inherited = textOf(original);
 
   const change = (label: string, next: unknown, withPicture?: (files: ProjectFiles) => ProjectFiles) => {
     const isEmpty = next === '' || next === undefined;
     // An empty text keeps its line in the file, and with it the comments and the order. In a translation it would hide the original.
-    const stored = !isEmpty ? next : next === '' && value !== undefined && original === undefined ? '' : undefined;
+    const stored = !isEmpty ? next : next === '' && value !== undefined && theirs === undefined ? '' : undefined;
     if (isEmpty && value === undefined) return;
     edit(label, (all) => setField(withOwnList(withPicture ? withPicture(all) : all, file, path.length > 1 ? path : []), file, path, stored), `${file}/${path.join('/')}`);
   };
 
-  const placeholder = inherited || exampleFor(path, language.code.startsWith('zh') ? 'zh' : 'en');
+  const placeholder = isLeftOut ? t('hiddenHere', { language: languageIn(language, locale) }) : inherited || exampleFor(path, language.code.startsWith('zh') ? 'zh' : 'en');
   const own = issues.filter((issue) => issue.file === file && issue.path !== undefined && issue.path.slice(0, path.length).join('/') === path.join('/') && issue.path.length <= path.length + 1);
-  return { value, change, original, inherited, placeholder, issues: own };
+  /** For a list without its last entry, where the main language would stand in again */
+  const none = isBlank(theirs) ? undefined : false;
+  return { value, change, original, inherited, placeholder, none, issues: own };
+}
+
+/** Leaves something out of a translation that the main language has, and brings it back. */
+function LeaveOut({ file, path, label }: { file: string; path: Path; label: string }) {
+  const { files, language, languages, locale, t, edit } = useStudio();
+  const value = valueAt(readTable(files, file), path);
+  const original = originalAt(files, file, path);
+  if (isBlank(original) || typeof original === 'boolean' || (value !== false && !isBlank(value))) return null;
+  return (
+    <button type="button" className="quiet leave-out" onClick={() => edit(label, (all) => setValue(all, file, path, value === false ? undefined : false))}>
+      {value === false ? t('likeMain', { main: languageIn(languages[0], locale) }) : t('hideHere', { language: languageIn(language, locale) })}
+    </button>
+  );
 }
 
 const textsOf = (meta: FieldMeta | undefined, name: string, locale: 'en' | 'zh') => {
@@ -147,13 +183,14 @@ interface SchemaFieldProps {
 
 /** A field that a click in the preview can find, also when it is a picture or a choice and not a text. */
 function SchemaField(props: SchemaFieldProps) {
-  const { languages, t } = useStudio();
-  const { file, path } = props;
+  const { languages, locale, t } = useStudio();
+  const { name, schema, file, path } = props;
   // A group of such settings says it once, above all of them
   const isAlone = file === CONFIG && languages.length > 1 && isShared(path) && !isShared(path.slice(0, 1));
   return (
     <div className="schema-field" data-place={placeId(props)}>
       <SchemaControl {...props} />
+      {schema instanceof z.ZodOptional && isTextOrTexts(schema) && <LeaveOut file={file} path={path} label={textsOf(fieldMeta(schema), name, locale).label} />}
       {isAlone && <p className="note">{t('sharedSettings')}</p>}
     </div>
   );
@@ -161,7 +198,7 @@ function SchemaField(props: SchemaFieldProps) {
 
 function SchemaControl({ name, schema, file, path, hint }: SchemaFieldProps) {
   const { files, locale, t, reveal } = useStudio();
-  const { value, change, original, inherited, placeholder: example, issues } = useField(file, path);
+  const { value, change, original, inherited, placeholder: example, none, issues } = useField(file, path);
   const placeholder = example || hint;
   const meta = fieldMeta(schema);
   const { label, help } = textsOf(meta, name, locale);
@@ -202,11 +239,12 @@ function SchemaControl({ name, schema, file, path, hint }: SchemaFieldProps) {
     if (unwrap(element) instanceof z.ZodUnknown) return null;
     if (unwrap(element) instanceof z.ZodEnum) {
       const options = (unwrap(element) as z.ZodEnum).options as string[];
-      const usual = options.filter((option) => (Array.isArray(original) ? original : (meta?.usual ?? [])).includes(option));
-      const chosen = Array.isArray(value) ? value : usual;
+      const theirs = originalAt(files, file, path);
+      const usual = options.filter((option) => (Array.isArray(theirs) ? theirs : (meta?.usual ?? [])).includes(option));
+      const chosen = Array.isArray(value) ? value : value === false ? [] : usual;
       const choose = (option: string) => {
         const next = options.filter((each) => (each === option) !== chosen.includes(each));
-        change(label, next.join() === usual.join() ? undefined : next);
+        change(label, next.join() === usual.join() ? undefined : next.length === 0 ? (none ?? []) : next);
       };
       return <Field label={label} issues={issues}><Checks label={label} value={chosen} choices={options.map((option) => ({ value: option, name: optionName(option, locale, name) }))} onChange={choose} /></Field>;
     }
@@ -215,8 +253,8 @@ function SchemaControl({ name, schema, file, path, hint }: SchemaFieldProps) {
     const lines = linesOf(value);
     const theirs = linesOf(original);
     const Chosen = { tags: TagsField, authors: AuthorsField, papers: PapersField }[name];
-    if (Chosen) return <Field label={label} help={name === 'papers' ? undefined : help} issues={issues} htmlFor={id}><Chosen {...shared} value={lines} placeholder={theirs.join(t('listSign')) || undefined} onChange={(next) => change(label, next.length === 0 ? undefined : next)} /></Field>;
-    if (name === 'badges') return <Field label={label} issues={issues} htmlFor={id}><BadgesField id={id} value={value === undefined ? theirs : lines} onChange={(next) => change(label, next.length === 0 && theirs.length === 0 ? undefined : next)} /></Field>;
+    if (Chosen) return <Field label={label} help={name === 'papers' ? undefined : help} issues={issues} htmlFor={id}><Chosen {...shared} value={lines} placeholder={theirs.join(t('listSign')) || undefined} onChange={(next) => change(label, next.length === 0 ? none : next)} /></Field>;
+    if (name === 'badges') return <Field label={label} issues={issues} htmlFor={id}><BadgesField id={id} value={isBlank(value) ? theirs : lines} onChange={(next) => change(label, next.length === 0 ? none : next)} /></Field>;
     return (
       <Field label={label} help={`${help ? `${help} ` : ''}${t('onePerLine')}${locale === 'zh' ? '。' : '.'}`} issues={issues} htmlFor={id}>
         <Lines {...shared} value={lines} placeholder={theirs.join('\n') || placeholder} onChange={(next) => change(label, next.length === 0 ? undefined : isNumber ? next.map(Number).filter(Number.isFinite) : next)} />
@@ -325,6 +363,7 @@ export function NotTranslated({ names, list, isPost }: { names: string[]; list?:
     <div className="empty-state">
       <p>{t(isPost ? 'postNotTranslated' : 'notTranslated', { language: languageIn(language, locale), main })}</p>
       <button type="button" className="main" onClick={() => edit(t('translated'), start)}>{t('translate', { main })}</button>
+      {list && <LeaveOut file={`${language.folder}/${names[0]}`} path={[list]} label={t('hideHere', { language: languageIn(language, locale) })} />}
     </div>
   );
 }
@@ -346,8 +385,9 @@ interface ItemsEditorProps {
 
 /** A list of blocks, such as the cards of a page. One is open at a time. */
 export function ItemsEditor({ schema, file, path, label }: ItemsEditorProps) {
-  const { files, t, edit, goTo, reveal } = useStudio();
+  const { files, language, locale, t, edit, goTo, reveal } = useStudio();
   const items = listOf(shownAt(files, file, path));
+  const isLeftOut = shownAt(files, file, path) === false;
   const change = (name: string, arrange: (all: ProjectFiles) => ProjectFiles) => edit(name, (all) => arrange(withOwnList(all, file, path)));
   const [open, setOpen] = useOpenItem(file, path);
   // Lists with dates start with the newest entry
@@ -370,7 +410,8 @@ export function ItemsEditor({ schema, file, path, label }: ItemsEditorProps) {
         <h3>{label}</h3>
         <button type="button" onClick={add}><Plus size={16} />{t('addItem')}</button>
       </div>
-      {items.length === 0 && <p className="note">{t('emptyCards')}</p>}
+      {items.length === 0 && <p className="note">{isLeftOut ? t('hiddenHere', { language: languageIn(language, locale) }) : t('emptyCards')}</p>}
+      <LeaveOut file={file} path={path} label={label} />
       <Sortable
         names={items.map((item) => summaryOf(item).title)}
         onMove={(from, to) => {
@@ -404,7 +445,7 @@ export function ItemsEditor({ schema, file, path, label }: ItemsEditorProps) {
                   className="quiet square"
                   aria-label={`${t('delete')}: ${title || t('untitled')}`}
                   onClick={() => {
-                    if (change(t('deleted', { what: title || t('untitled') }), (all) => arrangeList(all, file, path, without(items.length, index)))) setOpen(null);
+                    if (change(t('deleted', { what: title || t('untitled') }), (all) => removeEntry(all, file, path, index))) setOpen(null);
                   }}
                 >
                   <Trash2 size={16} />

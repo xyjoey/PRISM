@@ -194,7 +194,7 @@ The website of the video learns about a visitor only when the visitor starts it.
 
 ## Translations
 
-A translation is a file with the same name in the folder of the other language, such as `content_zh/blog/my-first-post.md`. Settings that you leave out there, for example the date, come from the original. So does `draft: true`, and with `draft: false` a translation is published before its original. A post that has no translation is shown in its own language, with a note.
+A translation is a file with the same name in the folder of the other language, such as `content_zh/blog/my-first-post.md`. Settings that you leave out there, for example the date, come from the original. So does `draft: true`, and with `draft: false` a translation is published before its original. As long as a translation has only settings, such as its title, the text of the original follows below them, with a note. A post that has no translation is shown in its own language, with a note.
 
 ## RSS and the home page
 

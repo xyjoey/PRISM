@@ -2,7 +2,7 @@ import { parse } from 'smol-toml';
 import { editFrontMatter, editToml, readFrontMatter, rewriteToml, type EditRefusal, type EditResult, type Origins } from '../../edit/index.ts';
 import type { Path } from '../../schema/index.ts';
 import { readPostFile } from '../../site/lib/postFiles.ts';
-import { isBlank, isTranslated, withOriginal } from '../../site/lib/translation.ts';
+import { isBlank, withOriginal } from '../../site/lib/translation.ts';
 import { nameIn, withFile, type ProjectFiles } from './project.ts';
 import { remembered } from './words.ts';
 
@@ -65,20 +65,19 @@ export function readTable(files: ProjectFiles, file: string): Data | null {
 const originalOf = (file: string) => `content/${nameIn(file)}`;
 
 /** Whether nothing is written in a file, or in one field of it */
-export function isEmpty(files: ProjectFiles, file: string, field?: string): boolean {
-  if (!file.endsWith('.toml')) return !files.texts[file]?.trim();
-  const table = readTable(files, file);
-  return field === undefined ? isBlank(table) : !isTranslated(field, table?.[field]);
+export function isEmpty(files: ProjectFiles, file: string, ...path: Path): boolean {
+  if (path.length > 0) return isBlank(valueAt(readTable(files, file), path));
+  return file.endsWith('.toml') ? isBlank(readTable(files, file)) : !files.texts[file]?.trim();
 }
 
 /** Whether a translation says nothing yet, so that visitors get the main language */
-export const isBorrowed = (files: ProjectFiles, file: string, field?: string) =>
-  file !== originalOf(file) && isEmpty(files, file, field) && !isEmpty(files, originalOf(file), field);
+export const isBorrowed = (files: ProjectFiles, file: string, ...path: Path) =>
+  file !== originalOf(file) && isEmpty(files, file, ...path) && !isEmpty(files, originalOf(file), ...path);
 
 /** The file where a language has a text, or one field: its own, or the one in content/ */
 export function shownFile(files: ProjectFiles, folder: string, name: string, field?: string): string {
   const own = `${folder}/${name}`;
-  return hasFile(files, own) && !isBorrowed(files, own, field) ? own : `content/${name}`;
+  return hasFile(files, own) && !isBorrowed(files, own, ...(field === undefined ? [] : [field])) ? own : `content/${name}`;
 }
 
 /** What a language shows of a TOML file */
@@ -119,16 +118,27 @@ export function setValue(files: ProjectFiles, file: string, path: Path, value: u
   return writeTable(files, file, withValue(data, path, value));
 }
 
+/** Whether the main language would stand in for a field with nothing in it. `false` keeps it out of a translation. */
+export const wouldBorrow = (files: ProjectFiles, file: string, path: Path) =>
+  file !== originalOf(file) && path.every((part) => typeof part === 'string') && !isEmpty(files, originalOf(file), ...path);
+
 /** New order of a list: each number is the old position of an entry, and anything else is a new entry. */
 export function arrangeList(files: ProjectFiles, file: string, path: Path, order: Array<number | Data>): ProjectFiles {
   const data = readTable(files, file);
   if (!data) throw new EditRefused(file, 'unreadable');
-  const old = (valueAt(data, path) ?? []) as unknown[];
+  const old = (valueAt(data, path) || []) as unknown[];
   const list = order.map((item) => (typeof item === 'number' ? old[item] : item));
   return writeTable(files, file, withValue(data, path, list), { [path.join('.')]: order.map((item) => (typeof item === 'number' ? item : -1)) });
 }
 
 export const without = (count: number, index: number) => Array.from({ length: count }, (_, i) => i).filter((i) => i !== index);
+
+/** Takes an entry out of a list. Without the last one, a translation has none, and not those of the main language again. */
+export function removeEntry(files: ProjectFiles, file: string, path: Path, index: number): ProjectFiles {
+  const { length } = valueAt(readTable(files, file), path) as unknown[];
+  const next = arrangeList(files, file, path, without(length, index));
+  return length === 1 && (wouldBorrow(files, file, path) || isBorrowed(next, file)) ? setValue(files, file, path, false) : next;
+}
 
 export function moved(count: number, from: number, to: number): number[] {
   const order = without(count, from);

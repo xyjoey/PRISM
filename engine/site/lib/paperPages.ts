@@ -6,7 +6,7 @@ import { getPageConfig } from './content';
 import { getI18n, languagesOf, originalOf } from './i18n/languages';
 import type { SitePage } from './pageData';
 import { venueOf } from './paperList';
-import { getPaperPages, loadPapers } from './papers';
+import { getPaperPages, listOptionsOf, loadPapers } from './papers';
 
 /** The address of a file of this site, if the owner says in config.toml where the site is. */
 function fullAddress(address: string): string | undefined {
@@ -60,8 +60,8 @@ export function loadPaperPages(locale: string): SitePage[] {
     const languages = languagesOf((language) => [listIn(language).source]);
 
     for (const language of getI18n().locales) {
-      const { title = '', source, filters } = listIn(language);
-      const list = { title: String(title), href: `/${slug}`, hasKeywords: (filters ?? []).includes('keywords') };
+      const { title = '', source, ...options } = listIn(language);
+      const list = { title: String(title), href: `/${slug}`, hasKeywords: listOptionsOf(options).filters?.includes('keywords') ?? false };
 
       for (const paper of loadPapers(source, language, slug)) {
         if (!paper.page?.startsWith(`/${slug}/`)) continue;

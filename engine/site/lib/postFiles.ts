@@ -1,6 +1,7 @@
 // Finds and reads the posts of a blog. Runs in Node as it is, for the check, so it imports nothing from "@/".
 import { readFrontMatter } from '../../edit/front-matter.ts';
 import type { PostSettings } from '../types/post.ts';
+import { withOriginal } from './translation.ts';
 
 export interface PostFile {
   /** Path in a content folder, such as "blog/hello.md" */
@@ -104,8 +105,8 @@ export function readPost(name: string, folders: string[], readFile: (path: strin
   const original = texts.find(({ folder }) => folder === 'content');
   if (!original?.ok) return texts;
 
-  const shared = { ...original.settings, title: undefined, description: undefined };
-  return texts.map((text) => (text.ok ? { ...text, settings: { ...shared, ...text.settings } } : text));
+  const shared: PostSettings = { ...original.settings, title: undefined, description: undefined };
+  return texts.map((text) => (text.ok && text !== original ? { ...text, settings: withOriginal(shared, text.settings) } : text));
 }
 
 /** The title of a post: its own, its first heading, that of the original, or else the name of its file. */

@@ -170,7 +170,7 @@ export function loadSubPage(slug: string, locale: string): SitePage {
     if (!props) continue;
 
     const { title, description } = getPageConfig<BasePageConfig>(slug, candidate)!;
-    const pageTitle = title === undefined ? '' : `${title} | ${getConfig(locale).site.title}`;
+    const pageTitle = textOf(title) === undefined ? '' : `${title} | ${getConfig(locale).site.title}`;
     return {
       path,
       view: 'page',
