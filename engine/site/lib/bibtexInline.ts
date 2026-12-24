@@ -1,4 +1,5 @@
 import type { BibTeXInlineNode } from '@/types/publication';
+import { htmlToLatex } from './bibtexHtml.ts';
 import { accents, dropped, mathRelations, mathSymbols, symbols, wrappers } from './latexTables.ts';
 import { parseMath } from './latexMath.ts';
 
@@ -22,6 +23,8 @@ const isPrice = (formula: string, next = '') => /\d/.test(next) && !/[\\^_]/.tes
 export interface ParsedBibTeXInline {
   plainText: string;
   nodes: BibTeXInlineNode[];
+  /** Formulas that are too hard for a line of text. They stay as they are written. */
+  hardFormulas: string[];
 }
 
 export function pushText(nodes: BibTeXInlineNode[], text: string) {
@@ -43,6 +46,7 @@ export function pushNodes(nodes: BibTeXInlineNode[], more: BibTeXInlineNode[]) {
 class InlineParser {
   #text: string;
   #at = 0;
+  readonly hardFormulas: string[] = [];
 
   constructor(text: string) {
     this.#text = text;
@@ -63,9 +67,11 @@ class InlineParser {
       const formula = this.#match(FORMULA);
       if (formula) {
         const source = formula[2] ?? formula[3];
-        const math = isPrice(source, this.#text[this.#at]) ? undefined : parseMath(source);
+        const isMoney = isPrice(source, this.#text[this.#at]);
+        const math = isMoney ? undefined : parseMath(source);
         if (math) pushNodes(nodes, math);
         else pushText(nodes, formula[0]);
+        if (!math && !isMoney) this.hardFormulas.push(formula[0]);
         continue;
       }
 
@@ -191,7 +197,8 @@ export function flattenBibTeXInlineNodes(nodes: BibTeXInlineNode[]): string {
 }
 
 export function parseBibTeXInline(value = ''): ParsedBibTeXInline {
-  const nodes = new InlineParser(value.replace(/&(amp|lt|gt);/g, (_, name: 'amp' | 'lt' | 'gt') => ({ amp: '\\&', lt: '<', gt: '>' })[name])).nodes();
+  const parser = new InlineParser(htmlToLatex(value));
+  const nodes = parser.nodes();
 
-  return { plainText: flattenBibTeXInlineNodes(nodes).replace(/\s+/g, ' ').trim(), nodes };
+  return { plainText: flattenBibTeXInlineNodes(nodes).replace(/\s+/g, ' ').trim(), nodes, hardFormulas: parser.hardFormulas };
 }

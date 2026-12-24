@@ -16,7 +16,7 @@ export default function NewsList({ items }: { items: ItemData[] }) {
                             {title && <p {...shows(item, 'title')} className="font-medium text-primary"><ItemTitle title={title} link={link} /></p>}
                             {badges.length > 0 && <p {...shows(item, 'badges')}><Badges badges={badges} /></p>}
                             <ItemSubtitle item={item} />
-                            {content && <p {...shows(item, 'content')}><Markdown inline content={content} /></p>}
+                            {content && <Markdown {...shows(item, 'content')} content={content} className="markdown-compact" />}
                             {tags.length > 0 && <p {...shows(item, 'tags')} className="text-xs text-neutral-500 mt-1">{tags.join(' · ')}</p>}
                             <ItemLinks links={links} className="mt-2" />
                         </div>

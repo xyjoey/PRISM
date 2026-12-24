@@ -74,7 +74,16 @@ const CLOSING = /^[,.;:!?)\]”’»、，。；：！？）」』》】…]+/;
 
 type Raw = Extract<HtmlRoot['children'][number], { type: 'raw' }>;
 
-/** Browsers may break a line on both sides of a formula, so what belongs to it is put into one box with it. A long formula keeps its own breaks. */
+const raw = (value: string): Raw => ({ type: 'raw', value });
+const inOneBox = (...children: Element['children']): Element => ({ type: 'element', tagName: 'span', properties: { className: ['with-formula'] }, children });
+
+/** Around the later parts of a formula. The first one has the text of the whole formula for screen readers. */
+const [PART, PART_END] = ['<span class="katex katex-part"><span class="katex-html" aria-hidden="true">', '</span></span>'];
+
+/**
+ * Browsers may break a line on both sides of a formula, so what belongs to it is put into one box with it. A long formula
+ * can still go on in the next line, so its first and its last part have a box of their own.
+ */
 function holdFormula(node: Raw, index: number, parent: HtmlRoot | Element) {
   if (!node.value.startsWith('<span class="katex">')) return;
   const [before, after] = [parent.children[index - 1], parent.children[index + 1]];
@@ -84,14 +93,23 @@ function holdFormula(node: Raw, index: number, parent: HtmlRoot | Element) {
 
   if (before?.type === 'text') before.value = before.value.slice(0, before.value.length - opening.length);
   if (after?.type === 'text') after.value = after.value.slice(closing.length);
-  node.value = node.value.replaceAll('</span><span class="katex-base">', '</span><span class="formula-break"> </span><span class="katex-base">');
-  parent.children[index] = { type: 'element', tagName: 'span', properties: { className: ['with-formula'] }, children: [{ type: 'text', value: opening }, node, { type: 'text', value: closing }] };
+  const [start, ...parts] = node.value.split(/(?=<span class="katex-base">)/);
+  const [first, last] = [parts.shift(), parts.pop()];
+  const pieces = last === undefined
+    ? [inOneBox({ type: 'text', value: opening }, node, { type: 'text', value: closing })]
+    : [
+      inOneBox({ type: 'text', value: opening }, raw(start + first + PART_END)),
+      ...(parts.length > 0 ? [raw(PART + parts.join('') + PART_END)] : []),
+      inOneBox(raw(PART + last), { type: 'text', value: closing }),
+    ];
+  parent.children.splice(index, 1, ...pieces);
+  return index + pieces.length;
 }
 
 const DASH = /^\s*(?:—|–|--|―)/;
 
 function finishHtml(tree: HtmlRoot, { messages = getMessages('en'), isPost = false, isInline = false }: HtmlOptions) {
-  const drawLine = (text: string) => ({ type: 'raw' as const, value: toInlineHtml(readLine(text), text) });
+  const drawLine = (text: string) => raw(toInlineHtml(readLine(text), text));
 
   visit(tree, 'raw', (node, index, parent) => holdFormula(node, index!, parent as HtmlRoot | Element));
   visit(tree, 'element', (node, index, parent) => {

@@ -17,7 +17,7 @@ function Paper({ paper }: { paper: Publication }) {
     return (
         <div className="mt-4">
             <p className="font-semibold leading-snug text-primary">{paper.page ? <Link href={paper.page} className="hover:text-accent transition-colors">{title}</Link> : title}</p>
-            <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-500"><AuthorNames authors={paper.authors} editors={paper.areEditors} more={paper.moreAuthors} /></p>
+            <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-500">{/* A click in the preview opens the papers of the post */}<AuthorNames paper={{ ...paper, from: undefined }} /></p>
             <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-500"><PaperVenue paper={paper} /></p>
             {paper.links.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{paper.links.map((link) => <PaperLink key={link.field} link={link} />)}</div>}
         </div>

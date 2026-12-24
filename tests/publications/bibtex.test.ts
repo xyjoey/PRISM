@@ -32,12 +32,32 @@ test('short formulas become text, and others stay as they are', () => {
     '$\\nu = \\frac{1}{3}$ at $10^{-6}$': 'ν = 1/3 at 10⁻⁶',
     '$\\mathbb{R}^n$, $\\hat{H}$, $\\sqrt{2n}$': 'ℝⁿ, Ĥ, √(2n)',
     '$x_i$, $T_{opt}$, $e^{i\\pi}$, $n^{-1/2}$, $x^{(1)}$, 5\\textsuperscript{th}': 'xᵢ, T_opt, e^(iπ), n^(−1/2), x⁽¹⁾, 5th',
+    '$\\Lambda_{\\overline{\\rm MS}}$, ${\\cal O}(\\alpha_s)$, $\\textit{Ab initio}$, $\\mathrm{H_2O}$': 'ΛM̅S̅, O(α_s), Ab initio, H₂O',
+    '$W^{\\pm}\\gamma$ and $10^{\\pm 2}$': 'W±γ and 10± 2',
     '$\\begin{matrix}a\\end{matrix}$': '$\\begin{matrix}a\\end{matrix}$',
   };
   for (const [written, shown] of Object.entries(cases)) assert.equal(title(written), shown, written);
 
   const { list } = drawPaper('abstract = {plain}', { 'content/publications.bib': '@misc{key, title = {In $x^2$ time}, year = {2025}}' });
   assert.match(list, /In <em>x<\/em><sup>2<\/sup> time/);
+});
+
+test('a raised sign has no spaces around it, and a command such as \\rm works up to the end of its group', () => {
+  const { list } = drawPaper('', { 'content/publications.bib': '@misc{key, title = {$W^{\\pm}$ at $T_{\\rm max} x$}, year = {2025}}' });
+  assert.match(list, /<em>W<\/em><sup>±<\/sup> at <em>T<\/em><sub>max<\/sub> <em>x<\/em>/);
+});
+
+test('HTML of publishers means the same as LaTeX', () => {
+  const cases: Record<string, string> = {
+    'Uptake of H<sub>2</sub>O<sub>2</sub> <i>In Vivo</i>': 'Uptake of H₂O₂ In Vivo',
+    'R&amp;D, Astronomy \\&amp; Astrophysics, &lt;i&gt;p&lt;/i&gt; &amp;lt; 5': 'R&D, Astronomy & Astrophysics, p < 5',
+    'Study of <mml:math xmlns:mml="http://www.w3.org/1998/Math/MathML"><mml:mi>x</mml:mi></mml:math> in <span class="nocase">Water</span>': 'Study of x in Water',
+    'For $k<n$, the mean <p> and a <b and c> d': 'For k<n, the mean <p> and a <b and c> d',
+  };
+  for (const [written, shown] of Object.entries(cases)) assert.equal(title(written), shown, written);
+
+  const { list } = drawPaper('', { 'content/publications.bib': '@misc{key, title = {<I>H<sub>2</sub>O</I> <b>now</b>}, year = {2025}}' });
+  assert.match(list, /<em>H<sub>2<\/sub>O<\/em> <strong>now<\/strong>/);
 });
 
 test('fields are found in any letter case and under their BibLaTeX names', () => {
@@ -156,4 +176,32 @@ test('the owner is found by aliases, by both names in the title and by the entry
     for (const name of ['Zhang', 'San Zhangsan', '张三丰']) assert.ok(!highlighted(name, named(own)), `${name} is not ${own}`);
   }
   assert.ok(highlighted('J. X. Liu', { 'content/collaborators.toml': '[[people]]\nname = "Jiale Liu"\naliases = ["J. X. Liu"]\n' }));
+});
+
+test('preprints are preprints, however programs write them', () => {
+  const type = (fields: string, entry = 'article') => paperWith(`title = {T}, ${fields}`, entry).type;
+  const preprints = ['journal = {arXiv preprint arXiv:1406.1234}', 'journal = {CoRR}, eprinttype = {arXiv}', 'journaltitle = {bioRxiv}', 'journal = {SSRN Electronic Journal}', 'eprint = {1406.1234}, archivePrefix = "arXiv"'];
+  assert.deepEqual(preprints.map((fields) => type(fields)), preprints.map(() => 'preprint'));
+  assert.deepEqual([type('journal = {Nature}, eprint = {1406.1234}'), type('journal = {Corrosion Science}'), type(''), type('booktitle = {ICLR}, eprint = {1406.1234}', 'inproceedings')], ['journal', 'journal', 'journal', 'conference']);
+});
+
+test('the publisher stands in for a missing venue', () => {
+  const { paper, list } = drawPaper('publisher = {Springer}, series = {Graduate Texts in Mathematics}, volume = {252}', {}, 'book');
+  assert.deepEqual([paper.publisher, paper.series, paper.venueShort], ['Springer', 'Graduate Texts in Mathematics', undefined]);
+  assert.match(list, /Springer 2025/);
+  assert.doesNotMatch(drawPaper('journal = {Nature}, publisher = {Springer}').list, /Springer/);
+  assert.deepEqual(paperWith("title = {T}, booktitle = {Knowledge Discovery}, series = {KDD '23}", 'inproceedings').series, undefined);
+});
+
+test('notes of programs are left out, and those of people are shown', () => {
+  const description = (fields: string) => paperWith(`title = {T}, ${fields}`).description;
+  for (const note of ['Publisher: IOP Publishing', 'arXiv:2303.04567 [cond-mat]', 'Number: 1\nPublisher: Nature', '_eprint: https://example.com', 'ISSN: 1234-5678']) assert.equal(description(`note = {${note}}`), undefined, note);
+  assert.deepEqual(['note = {Invited talk}', 'note = {Publisher: X}, description = {About}', 'description = {arXiv: the movie}'].map(description), ['Invited talk', 'About', 'arXiv: the movie']);
+});
+
+test('the collaboration stands behind the authors', () => {
+  const names = (fields: string, locale = '') => drawSite({ 'content/publications.bib': `@article{key, title = {T}, author = {A One and B Two}, ${fields}}` }).pages[`${locale}publications/index.html`].match(/A One.*?<\/p>/)![0].replace(/<[^>]*>/g, '');
+  assert.equal(names('collaboration = "ATLAS"'), 'A One, B Two (ATLAS Collaboration)');
+  assert.equal(names('collaboration = "ATLAS"', 'zh/'), 'A One, B Two (ATLAS 合作组)');
+  assert.equal(names('collaboration = {The LIGO Scientific Collaboration}'), 'A One, B Two (The LIGO Scientific Collaboration)');
 });

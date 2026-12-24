@@ -35,7 +35,7 @@ function paperField({ fields, type, venue: shownVenue, year }: Paper, field: str
     case 'description':
       return !fields.description && fields.note ? 'note' : field;
     case 'volume':
-      return ['volume', 'number', 'issue', 'pages'].find(has) ?? field;
+      return ['volume', 'number', 'issue', 'pages', 'series'].find(has) ?? field;
     case 'pdf':
       return !fields.pdf && fields.pdfurl ? 'pdfurl' : field;
     case 'arxiv':

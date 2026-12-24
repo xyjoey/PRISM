@@ -10,6 +10,7 @@ import type { PaperListOptions } from '@/types/page';
 import type { Publication } from '@/types/publication';
 import AuthorNames from './AuthorNames';
 import FormattedBibTeXText from './FormattedBibTeXText';
+import PaperAbstract from './PaperAbstract';
 import PaperBibtex from './PaperBibtex';
 import { PaperLink, PaperToggle } from './PaperButtons';
 import PaperVenue from './PaperVenue';
@@ -66,7 +67,7 @@ export default function PaperCard({ paper, options, number, embedded, onKeyword 
                     {paper.page ? <Link href={paper.page} className="hover:text-accent transition-colors">{title}</Link> : title}
                 </h3>
                 <p {...shows(paper, 'author')} className={`${embedded ? "text-sm" : "text-base"} text-neutral-600 dark:text-neutral-500 mb-2`}>
-                    <AuthorNames of={paper} authors={paper.authors} editors={paper.areEditors} more={paper.moreAuthors} max={maxAuthors} />
+                    <AuthorNames paper={paper} max={maxAuthors} />
                 </p>
                 <p {...shows(paper, 'venue')} className="text-sm font-medium text-neutral-800 dark:text-neutral-600 mb-3">
                     <PaperVenue paper={paper} short={shortVenues} />
@@ -106,9 +107,7 @@ export default function PaperCard({ paper, options, number, embedded, onKeyword 
                     {showsAbstract && paper.abstract && (
                         <Unfolding key="abstract">
                             <div {...shows(paper, 'abstract')} className="bg-neutral-50 dark:bg-neutral-800 rounded-lg p-4 border border-neutral-200">
-                                <p className="text-sm text-neutral-600 dark:text-neutral-500 leading-relaxed">
-                                    <FormattedBibTeXText nodes={paper.abstractNodes} fallback={paper.abstract} />
-                                </p>
+                                <PaperAbstract paper={paper} className="text-sm text-neutral-600 dark:text-neutral-500 leading-relaxed" />
                             </div>
                         </Unfolding>
                     )}

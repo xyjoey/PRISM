@@ -1,5 +1,6 @@
 import type { PaperListOptions } from '@/types/page';
 import type { Publication, PublicationType } from '@/types/publication';
+import { fold } from './letters.ts';
 
 /** What visitors chose above the list. Empty texts mean everything. */
 export interface PaperChoice {
@@ -40,8 +41,8 @@ const TYPE_ORDER: PublicationType[] = [
   'journal', 'conference', 'workshop', 'preprint', 'book', 'book-chapter', 'thesis', 'technical-report', 'patent', 'software', 'dataset', 'other',
 ];
 
-export const venueOf = ({ journal, conference, institution, venueShort }: Publication, short = false): string =>
-  (short && venueShort) || journal || conference || institution || '';
+export const venueOf = ({ journal, conference, institution, publisher, venueShort }: Publication, short = false): string =>
+  (short && venueShort) || journal || conference || institution || publisher || '';
 
 /** Venue and year. "KDD '23" and "2023 Conference on Learning" say the year already. */
 export function venueAndYear(paper: Publication, short = false): string {
@@ -50,31 +51,33 @@ export function venueAndYear(paper: Publication, short = false): string {
   return year && new RegExp(`\\b${year}\\b|['’]${year.slice(2)}$`).test(venue) ? venue : `${venue} ${year}`.trim();
 }
 
-/** Letters without accents, capitals and other differences that nobody types when searching. */
-const simplify = (text: string) => text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
+const includesWords = (folded: string, query: string) => fold(query).split(/\s+/).every((word) => folded.includes(word));
 
 /** Whether every word of the search is somewhere in the text. */
-export function hasWords(text: string, query: string): boolean {
-  const simple = simplify(text);
-  return simplify(query).split(/\s+/).every((word) => simple.includes(word));
-}
+export const hasWords = (text: string, query: string): boolean => includesWords(fold(text), query);
 
-/** Whether every word of the search is somewhere in the paper's title, authors, venue, year, keywords or badges. */
-export function matchesSearch(paper: Publication, query: string): boolean {
-  const { title, authors, journal, conference, institution, venueShort, keywords, badges, year } = paper;
-  const text = [
-    title, ...authors.map(({ name }) => name), journal, conference, institution, venueShort, ...(keywords ?? []), ...(badges ?? []).map(({ label }) => label), year,
-  ].join(' \n ');
+/** Long abstracts take a while, and the search runs again with every letter that somebody types. */
+const searchTexts = new WeakMap<Publication, string>();
 
-  return hasWords(text, query);
+/** What the list shows about a paper, and its abstract */
+function searchTextOf(paper: Publication): string {
+  const known = searchTexts.get(paper);
+  if (known !== undefined) return known;
+
+  const { title, authors, collaboration, journal, conference, institution, publisher, series, venueShort, keywords, badges, year, description, abstract } = paper;
+  const text = fold([
+    title, ...authors.map(({ name }) => name), collaboration, journal, conference, institution, publisher, series, venueShort, ...(keywords ?? []), ...(badges ?? []).map(({ label }) => label), year, description, abstract,
+  ].join(' \n '));
+  searchTexts.set(paper, text);
+  return text;
 }
 
 export function filterPapers(papers: Publication[], { query, year, type, keyword }: PaperChoice): Publication[] {
   return papers.filter((paper) =>
     (!year || String(paper.year) === year) &&
     (!type || paper.type === type) &&
-    (!keyword || paper.keywords?.some((own) => simplify(own) === simplify(keyword))) &&
-    matchesSearch(paper, query));
+    (!keyword || paper.keywords?.some((own) => fold(own) === fold(keyword))) &&
+    (!query || includesWords(searchTextOf(paper), query)));
 }
 
 /** Takes the papers with the newest first, as loadPapers() gives them. */

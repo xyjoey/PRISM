@@ -1,13 +1,42 @@
 import type { BibTeXInlineNode } from '@/types/publication';
 import { doubleStruck, mathFunctions, mathRelations, mathSymbols } from './latexTables.ts';
 
-const FONTS = new Set(['mathrm', 'text', 'textrm', 'mathsf', 'mathbf', 'boldsymbol', 'bm', 'mathcal', 'mathscr', 'mathit', 'operatorname', 'mbox']);
+type Look = 'plain' | 'em' | 'strong';
+
+const looks = (plain: string, em: string, strong: string): Record<string, Look> =>
+  Object.fromEntries(Object.entries({ plain, em, strong }).flatMap(([look, names]) => names.split(' ').map((name) => [name, look as Look])));
+
+/** Commands for the group behind them */
+const FONTS = looks('mathrm text textrm textnormal textup mathsf textsf mathtt texttt mathcal mathscr operatorname mbox', 'mathit textit emph', 'mathbf textbf boldsymbol bm');
+/** Commands for the rest of the group that they stand in */
+const SWITCHES = looks('rm sf tt cal', 'it', 'bf');
 const HATS: Record<string, string> = { hat: '\u0302', widehat: '\u0302', tilde: '\u0303', widetilde: '\u0303', bar: '\u0304', overline: '\u0304', vec: '\u20d7', dot: '\u0307' };
 const SPACES: Record<string, string> = { ',': ' ', ';': ' ', ':': ' ', ' ': ' ', '!': '', quad: ' ', left: '', right: '', big: '', Big: '', displaystyle: '' };
 
 class Unknown extends Error {}
 
+/** A line above several letters is made of one for each of them. */
+const withHat = (letters: string, name: string) =>
+  (name === 'overline' || name === 'bar') && [...letters].length > 1 ? letters.replace(/\S/gu, '$&\u0305') : (letters + HATS[name]).normalize('NFC');
+
 const textOf = (nodes: BibTeXInlineNode[]): string => nodes.map((node) => (node.type === 'text' ? node.text : textOf(node.children))).join('');
+/** Without the spaces at both ends */
+function trimmed(nodes: BibTeXInlineNode[]): BibTeXInlineNode[] {
+  const [first] = nodes;
+  const last = nodes.at(-1);
+  if (first?.type === 'text') first.text = first.text.trimStart();
+  if (last?.type === 'text') last.text = last.text.trimEnd();
+  return nodes;
+}
+
+/** Letters of a formula are in italics, unless a command says something else. */
+function withLook(nodes: BibTeXInlineNode[], look: Look): BibTeXInlineNode[] {
+  const upright = (node: BibTeXInlineNode): BibTeXInlineNode[] =>
+    node.type === 'text' ? [node] : node.type === 'sup' || node.type === 'sub' ? [{ ...node, children: node.children.flatMap(upright) }] : node.children.flatMap(upright);
+  const content = nodes.flatMap(upright);
+  return look === 'plain' ? content : [{ type: look, children: content }];
+}
+
 /** Puts brackets around a part of a fraction or root, unless it is as clear without them. */
 const inBrackets = (nodes: BibTeXInlineNode[], clear = /^([\d.]+|\p{L}+|.)$/u): BibTeXInlineNode[] =>
   clear.test(textOf(nodes).trim()) ? nodes : [{ type: 'text', text: '(' }, ...nodes, { type: 'text', text: ')' }];
@@ -33,7 +62,7 @@ export function parseMath(source: string): BibTeXInlineNode[] | undefined {
   const token = (written: string): BibTeXInlineNode[] => {
     const text = (value: string): BibTeXInlineNode[] => [{ type: 'text', text: value }];
 
-    if (written === '^' || written === '_') return [{ type: written === '^' ? 'sup' : 'sub', children: group() }];
+    if (written === '^' || written === '_') return [{ type: written === '^' ? 'sup' : 'sub', children: trimmed(group()) }];
     if (written === "'") return text('′');
     if (written === '-') return text('−');
     if (/^\p{L}$/u.test(written)) return [{ type: 'em', children: text(written) }];
@@ -48,11 +77,8 @@ export function parseMath(source: string): BibTeXInlineNode[] | undefined {
     if (Object.hasOwn(mathRelations, name)) return text(` ${mathRelations[name]} `);
     if (Object.hasOwn(SPACES, name)) return text(SPACES[name]);
     if (mathFunctions.has(name)) return text(name + (/\s$/.test(written) ? ' ' : ''));
-    if (Object.hasOwn(HATS, name)) return text((textOf(group()) + HATS[name]).normalize('NFC'));
-    if (FONTS.has(name)) {
-      const content = text(textOf(group()));
-      return name === 'mathbf' || name === 'boldsymbol' || name === 'bm' ? [{ type: 'strong', children: content }] : content;
-    }
+    if (Object.hasOwn(HATS, name)) return text(withHat(textOf(group()), name));
+    if (Object.hasOwn(FONTS, name)) return withLook(group(), FONTS[name]);
     if (name === 'ensuremath') return group();
     if (name === 'mathbb') return text([...textOf(group())].map((letter) => doubleStruck[letter] ?? letter).join(''));
     if (name === 'sqrt') return [{ type: 'text', text: '√' }, ...inBrackets(group())];
@@ -64,7 +90,10 @@ export function parseMath(source: string): BibTeXInlineNode[] | undefined {
     const nodes: BibTeXInlineNode[] = [];
     while (tokens[at] !== end) {
       if (at >= tokens.length) throw new Unknown();
-      for (const node of tokens[at] === '{' ? group() : token(tokens[at++])) {
+      const name = tokens[at].slice(1).trim();
+      const isSwitch = tokens[at].startsWith('\\') && Object.hasOwn(SWITCHES, name);
+      if (isSwitch) at += 1;
+      for (const node of isSwitch ? withLook(until(end), SWITCHES[name]) : tokens[at] === '{' ? group() : token(tokens[at++])) {
         const last = nodes.at(-1);
         // One space between two signs is enough
         if (node.type === 'text' && last?.type === 'text') last.text = `${last.text}${node.text}`.replace(/ {2,}/g, ' ');
@@ -75,12 +104,7 @@ export function parseMath(source: string): BibTeXInlineNode[] | undefined {
   };
 
   try {
-    const nodes = until();
-    const [first] = nodes;
-    const last = nodes.at(-1);
-    if (first?.type === 'text') first.text = first.text.trimStart();
-    if (last?.type === 'text') last.text = last.text.trimEnd();
-    return nodes;
+    return trimmed(until());
   } catch (error) {
     if (error instanceof Unknown) return undefined;
     throw error;

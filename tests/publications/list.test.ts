@@ -22,6 +22,16 @@ test('the search looks at title, authors, venue, year, keywords and badges', () 
   assert.deepEqual(['etude', 'LOVELACE', 'nordstrom', 'nature phys', 'iclr', '2023', 'best paper', 'h2o', 'liu 2023 chaos', 'nothing here'].map(found), ['a', 'a', 'b', 'a', 'b', 'ca', 'a', 'c', 'a', '']);
 });
 
+test('the search does not need special letters, dashes and quotes', () => {
+  const { papers: list } = drawSite({ 'content/publications.bib': '@misc{a, title = {The Fokker--Planck Equation and Maxwell’s “Demon”}, author = {Łukasz Weiß and Søren Kjær}}' });
+  for (const query of ['lukasz', 'Łukasz', 'weiss', 'soren kjaer', 'fokker-planck', 'fokker–planck', "maxwell's", '"demon"']) assert.equal(keys(filterPapers(list(), { ...everything, query })), 'a', query);
+});
+
+test('the search finds words of the summary and the abstract', () => {
+  const { papers: list } = drawSite({ 'content/publications.bib': '@misc{a, title = {A}, description = {About Lindblad equations}, abstract = {Matrices of low rank}}\n@misc{b, title = {B}, note = {Talk in Rome}}' });
+  assert.deepEqual(['lindblad', 'low rank', 'rome'].map((query) => keys(filterPapers(list(), { ...everything, query }))), ['a', 'a', 'b']);
+});
+
 test('filters work together, and a paper without a year belongs to no year', () => {
   const found = (choice: object) => keys(filterPapers(papers, { ...everything, ...choice }));
   assert.equal(found({ year: '2023' }), 'ca');
@@ -63,6 +73,9 @@ test('long author lists show the first names and the owner', () => {
   assert.equal(authors(''), 'A One, B Two, C Three, Jiale Liu, E Five');
   assert.equal(authors('max_authors = 2\n'), 'A One, B Two, …, Jiale Liu, +1 more'.replace('+1', '+2'));
   assert.equal(authors('max_authors = 5\n'), authors(''));
+
+  const many = (options: string) => draw(options, { 'content/publications.bib': `@article{a, title = {T}, author = {${Array.from({ length: 100 }, (_, index) => `N${index} Name`).join(' and ')}}}` }).list.match(/N\d+ Name/g)!.length;
+  assert.deepEqual(['', 'max_authors = 50\n', 'max_authors = 100\n'].map(many), [30, 50, 100]);
 });
 
 test('venues can be short, and pictures can be left out', () => {

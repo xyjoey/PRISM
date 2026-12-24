@@ -51,6 +51,18 @@ test('the page shows everything about the paper', () => {
   }
 });
 
+test('the page of a book names its series, and that of a paper keeps the paragraphs of its abstract', () => {
+  const { pages } = draw({ 'content/publications.bib': `@book{a, title = {T}, publisher = {Springer}, series = {Graduate Texts}, volume = {252}, year = {2010}, note = {Second edition},
+    abstract = {One line\nand the next.\n\nThe $x^2$ law.}}\n@inproceedings{b, title = {T}, booktitle = {ICML}, series = {PMLR}, volume = {5}, pages = {1-9}}\n@patent{c, title = {T}, number = {GB1}}` });
+  const details = (key: string) => pages[`publications/${key}/index.html`].match(/<span class="block mt-1[^>]*>([^<]*)</)![1];
+  assert.deepEqual(['a', 'b', 'c'].map(details), ['Graduate Texts, vol. 252', 'PMLR, vol. 5, 1–9', 'GB1']);
+  assert.match(pages['zh/publications/a/index.html'], /Graduate Texts, 第 252 卷/);
+
+  const book = pages['publications/a/index.html'];
+  assert.match(book, /<p[^>]*>One line\sand the next\.<\/p><p[^>]*>The <em>x<\/em><sup>2<\/sup> law\.<\/p>/);
+  assert.match(book, /<meta name="description" content="One line and the next\. The x² law\."\/>/);
+});
+
 test('Google Scholar gets its tags, but only from pages with an abstract', () => {
   const { pages } = draw({ 'content/config.toml': config.replace('[site]', '[site]\nurl = "https://me.example/home/"') });
   assert.deepEqual(tags(pages[PATH]), [

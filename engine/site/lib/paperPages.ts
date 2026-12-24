@@ -43,6 +43,10 @@ function scholarTags(paper: Publication): Array<[string, string]> {
   return tags.filter((tag): tag is [string, string] => Boolean(tag[1]));
 }
 
+/** A note such as "Invited" says less about a paper than its abstract. */
+const describe = (paper: Publication): string =>
+  (!paper.isNote && paper.description) || paper.abstract?.replaceAll('\n\n', ' ') || paper.description || [paper.authors.map(({ name }) => name).join(', '), venueOf(paper)].filter(Boolean).join('. ');
+
 const shorten = (text: string) => (text.length > 200 ? `${text.slice(0, 200).replace(/\s+\S*$/, '')}…` : text);
 
 /** One page for each paper on a list with `paper_pages = true`. */
@@ -79,7 +83,7 @@ export function loadPaperPages(locale: string): SitePage[] {
       languages,
       meta: {
         title: `${paper.title} | ${getConfig(locale).site.title}`,
-        description: shorten(paper.description || paper.abstract || [paper.authors.map(({ name }) => name).join(', '), venueOf(paper)].filter(Boolean).join('. ')) || undefined,
+        description: shorten(describe(paper)) || undefined,
         headline: paper.title,
         tags: scholarTags(paper),
       },

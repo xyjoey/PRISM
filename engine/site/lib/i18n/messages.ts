@@ -38,6 +38,9 @@ export interface LocaleMessages {
     year: string;
     type: string;
     noResults: string;
+    /** How many papers a search has found */
+    count: string;
+    countOne: string;
     abstract: string;
     bibtex: string;
     /** Buttons that come with PRISM, by BibTeX field */
@@ -56,6 +59,10 @@ export interface LocaleMessages {
     editedBy: string;
     /** After the authors, if the .bib file does not name all of them */
     otherAuthors: string;
+    /** After the authors of a large experiment */
+    collaboration: string;
+    /** Of a book in its series */
+    volume: string;
   };
   markdown: {
     footnotes: string;
@@ -156,6 +163,8 @@ const en: LocaleMessages = {
     year: 'Year',
     type: 'Type',
     noResults: 'No publications found matching your criteria.',
+    count: '{count} publications',
+    countOne: '1 publication',
     abstract: 'Abstract',
     bibtex: 'BibTeX',
     buttons: {
@@ -195,6 +204,8 @@ const en: LocaleMessages = {
     fewerAuthors: 'show fewer',
     editedBy: 'Edited by',
     otherAuthors: 'et al.',
+    collaboration: '{name} Collaboration',
+    volume: 'vol. {number}',
   },
   markdown: {
     footnotes: 'Footnotes',
@@ -303,6 +314,8 @@ const zh: LocaleMessages = {
     year: '年份',
     type: '类型',
     noResults: '未找到符合条件的论文。',
+    count: '{count} 篇论文',
+    countOne: '1 篇论文',
     abstract: '摘要',
     bibtex: 'BibTeX',
     buttons: {
@@ -342,6 +355,8 @@ const zh: LocaleMessages = {
     fewerAuthors: '收起',
     editedBy: '编者',
     otherAuthors: '等',
+    collaboration: '{name} 合作组',
+    volume: '第 {number} 卷',
   },
   markdown: {
     footnotes: '脚注',

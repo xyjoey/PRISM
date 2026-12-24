@@ -1,4 +1,5 @@
 import { toAddress } from '../site/lib/address.ts';
+import { parseBibTeXInline } from '../site/lib/bibtexInline.ts';
 import { isKnownCommand } from '../site/lib/latexTables.ts';
 import { nameKeys, ownerKeys } from '../site/lib/names.ts';
 import { entrySchema, linkFields, textCommands, type EntryField } from './bibtex.ts';
@@ -6,6 +7,7 @@ import { splitNames, unclearName } from './bibtex-names.ts';
 import { monthIn, papersIn, readBibtex, valuesOf, type BibEntry } from './bibtex-reader.ts';
 import { closest } from './closest.ts';
 import type { Report } from './issue.ts';
+import { excerpt } from './lines.ts';
 import { COLLABORATORS, CONFIG, listOf, tableOf, textOf, type Site } from './site.ts';
 
 const knownFields = Object.keys(entrySchema.shape) as EntryField[];
@@ -14,7 +16,7 @@ const knownFields = Object.keys(entrySchema.shape) as EntryField[];
 const otherFields = ['issue', 'edition', 'type', 'urldate', 'shorttitle', 'crossref', 'annote', 'annotation', 'file', 'part', 'isbn', 'issn', 'key', 'notes', 'code_url', 'eid', 'day'];
 
 /** Fields that show their text on the page. */
-const shownFields: EntryField[] = ['title', 'author', 'journal', 'journaltitle', 'booktitle', 'description', 'note', 'abstract'];
+const shownFields: EntryField[] = ['title', 'author', 'collaboration', 'journal', 'journaltitle', 'booktitle', 'publisher', 'series', 'description', 'note', 'abstract'];
 
 /** The first LaTeX command that PRISM does not know, such as \foo. Formulas may have others. */
 function unknownCommand(text: string): string | undefined {
@@ -73,7 +75,7 @@ function checkEntry({ buttons: ownButtons, references, report }: Site, file: str
   const lineOf = (field: EntryField) => entry.fields.findLast(({ name: found }) => found.toLowerCase() === field)?.line ?? entry.line;
 
   if (!value('title')) add('bib-missing-field', lineOf('title'), { name: 'title' });
-  if (!value('author') && !values.editor) add('bib-missing-field', lineOf('author'), { name: 'author' });
+  if (!value('author') && !values.editor && !value('collaboration')) add('bib-missing-field', lineOf('author'), { name: 'author' });
   // Unpublished papers may do without a year
   if (!/\d{4}/.test(`${value('year')} ${value('date')}`) && !value('status')) add('bib-year', lineOf('year'));
   if (value('month') && !monthIn(value('month'))) add('bib-month', lineOf('month'), { value: value('month') });
@@ -85,6 +87,8 @@ function checkEntry({ buttons: ownButtons, references, report }: Site, file: str
   for (const field of shownFields) {
     const command = unknownCommand(value(field));
     if (command) add('bib-latex', lineOf(field), { command, name: field });
+    const [formula] = parseBibTeXInline(value(field)).hardFormulas;
+    if (formula) add('bib-formula', lineOf(field), { text: excerpt(formula.replace(/\s+/g, ' '), 1), name: field });
   }
 
   for (const { name: found, value: text, line } of entry.fields) {

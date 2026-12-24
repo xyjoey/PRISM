@@ -84,6 +84,14 @@ items = [{ title = "Robot", subtitle = "Lead", date = 2024, content = "It *walks
     assert.match(drawPage(section('type = "embed"\nhtml = "<b>Hi</b>"')).main, /<b>Hi<\/b>/);
   });
 
+  it('shows one line of news as a sentence, and more lines with lists and tables', () => {
+    const shown = (text: string) => drawPage(section('type = "list"\nsource = "news.toml"'), { 'content/news.toml': `[[news]]\ncontent = """${text}"""\n` }).main;
+    assert.match(shown('2025. A **good** year'), />2025\. A <strong>good<\/strong> year<\/div>/);
+    const long = shown('Two talks:\n\n- one in Rome\n- one in Oslo\n\n| A |\n| - |\n| 1 |\n');
+    assert.match(long, /<li>one in Rome<\/li>/);
+    assert.match(long, /<table>/);
+  });
+
   it('takes the entries of a list from news.toml or from a page with cards', () => {
     const latest = drawPage(section('type = "list"\nsource = "news.toml"\nlimit = 2'), { 'content/news.toml': news });
     assert.match(textIn(latest.main), /2025-02 A paper is out 2025-01 Hello$/);

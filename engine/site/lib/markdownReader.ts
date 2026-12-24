@@ -125,6 +125,20 @@ function arrangeFormulas(text: string): Pick<MarkdownTree, 'source' | 'openFormu
   return { source: result.join('\n'), origins, openFormulas };
 }
 
+const EAST_ASIAN = '[\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\u3000-\\u303f\\uff01-\\uff60]';
+const LINE_BREAK = new RegExp(`(?<=${EAST_ASIAN}[“”‘’…—]*)[ \\t]*[\\r\\n]+[ \\t]*(?=[“”‘’…—]*${EAST_ASIAN})`, 'gu');
+
+/** Browsers draw a line break as a space, which does not belong between Chinese or Japanese letters and marks. */
+function joinLines(tree: Root) {
+  visit(tree, 'text', (node, index, parent) => {
+    if (!/[\r\n]/.test(node.value)) return;
+    const wordsAt = (place: number) => toString(parent!.children[place], { includeImageAlt: false });
+    const [before, after] = [wordsAt(index! - 1).slice(-1), wordsAt(index! + 1).slice(0, 1)];
+    const joined = (before + node.value + after).replace(LINE_BREAK, '');
+    node.value = joined.slice(before.length, joined.length - after.length);
+  });
+}
+
 export function readTree(text: string): MarkdownTree {
   const { source, origins, openFormulas } = arrangeFormulas(cutComments(text));
   const lineOf = ({ position }: Node) => {
@@ -134,6 +148,7 @@ export function readTree(text: string): MarkdownTree {
 
   const tree = textParser.runSync(textParser.parse(source)) as Root;
   pairTags(tree, readWords);
+  joinLines(tree);
   return { tree, source, lineOf, openFormulas };
 }
 
@@ -164,6 +179,7 @@ function readWords(text: string): PhrasingContent[] {
 export function readLine(text: string): PhrasingContent[] {
   const tree = lineParser.runSync(lineParser.parse(text.trim())) as Root;
   pairTags(tree, readLine);
+  joinLines(tree);
 
   return tree.children.flatMap((node, index): PhrasingContent[] => {
     if (node.type !== 'paragraph') return [];

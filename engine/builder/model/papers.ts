@@ -27,7 +27,7 @@ export interface Paper extends PaperDate {
 }
 
 /** Programs break long texts into lines. Only an empty line starts a new paragraph. */
-const withoutBreaks = (text: string) => text.trim().split(/\n\s*\n/).map((paragraph) => paragraph.replace(/\s+/g, ' ').trim()).join('\n\n');
+export const withoutBreaks = (text: string) => text.trim().split(/\n\s*\n/).map((paragraph) => paragraph.replace(/\s+/g, ' ').trim()).join('\n\n');
 
 const VENUES = ['journal', 'journaltitle', 'booktitle', 'publisher', 'school', 'institution'];
 export const venueIn = (fields: Record<string, string>) => plain(VENUES.map((name) => fields[name]).find(Boolean));

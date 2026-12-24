@@ -1,5 +1,6 @@
 import { isEastAsian, isSuffix, splitAtCommas } from '../../schema/bibtex-names.ts';
 import { parseBibTeXInline } from './bibtexInline.ts';
+import { plainLetters } from './letters.ts';
 
 /** "Lovelace, Ada" becomes "Ada Lovelace", "King, Jr., Martin Luther" becomes "Martin Luther King Jr.", and "张, 三" becomes "张三". */
 export function firstNameFirst(name: string): string {
@@ -17,16 +18,9 @@ export function firstNameFirst(name: string): string {
   return [...parts.slice(1), parts[0]].join(' ').trim();
 }
 
-// Letters that are no combination of a plain letter and an accent
-const PLAIN_LETTERS: Record<string, string> = { ø: 'o', ł: 'l', đ: 'd', ı: 'i', ß: 'ss', æ: 'ae', œ: 'oe' };
-
 /** What stays the same when a name is written with or without accents, punctuation and capital letters. */
 const wordsOf = (name: string): string[] =>
-  name
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[øłđıßæœ]/g, (letter) => PLAIN_LETTERS[letter])
+  plainLetters(name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''))
     .split(/[\s.]+/)
     // Digits are marks for affiliations, or tell apart people with the same name in databases
     .map((word) => word.replace(/[^\p{L}\p{M}]/gu, ''))

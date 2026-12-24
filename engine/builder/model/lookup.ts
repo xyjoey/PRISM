@@ -1,5 +1,7 @@
 import { papersIn, readBibtex, valuesOf, type BibEntry } from '../../schema/bibtex-reader.ts';
 import type { NewBibEntry } from '../../edit/index.ts';
+import { htmlToLatex } from '../../site/lib/bibtexHtml.ts';
+import { withoutBreaks } from './papers.ts';
 
 export type LookupProblem = 'not-understood' | 'not-found' | 'no-data' | 'offline' | 'busy';
 
@@ -50,16 +52,6 @@ function decode(text: string): string {
   }
 }
 
-const ENTITIES: Record<string, string> = { amp: '\\&', lt: '<', gt: '>', quot: '"', apos: '’', nbsp: ' ' };
-const TAG = /<\/?(?:i|em|b|strong|u|sub|sup|sc|scp|tt|span|p|br|(?:jats|mml):[\w-]+)(?:\s+[\w:-]+="[^"]*")*\s*\/?>/gi;
-
-/** Titles from publishers can hold HTML. */
-const withoutHtml = (value: string) =>
-  value
-    .replace(/<(i|em)>([^<]*)<\/\1>/gi, '\\textit{$2}')
-    .replace(TAG, '')
-    .replace(/&(?:amp;)?(\w+);/g, (all, name: string) => ENTITIES[name] ?? all);
-
 /** Fields that a citation takes from the volume, besides those that the website shows */
 const OF_VOLUME = ['editor', 'address', 'location', 'organization', 'isbn', 'issn'];
 
@@ -81,7 +73,7 @@ function tidy(entries: BibEntry[]): FoundEntry[] {
 function tidyEntry(type: string, key: string, values: Record<string, string>): NewBibEntry {
   const fields: Record<string, string> = {};
   for (const [name, value] of Object.entries(values)) {
-    const text = value.replace(/\s+/g, ' ').trim();
+    const text = withoutBreaks(htmlToLatex(value));
     if (text) fields[name] = text;
   }
   // The DOI says the same, and gives the paper its button
@@ -115,7 +107,7 @@ async function fetchBibtex(doi: string): Promise<NewBibEntry> {
 
   const [entry] = readBibtex(await response.text()).entries;
   if (!entry) throw new LookupError('no-data');
-  return tidyEntry(entry.type, entry.key, Object.fromEntries(Object.entries(valuesOf(entry)).map(([name, value]) => [name, withoutHtml(value)])));
+  return tidyEntry(entry.type, entry.key, valuesOf(entry));
 }
 
 /** BibTeX entries for whatever was pasted. Asks doi.org, which knows arXiv papers too. */

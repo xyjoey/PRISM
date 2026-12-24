@@ -4,6 +4,7 @@ import { newestFirst, papersIn, readBibtex, readDate, valuesOf } from '../../sch
 import { toAddress } from './address';
 import { resolveBadges } from './badges';
 import { bibtexToCopy } from './bibtexCopy';
+import { htmlToLatex } from './bibtexHtml';
 import { parseBibTeXInline } from './bibtexInline';
 import type { People } from './collaborators';
 import { firstNameFirst } from './names';
@@ -38,6 +39,19 @@ const typeMapping: Record<string, PublicationType> = {
   software: 'software',
   dataset: 'dataset',
 };
+
+/** "arXiv preprint arXiv:1406.1234", "CoRR" */
+const PREPRINT_SERVER = /^(\w*xiv|corr|ssrn|research square|preprints\.org)\b/i;
+
+/** Google Scholar and DBLP write preprints as articles, and INSPIRE as articles without a journal. */
+function readType(entryType: string, fields: Record<string, string>, journal?: string): PublicationType {
+  const type = typeMapping[entryType.toLowerCase()] ?? (journal ? 'journal' : 'other');
+  const isPreprint = journal ? PREPRINT_SERVER.test(journal) : fields.eprint || fields.arxiv;
+  return type === 'journal' && isPreprint ? 'preprint' : type;
+}
+
+/** What Zotero puts into the note because BibTeX has no field for it: "Publisher: Springer", "arXiv:2303.04567 [cond-mat]" */
+const NOTE_OF_PROGRAM = /^(_?eprint|arxiv|comment|publisher|number|issue|num pages|pages|place|series|issn|isbn|doi|pmc?id|oclc|(ads )?bibcode|citation key|publication title|journal abbreviation|(conference|meeting) name|(container|event)-title|google-books-id|tex\.\S+)\s*:/i;
 
 const statuses: PublicationStatus[] = ['published', 'accepted', 'under-review', 'submitted', 'in-preparation', 'draft'];
 
@@ -88,10 +102,14 @@ export function parseBibTeX(bibtexContent: string, { source, buttons, people, lo
   function readPaper(entryType: string, fields: Record<string, string>, id: string, position: number): Publication {
     const text = (value?: string) => cleanBibTeXString(value) || undefined;
     const title = parseBibTeXInline(joinTitle(fields.title, fields.subtitle) || 'Untitled');
-    const abstract = formatted(fields.abstract);
-    const description = formatted(fields.description || fields.note);
+    const abstract = readParagraphs(fields.abstract);
+    const note = NOTE_OF_PROGRAM.test(fields.note ?? '') ? undefined : fields.note;
+    const description = formatted(fields.description || note);
     const { year, month, day } = readDate(fields);
     const { authors, moreAuthors } = readAuthors(fields.author || fields.editor || '', people);
+    const journal = text(fields.journal || fields.journaltitle);
+    const series = text(fields.series);
+    const isShortVenue = series !== undefined && NAME_WITH_YEAR.test(series);
 
     const publication: Publication = {
       id,
@@ -101,17 +119,20 @@ export function parseBibTeX(bibtexContent: string, { source, buttons, people, lo
       authors,
       moreAuthors: moreAuthors || undefined,
       areEditors: (!fields.author && authors.length > 0) || undefined,
+      collaboration: text(fields.collaboration),
       year,
       month,
       day,
-      type: typeMapping[entryType.toLowerCase()] ?? (fields.journal ? 'journal' : 'other'),
+      type: readType(entryType, fields, journal),
       status: parseStatus(fields.status),
       keywords: splitKeywords(fields.keywords),
       badges: fields.badges ? resolveBadges(fields.badges, locale) : undefined,
-      journal: text(fields.journal || fields.journaltitle),
+      journal,
       conference: text(fields.booktitle),
       institution: text(fields.school || fields.institution),
-      venueShort: text(fields.venue_short) ?? text(fields.series)?.match(NAME_WITH_YEAR)?.[0],
+      publisher: text(fields.publisher),
+      venueShort: text(fields.venue_short) ?? (isShortVenue ? series : undefined),
+      series: isShortVenue ? undefined : series,
       volume: text(fields.volume),
       issue: text(fields.number),
       pages: text(fields.pages?.replace(/(\d)\s*-\s*(?=\d)/g, '$1--')),
@@ -121,6 +142,7 @@ export function parseBibTeX(bibtexContent: string, { source, buttons, people, lo
       abstractNodes: abstract.nodes,
       description: description.text,
       descriptionNodes: description.nodes,
+      isNote: (!fields.description && description.text !== undefined) || undefined,
       selected: /^(true|yes)$/i.test(fields.selected ?? '') || undefined,
       preview: readPreview(fields.preview),
     };
@@ -134,10 +156,21 @@ export const comparePapers = (a: Publication, b: Publication): number => newestF
 
 const joinTitle = (title = '', subtitle = '') => (title && subtitle ? `${title}${/[?!:.]$/.test(title) ? '' : ':'} ${subtitle}` : title);
 
+const hasFormat = (nodes: BibTeXInlineNode[]) => nodes.some(({ type }) => type !== 'text');
+
 /** Plain text, and its parts too if some of them have a format of their own. */
 function formatted(value?: string): { text?: string; nodes?: BibTeXInlineNode[] } {
   const { plainText, nodes } = parseBibTeXInline(value);
-  return { text: plainText || undefined, nodes: nodes.some(({ type }) => type !== 'text') ? nodes : undefined };
+  return { text: plainText || undefined, nodes: hasFormat(nodes) ? nodes : undefined };
+}
+
+/** Empty lines are kept between the paragraphs of the plain text. */
+function readParagraphs(value = ''): { text?: string; nodes?: BibTeXInlineNode[][] } {
+  const paragraphs = htmlToLatex(value).split(/\n\s*\n/).map((paragraph) => parseBibTeXInline(paragraph)).filter(({ plainText }) => plainText);
+  return {
+    text: paragraphs.map(({ plainText }) => plainText).join('\n\n') || undefined,
+    nodes: paragraphs.some(({ nodes }) => hasFormat(nodes)) ? paragraphs.map(({ nodes }) => nodes) : undefined,
+  };
 }
 
 /** Understands "Under Review", "under_review" and the like. Keeps the author's own words if it is something else. */

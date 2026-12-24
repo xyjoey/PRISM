@@ -27,7 +27,7 @@ export default function SelectedPublications({ publications, options }: Selected
                         {pub.page ? <Link href={pub.page} className="hover:text-accent transition-colors">{titleOf(pub)}</Link> : titleOf(pub)}
                     </h3>
                     <p {...shows(pub, 'author')} className="text-sm text-neutral-600 dark:text-neutral-500 mb-1">
-                        <AuthorNames of={pub} authors={pub.authors} editors={pub.areEditors} more={pub.moreAuthors} max={options.max_authors} />
+                        <AuthorNames paper={pub} max={options.max_authors} />
                     </p>
                     <p {...shows(pub, 'venue')} className="text-sm text-neutral-600 dark:text-neutral-500 mb-2">
                         <PaperVenue paper={pub} short={options.short_venues} withYear={false} />
