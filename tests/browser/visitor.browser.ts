@@ -22,9 +22,13 @@ const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQ
 /** A website of its own, so that the tests do not depend on what is in content/. */
 function writeExample() {
   const menuEntry = (name: string, more = '') => `\n[[navigation]]\ntitle = "${name}"\ntype = "page"\ntarget = "${name}"\nhref = "/${name}"\n${more}`;
+  const config = files['content/config.toml']
+    .replace('"Ada Lovelace"', '"Dr. Alexander Johannes Schmidt"')
+    .replace('switcher = false', 'switcher = true')
+    .replace('\n[[navigation]]\ntitle = "CV"', (cv) => menuEntry('blog') + cv);
   const site: Record<string, string | Uint8Array> = {
     ...files,
-    'content/config.toml': (files['content/config.toml'] + menuEntry('blog') + menuEntry('demo', 'hidden = true')).replace('switcher = false', 'switcher = true').replace('"Ada Lovelace"', '"Dr. Alexander Johannes Schmidt"'),
+    'content/config.toml': config + menuEntry('demo', 'hidden = true'),
     // People copy an entry and forget to change its key
     'content/publications.bib': files['content/publications.bib'].replace('{engines, programs}', `{engines, ${longWord}}`) + paper('Alpha Paper') + paper('Beta Paper'),
     'content/publications.toml': `${files['content/publications.toml']}filters = ["search", "year", "type", "keywords"]\n`,
