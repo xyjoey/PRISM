@@ -4,6 +4,7 @@ import { BookOpenIcon, DocumentTextIcon } from '@heroicons/react/24/outline';
 import Image from '@/Image';
 import Link from '@/Link';
 import { useMessages } from '@/lib/i18n/useMessages';
+import { shows } from '@/lib/origin';
 import { cn } from '@/lib/utils';
 import type { PaperListOptions } from '@/types/page';
 import type { Publication } from '@/types/publication';
@@ -48,7 +49,7 @@ export default function PaperCard({ paper, options, number, embedded, onKeyword 
                 <div className="hidden @xl:block w-8 flex-shrink-0 text-right text-sm leading-7 text-neutral-500 tabular-nums">{number}.</div>
             )}
             {paper.preview && previews !== 'none' && (
-                <div className="w-full @xl:w-48 print:w-32 flex-shrink-0">
+                <div {...shows(paper, 'preview')} className="w-full @xl:w-48 print:w-32 flex-shrink-0 self-start">
                     <div className={cn('relative rounded-lg overflow-hidden bg-neutral-100 dark:bg-neutral-800', previews === 'square' ? 'aspect-square' : 'aspect-video @xl:aspect-[4/3]')}>
                         <Image
                             src={paper.preview}
@@ -60,19 +61,19 @@ export default function PaperCard({ paper, options, number, embedded, onKeyword 
                 </div>
             )}
             <div className="flex-grow min-w-0">
-                <h3 className={`${embedded ? "text-lg" : "text-xl"} font-semibold text-primary mb-2 leading-tight`}>
+                <h3 {...shows(paper, 'title')} className={`${embedded ? "text-lg" : "text-xl"} font-semibold text-primary mb-2 leading-tight`}>
                     {number !== undefined && <span className="@xl:hidden font-normal text-neutral-500 tabular-nums">{number}. </span>}
                     {paper.page ? <Link href={paper.page} className="hover:text-accent transition-colors">{title}</Link> : title}
                 </h3>
-                <p className={`${embedded ? "text-sm" : "text-base"} text-neutral-600 dark:text-neutral-500 mb-2`}>
+                <p {...shows(paper, 'author')} className={`${embedded ? "text-sm" : "text-base"} text-neutral-600 dark:text-neutral-500 mb-2`}>
                     <AuthorNames authors={paper.authors} editors={paper.areEditors} more={paper.moreAuthors} max={maxAuthors} />
                 </p>
-                <p className="text-sm font-medium text-neutral-800 dark:text-neutral-600 mb-3">
+                <p {...shows(paper, 'venue')} className="text-sm font-medium text-neutral-800 dark:text-neutral-600 mb-3">
                     <PaperVenue paper={paper} short={shortVenues} />
                 </p>
 
                 {paper.description && (
-                    <p className="text-sm text-neutral-600 dark:text-neutral-500 mb-4 line-clamp-3">
+                    <p {...shows(paper, 'description')} className="text-sm text-neutral-600 dark:text-neutral-500 mb-4 line-clamp-3">
                         <FormattedBibTeXText nodes={paper.descriptionNodes} fallback={paper.description} />
                     </p>
                 )}
@@ -88,14 +89,14 @@ export default function PaperCard({ paper, options, number, embedded, onKeyword 
                 )}
 
                 <div className="flex flex-wrap gap-2 mt-auto">
-                    {paper.links.map((link) => <PaperLink key={link.field} link={link} />)}
+                    {paper.links.map((link) => <PaperLink key={link.field} link={link} paper={paper} />)}
                     {paper.abstract && (
-                        <PaperToggle icon={DocumentTextIcon} active={showsAbstract} onClick={() => setShowsAbstract(!showsAbstract)}>
+                        <PaperToggle {...shows(paper, 'abstract')} icon={DocumentTextIcon} active={showsAbstract} onClick={() => setShowsAbstract(!showsAbstract)}>
                             {messages.abstract}
                         </PaperToggle>
                     )}
                     {paper.bibtex && (
-                        <PaperToggle icon={BookOpenIcon} active={showsBibtex} onClick={() => setShowsBibtex(!showsBibtex)}>
+                        <PaperToggle {...shows(paper, 'source')} icon={BookOpenIcon} active={showsBibtex} onClick={() => setShowsBibtex(!showsBibtex)}>
                             {messages.bibtex}
                         </PaperToggle>
                     )}
@@ -104,7 +105,7 @@ export default function PaperCard({ paper, options, number, embedded, onKeyword 
                 <AnimatePresence>
                     {showsAbstract && paper.abstract && (
                         <Unfolding key="abstract">
-                            <div className="bg-neutral-50 dark:bg-neutral-800 rounded-lg p-4 border border-neutral-200">
+                            <div {...shows(paper, 'abstract')} className="bg-neutral-50 dark:bg-neutral-800 rounded-lg p-4 border border-neutral-200">
                                 <p className="text-sm text-neutral-600 dark:text-neutral-500 leading-relaxed">
                                     <FormattedBibTeXText nodes={paper.abstractNodes} fallback={paper.abstract} />
                                 </p>
@@ -113,7 +114,7 @@ export default function PaperCard({ paper, options, number, embedded, onKeyword 
                     )}
                     {showsBibtex && paper.bibtex && (
                         <Unfolding key="bibtex">
-                            <PaperBibtex bibtex={paper.bibtex} />
+                            <div {...shows(paper, 'source')}><PaperBibtex bibtex={paper.bibtex} /></div>
                         </Unfolding>
                     )}
                 </AnimatePresence>

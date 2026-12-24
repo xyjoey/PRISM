@@ -1,6 +1,7 @@
 import Image from '@/Image';
 import ContentLink from '@/components/ui/ContentLink';
 import { widthOf, type ItemWidth } from '@/lib/itemWidth';
+import { holds, shows } from '@/lib/origin';
 import { cn } from '@/lib/utils';
 import type { ImageFit, ItemData } from '@/types/blocks';
 import { ItemSubtitle } from './ItemParts';
@@ -35,14 +36,14 @@ export default function Gallery({ items, columns, imageFit }: GalleryProps) {
                     );
 
                     return (
-                        <figure key={index} className={spans[width]}>
-                            {link ? <ContentLink href={link} className={box}>{picture}</ContentLink> : <div className={box}>{picture}</div>}
+                        <figure key={index} {...holds(item)} className={spans[width]}>
+                            {link ? <ContentLink href={link} {...shows(item, 'image')} className={box}>{picture}</ContentLink> : <div {...shows(item, 'image')} className={box}>{picture}</div>}
                             {(title || subtitle || date || place || content) && (
                                 <figcaption className="mt-2 text-sm text-neutral-600 dark:text-neutral-500">
-                                    {title && <span className="font-medium text-primary">{title}</span>}
-                                    {date && <span className="text-neutral-500"> {date}</span>}
-                                    <ItemSubtitle subtitle={subtitle} place={place} />
-                                    {content && <span className="block"><Markdown inline content={content} /></span>}
+                                    {title && <span {...shows(item, 'title')} className="font-medium text-primary">{title}</span>}
+                                    {date && <span {...shows(item, 'date')} className="text-neutral-500"> {date}</span>}
+                                    <ItemSubtitle item={item} />
+                                    {content && <span {...shows(item, 'content')} className="block"><Markdown inline content={content} /></span>}
                                 </figcaption>
                             )}
                         </figure>

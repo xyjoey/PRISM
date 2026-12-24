@@ -9,7 +9,7 @@ import { postOn } from '../model/posts.ts';
 import { postAddress } from '../model/rename.ts';
 import { isLarge } from '../model/search.ts';
 import { isTemplate } from '../model/starter.ts';
-import type { Place } from '../model/targets.ts';
+import type { Place } from '../model/places.ts';
 import { EditRefused, hasFile, readTable, rewriteFile } from '../model/toml.ts';
 import { fromAddress, toAddress } from '../model/view-address.ts';
 import icon from '../icon.svg';
@@ -27,6 +27,7 @@ import Preview, { type Revealed } from './Preview.tsx';
 import QuickStart from './QuickStart.tsx';
 import Rail from './Rail.tsx';
 import SearchDialog from './SearchDialog.tsx';
+import { useCursor } from './cursor.ts';
 import { StudioContext, useTop, type Studio, type View } from './studio.ts';
 import TransferButtons, { type Opener } from './TransferButtons.tsx';
 import { ClashDialog, RefusedDialog } from './Trouble.tsx';
@@ -105,11 +106,10 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
     };
 
     if (file.endsWith('.bib')) {
-      const page = all.find((other) => other.type === 'publication' && bibFileOf(current, other.name, 'content').endsWith(`/${name}`)) ?? all.find((other) => other.type === 'publication');
-      if (page) {
-        setView({ kind: 'page', page: page.name, paper });
-        if (follows) setShownPage(page.name);
-      }
+      const page = all.find((other) => other.type === 'publication' && nameIn(bibFileOf(current, other.name, 'content')) === name);
+      // The papers of a single section have no form, only their text
+      setView(page ? { kind: 'page', page: page.name, paper } : { kind: 'problems' });
+      if (follows && page) setShownPage(page.name);
     } else if (name === 'config.toml') {
       const [part, index] = path ?? [];
       const entry = part === 'navigation' && typeof index === 'number' ? all[index] : undefined;
@@ -242,6 +242,8 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
       window.removeEventListener('drop', stop);
     };
   }, []);
+
+  useCursor(wanted);
 
   const reveal = useCallback((place: Place, isTyping = false) => setRevealed({ ...place, isTyping }), []);
   const togglePreview = () => {

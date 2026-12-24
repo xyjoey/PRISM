@@ -1,5 +1,6 @@
 import ContentLink from '@/components/ui/ContentLink';
 import Icon from '@/components/ui/Icon';
+import { shows } from '@/lib/origin';
 import { cn } from '@/lib/utils';
 import type { LinkData } from '@/types/blocks';
 
@@ -12,6 +13,7 @@ const sizes = {
 export default function LinkButton({ link, size = 'small' }: { link: LinkData; size?: keyof typeof sizes }) {
     return (
         <ContentLink
+            {...shows(link)}
             href={link.url}
             className={cn('inline-flex items-center max-w-full [overflow-wrap:anywhere] font-medium bg-(--chip) text-neutral-700 dark:text-neutral-600 hover:bg-accent hover:text-on-accent transition-colors', sizes[size])}
         >

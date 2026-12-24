@@ -19,6 +19,7 @@ import { drawFeed, drawFeedCss, drawRobots, drawSitemap, FEED_CSS, pageUrl, type
 import { readFile, setFiles } from '@/lib/files';
 import { loadPosts } from '@/lib/postPages';
 import { setShowDrafts } from '@/lib/posts';
+import { setMarked } from '@/lib/origin';
 import { setSectionNotices } from '@/lib/sectionNotice';
 import { siteAddress } from '@/lib/siteAddress';
 import { PAGE_ADDRESS, SITE_ROOT } from '@/lib/siteRoot';
@@ -39,6 +40,8 @@ export interface GenerateOptions {
   onWarning?: (message: string) => void;
   /** Show posts that are not finished yet, for the preview */
   drafts?: boolean;
+  /** Say of each part of a page which field of which file it shows, for a preview that can be clicked */
+  marks?: boolean;
   /** What is wrong with components in custom/sections/, by their names. The preview shows it in their place. */
   problems?: Record<string, string>;
   /** Sizes of the pictures in public/, by their paths there. Without them, the text jumps while pictures load. */
@@ -111,10 +114,11 @@ function finishAddresses(page: PageData, base: string, places: Set<string>): Pag
   return finished;
 }
 
-export function generate(files: Record<string, string>, assets: Assets, { base = '/', drafts = false, problems, pictures, onWarning }: GenerateOptions = {}): Record<string, string> {
+export function generate(files: Record<string, string>, assets: Assets, { base = '/', drafts = false, marks = false, problems, pictures, onWarning }: GenerateOptions = {}): Record<string, string> {
   setFiles(files);
   setPictures(pictures);
   setShowDrafts(drafts);
+  setMarked(marks);
   setSectionNotices(drafts, problems);
   startWarnings(onWarning);
 

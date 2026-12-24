@@ -2,7 +2,7 @@
 import type { PhrasingContent, Root, RootContent } from 'mdast';
 import { toString } from 'mdast-util-to-string';
 import { SKIP, visit } from 'unist-util-visit';
-import { tagged } from './markdownTags';
+import { tagged } from './markdownTags.ts';
 
 /** "Table:" by itself only says what the paragraph is for, as in Pandoc. */
 const LABEL = /^(?:Table|Tab\.|Tabelle|Tableau|表格?)\s*(\d+(?:\.\d+)*[a-z]?)?\s*[:：.]\s*/i;

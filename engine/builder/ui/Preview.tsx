@@ -3,12 +3,12 @@ import { Monitor, Moon, MousePointerClick, Smartphone, Sun } from 'lucide-react'
 import { describeIssue } from '../../schema/index.ts';
 import { CUSTOM_CSS } from '../../site/lib/theme/css.ts';
 import type { FromFrame, ToFrame } from '../frame/messages.ts';
-import { HINT_PHOTO, withHints } from '../model/hints.ts';
+import { HINT_PHOTO } from '../model/hints.ts';
 import type { ShownText } from '../model/blocks.ts';
 import { nameIn, type ProjectFiles } from '../model/project.ts';
 import { HOME, type Language } from '../model/site.ts';
 import { hasFile } from '../model/toml.ts';
-import { targetsOf, type Place, type Target } from '../model/targets.ts';
+import { originOf, placeOf, type Place } from '../model/places.ts';
 import { Segments } from './controls.tsx';
 import OriginalText from './OriginalText.tsx';
 import { useStudio } from './studio.ts';
@@ -25,9 +25,6 @@ const filesFor = (assets: ProjectFiles['assets']): Record<string, string | Blob>
   [HINT_PHOTO]: hintPhoto,
   ...Object.fromEntries(Object.entries(assets).map(([path, { blob, url }]) => [path.slice('public'.length), blob ?? new URL(url!, window.location.href).href])),
 });
-
-const isWithin = (place: Place, wanted: Place) =>
-  place.file === wanted.file && place.paper === wanted.paper && (wanted.field === undefined || place.field === wanted.field) && (wanted.path ?? []).every((part, index) => place.path?.[index] === part);
 
 /** Where the user works, and whether something is being typed there */
 export interface Revealed extends Place {
@@ -73,7 +70,7 @@ export default function Preview({ pages, texts, failed, page, onPage, onSearch, 
     const listen = ({ data, source }: MessageEvent<FromFrame>) => {
       if (source !== frame.current?.contentWindow) return;
       if (data.type === 'ready') setIsReady(true);
-      if (data.type === 'pick') goTo(data.place);
+      if (data.type === 'pick') goTo(placeOf(latest.current, language, data.origin, data.at));
       if (data.type === 'go') {
         const address = data.path.replace(/^\/|\/$/g, '');
         const other = languages.slice(1).find(({ code }) => `${address}/`.startsWith(`${code}/`));
@@ -85,7 +82,7 @@ export default function Preview({ pages, texts, failed, page, onPage, onSearch, 
     };
     window.addEventListener('message', listen);
     return () => window.removeEventListener('message', listen);
-  }, [goTo, onPage, onSearch, setLanguage, languages]);
+  }, [goTo, onPage, onSearch, setLanguage, language, languages]);
 
   useEffect(() => {
     if (isReady) send({ type: 'files', files: filesFor(files.assets) });
@@ -98,14 +95,14 @@ export default function Preview({ pages, texts, failed, page, onPage, onSearch, 
     if (isReady) send({ type: 'look', theme });
   }, [isReady, theme, send]);
   // Read by the effects below, which must not run again with every letter that is typed
-  const findTargets = useRef<() => Target[]>(() => []);
+  const latest = useRef(files);
   useLayoutEffect(() => {
-    findTargets.current = () => targetsOf({ ...files, texts: withHints(files, languages) }, page, language);
+    latest.current = files;
   });
 
   useEffect(() => {
-    if (isReady && html) send({ type: 'page', html, css, targets: findTargets.current() });
-  }, [isReady, html, css, page, language.code, send]);
+    if (isReady && html) send({ type: 'page', html, css });
+  }, [isReady, html, css, send]);
 
   useEffect(() => {
     if (isReady) send({ type: 'texts', texts });
@@ -113,10 +110,8 @@ export default function Preview({ pages, texts, failed, page, onPage, onSearch, 
 
   useEffect(() => {
     if (!isReady || !isDrawn || !revealed) return;
-    if (revealed.line !== undefined) return send({ type: 'follow', file: revealed.file, line: revealed.line, isTyping: revealed.isTyping ?? false });
-    const targets = findTargets.current();
-    const target = targets.find(({ place }) => isWithin(place, revealed)) ?? targets.find(({ place }) => place.field === 'title' && isWithin(place, { ...revealed, field: 'title' }));
-    if (target) send({ type: 'reveal', target });
+    if (revealed.line !== undefined) return send({ type: 'follow', name: nameIn(revealed.file), line: revealed.line, isTyping: revealed.isTyping ?? false });
+    send({ type: 'reveal', origin: originOf(latest.current, revealed) });
   }, [isReady, isDrawn, revealed, page, send]);
 
   useLayoutEffect(() => {

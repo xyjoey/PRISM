@@ -1,6 +1,7 @@
 import Blocks from '@/components/blocks/Blocks';
 import Profile from '@/components/home/Profile';
 import Markdown from '@/components/ui/Markdown';
+import { holds, shows } from '@/lib/origin';
 import type { PageContent, ProfileData } from '@/types/blocks';
 
 export interface HomeData {
@@ -19,12 +20,12 @@ export default function HomePageClient({ profile, onePage, pages }: HomeData) {
         </div>
 
         <div className="lg:col-span-2 space-y-8">
-          {pages.map(({ id, title, description, blocks }) => (
-            <section key={id} id={onePage ? id : undefined} className="scroll-mt-24 space-y-8">
+          {pages.map(({ id, title, description, blocks, from }) => (
+            <section key={id} {...holds({ from })} id={onePage ? id : undefined} className="scroll-mt-24 space-y-8">
               {(title || description) && (
                 <header className="animate-fade-up mb-4">
-                  {title && <h2 className="text-2xl font-serif font-bold text-primary mb-4">{title}</h2>}
-                  {description && <Markdown content={description} className="markdown-compact leading-relaxed text-neutral-600 dark:text-neutral-500 max-w-2xl" />}
+                  {title && <h2 {...shows({ from }, 'title')} className="text-2xl font-serif font-bold text-primary mb-4">{title}</h2>}
+                  {description && <Markdown {...shows({ from }, 'description')} content={description} className="markdown-compact leading-relaxed text-neutral-600 dark:text-neutral-500 max-w-2xl" />}
                 </header>
               )}
               <Blocks blocks={blocks} compact nested={Boolean(title)} />

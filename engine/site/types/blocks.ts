@@ -1,4 +1,5 @@
 // What pages carry: everything from the content files, ready to be drawn
+import type { HasOrigin } from '@/lib/origin';
 import type { Badge } from './badge';
 import type { IconData } from './icon';
 import type { MarkdownHtml } from './markdown';
@@ -6,14 +7,14 @@ import type { PaperListOptions } from './page';
 import type { PostLayout, PostSummary } from './post';
 import type { Publication } from './publication';
 
-export interface LinkData {
+export interface LinkData extends HasOrigin {
   label: string;
   /** A web address, a path from the site root, "#name", "mailto:" or "tel:" */
   url: string;
   icon?: IconData;
 }
 
-export interface ItemData {
+export interface ItemData extends HasOrigin {
   title?: string;
   subtitle?: string;
   date?: string;
@@ -29,7 +30,7 @@ export interface ItemData {
   width?: 'full' | 'half';
 }
 
-interface BlockHead {
+interface BlockHead extends HasOrigin {
   /** Name for links such as "/#news" */
   id?: string;
   title?: string;
@@ -52,7 +53,7 @@ export interface OwnSectionData {
 
 export type BlockData = BlockHead &
   (
-    | { type: 'markdown'; content: MarkdownHtml }
+    | { type: 'markdown'; content: MarkdownHtml; text?: HasOrigin }
     /** "more" leads to the page with all papers. */
     | { type: 'publications'; view: 'short' | 'full'; publications: Publication[]; options: PaperListOptions; more?: string }
     | { type: 'list' | 'timeline'; items: ItemData[] }
@@ -65,7 +66,7 @@ export type BlockData = BlockHead &
     | { type: 'notice'; text: string }
   );
 
-export interface PageContent {
+export interface PageContent extends HasOrigin {
   /** Name of the page's file without .toml */
   id: string;
   title?: string;
@@ -98,6 +99,9 @@ export interface ProfileData {
   links: ProfileLink[];
   researchInterests: MarkdownHtml[];
   showLikes: boolean;
+  /** Where its texts come from */
+  author?: HasOrigin;
+  interests?: HasOrigin;
 }
 
 export interface MenuItem {
@@ -108,7 +112,7 @@ export interface MenuItem {
   page?: string;
 }
 
-export interface FooterData {
+export interface FooterData extends HasOrigin {
   text: MarkdownHtml[];
   links: LinkData[];
   /** What the owner wrote */

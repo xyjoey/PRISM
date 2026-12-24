@@ -4,6 +4,7 @@ import { getPageConfig } from './content';
 import { resolveIcon } from './icons';
 import { resolveLinks, toIcon, toLinkAddress } from './links';
 import { renderInline, renderLines } from './markdown';
+import { comesFrom, originAs, partOf } from './origin';
 import { HOME } from './pages';
 import { socialPresets } from './socialLinks';
 import { loadMessages } from './text';
@@ -32,7 +33,10 @@ function loadProfileLinks(locale?: string): ProfileLink[] {
     action: profile.googleMap,
   });
 
-  const builtIn = Object.entries(social).flatMap(([field, content]): ProfileLink[] => {
+  const file = comesFrom('config.toml');
+  const builtIn = Object.entries(social).flatMap(([field, content]): ProfileLink[] => linkOf(field, content).map((link) => ({ ...link, ...partOf(file, 'social', !field.startsWith('location') ? field : addressLines.length > 0 ? 'location_details' : 'location') })));
+
+  function linkOf(field: string, content: unknown): ProfileLink[] {
     const lines = textsOf(content).map((line) => line.trim());
     const [value] = lines;
     if (field === 'email') return value ? [emailLink(value)] : [];
@@ -49,13 +53,14 @@ function loadProfileLinks(locale?: string): ProfileLink[] {
     // "ada.lovelace" can be a name, although it looks like a website
     if (lines.length > 1 || (preset?.isName && !value.includes('/'))) return [{ ...link, detail: lines }];
     return [withAddress(link, value, preset?.address?.(value))];
-  });
+  }
 
-  const own = tablesOf<ProfileLinkConfig>(links).flatMap(({ label, url, icon, detail }): ProfileLink[] => {
+  const own = tablesOf<ProfileLinkConfig>(links).flatMap(({ label, url, icon, detail }, index): ProfileLink[] => {
+    const origin = partOf(file, 'links', index);
     const lines = textOf(detail)?.trim().split('\n');
     const [link] = resolveLinks({ label, url, icon });
-    if (link) return [{ ...link, detail: lines }];
-    return lines ? [{ label: textOf(label) ?? lines[0], icon: toIcon(icon), detail: lines }] : [];
+    if (link) return [{ ...link, detail: lines, ...origin }];
+    return lines ? [{ label: textOf(label) ?? lines[0], icon: toIcon(icon), detail: lines, ...origin }] : [];
   });
 
   return [...builtIn, ...own];
@@ -77,5 +82,7 @@ export function loadProfile(locale?: string): ProfileData {
     links: loadProfileLinks(locale),
     researchInterests: textsOf(about?.profile?.research_interests).map(renderInline),
     showLikes: Boolean(features.enable_likes),
+    ...originAs('author', comesFrom('config.toml', 'author')),
+    ...originAs('interests', comesFrom(`${HOME}.toml`, 'profile', 'research_interests')),
   };
 }

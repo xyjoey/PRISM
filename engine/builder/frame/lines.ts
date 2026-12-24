@@ -1,8 +1,15 @@
 // Knows which line of a file each paragraph on the page comes from, for clicks and for following the cursor.
-import type { Block, ShownText } from '../model/blocks.ts';
-import { compact, type Place } from '../model/targets.ts';
+import type { Block, Lines, ShownText } from '../model/blocks.ts';
+import type { Origin } from '../../site/lib/origin.ts';
+import { compact } from '../model/compact.ts';
+import { nameIn } from '../model/project.ts';
 
 const BLOCK = '[data-line]';
+
+export const originIn = (element: Element, name = 'data-from') => JSON.parse(element.getAttribute(name)!) as Origin;
+
+/** The places on the page that show the text of a file. */
+const textsFrom = (name: string) => [...document.querySelectorAll('[data-from]')].filter((element) => element.getAttribute('data-from') === JSON.stringify([name]));
 
 /** The blocks belong to the elements in their order. If a few are drawn in another way, those with the same words show how the rest goes. */
 function align(elements: Element[], blocks: Block[]): Array<Block | undefined> {
@@ -23,10 +30,12 @@ function align(elements: Element[], blocks: Block[]): Array<Block | undefined> {
   });
 }
 
-const childrenOf = (container: Element) => [...container.children].filter((element) => !element.matches('.footnotes, [data-footnotes]'));
+/** The title of a table is a paragraph of its own in the text. */
+const childrenOf = (container: Element) => [...container.children]
+  .filter((element) => !element.matches('.footnotes, [data-footnotes]'))
+  .flatMap((element) => (element.matches('figure') && element.querySelector('table') ? [...element.children] : [element]));
 
-function markLines(container: Element, { file, blocks }: ShownText) {
-  container.setAttribute('data-file', file);
+function markLines(container: Element, { blocks, notes }: Lines) {
   const elements = childrenOf(container);
   align(elements, blocks).forEach((block, index) => {
     const element = elements[index];
@@ -36,54 +45,48 @@ function markLines(container: Element, { file, blocks }: ShownText) {
     const parts = [...element.querySelectorAll('li, tr')];
     if (parts.length === block.parts?.length) parts.forEach((part, at) => part.setAttribute('data-line', String(block.parts![at])));
   });
+  for (const [name, line] of Object.entries(notes)) {
+    const note = [...container.querySelectorAll('[data-footnotes] li')].find(({ id }) => id.endsWith(`-fn-${name}`) || id.endsWith(`-fn-${encodeURI(name)}`));
+    note?.setAttribute('data-line', String(line));
+  }
 }
 
-/** Looks for the element that shows each text. */
+/** Notes the lines of all texts on the page. */
 export function markTexts(texts: ShownText[]) {
-  const containers = [...document.querySelectorAll('main .markdown, footer .markdown')].filter((element) => !element.parentElement!.closest('.markdown'));
   for (const text of texts) {
-    if (text.blocks.length === 0) continue;
-    const words = new Set(text.blocks.map((block) => block.text));
-    const scores = containers.map((container) => {
-      const elements = childrenOf(container);
-      const same = elements.filter((element) => words.has(compact(element.textContent ?? ''))).length;
-      return same / Math.max(elements.length, text.blocks.length, 1) + (elements.length === text.blocks.length ? 0.1 : 0);
-    });
-    const best = Math.max(...scores);
-    if (best > 0.1 || (best > 0 && containers.length === 1)) markLines(containers[scores.indexOf(best)], text);
+    if (text.blocks.length > 0) textsFrom(nameIn(text.file)).forEach((container) => markLines(container, text));
   }
 }
 
 export const blockAt = (element: Element) => element.closest(BLOCK);
+export const lineOf = (block: Element) => Number(block.getAttribute('data-line'));
 
-/** The place in the file that somebody points at, down to the word. */
-export function placeAt(element: Element, x: number, y: number): Place | undefined {
-  const block = blockAt(element);
-  const file = block?.closest('[data-file]')?.getAttribute('data-file');
-  if (!block || !file) return undefined;
-  const place = { file, line: Number(block.getAttribute('data-line')) };
-
+/** The word at a point, and how often it stands before it in the element around it. */
+export function wordAt(around: Element, x: number, y: number): { word?: string; before?: number } {
   const caret = document.caretPositionFromPoint?.(x, y);
   const range = caret ? undefined : document.caretRangeFromPoint?.(x, y);
   const [node, offset] = [caret?.offsetNode ?? range?.startContainer, caret?.offset ?? range?.startOffset ?? 0];
   // A drawn formula has other letters than its source
-  if (node?.nodeType !== Node.TEXT_NODE || !block.contains(node) || node.parentElement!.closest('.katex')) return place;
+  if (node?.nodeType !== Node.TEXT_NODE || !around.contains(node) || node.parentElement!.closest('.katex')) return {};
   const text = node.nodeValue!;
   const [inFront] = /[\p{L}\p{N}]*$/u.exec(text.slice(0, offset))!;
   const [behind] = /^[\p{L}\p{N}]*/u.exec(text.slice(offset))!;
   // Chinese has no spaces, so the last letters before the cursor have to do
   const word = /\p{Script=Han}/u.test(inFront) ? inFront.slice(-4) : inFront + behind;
-  if (!word) return place;
+  if (!word) return {};
   const above = document.createRange();
-  above.setStart(block, 0);
+  above.setStart(around, 0);
   above.setEnd(node, offset - (word === inFront.slice(-4) ? word.length : inFront.length));
-  return { ...place, word, before: above.toString().split(word).length - 1 };
+  return { word, before: above.toString().split(word).length - 1 };
 }
 
 /** Scrolls to the block with a line if it is out of sight. */
-export function follow(file: string, line: number, isTyping: boolean) {
-  const container = [...document.querySelectorAll('[data-file]')].find((element) => element.getAttribute('data-file') === file);
-  const block = container && [...container.querySelectorAll(BLOCK)].findLast((element) => Number(element.getAttribute('data-line')) <= line);
+export function follow(name: string, line: number, isTyping: boolean) {
+  const [container] = textsFrom(name);
+  // Footnotes come last on the page, wherever they are in the text
+  const above = container ? [...container.querySelectorAll(BLOCK)].filter((element) => lineOf(element) <= line) : [];
+  const nearest = Math.max(...above.map(lineOf));
+  const block = above.findLast((element) => lineOf(element) === nearest);
   if (!block) return;
   const { top, bottom, height } = block.getBoundingClientRect();
   const [first, last] = [90, window.innerHeight - 40];

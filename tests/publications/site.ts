@@ -13,7 +13,7 @@ process.on('exit', () => fs.rmSync(temporaryFolder, { recursive: true, force: tr
 
 Object.assign(process.env, { NODE_ENV: 'production' });
 await build({ ...renderBuild(path.join(temporaryFolder, 'render')), logLevel: 'error' });
-const { generate } = (await import(pathToFileURL(path.join(temporaryFolder, 'render/render.js')).href)) as typeof import('../../engine/site/render.tsx');
+export const { generate } = (await import(pathToFileURL(path.join(temporaryFolder, 'render/render.js')).href)) as typeof import('../../engine/site/render.tsx');
 
 export const publicationsPage = `
 type = "publication"

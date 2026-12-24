@@ -10,11 +10,13 @@ import LanguageToggle from '@/components/ui/LanguageToggle';
 import ContentLink from '@/components/ui/ContentLink';
 import Icon from '@/components/ui/Icon';
 import { useMessages } from '@/lib/i18n/useMessages';
+import { shows, type HasOrigin } from '@/lib/origin';
 import type { MenuItem } from '@/types/blocks';
 
 interface NavigationProps {
   items: MenuItem[];
   siteTitle: string;
+  titleOrigin?: HasOrigin;
   /** The menu leads to places on the home page */
   onePage: boolean;
 }
@@ -34,7 +36,7 @@ function MenuText({ item }: { item: MenuItem }) {
   );
 }
 
-export default function Navigation({ items, siteTitle, onePage }: NavigationProps) {
+export default function Navigation({ items, siteTitle, titleOrigin, onePage }: NavigationProps) {
   const { path: pathname } = usePage();
   const [scrolled, setScrolled] = useState(false);
   const [activeHash, setActiveHash] = useState('');
@@ -162,6 +164,7 @@ export default function Navigation({ items, siteTitle, onePage }: NavigationProp
                   className="min-w-0 lg:shrink-0"
                 >
                   <Link
+                    {...shows(titleOrigin)}
                     href="/"
                     className="line-clamp-2 text-xl leading-tight lg:text-2xl font-serif font-semibold text-primary hover:text-accent transition-colors duration-200"
                   >

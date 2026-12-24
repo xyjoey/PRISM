@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Check, Minus } from 'lucide-react';
 import { nameKey, namesIn, type NameKind } from '../model/names.ts';
-import type { Place } from '../model/targets.ts';
+import type { Place } from '../model/places.ts';
 import { Field } from './controls.tsx';
 import Dialog from './Dialog.tsx';
 import { PlaceList } from './places.tsx';

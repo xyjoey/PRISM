@@ -4,7 +4,7 @@ import { linkFields } from '../../schema/bibtex.ts';
 import { entrySchema, fieldMeta, type EntryField } from '../../schema/index.ts';
 import {
   addButton, findPerson, joinAuthors, monthNames, monthOf, plain, readButtons, readNames, readPeople, removePapers, sameName, setHomepage, setPaperField, setPaperSource, setPaperType, sourceOf, splitAuthors,
-  type Author, type Paper,
+  venueOfKind, type Author, type Paper,
 } from '../model/papers.ts';
 import { joinBadges, splitBadges } from '../model/badges.ts';
 import type { ProjectFiles } from '../model/project.ts';
@@ -27,24 +27,13 @@ interface PaperFormProps {
 
 const kinds = ['article', 'inproceedings', 'misc', 'incollection', 'book', 'phdthesis', 'mastersthesis', 'techreport', 'unpublished'];
 
-/** The field that says where each kind of paper has appeared */
-const venues: Record<string, { field: string; word: WordKey }> = {
-  article: { field: 'journal', word: 'venue' },
-  inproceedings: { field: 'booktitle', word: 'conference' },
-  conference: { field: 'booktitle', word: 'conference' },
-  incollection: { field: 'booktitle', word: 'conference' },
-  book: { field: 'publisher', word: 'publisher' },
-  phdthesis: { field: 'school', word: 'school' },
-  mastersthesis: { field: 'school', word: 'school' },
-  misc: { field: 'journal', word: 'appeared' },
-  techreport: { field: 'institution', word: 'institution' },
-};
-const venueOfKind = (type: string) => venues[type] ?? venues.article;
+/** What the venue is called */
+const venueWords: Record<string, WordKey> = { journal: 'venue', booktitle: 'conference', publisher: 'publisher', school: 'school', institution: 'institution' };
 
 const statuses = ['', 'accepted', 'under-review', 'submitted', 'in-preparation', 'draft'] as const;
 
 /** Fields that the form has a place for. All others that the website knows are under "Details". */
-const placed = new Set<string>(['title', 'author', 'year', 'month', 'status', 'selected', 'preview', 'description', 'abstract', 'pdfurl', 'eprinttype', 'id', 'badges', ...linkFields, ...Object.values(venues).map(({ field }) => field)]);
+const placed = new Set<string>(['title', 'author', 'year', 'month', 'status', 'selected', 'preview', 'description', 'abstract', 'pdfurl', 'eprinttype', 'id', 'badges', ...linkFields, ...Object.keys(venueWords)]);
 
 export default function PaperForm({ page, file, paper }: PaperFormProps) {
   const { issues, locale, t, edit, reveal, show } = useStudio();
@@ -59,14 +48,15 @@ export default function PaperForm({ page, file, paper }: PaperFormProps) {
   useEffect(() => reveal({ file, paper: paper.index, field: 'title' }), [reveal, file, paper.index]);
 
   const venue = venueOfKind(type);
+  const venueWord = type === 'misc' ? 'appeared' : venueWords[venue];
   const changeKind = (next: string) =>
     edit(t('kind'), (all) => {
-      const target = venueOfKind(next).field;
+      const target = venueOfKind(next);
       const typed = setPaperType(all, file, paper, next);
-      if (target === venue.field || !fields[venue.field] || fields[target]) return typed;
+      if (target === venue || !fields[venue] || fields[target]) return typed;
       // The name of a journal becomes that of a conference
-      const { [venue.field]: value } = fields;
-      const cleared = setPaperField(typed, file, paper, venue.field, '');
+      const { [venue]: value } = fields;
+      const cleared = setPaperField(typed, file, paper, venue, '');
       return setPaperField(cleared, file, paper, target, value);
     });
 
@@ -87,9 +77,12 @@ export default function PaperForm({ page, file, paper }: PaperFormProps) {
         <Field label={t('kind')} htmlFor={idOf('type')}>
           <Select id={idOf('type')} value={type} choices={kinds.map((value) => ({ value, name: optionName(value, locale) }))} onChange={changeKind} />
         </Field>
-        <Field label={t(venue.word)} htmlFor={idOf(venue.field)}>
-          <TextInput id={idOf(venue.field)} value={fields[venue.field] ?? ''} onFocus={focus(venue.field)} onChange={(value) => set(t(venue.word), venue.field, value)} />
-        </Field>
+        {/* Some papers name it in the field of another kind */}
+        {[venue, ...Object.keys(venueWords).filter((field) => field !== venue && fields[field] && !fields[venue])].map((field) => (
+          <Field key={field} label={t(field === venue ? venueWord : venueWords[field])} htmlFor={idOf(field)}>
+            <TextInput id={idOf(field)} value={fields[field] ?? ''} onFocus={focus('venue')} onChange={(value) => set(t(venueWords[field]), field, value)} />
+          </Field>
+        ))}
         <Field label={t('year')} htmlFor={idOf('year')}>
           <TextInput id={idOf('year')} value={fields.year ?? ''} onFocus={focus('year')} onChange={(value) => set(t('year'), 'year', value)} />
         </Field>
@@ -108,9 +101,9 @@ export default function PaperForm({ page, file, paper }: PaperFormProps) {
 
       <ButtonsEditor page={page} file={file} paper={paper} />
 
-      <Field label={t('previewPicture')}>
+      <div data-place={idOf('preview')}><Field label={t('previewPicture')}>
         <PictureField label={t('previewPicture')} folder="papers" value={fields.preview ?? ''} onFocus={focus('preview')} onChange={(value, withPicture) => set(t('previewPicture'), 'preview', value, withPicture)} />
-      </Field>
+      </Field></div>
       {(['description', 'abstract'] as const).map((name) => <EntryInput key={name} name={name} value={fields[name] ?? ''} id={idOf(name)} onFocus={focus(name)} onChange={(label, value) => set(label, name, value)} />)}
 
       <More label={t('details')}>

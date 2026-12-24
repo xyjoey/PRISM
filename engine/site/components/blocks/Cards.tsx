@@ -2,6 +2,7 @@ import Image from '@/Image';
 import ContentLink from '@/components/ui/ContentLink';
 import Icon from '@/components/ui/Icon';
 import { widthOf, type ItemWidth } from '@/lib/itemWidth';
+import { holds, shows } from '@/lib/origin';
 import { cn } from '@/lib/utils';
 import type { ImageFit, ItemData } from '@/types/blocks';
 import Badges from '@/components/ui/Badges';
@@ -20,7 +21,7 @@ function CardImage({ item, fit, className }: { item: ItemData; fit: ImageFit; cl
     const box = cn('relative block shrink-0 overflow-hidden', fit === 'cover' && 'bg-neutral-100 dark:bg-neutral-800', className);
 
     // The title is a link to the same place, so one of them is enough for the keyboard
-    return item.link ? <ContentLink href={item.link} tabIndex={item.title ? -1 : undefined} className={box}>{picture}</ContentLink> : <div className={box}>{picture}</div>;
+    return item.link ? <ContentLink href={item.link} tabIndex={item.title ? -1 : undefined} {...shows(item, 'image')} className={box}>{picture}</ContentLink> : <div {...shows(item, 'image')} className={box}>{picture}</div>;
 }
 
 function CardText({ item, small }: { item: ItemData; small?: boolean }) {
@@ -30,23 +31,23 @@ function CardText({ item, small }: { item: ItemData; small?: boolean }) {
         <div className="flex-grow min-w-0">
             <div className="flex justify-between items-start gap-3 mb-2">
                 {(title || icon) && (
-                    <h3 className={cn(small ? 'text-lg' : 'text-xl', 'font-semibold text-primary')}>
+                    <h3 {...shows(item, title ? 'title' : 'icon')} className={cn(small ? 'text-lg' : 'text-xl', 'font-semibold text-primary')}>
                         {icon && <Icon icon={icon} className="inline-block h-5 w-5 mr-2 -mt-1 text-accent" />}
                         <ItemTitle title={title} link={link} />
                     </h3>
                 )}
                 {date && (
-                    <span className="shrink-0 max-w-1/2 ml-auto text-sm text-neutral-500 font-medium bg-(--chip) px-2 py-1 rounded-control">
+                    <span {...shows(item, 'date')} className="shrink-0 max-w-1/2 ml-auto text-sm text-neutral-500 font-medium bg-(--chip) px-2 py-1 rounded-control">
                         {date}
                     </span>
                 )}
             </div>
-            {badges.length > 0 && <p className="mb-3"><Badges badges={badges} /></p>}
-            {subtitle && <p className={cn(small ? 'text-sm' : 'text-base', 'text-accent font-medium mb-3')}>{subtitle}</p>}
-            {place && <p className="text-sm text-neutral-500 mb-3">{place}</p>}
-            {content && <Markdown content={content} className={cn('markdown-compact leading-relaxed text-neutral-600 dark:text-neutral-500', small ? 'text-sm' : 'text-base')} />}
+            {badges.length > 0 && <p {...shows(item, 'badges')} className="mb-3 w-fit"><Badges badges={badges} /></p>}
+            {subtitle && <p {...shows(item, 'subtitle')} className={cn(small ? 'text-sm' : 'text-base', 'text-accent font-medium mb-3')}>{subtitle}</p>}
+            {place && <p {...shows(item, 'place')} className="text-sm text-neutral-500 mb-3">{place}</p>}
+            {content && <Markdown {...shows(item, 'content')} content={content} className={cn('markdown-compact leading-relaxed text-neutral-600 dark:text-neutral-500', small ? 'text-sm' : 'text-base')} />}
             {tags.length > 0 && (
-                <div className="flex flex-wrap gap-2 mt-4">
+                <div {...shows(item, 'tags')} className="flex w-fit flex-wrap gap-2 mt-4">
                     {tags.map((tag) => (
                         <span key={tag} className="text-xs text-neutral-500 bg-(--chip) px-2 py-1 rounded-control">
                             {tag}
@@ -75,6 +76,7 @@ export default function Cards({ items, columns, imageFit, compact }: CardsProps)
                     return (
                         <div
                             key={index}
+                            {...holds(item)}
                             style={{ animationDuration: '0.4s', animationDelay: `${0.1 * index}s` }}
                             className={cn('animate-fade-up card card-lift overflow-hidden', small && 'card-small', isGrid && spans[width])}
                         >

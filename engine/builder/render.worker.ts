@@ -2,7 +2,7 @@
 import { generate } from '../site/render.tsx';
 import type { Picture } from '../site/lib/pictures.ts';
 import { checkContent, type Issue } from '../schema/index.ts';
-import { blocksOf, type ShownText } from './model/blocks.ts';
+import { linesOf, type ShownText } from './model/blocks.ts';
 
 export interface RenderRequest {
   id: number;
@@ -37,7 +37,7 @@ self.onmessage = ({ data }: MessageEvent<RenderRequest>) => {
     .filter(({ code }) => code !== 'blog-empty');
   let pages: Record<string, string> | undefined;
   try {
-    pages = generate(shown, { scripts: [], styles: [] }, { drafts: true, pictures });
+    pages = generate(shown, { scripts: [], styles: [] }, { drafts: true, marks: true, pictures });
   } catch (error) {
     console.error(error);
   }
@@ -45,5 +45,5 @@ self.onmessage = ({ data }: MessageEvent<RenderRequest>) => {
   const changed = pages && Object.fromEntries(Object.entries(pages).filter(([path, html]) => last[path] !== html));
   const removed = pages ? Object.keys(last).filter((path) => !Object.hasOwn(pages, path)) : [];
   last = pages ?? last;
-  self.postMessage({ id, changed, removed, issues, page, onPage: onPage.map(({ file, isPost }) => ({ file, blocks: blocksOf(shown[file] ?? '', isPost) })) } satisfies RenderResult);
+  self.postMessage({ id, changed, removed, issues, page, onPage: onPage.map(({ file, isPost }) => ({ file, ...linesOf(shown[file] ?? '', isPost) })) } satisfies RenderResult);
 };

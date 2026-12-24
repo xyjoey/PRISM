@@ -8,6 +8,7 @@ import { listFiles, readFile, remember } from './files';
 import { getI18n, languagesOf, mainLocale, originalOf } from './i18n/languages';
 import { toImageAddress } from './links';
 import { readExcerpt, readMarkdown, type Excerpt, type MarkdownText } from './markdown';
+import { comesFrom } from './origin';
 import { getBlogPages } from './pages';
 import { firstHeading, folderOf, isOn, listPosts, readPost, tagsOf, toSlug } from './postFiles';
 import { warnOnce } from './warnOnce';
@@ -99,7 +100,7 @@ export function versionFor(versions: Post['versions'], locale: string): [string,
   return [best, versions[best]];
 }
 
-function summarize(href: string, versions: Post['versions'], blog: string, locale: string): PostSummary {
+function summarize(name: string, href: string, versions: Post['versions'], blog: string, locale: string): PostSummary {
   const [language, { title, settings, text, summary }] = versionFor(versions, locale);
   const tags = new Map(tagsOf(settings.tags).filter(toSlug).map((tag) => [toSlug(tag), tag]));
 
@@ -117,6 +118,7 @@ function summarize(href: string, versions: Post['versions'], blog: string, local
     cover: toImageAddress(settings.cover),
     ...(isOn(settings.pinned) && { pinned: true }),
     ...(isOn(settings.draft) && { draft: true }),
+    ...comesFrom(name),
   };
 }
 
@@ -147,7 +149,7 @@ function readBlog(page: string): Blog {
     if (Object.keys(versions).length === 0) return [];
 
     const address = `${href}/${slug}`;
-    const summaries = Object.fromEntries(locales.map((locale) => [locale, summarize(address, versions, href, locale)]));
+    const summaries = Object.fromEntries(locales.map((locale) => [locale, summarize(name, address, versions, href, locale)]));
     return [{ href: address, date: readDate(versionFor(versions, defaultLocale)[1].settings.date), versions, summaries }];
   });
   // Two posts of one day are in the order of the time that may stand behind it

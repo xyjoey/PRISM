@@ -3,9 +3,10 @@ import ContentLink from '@/components/ui/ContentLink';
 import Icon from '@/components/ui/Icon';
 import { useLocale, useSigns } from '@/lib/i18n/useLocale';
 import { useMessages } from '@/lib/i18n/useMessages';
+import { shows } from '@/lib/origin';
 import type { FooterData } from '@/types/blocks';
 
-export default function Footer({ text, links, lastUpdated, madeOn }: FooterData) {
+export default function Footer({ text, links, lastUpdated, madeOn, from }: FooterData) {
   const messages = useMessages();
   const locale = useLocale();
   const signs = useSigns();
@@ -15,12 +16,12 @@ export default function Footer({ text, links, lastUpdated, madeOn }: FooterData)
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-3 text-xs text-neutral-500">
         {(text.length > 0 || links.length > 0) && (
           <div className="flex flex-col sm:flex-row justify-between items-center gap-x-6 gap-y-2 text-center sm:text-left">
-            {text.length > 0 && <div>{text.map((line, index) => <p key={index}><Markdown inline content={line} /></p>)}</div>}
+            {text.length > 0 && <div {...shows({ from }, 'footer', 'text')}>{text.map((line, index) => <p key={index}><Markdown inline content={line} /></p>)}</div>}
             {links.length > 0 && (
               <ul className="flex flex-wrap justify-center gap-x-4 gap-y-2">
                 {links.map((link, index) => (
                   <li key={index}>
-                    <ContentLink href={link.url} className="inline-flex items-center hover:text-accent transition-colors">
+                    <ContentLink {...shows(link)} href={link.url} className="inline-flex items-center hover:text-accent transition-colors">
                       {link.icon && <Icon icon={link.icon} className="h-3.5 w-3.5 mr-1" />}
                       {link.label}
                     </ContentLink>
@@ -31,7 +32,7 @@ export default function Footer({ text, links, lastUpdated, madeOn }: FooterData)
           </div>
         )}
         <div className="flex flex-col sm:flex-row justify-between items-center gap-2">
-          <p>
+          <p {...shows({ from }, 'site', 'last_updated')}>
             {(lastUpdated || madeOn) && `${messages.footer.lastUpdated}${signs.colon}`}
             {lastUpdated ?? (madeOn && <time data-made>{madeOn}</time>)}
           </p>

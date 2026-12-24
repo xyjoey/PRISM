@@ -12,6 +12,7 @@ import { getI18n, getLanguages, languagesOf } from './i18n/languages';
 import type { LocaleMessages } from './i18n/messages';
 import { resolveLinks, toIcon, toLinkAddress } from './links';
 import { plainText, renderLines, renderMarkdown } from './markdown';
+import { comesFrom, originAs, partOf, type HasOrigin } from './origin';
 import { getBlogPages, getHomeSlugs, getPageSlugs, HOME, pageAddress } from './pages';
 import { loadBlogHints } from './postPages';
 import { loadProfile } from './profile';
@@ -26,6 +27,7 @@ export interface LayoutData {
   /** All pages below each other on the home page */
   onePage: boolean;
   siteTitle: string;
+  titleOrigin?: HasOrigin;
   menu: MenuItem[];
   footer: FooterData;
   /** Only if [text] changes some of them */
@@ -84,12 +86,14 @@ function loadMenu(locale: string): MenuItem[] {
 
 function loadFooter(locale: string): FooterData {
   const { footer = {}, site } = getConfig(locale);
+  const file = comesFrom('config.toml');
   const lastUpdated = textOf(site.last_updated);
   const today = new Date().toLocaleDateString(locale, { year: 'numeric', month: 'long', day: 'numeric' });
 
   return {
     text: textsOf(footer.text).flatMap(renderLines),
-    links: resolveLinks(footer.links),
+    ...file,
+    links: resolveLinks(footer.links, partOf(file, 'footer', 'links')),
     ...(footer.show_date !== false && (lastUpdated ? { lastUpdated } : { madeOn: today })),
   };
 }
@@ -110,6 +114,7 @@ export const loadLayoutData = (locale: string): LayoutData => ({
   favicon: getConfig(locale).site.favicon,
   onePage: isOnePage(),
   siteTitle: getConfig(locale).site.title,
+  ...originAs('titleOrigin', comesFrom('config.toml', 'site', 'title')),
   menu: loadMenu(locale),
   footer: loadFooter(locale),
   messages: hasOwnMessages(locale) ? loadMessages(locale) : undefined,
@@ -125,6 +130,7 @@ function loadPage(slug: string, locale: string, takenIds?: Set<string>): PageCon
 
   return {
     id: slug,
+    ...comesFrom(`${slug}.toml`),
     // The home page has the name of its owner instead
     ...(slug !== HOME && { title: textOf(config.title), description: textsOf(config.description).map((text) => renderMarkdown(text, { locale }))[0] }),
     blocks: loadBlocks(config, { page: slug, locale, anchors: !takenIds }, takenIds ?? new Set()),

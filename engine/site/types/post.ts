@@ -1,3 +1,4 @@
+import type { HasOrigin } from '@/lib/origin';
 import type { Badge } from './badge';
 import type { LinkData } from './blocks';
 import type { Heading, MarkdownHtml } from './markdown';
@@ -47,7 +48,7 @@ export interface PostLink extends PlaceLink {
 }
 
 /** A post in a list. */
-export interface PostSummary extends PostLink {
+export interface PostSummary extends PostLink, HasOrigin {
   /** Language that it is written in */
   locale: string;
   /** Name of that language, in the language of the visitor */
@@ -104,7 +105,7 @@ export interface PostTag extends PlaceLink {
   count: number;
 }
 
-export interface PostListData {
+export interface PostListData extends HasOrigin {
   blog: PlaceLink;
   description?: MarkdownHtml;
   /** The list shows the posts with this tag only */

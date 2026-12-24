@@ -4,6 +4,7 @@ import Markdown from '@/components/ui/Markdown';
 import FormattedBibTeXText from '@/components/publications/FormattedBibTeXText';
 import { useLocale, useSigns } from '@/lib/i18n/useLocale';
 import { useMessages } from '@/lib/i18n/useMessages';
+import { shows } from '@/lib/origin';
 import { cn } from '@/lib/utils';
 import type { PostData } from '@/types/post';
 import { PostFacts } from './PostMeta';
@@ -25,10 +26,10 @@ export default function PostHead({ post }: { post: PostData }) {
             <Link href={post.blog.href} className="text-sm font-medium text-accent rounded hover:underline underline-offset-4">← {post.blog.title}</Link>
             <header className="mt-8 mb-10">
                 <PostFacts post={post} updated={post.updated} />
-                <h1 lang={post.locale} className={cn('blog-title mt-3 font-serif font-bold text-primary text-balance wrap-anywhere', isLong(post.title) && 'blog-title-long')}><PostTitle post={post} /></h1>
-                {post.lead && <p lang={post.locale} className="mt-4 text-xl leading-normal text-neutral-600 dark:text-neutral-500 wrap-anywhere"><Markdown inline content={post.lead} /></p>}
+                <h1 {...shows(post, 'title')} lang={post.locale} className={cn('blog-title mt-3 font-serif font-bold text-primary text-balance wrap-anywhere', isLong(post.title) && 'blog-title-long')}><PostTitle post={post} /></h1>
+                {post.lead && <p {...shows(post, 'description')} lang={post.locale} className="mt-4 text-xl leading-normal text-neutral-600 dark:text-neutral-500 wrap-anywhere"><Markdown inline content={post.lead} /></p>}
                 {post.authors.length > 0 && (
-                    <p className="mt-4 text-neutral-700 dark:text-neutral-600">
+                    <p {...shows(post, 'authors')} className="mt-4 text-neutral-700 dark:text-neutral-600">
                         {post.authors.map(({ name, homepage }, index) => (
                             <span key={index}>
                                 {index > 0 && signs.list}
@@ -38,7 +39,7 @@ export default function PostHead({ post }: { post: PostData }) {
                     </p>
                 )}
                 {post.papers.map((paper) => (
-                    <p key={paper.id} className="mt-4 text-sm text-neutral-500">
+                    <p key={paper.id} {...shows(post, 'papers')} className="mt-4 text-sm text-neutral-500">
                         {messages.paper}{signs.colon}<a href="#papers" className="text-neutral-700 dark:text-neutral-600 hover:text-accent transition-colors"><FormattedBibTeXText nodes={paper.titleNodes} fallback={paper.title} /></a>
                     </p>
                 ))}

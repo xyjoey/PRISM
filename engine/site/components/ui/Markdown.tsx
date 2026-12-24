@@ -13,9 +13,11 @@ interface MarkdownProps {
     inline?: boolean;
     /** "markdown-compact" is for small places, such as cards. */
     className?: string;
+    /** From shows() in lib/origin.ts */
+    'data-from'?: string;
 }
 
-export default function Markdown({ content, inline, className }: MarkdownProps) {
+export default function Markdown({ content, inline, className, 'data-from': from }: MarkdownProps) {
     const page = usePage();
     const messages = useMessages();
     const { root, navigate, prefetch } = page;
@@ -44,5 +46,5 @@ export default function Markdown({ content, inline, className }: MarkdownProps) 
     };
 
     const Tag = inline ? 'span' : 'div';
-    return <Tag className={cn('markdown', className)} onClick={open} onMouseOver={preload} onTouchStart={preload} dangerouslySetInnerHTML={html} />;
+    return <Tag data-from={from} className={cn('markdown', className)} onClick={open} onMouseOver={preload} onTouchStart={preload} dangerouslySetInnerHTML={html} />;
 }

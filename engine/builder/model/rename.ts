@@ -5,7 +5,7 @@ import { changeEach, type Outcome } from './outcome.ts';
 import { freeName, newPostName, setSettings, versionsOf } from './posts.ts';
 import { beside, getFile, withFile, type ProjectFiles } from './project.ts';
 import { blogFolder, languagesOf, listOf, menuFiles, pageAddress, pagesOf, textOf, toAddressName } from './site.ts';
-import type { Place } from './targets.ts';
+import type { Place } from './places.ts';
 import { hasFile, readTable, setValue } from './toml.ts';
 
 const PUBLIC = 'public/';

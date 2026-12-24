@@ -3,6 +3,7 @@ import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 import Image from '@/Image';
 import Link from '@/Link';
 import { useMessages } from '@/lib/i18n/useMessages';
+import { holds, shows } from '@/lib/origin';
 import type { Publication } from '@/types/publication';
 import AuthorNames from './AuthorNames';
 import FormattedBibTeXText from './FormattedBibTeXText';
@@ -29,34 +30,34 @@ export default function PaperPage({ paper, list }: PaperPageData) {
     const heading = 'text-2xl font-serif font-bold text-primary mb-4';
 
     return (
-        <article className="animate-fade-up max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
+        <article {...holds(paper)} className="animate-fade-up max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
             <header>
                 <Link href={list.href} className="inline-flex items-center text-sm text-neutral-500 hover:text-accent transition-colors mb-6">
                     <ArrowLeftIcon className="h-4 w-4 mr-1.5" /> {list.title}
                 </Link>
-                <h1 className="text-3xl md:text-4xl font-serif font-bold text-primary leading-tight mb-4">
+                <h1 {...shows(paper, 'title')} className="text-3xl md:text-4xl font-serif font-bold text-primary leading-tight mb-4">
                     <FormattedBibTeXText nodes={paper.titleNodes} fallback={paper.title} />
                 </h1>
-                <p className="text-lg text-neutral-600 dark:text-neutral-500 mb-2">
+                <p {...shows(paper, 'author')} className="text-lg text-neutral-600 dark:text-neutral-500 mb-2">
                     <AuthorNames authors={paper.authors} editors={paper.areEditors} more={paper.moreAuthors} />
                 </p>
-                <p className="text-sm font-medium text-neutral-800 dark:text-neutral-600">
+                <p {...shows(paper, 'venue')} className="text-sm font-medium text-neutral-800 dark:text-neutral-600">
                     <PaperVenue paper={paper} />
-                    {numbers && <span className="block mt-1 font-normal text-neutral-500">{numbers}</span>}
+                    {numbers && <span {...shows(paper, paper.volume ? 'volume' : 'pages')} className="block mt-1 font-normal text-neutral-500">{numbers}</span>}
                 </p>
                 {paper.links.length > 0 && (
                     <div className="flex flex-wrap gap-2 mt-6">
-                        {paper.links.map((link) => <PaperLink key={link.field} link={link} />)}
+                        {paper.links.map((link) => <PaperLink key={link.field} link={link} paper={paper} />)}
                     </div>
                 )}
             </header>
 
             {paper.preview && !noPicture && (
-                <Image src={paper.preview} alt="" priority onErrorCapture={() => setNoPicture(true)} className="max-h-96 max-w-full w-auto rounded-lg border border-neutral-200 dark:border-neutral-800" />
+                <Image {...shows(paper, 'preview')} src={paper.preview} alt="" priority onErrorCapture={() => setNoPicture(true)} className="max-h-96 max-w-full w-auto rounded-lg border border-neutral-200 dark:border-neutral-800" />
             )}
 
             {(paper.abstract || paper.description) && (
-                <section>
+                <section {...shows(paper, paper.abstract ? 'abstract' : 'description')}>
                     {paper.abstract && <h2 className={heading}>{messages.abstract}</h2>}
                     <p className="text-neutral-700 dark:text-neutral-600 leading-relaxed">
                         {paper.abstract
@@ -67,7 +68,7 @@ export default function PaperPage({ paper, list }: PaperPageData) {
             )}
 
             {paper.keywords && (
-                <section>
+                <section {...shows(paper, 'keywords')}>
                     <h2 className={heading}>{messages.keywords}</h2>
                     <div className="flex flex-wrap gap-2">
                         {paper.keywords.map((keyword) => (
@@ -80,7 +81,7 @@ export default function PaperPage({ paper, list }: PaperPageData) {
             )}
 
             {paper.bibtex && (
-                <section>
+                <section {...shows(paper, 'source')}>
                     <h2 className={heading}>{messages.bibtex}</h2>
                     <PaperBibtex bibtex={paper.bibtex} />
                 </section>

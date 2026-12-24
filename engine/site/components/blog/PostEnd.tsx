@@ -6,6 +6,7 @@ import { PaperLink } from '@/components/publications/PaperButtons';
 import PaperVenue from '@/components/publications/PaperVenue';
 import Markdown from '@/components/ui/Markdown';
 import { useMessages } from '@/lib/i18n/useMessages';
+import { shows } from '@/lib/origin';
 import type { PostData, PostLink, PostOwner } from '@/types/post';
 import type { Publication } from '@/types/publication';
 import PostTitle from './PostTitle';
@@ -52,17 +53,17 @@ export default function PostEnd({ post }: { post: PostData }) {
     return (
         <footer className="mt-14">
             {papers.length > 0 && (
-                <section id="papers" className="mb-10 scroll-mt-24">
+                <section {...shows(post, 'papers')} id="papers" className="mb-10 scroll-mt-24">
                     <h2 className="text-sm font-semibold text-neutral-500">{messages.papers}</h2>
                     {papers.map((paper) => <Paper key={paper.id} paper={paper} />)}
                 </section>
             )}
             {tags.length > 0 && (
-                <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-neutral-500">
+                <p {...shows(post, 'tags')} className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-neutral-500">
                     {tags.map((tag) => <Link key={tag.href} href={tag.href} prefetch={false} className="hover:text-accent transition-colors">#{tag.title}</Link>)}
                 </p>
             )}
-            {owner && <div className="mt-6 border-t border-line pt-6"><Owner owner={owner} /></div>}
+            {owner && <div {...shows(post, 'authors')} className="mt-6 border-t border-line pt-6"><Owner owner={owner} /></div>}
             {(newer || older) && (
                 <nav aria-label={messages.allPosts} className="mt-6 grid gap-6 border-t border-line pt-6 sm:grid-cols-2 sm:gap-10">
                     {newer && <Neighbour post={newer} label={`← ${messages.newer}`} />}

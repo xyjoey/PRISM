@@ -4,6 +4,7 @@ import Badges from '@/components/ui/Badges';
 import Link from '@/Link';
 import { useLocale, useSigns } from '@/lib/i18n/useLocale';
 import { useMessages } from '@/lib/i18n/useMessages';
+import { shows } from '@/lib/origin';
 import type { PostSummary } from '@/types/post';
 
 /** The page of the post has all of them. */
@@ -48,11 +49,11 @@ export function PostFacts({ post, updated }: { post: PostSummary; updated?: stri
 
     return (
         <ul className="blog-facts">
-            {post.draft && <li className="blog-fact-badges"><Draft /></li>}
-            {post.date && <li>{post.date}</li>}
-            {updated && updated !== post.date && <li>{blog.updated} {updated}</li>}
+            {post.draft && <li {...shows(post, 'draft')} className="blog-fact-badges"><Draft /></li>}
+            {post.date && <li {...shows(post, 'date')}>{post.date}</li>}
+            {updated && updated !== post.date && <li {...shows(post, 'updated')}>{blog.updated} {updated}</li>}
             {post.minutes > 0 && <li>{blog.minutes.replace('{n}', String(post.minutes))}</li>}
-            {post.badges.length > 0 && <li className="blog-fact-badges"><Badges badges={post.badges} /></li>}
+            {post.badges.length > 0 && <li {...shows(post, 'badges')} className="blog-fact-badges"><Badges badges={post.badges} /></li>}
         </ul>
     );
 }

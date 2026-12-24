@@ -5,7 +5,7 @@ import type { ShownText } from '../model/blocks.ts';
 import type { ProjectFiles } from '../model/project.ts';
 import { withHints } from '../model/hints.ts';
 import type { Language } from '../model/site.ts';
-import { textsOn } from '../model/targets.ts';
+import { textsOn } from '../model/places.ts';
 import type { Picture } from '../../site/lib/pictures.ts';
 import { usePictureSizes } from './usePictureSizes.ts';
 

@@ -3,7 +3,7 @@ import { plain, readPapers } from '../model/papers.ts';
 import { postsOf } from '../model/posts.ts';
 import type { ProjectFiles } from '../model/project.ts';
 import { blogFolder, HOME, languagesOf, listOf, pagesOf, sourcesOf, textOf } from '../model/site.ts';
-import type { Place } from '../model/targets.ts';
+import type { Place } from '../model/places.ts';
 import { readTable, valueAt } from '../model/toml.ts';
 import { useStudio } from './studio.ts';
 import type { Translate } from './words.ts';

@@ -17,7 +17,7 @@ import { DeletePages } from './PagesPanel.tsx';
 import SchemaForm, { NotTranslated, shapeOf, useOpenItem } from './SchemaForm.tsx';
 import Sortable from './Sortable.tsx';
 import SourceEditor from './SourceEditor.tsx';
-import { copyName, useStudio } from './studio.ts';
+import { copyName, placeId, useStudio } from './studio.ts';
 import PostsEditor from './PostsEditor.tsx';
 import { optionName } from './words.ts';
 
@@ -182,7 +182,7 @@ function SectionsEditor({ page, file, schema }: { page: string; file: string; sc
           const type = textOf(sections[index].type);
           const isOpen = open === index;
           return (
-            <div className="item" data-open={isOpen ? '' : undefined}>
+            <div className="item" data-open={isOpen ? '' : undefined} data-place={placeId({ file, path: ['sections', index] })}>
               <div className="item-head">
                 {handle}
                 <button

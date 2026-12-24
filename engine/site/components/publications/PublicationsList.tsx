@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useMessages } from '@/lib/i18n/useMessages';
+import { holds } from '@/lib/origin';
 import { filterPapers, groupPapers, type PaperFilter } from '@/lib/paperList';
 import type { PaperListOptions } from '@/types/page';
 import type { Publication } from '@/types/publication';
@@ -55,6 +56,7 @@ export default function PublicationsList({ publications: papers, options, embedd
                     ...members.map((paper) => (
                         <div
                             key={paper.id}
+                            {...holds(paper)}
                             // Later papers are not on the screen yet, so nobody should wait for them
                             style={{ animationDuration: '0.4s', animationDelay: `${0.1 * Math.min(places.get(paper.id)!, 8)}s` }}
                             className="animate-fade-up card"

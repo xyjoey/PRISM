@@ -3,6 +3,7 @@ import type { IconData } from '@/types/icon';
 import type { LinkConfig } from '@/types/page';
 import { toFileOrWebsite, toLinkAddress as addressOf } from './address';
 import { resolveIcon } from './icons';
+import { partOf, type HasOrigin } from './origin';
 import { tablesOf, textOf } from './values';
 import { warnOnce } from './warnOnce';
 
@@ -22,13 +23,13 @@ export function toIcon(value: unknown): IconData | undefined {
 /** What people call an address: "example.com/me", "cv.pdf". */
 export const readable = (url: string) => url.replace(/^(https?:\/\/(www\.)?|mailto:|tel:|\/|#)/i, '').replace(/\/$/, '');
 
-export function resolveLinks(links: unknown): LinkData[] {
-  return tablesOf<LinkConfig>(links).flatMap(({ label, url, icon }) => {
+export function resolveLinks(links: unknown, list: HasOrigin = {}): LinkData[] {
+  return tablesOf<LinkConfig>(links).flatMap(({ label, url, icon }, index) => {
     const address = toLinkAddress(url);
     if (!address) {
       if (textOf(url)) warnOnce(`"${url}" is not a web address and not a file, so the link${label ? ` "${label}"` : ''} is left out.`);
       return [];
     }
-    return [{ label: textOf(label) ?? readable(address), url: address, icon: toIcon(icon) }];
+    return [{ label: textOf(label) ?? readable(address), url: address, icon: toIcon(icon), ...partOf(list, index) }];
   });
 }

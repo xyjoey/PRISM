@@ -7,24 +7,25 @@ import { createRoot } from 'react-dom/client';
 import App, { type PageData } from '../../site/App';
 import { useThemeStore } from '@/lib/stores/themeStore';
 import { HINT_MARK } from '../model/hints.ts';
-import { compact, findTarget, type Spot, type Target } from '../model/targets.ts';
+import type { Origin } from '../../site/lib/origin.ts';
 import { setFiles, setPosts, SITE, withFiles } from './files';
-import { blockAt, follow, markTexts, placeAt } from './lines';
+import { blockAt, follow, lineOf, markTexts, originIn, wordAt } from './lines';
 import type { ShownText } from '../model/blocks.ts';
 import type { FromFrame, ToFrame } from './messages';
 
 const root = createRoot(document.getElementById('root')!);
 const send = (message: FromFrame) => window.parent.postMessage(message, '*');
 
-let targets: Target[] = [];
 /** The line that is being written, which stays in sight when the page changes */
-let written: { file: string; line: number } | null = null;
+let written: { name: string; line: number } | null = null;
 /** Unknown for a moment after another page has opened */
 let texts: ShownText[] | undefined;
 /** A click on a text in this moment */
 let early: (() => void) | undefined;
 /** Another page starts at its top. The same page stays where it is. */
 let shownPath = '';
+/** Its address, with the folder of its language */
+let shownAddress = '/';
 
 function goTo(url: URL) {
   if (url.origin + '/' === SITE) send({ type: 'go', path: url.pathname });
@@ -66,20 +67,37 @@ function showPage(html: string, css = '') {
     window.scrollTo(0, 0);
   }
   shownPath = data.path;
+  const { all, locale } = data.layout.language;
+  shownAddress = `/${all.find((language) => language.locale === locale)?.folder ?? ''}${data.path.slice(1)}`;
   markHints();
 }
 
-function spotsAround(element: Element): Spot[] {
-  const spots: Spot[] = [];
-  for (let at: Element | null = element; at && at !== document.body && spots.length < 14; at = at.parentElement) {
-    const address = at.getAttribute('data-site-address') ?? at.getAttribute('src') ?? at.getAttribute('href');
-    spots.push({ text: compact(at.textContent ?? ''), ...(address && { address: compact(address.replace(SITE, '/')) }) });
-  }
-  return spots;
+/** What visitors use, such as a button that unfolds an abstract, or a program in the page. It goes on working. */
+const CONTROLS = 'button, summary, input, select, textarea, canvas, video, audio';
+
+/** A link to another page of the website, and not to a place on this one or to another website */
+function pageLink(element: Element): HTMLAnchorElement | null {
+  const link = element.closest('a');
+  return link && link.href.startsWith(SITE) && link.pathname.endsWith('/') && !link.getAttribute('href')!.startsWith('#') ? link : null;
 }
 
-// A post and a paper have a header of their own, which is not the menu
-const targetAt = (element: Element) => findTarget(targets, spotsAround(element), Boolean(element.closest('nav, header')) && !element.closest('main'));
+/** Where a link to another place on the same page leads, such as one in the contents of a post */
+function placeLink(element: Element): Element | null {
+  const link = element.closest('a');
+  const isHere = link && (link.getAttribute('href')!.startsWith('#') || (link.href.startsWith(SITE) && link.pathname === shownAddress));
+  if (!isHere || !link.hash) return null;
+  return link.hash === '#top' ? document.documentElement : document.getElementById(decodeURIComponent(link.hash.slice(1)));
+}
+
+/** What somebody points at and can edit: a paragraph, a field, or else the card or section around it. Links and controls that belong to no field do what they do on the website. */
+function editedAt(element: Element): Element | null {
+  const field = element.closest('[data-from]');
+  const block = blockAt(element);
+  const own = block && field?.contains(block) ? block : field;
+  const control = element.closest(CONTROLS);
+  if (own) return control && own !== control && own.contains(control) ? null : own;
+  return control || pageLink(element) || placeLink(element) ? null : element.closest('[data-part]');
+}
 
 let marked: Element | null = null;
 function mark(element: Element | null) {
@@ -90,42 +108,43 @@ function mark(element: Element | null) {
 }
 
 document.addEventListener('pointerover', ({ target }) => {
-  const element = target as Element;
-  const block = blockAt(element);
-  if (block) return mark(block);
-  const spots = spotsAround(element);
-  const found = targetAt(element);
-  // The innermost element that shows the whole piece
-  const own = found && spots.findIndex(({ text, address }) => text.includes(found.text) || address?.includes(found.text));
-  let marks: Element | null = own === undefined || own < 0 ? null : element;
-  for (let i = 0; marks && i < own!; i++) marks = marks.parentElement;
+  const own = editedAt(target as Element);
   // A frame around everything says nothing
-  mark(marks?.matches('article, main, .markdown') ? null : marks);
+  mark(own?.matches('article, .markdown-article') ? null : own);
 });
 document.documentElement.addEventListener('pointerleave', () => mark(null));
 
-const placeOf = (element: Element, x: number, y: number) => placeAt(element, x, y) ?? targetAt(element)?.place;
+function pick(element: Element, own: Element, x: number, y: number) {
+  const field = own.closest('[data-from]');
+  const origin = field && (own === field || own.hasAttribute('data-line')) ? originIn(field) : originIn(own, 'data-part');
+  send({ type: 'pick', origin, at: { ...(own.hasAttribute('data-line') && { line: lineOf(own) }), ...(field && wordAt(own, x, y)) } });
+}
 
 document.addEventListener('click', (event) => {
   const element = event.target as Element;
-  const link = element.closest('a');
-  // Only the pages of the website open here
-  const isPage = link !== null && link.href.startsWith(SITE) && link.pathname.endsWith('/') && !link.getAttribute('href')!.startsWith('#');
+  const link = pageLink(element);
   const { clientX: x, clientY: y } = event;
-  if (!texts && !isPage && element.closest('main .markdown')) {
-    event.preventDefault();
-    early = () => {
-      const place = element.isConnected ? placeOf(element, x, y) : undefined;
-      if (place) send({ type: 'pick', place });
-    };
-    return;
+  const own = editedAt(element);
+  // With this key, links lead to their page also where the text is edited
+  const isFollowed = link !== null && (event.metaKey || event.ctrlKey);
+
+  // Other websites do not open here
+  if (element.closest('a') && (!link || own || isFollowed)) event.preventDefault();
+  if (isFollowed) {
+    event.stopPropagation();
+    return goTo(new URL(link.href));
   }
-  const found = isPage ? targetAt(element)?.place : placeOf(element, x, y);
-  // The tags of the open post are edited, and other links are followed
-  const isEdited = found !== undefined && (!isPage || found.path?.[0] === 'tags');
-  if (isEdited) send({ type: 'pick', place: found });
-  if (link && (!isPage || isEdited)) event.preventDefault();
-  if (isPage && isEdited) event.stopPropagation();
+  if (!own) {
+    const place = placeLink(element);
+    if (!place) return;
+    event.preventDefault();
+    return place.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  // Such as a picture that opens larger
+  if (!element.closest(CONTROLS)) event.stopPropagation();
+  // The lines of a text come a moment after it
+  if (!texts && own.matches('.markdown')) early = () => element.isConnected && pick(element, editedAt(element) ?? own, x, y);
+  else pick(element, own, x, y);
 }, true);
 document.addEventListener('submit', (event) => event.preventDefault(), true);
 
@@ -138,29 +157,29 @@ document.addEventListener('keydown', (event) => {
 /** Every new drawing of a text loses the signs of its lines. */
 function connectTexts() {
   markTexts(texts ?? []);
-  if (written) follow(written.file, written.line, true);
+  if (written) follow(written.name, written.line, true);
 }
 
-function reveal(target: Target) {
-  if (target.text.length < 2) return;
-  const elements = [...document.querySelectorAll('main *, nav *, footer *')].filter((element) => compact(element.textContent ?? '').includes(target.text) || element.getAttribute('data-site-address')?.includes(target.text));
-  // Children come after their parents, so the last match is the closest one
-  const smallest = elements.findLast((element) => !elements.some((other) => other !== element && element.contains(other))) ?? elements.at(-1);
-  const box = smallest?.getBoundingClientRect();
-  if (box && (box.bottom < 80 || box.top > window.innerHeight - 40)) smallest!.scrollIntoView({ behavior: 'smooth', block: 'center' });
+/** Scrolls to what is edited. For a field that the page does not show, to the card or paper around it. */
+function reveal(wanted: Origin) {
+  const isStart = (short: Origin, long: Origin) => short.every((part, index) => part === long[index]);
+  const parts = [...document.querySelectorAll('[data-from], [data-part]')].map((element) => ({ element, origin: originIn(element, element.hasAttribute('data-from') ? 'data-from' : 'data-part') }));
+  const around = parts.filter(({ origin }) => origin.length > 1 && isStart(origin, wanted)).sort((a, b) => b.origin.length - a.origin.length)[0];
+  const found = around ?? parts.find(({ origin }) => wanted.length > 1 && isStart(wanted, origin));
+  const box = found?.element.getBoundingClientRect();
+  if (box && (box.bottom < 80 || box.top > window.innerHeight - 40)) found!.element.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
 window.addEventListener('message', ({ data, source }: MessageEvent<ToFrame>) => {
   if (source !== window.parent) return;
   if (data.type === 'files') setFiles(data.files);
   if (data.type === 'posts') setPosts(data.text);
-  if (data.type === 'reveal') reveal(data.target);
+  if (data.type === 'reveal') reveal(data.origin);
   if (data.type === 'follow') {
     written = data.isTyping ? data : null;
-    follow(data.file, data.line, data.isTyping);
+    follow(data.name, data.line, data.isTyping);
   }
   if (data.type === 'page') {
-    targets = data.targets;
     if (written) mark(null);
     showPage(data.html, data.css);
     connectTexts();

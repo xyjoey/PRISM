@@ -9,6 +9,7 @@ import { resolveLinks, toImageAddress } from './links';
 import { readExcerpt, renderMarkdown } from './markdown';
 import { hasFeed, type PageArticle, type SitePage } from './pageData';
 import { DEFAULT_PAPERS } from './pages';
+import { comesFrom, partOf } from './origin';
 import { loadPapers } from './papers';
 import { sizeOf } from './pictures';
 import { tagsOf } from './postFiles';
@@ -87,8 +88,10 @@ function postPages({ href, posts, lists }: Blog, locale: string): SitePage[] {
         ...paper,
         // The reader is there already
         links: paper.links.filter(({ url }) => url !== post.href),
+        // Somebody who writes the post wants to choose other papers here, and not to change them
+        from: undefined,
       })),
-      links: resolveLinks(settings.links),
+      links: resolveLinks(settings.links, partOf(summaryInList, 'links')),
       cover: size && size.width < MIN_COVER_WIDTH ? undefined : cover,
       coverSize: size,
       newer: posts[index - 1] && linkTo(posts[index - 1], locale),
@@ -173,6 +176,7 @@ function listPages(blog: Blog, locale: string, tagHref?: string): SitePage[] {
     const languages = Object.keys(views).filter((language) => index < views[language].pagesHere);
     const written = languages.filter((language) => views[language].isOwn && blog.languages.includes(language));
     const props: PostListData = {
+      ...comesFrom(`${blog.href.slice(1)}.toml`),
       blog: { title, href: blog.href },
       description: description ? renderMarkdown(description, { locale }) : undefined,
       tag,

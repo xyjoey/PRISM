@@ -3,7 +3,7 @@ import { ChevronDown, CircleHelp } from 'lucide-react';
 import type { Issue } from '../../schema/index.ts';
 import { advice } from '../model/advice.ts';
 import { changeBetween } from '../model/text-change.ts';
-import { placeId, useStudio } from './studio.ts';
+import { useStudio } from './studio.ts';
 
 /** Texts whose cursor is remembered, as many as there are steps to take back */
 const REMEMBERED = 200;
@@ -75,23 +75,6 @@ export function useDraft<Extra extends unknown[]>(element: RefObject<HTMLInputEl
   };
 }
 
-/** Puts the cursor into an element, and opens what is folded around it. */
-export function focusOn(element: HTMLElement) {
-  for (let part = element.closest('details'); part; part = part.parentElement!.closest('details')) part.open = true;
-  element.scrollIntoView({ block: 'center' });
-  element.focus({ preventScroll: true });
-}
-
-/** Puts the cursor into the field that was asked for. */
-export function useWanted(id: string, element: RefObject<HTMLElement | null>) {
-  const { wanted } = useStudio();
-  const isWanted = wanted !== undefined && placeId(wanted) === id;
-
-  useEffect(() => {
-    if (isWanted && element.current) focusOn(element.current);
-  }, [isWanted, wanted, element]);
-}
-
 interface FieldProps {
   label: string;
   help?: string;
@@ -155,7 +138,6 @@ interface TextProps {
 
 export function TextInput({ id = '', value, onChange, label, ...rest }: TextProps) {
   const element = useRef<HTMLInputElement>(null);
-  useWanted(id, element);
   // "url" and "email" bring the right keyboard on phones, and the check tells what is wrong
   return <input ref={element} id={id || undefined} aria-label={label} autoComplete="off" {...rest} {...useDraft(element, value, onChange).bind} />;
 }
@@ -164,7 +146,6 @@ export function TextInput({ id = '', value, onChange, label, ...rest }: TextProp
 export function LongText({ id = '', value, onChange, rows = 2, label, className, ...rest }: Omit<TextProps, 'type' | 'list'> & { rows?: number; className?: string }) {
   const element = useRef<HTMLTextAreaElement>(null);
   const { draft, bind } = useDraft(element, value, onChange);
-  useWanted(id, element);
   useGrowing(element, draft);
   return <textarea ref={element} id={id || undefined} aria-label={label} className={className} rows={rows} style={{ '--rows': rows } as CSSProperties} {...rest} {...bind} />;
 }
@@ -192,7 +173,6 @@ export function Lines({ value, onChange, ...rest }: Omit<TextProps, 'value' | 'o
 
 export function Switch({ id, checked, onChange, label, help }: { id?: string; checked: boolean; onChange: (checked: boolean) => void; label: string; help?: string }) {
   const element = useRef<HTMLInputElement>(null);
-  useWanted(id ?? '', element);
   return (
     <div className="switch">
       <label>
@@ -211,7 +191,6 @@ export interface Choice {
 
 export function Select({ id = '', value, choices, groups = [], onChange, label, onFocus }: { id?: string; value: string; choices: Choice[]; groups?: Array<{ name?: string; choices: Choice[] }>; onChange: (value: string) => void; label?: string; onFocus?: () => void }) {
   const element = useRef<HTMLSelectElement>(null);
-  useWanted(id, element);
   const known = [...choices, ...groups.flatMap((group) => group.choices)].some((choice) => choice.value === value);
   const draw = (all: Choice[]) => all.map((choice) => <option key={choice.value} value={choice.value}>{choice.name}</option>);
   return (

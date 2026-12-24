@@ -1,5 +1,6 @@
 import Markdown from '@/components/ui/Markdown';
 import Link from '@/Link';
+import { holds } from '@/lib/origin';
 import { cn } from '@/lib/utils';
 import type { PostSummary } from '@/types/post';
 import Cover from './Cover';
@@ -9,7 +10,7 @@ import PostTitle from './PostTitle';
 /** A post as a card, for a grid. */
 export default function PostCard({ post, heading: Heading }: { post: PostSummary; heading: 'h2' | 'h3' }) {
     return (
-        <article className="group card card-small card-lift relative flex flex-col overflow-hidden">
+        <article {...holds(post)} className="group card card-small card-lift relative flex flex-col overflow-hidden">
             {post.cover && <Cover src={post.cover} className="card-picture aspect-video w-full" />}
             <div className="card-body flex flex-1 flex-col">
                 <Heading lang={post.locale} className="font-serif text-lg font-bold leading-snug text-primary wrap-anywhere">

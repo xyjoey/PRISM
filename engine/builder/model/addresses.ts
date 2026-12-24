@@ -9,7 +9,7 @@ import { changePapers, readButtons, readPapers } from './papers.ts';
 import { changeEach, type Outcome } from './outcome.ts';
 import { withFile, type ProjectFiles } from './project.ts';
 import { blogFolder, CONFIG, HOME, languagesOf, pagesOf, sourcesOf, tableOf } from './site.ts';
-import type { Place } from './targets.ts';
+import type { Place } from './places.ts';
 import { readTable, writeTable, type Data } from './toml.ts';
 
 /** Gets a path from the root of the website, such as "images/a.png" or "cv", and returns the new one if it changes. */

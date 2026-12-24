@@ -6,7 +6,7 @@ import { changeEach, type Outcome } from './outcome.ts';
 import { changePapers, plain, readPapers } from './papers.ts';
 import type { ProjectFiles } from './project.ts';
 import { listOf, textOf } from './site.ts';
-import type { Place } from './targets.ts';
+import type { Place } from './places.ts';
 import { arrangeList, readTable, setValue, writeTable, type Data } from './toml.ts';
 
 export const nameKinds = ['tag', 'badge', 'keyword'] as const;

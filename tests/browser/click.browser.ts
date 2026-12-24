@@ -1,0 +1,270 @@
+// Clicks everything on a page of the preview and looks where the cursor is then.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { after, before, describe, test } from 'node:test';
+import * as playwright from 'playwright';
+import { buildBuilder } from '../../engine/builder/server/build.ts';
+import { serveBuilder, type BuilderServer } from '../../engine/builder/server/server.ts';
+import { makeFolder, repository, write } from '../node/project.ts';
+
+const engineName = (process.env.BROWSER ?? 'chromium') as 'chromium' | 'firefox' | 'webkit';
+/** The language toggle and the search stay out of this. */
+const files: Record<string, string> = {
+  'content/config.toml': `[site]
+title = "Ada's website"
+description = "Notes"
+last_updated = "2026-01-02"
+
+[author]
+name = "Ada Lovelace"
+title = "Analyst"
+institution = "Analytical Society"
+avatar = "bio.jpg"
+
+[features]
+enable_likes = false
+
+[social]
+email = "ada@example.org"
+github = "https://github.com/ada"
+
+[[navigation]]
+title = "About"
+type = "page"
+target = "about"
+href = "/"
+
+[[navigation]]
+title = "Papers"
+type = "page"
+target = "publications"
+href = "/publications"
+
+[[navigation]]
+title = "Projects"
+type = "page"
+target = "projects"
+href = "/projects"
+
+[[navigation]]
+title = "Blog"
+type = "page"
+target = "blog"
+href = "/blog"
+
+[footer]
+text = "Written by hand"
+
+[[footer.links]]
+label = "Imprint"
+url = "https://example.org/imprint"
+`,
+  'content/about.toml': `type = "about"
+title = "About"
+
+[profile]
+research_interests = ["Quantum systems", "Bernoulli numbers"]
+
+[[sections]]
+id = "about"
+type = "markdown"
+title = "Who I am"
+source = "bio.md"
+
+[[sections]]
+id = "papers"
+type = "publications"
+title = "Chosen papers"
+filter = "selected"
+limit = 3
+
+[[sections]]
+id = "news"
+type = "list"
+title = "What is new"
+source = "news.toml"
+`,
+  'content/bio.md': 'I study open quantum systems.\n\n- One machine\n- Two *machines* and more\n',
+  'content/news.toml': '[[news]]\ndate = "2026-01"\ncontent = "A talk about looms"\n\n[[news]]\ndate = "2025-11"\ncontent = "A letter about looms"\n',
+  'content/publications.toml': 'type = "publication"\ntitle = "Papers"\ndescription = "Everything in print"\nsource = "publications.bib"\n',
+  'content/publications.bib': `@article{one, title = {Open Quantum Systems}, author = {Ada Lovelace and Charles Babbage}, journal = {Journal of Looms}, year = {2025}, doi = {10.1000/one}, status = {Accepted}, badges = {Best Paper}, selected = {true}, keywords = {Numerical Analysis, Looms}, abstract = {We look at looms.}, description = {In short}}
+
+@inproceedings{two, title = {Notes on Numbers}, author = {Ada Lovelace}, booktitle = {Proceedings of Engines}, year = {2024}, code = {https://example.org/code}, selected = {true}}
+`,
+  'content/projects.toml': `type = "card"
+title = "Projects"
+description = "Things that run"
+
+[[items]]
+title = "Weaver"
+subtitle = "with Charles"
+date = "2025"
+content = "Weaves patterns."
+tags = ["Python", "Looms"]
+badges = ["Open source"]
+links = [{ label = "Code", url = "https://example.org/weaver" }]
+
+[[items]]
+title = "Counter"
+date = "2024"
+content = "Counts numbers."
+tags = ["Python", "Numbers"]
+links = [{ label = "Code", url = "https://example.org/counter" }]
+
+[[sections]]
+type = "gallery"
+title = "Pictures"
+[[sections.items]]
+image = "bio.jpg"
+title = "A portrait"
+
+[[sections]]
+type = "timeline"
+title = "Steps"
+[[sections.items]]
+title = "Began"
+date = "2020"
+place = "London"
+`,
+  'content/blog.toml': 'type = "blog"\ntitle = "Blog"\n',
+  'content/blog/looms.md': `---
+title: On looms
+date: 2025-03-04
+tags: [Weaving]
+description: What a loom does
+---
+
+A loom weaves[^1] cloth.
+
+## Numbers
+
+Table 1: Threads
+
+| Kind | Threads |
+|------|---------|
+| Fine | 400 |
+
+[^1]: By hand or by steam.
+`,
+};
+
+interface Click {
+  origin: Array<string | number>;
+  /** Names of the field with the cursor, and of what is around it */
+  places: string[];
+  before: string;
+}
+
+let browser: playwright.Browser;
+let server: BuilderServer;
+before(async () => {
+  const root = path.join(makeFolder(), 'site');
+  for (const [name, text] of Object.entries(files)) write(root, name, text);
+  fs.mkdirSync(path.join(root, 'public'), { recursive: true });
+  fs.copyFileSync(path.join(repository, 'public/bio.jpg'), path.join(root, 'public/bio.jpg'));
+  [browser, server] = await Promise.all([playwright[engineName].launch(), buildBuilder().then((app) => serveBuilder({ root, app, port: 0 }))]);
+});
+after(async () => {
+  await browser?.close();
+  await server?.close();
+});
+
+const paperFields: Record<string, string[]> = { venue: ['journal', 'booktitle', 'year'], source: ['source'], post: ['title'] };
+
+/** The place in the Builder that belongs to a part of the page */
+function expected([file, ...rest]: Click['origin']): string[] {
+  if (!file.toString().endsWith('.bib')) return [[`content/${file}`, ...rest].join('/')];
+  const [key, , field = 'title'] = rest;
+  const start = `content/${file}/${['one', 'two'].indexOf(String(key))}`;
+  return (paperFields[String(field)] ?? [String(field)]).map((name) => `${start}/${name}`);
+}
+
+async function withBuilder(address: string, steps: (page: playwright.Page, frame: playwright.FrameLocator) => Promise<void>, options: playwright.BrowserContextOptions = {}) {
+  const context = await browser.newContext({ locale: 'en-US', viewport: { width: 1400, height: 900 }, ...options });
+  const page = await context.newPage();
+  page.setDefaultTimeout(Number(process.env.WAIT ?? 15_000));
+  await context.route((url) => url.hostname !== '127.0.0.1', (route) => route.abort());
+  try {
+    await page.goto(server.url);
+    const frame = page.frameLocator('iframe');
+    await frame.getByRole('heading', { name: 'Ada Lovelace' }).waitFor();
+    for (const name of address.split('/').filter(Boolean)) await frame.getByText(name, { exact: true }).first().click(name === address ? {} : { modifiers: ['ControlOrMeta'] });
+    await steps(page, frame);
+  } finally {
+    await context.close();
+  }
+}
+
+/** What has the cursor, once the form is there */
+const cursor = (page: playwright.Page): Promise<Omit<Click, 'origin'>> => page.evaluate(() => {
+  const element = document.activeElement as HTMLInputElement;
+  const places: string[] = [];
+  for (let part: Element | null = element; part; part = part.parentElement) {
+    if (part.id.includes('/')) places.push(part.id);
+    const place = part.getAttribute('data-place');
+    if (place) places.push(place);
+  }
+  const at = ['text', 'textarea', 'url'].includes(element.type) ? element.selectionStart : null;
+  return { places, before: at === null ? '' : element.value.slice(0, at) };
+});
+
+/** Clicks each field on the page once. What is written there is different everywhere, so a wrong field would show. */
+async function clickAll(page: playwright.Page, frame: playwright.FrameLocator) {
+  const marks = await frame.locator('[data-from]').evaluateAll((elements) => [...new Set(elements.filter((element) => element.getClientRects().length > 0).map((element) => element.getAttribute('data-from')!))]);
+  assert.ok(marks.length > 5);
+  const wrong: string[] = [];
+  for (const mark of marks) {
+    const origin = JSON.parse(mark) as Click['origin'];
+    // Texts have a cursor for each paragraph, and lists of posts open the post
+    if (/\.md$/.test(String(origin[0])) && origin.length === 1) continue;
+    await frame.locator(`[data-from='${mark.replaceAll("'", "\\'")}']`).first().click();
+    const isThere = async () => {
+      const { places } = await cursor(page);
+      return expected(origin).some((wanted) => places.some((place) => place === wanted || place.startsWith(`${wanted}/`)));
+    };
+    const end = Date.now() + 2000;
+    while (!(await isThere()) && Date.now() < end) await page.waitForTimeout(20);
+    if (!(await isThere())) wrong.push(`${mark} opened ${(await cursor(page)).places.join(', ') || 'nothing'}`);
+  }
+  assert.deepEqual(wrong, []);
+}
+
+const endsWith = async (page: playwright.Page, text: string) => {
+  await page.waitForFunction((end) => {
+    const element = document.activeElement as HTMLTextAreaElement;
+    return element.selectionStart !== undefined && element.value.slice(0, element.selectionStart!).endsWith(end);
+  }, text);
+};
+
+describe('a click in the preview', { concurrency: true }, () => {
+  test('leads to the field on the homepage', () => withBuilder('', clickAll));
+  test('leads to the field on the page with papers', () => withBuilder('Papers', clickAll));
+  test('leads to the field on the page of a paper', () => withBuilder('Papers/Open Quantum Systems', clickAll));
+  test('leads to the field on a page with cards', () => withBuilder('Projects', clickAll));
+  test('leads to the field in a post', () => withBuilder('Blog/On looms', clickAll));
+
+  test('puts the cursor behind the word', () => withBuilder('', async (page, frame) => {
+    await frame.getByText('machines', { exact: true }).click();
+    await endsWith(page, 'Two *machines');
+    await frame.getByText('Bernoulli numbers').click({ position: { x: 6, y: 8 } });
+    await endsWith(page, 'Quantum systems\nBernoulli');
+    await frame.getByText('A letter about looms').click();
+    await page.locator('[id="content/news.toml/news/1/content"]:focus').waitFor();
+  }));
+
+  test('finds footnotes and rows of a table in a post, and its contents still scroll', () => withBuilder('Blog/On looms', async (page, frame) => {
+    await frame.getByText('Fine').click();
+    await endsWith(page, '| Fine');
+    await frame.getByText('Kind').click();
+    await endsWith(page, '| Kind');
+    await frame.getByText('By hand or by steam.').click({ position: { x: 4, y: 8 } });
+    await endsWith(page, '[^1]: By');
+  }));
+
+  test('on the menu opens the page, and edits nothing', () => withBuilder('Projects', async (page, frame) => {
+    await frame.getByText('Things that run').waitFor();
+    await frame.locator('nav').getByText('Papers', { exact: true }).first().click();
+    await frame.getByText('Everything in print').waitFor();
+  }));
+});

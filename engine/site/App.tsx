@@ -52,14 +52,14 @@ interface AppProps extends Pick<PageContextValue, 'navigate' | 'prefetch'> {
 
 export default function App({ page, navigate, prefetch }: AppProps) {
   const { path, root, layout, ...content } = page;
-  const { language, siteTitle, menu, footer, onePage, messages } = layout;
+  const { language, siteTitle, titleOrigin, menu, footer, onePage, messages } = layout;
   const context = useMemo(() => ({ path, root, language, navigate, prefetch }), [path, root, language, navigate, prefetch]);
 
   return (
     <PageContext.Provider value={context}>
       <ThemeProvider {...layout.theme}>
         <MessagesContext.Provider value={messages ?? getMessages(language.locale)}>
-          <Navigation items={menu} siteTitle={siteTitle} onePage={onePage} />
+          <Navigation items={menu} siteTitle={siteTitle} titleOrigin={titleOrigin} onePage={onePage} />
           <main className="min-h-screen pt-16 lg:pt-20">
             {/* The key starts each page afresh, entrance animation included. The same page in another language only changes its words. */}
             <View key={path} {...content} />

@@ -1,4 +1,5 @@
 import Badges from '@/components/ui/Badges';
+import { shows } from '@/lib/origin';
 import { venueAndYear, venueOf } from '@/lib/paperList';
 import type { Publication } from '@/types/publication';
 import PaperStatus from './PaperStatus';
@@ -16,9 +17,9 @@ export default function PaperVenue({ paper, short, withYear = true }: PaperVenue
     return (
         <>
             {text}
-            <PaperStatus status={paper.status} after={text} />
+            <PaperStatus paper={paper} after={text} />
             {paper.badges && (text ? '\u00a0 ' : ' ')}
-            <Badges badges={paper.badges} />
+            {paper.badges && <span {...shows(paper, 'badges')}><Badges badges={paper.badges} /></span>}
         </>
     );
 }

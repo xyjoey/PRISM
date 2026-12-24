@@ -1,6 +1,5 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { X } from 'lucide-react';
-import { useWanted } from './controls.tsx';
 import { useStudio } from './studio.ts';
 
 const SEPARATOR = /[,，、;；\n]/;
@@ -35,7 +34,6 @@ export default function Chips({ id, label, value, onChange, offersFor, nothing, 
   const [isOpen, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const field = useRef<HTMLInputElement>(null);
-  useWanted(id, field);
 
   const offers = isOpen ? offersFor(input.trim()).filter((offer) => !value.includes(offer.value)) : [];
 

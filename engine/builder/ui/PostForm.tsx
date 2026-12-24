@@ -7,7 +7,7 @@ import { duplicatePost, openingOf, publicIn, setDraft, versionsOf, type Post } f
 import { nameIn, withFile } from '../model/project.ts';
 import { newPostFile, postAddress, renamePost } from '../model/rename.ts';
 import { textOf } from '../model/site.ts';
-import type { Place } from '../model/targets.ts';
+import type { Place } from '../model/places.ts';
 import { withLineEnds } from '../model/text-change.ts';
 import { hasFile, readTable } from '../model/toml.ts';
 import { lengthOf } from '../model/writing.ts';

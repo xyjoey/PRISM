@@ -1,5 +1,5 @@
 // Forms that are made from the schema, so that a new field of the website gets its input here by itself.
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { ChevronDown, CopyPlus, Plus, Trash2 } from 'lucide-react';
 import { z } from 'zod';
 import { fontList } from '../../schema/theme.ts';
@@ -7,12 +7,12 @@ import { fieldMeta, newsSchema, unwrap, type FieldMeta, type Path } from '../../
 import { nameIn, withFile, type ProjectFiles } from '../model/project.ts';
 import { translatePost } from '../model/posts.ts';
 import { CONFIG, listOf, setField, tableOf, textOf, translateFiles } from '../model/site.ts';
-import type { Place } from '../model/targets.ts';
+import type { Place } from '../model/places.ts';
 import { duplicateItem } from '../model/duplicate.ts';
 import { withLineEnds } from '../model/text-change.ts';
 import { arrangeList, hasFile, moved, readTable, setValue, valueAt, without, type Data } from '../model/toml.ts';
 import BadgesField from './BadgesField.tsx';
-import { Field, focusOn, Lines, LongText, More, Problems, Segments, Select, Switch, TextInput } from './controls.tsx';
+import { Field, Lines, LongText, More, Problems, Segments, Select, Switch, TextInput } from './controls.tsx';
 import DateField from './DateField.tsx';
 import { PictureField } from './files.tsx';
 import IconField from './IconField.tsx';
@@ -150,19 +150,9 @@ interface SchemaFieldProps {
   hint?: string;
 }
 
-/** A field that can be asked for, also when it is a picture or a choice and not a text. */
+/** A field that a click in the preview can find, also when it is a picture or a choice and not a text. */
 function SchemaField(props: SchemaFieldProps) {
-  const { wanted } = useStudio();
-  const box = useRef<HTMLDivElement>(null);
-  const isWanted = wanted !== undefined && placeId(wanted) === placeId(props);
-
-  useEffect(() => {
-    if (!isWanted || box.current!.contains(document.activeElement)) return;
-    const first = box.current!.querySelector<HTMLElement>('input:not([type="file"]), textarea, select, .row button');
-    if (first) focusOn(first);
-  }, [isWanted, wanted]);
-
-  return <div ref={box} className="schema-field"><SchemaControl {...props} /></div>;
+  return <div className="schema-field" data-place={placeId(props)}><SchemaControl {...props} /></div>;
 }
 
 function SchemaControl({ name, schema, file, path, hint }: SchemaFieldProps) {
@@ -369,7 +359,7 @@ export function ItemsEditor({ schema, file, path, label }: ItemsEditorProps) {
           const { title, detail } = summaryOf(items[index]);
           const isOpen = open === index;
           return (
-            <div className="item" data-open={isOpen ? '' : undefined}>
+            <div className="item" data-open={isOpen ? '' : undefined} data-place={placeId({ file, path: [...path, index] })}>
               <div className="item-head">
                 {handle}
                 <button

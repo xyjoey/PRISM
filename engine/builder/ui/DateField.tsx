@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
-import { TextInput, useWanted } from './controls.tsx';
+import { useState } from 'react';
+import { TextInput } from './controls.tsx';
 
 interface DateFieldProps {
   id: string;
@@ -18,8 +18,6 @@ function isDay(value: string): boolean {
 
 /** A day with the calendar of the browser. A date that is written in another way, such as one with a time, stays a text. */
 export default function DateField({ id, value, label, onChange, onFocus }: DateFieldProps) {
-  const field = useRef<HTMLInputElement>(null);
-  useWanted(id, field);
   const [state, setState] = useState({ shown: value, value, isText: !isDay(value) });
   if (state.value !== value) setState({ shown: value, value, isText: state.isText || !isDay(value) });
 
@@ -27,7 +25,6 @@ export default function DateField({ id, value, label, onChange, onFocus }: DateF
   return (
     <input
       type="date"
-      ref={field}
       id={id}
       aria-label={label}
       value={state.shown}

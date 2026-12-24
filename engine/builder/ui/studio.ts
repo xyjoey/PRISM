@@ -4,7 +4,7 @@ import type { NameKind } from '../model/names.ts';
 import type { Outcome } from '../model/outcome.ts';
 import type { Asset, ProjectFiles } from '../model/project.ts';
 import type { Language } from '../model/site.ts';
-import type { Place } from '../model/targets.ts';
+import type { Place } from '../model/places.ts';
 import { translator, type Translate } from './words.ts';
 
 /** What the editor shows. */

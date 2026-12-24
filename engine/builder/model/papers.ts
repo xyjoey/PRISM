@@ -31,6 +31,15 @@ const venueReader = remembered((definitions) => remembered((text) => {
   return paper ? venueIn(valuesOf(paper)) : '';
 }, 2000), 5);
 
+/** The field that says where each kind of paper has appeared */
+const venueFields: Record<string, string> = {
+  inproceedings: 'booktitle', conference: 'booktitle', incollection: 'booktitle', book: 'publisher', phdthesis: 'school', mastersthesis: 'school', techreport: 'institution',
+};
+export const venueOfKind = (type: string) => venueFields[type] ?? 'journal';
+
+/** The field with the venue of a paper, if it has one */
+export const venueFieldOf = (type: string, fields: Record<string, string>) => [venueOfKind(type), ...VENUES].find((field) => fields[field]);
+
 function toPapers(text: string): Paper[] {
   const { entries, parts } = scanBibtex(text);
   const partOf = ({ start, end }: { start: number; end: number }) => text.slice(start, end);

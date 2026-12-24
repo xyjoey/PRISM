@@ -1,3 +1,4 @@
+import type { HasOrigin } from '@/lib/origin';
 import type { Badge } from './badge';
 import type { IconData } from './icon';
 
@@ -26,7 +27,7 @@ export interface PublicationLink {
   icon?: IconData;
 }
 
-export interface Publication {
+export interface Publication extends HasOrigin {
   /** The citation key. Different for each paper of a list. */
   id: string;
   /** Place in the .bib file, counted from 0 */

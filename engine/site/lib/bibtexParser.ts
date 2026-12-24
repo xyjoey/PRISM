@@ -7,6 +7,7 @@ import { bibtexToCopy } from './bibtexCopy';
 import { parseBibTeXInline } from './bibtexInline';
 import type { People } from './collaborators';
 import { firstNameFirst } from './names';
+import { comesFrom } from './origin';
 import { paperIds } from './paperAddress';
 import { bareDoi, getPaperLinks, ownFields, type PaperButton } from './paperButtons';
 import { warnOnce } from './warnOnce';
@@ -64,6 +65,14 @@ export function parseBibTeX(bibtexContent: string, { source, buttons, people, lo
     if (lost) warnOnce(`${source}, line ${line}: ${entry ? `the paper "${entry}"` : 'a paper'} cannot be read and is left out. Please check its commas, quotes and braces.`);
   }
 
+  // How many papers above one have the same key
+  const counts = new Map<string, number>();
+  const sameKey = new Map(entries.map((entry) => {
+    const count = counts.get(entry.key) ?? 0;
+    counts.set(entry.key, count + 1);
+    return [entry, count];
+  }));
+
   const hidden = new Set([...PRISM_FIELDS, ...ownFields(buttons)]);
   const papers = papersIn(entries, (names) => splitNames(names).some((name) => people.isOwner(name))).map((entry) => ({ entry, fields: valuesOf(entry) }));
   const ids = paperIds(papers.map(({ entry, fields }) => entry.key || fields.id));
@@ -72,6 +81,7 @@ export function parseBibTeX(bibtexContent: string, { source, buttons, people, lo
     .map(({ entry, fields }, position) => ({
       ...readPaper(entry.type, fields, ids[position], position),
       bibtex: bibtexToCopy(entry, (field) => hidden.has(field) || PRIVATE_FIELDS.test(field)),
+      ...comesFrom(source, entry.key, sameKey.get(entry)!),
     }))
     .sort((a, b) => comparePapers(a, b));
 

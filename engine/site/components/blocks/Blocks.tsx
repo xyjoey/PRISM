@@ -5,6 +5,7 @@ import ContentLink from '@/components/ui/ContentLink';
 import LinkButton from '@/components/ui/LinkButton';
 import Markdown from '@/components/ui/Markdown';
 import { useMessages } from '@/lib/i18n/useMessages';
+import { holds, shows } from '@/lib/origin';
 import { cn } from '@/lib/utils';
 import type { BlockData } from '@/types/blocks';
 import Cards from './Cards';
@@ -33,7 +34,7 @@ interface BlockProps extends LookProps {
 function BlockBody({ block, compact, keepsChoice }: Pick<BlockProps, 'block' | 'compact' | 'keepsChoice'>) {
     switch (block.type) {
         case 'markdown':
-            return <Markdown content={block.content} className="leading-relaxed text-neutral-700 dark:text-neutral-600" />;
+            return <Markdown {...shows(block.text)} content={block.content} className="leading-relaxed text-neutral-700 dark:text-neutral-600" />;
         case 'publications':
             return block.view === 'full'
                 ? <PublicationsList publications={block.publications} options={block.options} embedded={compact} keepsChoice={keepsChoice} />
@@ -72,11 +73,11 @@ function Block({ block, index, compact, nested, keepsChoice }: BlockProps) {
 
     return (
         // The place to scroll to stays outside of the animation, which moves its content
-        <section id={id} className={cn('min-w-0 scroll-mt-24', !isHalf && '@xl:col-span-2')}>
+        <section {...holds(block)} id={id} className={cn('min-w-0 scroll-mt-24', !isHalf && '@xl:col-span-2')}>
             <div className="animate-fade-up" style={{ animationDelay: `${Math.min(0.2 + 0.1 * index, 0.5)}s` }}>
                 {(title || more) && (
                     <div className="flex items-center justify-between mb-4">
-                        {title && <Heading className={cn(nested ? 'text-xl' : 'text-2xl', 'font-serif font-bold text-primary')}>{title}</Heading>}
+                        {title && <Heading {...shows(block, 'title')} className={cn(nested ? 'text-xl' : 'text-2xl', 'font-serif font-bold text-primary')}>{title}</Heading>}
                         {more && (
                             <ContentLink
                                 href={more}
@@ -88,7 +89,7 @@ function Block({ block, index, compact, nested, keepsChoice }: BlockProps) {
                         )}
                     </div>
                 )}
-                {description && <Markdown content={description} className="markdown-compact leading-relaxed text-neutral-600 dark:text-neutral-500 max-w-2xl mb-4" />}
+                {description && <Markdown {...shows(block, 'description')} content={description} className="markdown-compact leading-relaxed text-neutral-600 dark:text-neutral-500 max-w-2xl mb-4" />}
                 <BlockBody block={block} compact={compact || isHalf} keepsChoice={keepsChoice} />
             </div>
         </section>

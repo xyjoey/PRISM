@@ -4,6 +4,7 @@ import { Pin } from 'lucide-react';
 import ContentLink from '@/components/ui/ContentLink';
 import Icon from '@/components/ui/Icon';
 import { useMessages } from '@/lib/i18n/useMessages';
+import { shows } from '@/lib/origin';
 import { cn } from '@/lib/utils';
 import type { ProfileLink } from '@/types/blocks';
 
@@ -103,7 +104,7 @@ export default function ProfileLinks({ links }: { links: ProfileLink[] }) {
             {links.map((link, index) => {
                 if (!link.detail && link.url) {
                     return (
-                        <ContentLink key={index} href={link.url} aria-label={link.label} title={link.label} className={cn('p-2 transition-colors duration-200', idle)}>
+                        <ContentLink key={index} {...shows(link)} href={link.url} aria-label={link.label} title={link.label} className={cn('p-2 transition-colors duration-200', idle)}>
                             <Sign link={link} />
                         </ContentLink>
                     );
@@ -113,8 +114,9 @@ export default function ProfileLinks({ links }: { links: ProfileLink[] }) {
                 const isOpen = (hovered ?? pinned) === index;
 
                 return (
-                    <div key={index} className="relative" onMouseEnter={() => setHovered(index)} onMouseLeave={() => setHovered(null)}>
+                    <div key={index} {...shows(link)} className="relative" onMouseEnter={() => setHovered(index)} onMouseLeave={() => setHovered(null)}>
                         <button
+                            {...shows(link)}
                             type="button"
                             onClick={() => {
                                 setPinned(isPinned ? null : index);

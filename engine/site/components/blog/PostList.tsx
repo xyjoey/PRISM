@@ -1,6 +1,7 @@
 import { Rss } from 'lucide-react';
 import Markdown from '@/components/ui/Markdown';
 import { useMessages } from '@/lib/i18n/useMessages';
+import { shows } from '@/lib/origin';
 import { cn } from '@/lib/utils';
 import Link from '@/Link';
 import { toHref, usePage } from '@/page-context';
@@ -27,7 +28,7 @@ function Pages({ page, pages }: Pick<PostListData, 'page' | 'pages'>) {
 }
 
 /** The posts of a blog, or those with one tag. The top is the same for all of them, so that nothing moves from tag to tag. */
-export default function PostList({ blog, description, tag, tags, posts, layout, page, pages, feed, search }: PostListData) {
+export default function PostList({ blog, description, tag, tags, posts, layout, page, pages, feed, search, from }: PostListData) {
     const messages = useMessages().blog;
     const context = usePage();
     const { query, setQuery, found, prepare, hasFailed } = usePostSearch(search);
@@ -35,10 +36,10 @@ export default function PostList({ blog, description, tag, tags, posts, layout, 
     return (
         <div className={cn('blog px-4 sm:px-6 lg:px-8 py-12', layout === 'cards' && 'blog-wide')}>
             <div className="blog-column">
-                <h1 className="mb-4 text-4xl font-serif font-bold text-primary wrap-anywhere">{blog.title}</h1>
+                <h1 {...shows({ from }, 'title')} className="mb-4 text-4xl font-serif font-bold text-primary wrap-anywhere">{blog.title}</h1>
                 {(description || feed) && (
                     <div className="mb-8 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3 sm:flex-nowrap">
-                        {description && <Markdown content={description} className="markdown-compact text-lg leading-relaxed text-neutral-600 dark:text-neutral-500" />}
+                        {description && <Markdown {...shows({ from }, 'description')} content={description} className="markdown-compact text-lg leading-relaxed text-neutral-600 dark:text-neutral-500" />}
                         {feed && (
                             <a href={toHref(context, '/rss.xml')} className="inline-flex shrink-0 items-center gap-1.5 text-sm text-neutral-500 hover:text-accent transition-colors">
                                 <Rss className="h-3.5 w-3.5" aria-hidden="true" />{messages.feed}

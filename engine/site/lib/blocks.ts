@@ -6,6 +6,7 @@ import { getMarkdownContent, getTomlContent } from './content';
 import { readable, resolveLinks, toIcon, toImageAddress, toLinkAddress } from './links';
 import { renderInline, renderMarkdown } from './markdown';
 import { fromRoot } from './markdownHtml';
+import { comesFrom, originAs, partOf, type HasOrigin } from './origin';
 import { DEFAULT_PAPERS, papersAddress } from './pages';
 import { orderPapers } from './paperList';
 import { choosePapers, listOptionsOf, loadPapers } from './papers';
@@ -33,7 +34,7 @@ const DEFAULT_LIMIT = 5;
 const countOf = (value: unknown) => (Number(value) >= 1 ? Math.floor(Number(value)) : undefined);
 const isEmpty = (value: unknown) => value === undefined || (Array.isArray(value) && value.length === 0);
 
-function toItem({ title, subtitle, date, place, content, image, icon, link, links, tags, badges, width }: ItemConfig, type: SectionType, locale?: string): ItemData {
+function toItem(origin: HasOrigin, { title, subtitle, date, place, content, image, icon, link, links, tags, badges, width }: ItemConfig, type: SectionType, locale?: string): ItemData {
   // News and captions are lines, and the others can have paragraphs and lists
   const render = type === 'list' || type === 'gallery' ? renderInline : (text: string) => renderMarkdown(text, { locale });
   const picture = toImageAddress(image);
@@ -49,14 +50,15 @@ function toItem({ title, subtitle, date, place, content, image, icon, link, link
     image: picture,
     icon: toIcon(icon),
     link: address,
-    links: resolveLinks(links),
+    links: resolveLinks(links, partOf(origin, 'links')),
     tags: textsOf(tags),
     badges: resolveBadges(badges, locale),
     ...((width === 'full' || width === 'half') && { width }),
+    ...origin,
   };
 }
 
-const showsSomething = (item: ItemData) => Object.entries(item).some(([name, value]) => name !== 'width' && (Array.isArray(value) ? value.length > 0 : value));
+const showsSomething = (item: ItemData) => Object.entries(item).some(([name, value]) => !['width', 'from'].includes(name) && (Array.isArray(value) ? value.length > 0 : value));
 
 /** Finds the addresses in HTML of the owner. What data-src="x1" means only its script knows, and only a script fills in "${name}". */
 const markAddresses = (html: string) =>
@@ -64,23 +66,24 @@ const markAddresses = (html: string) =>
     !address.startsWith('/') && (before === '-' || address.includes('{')) ? text : `${before}${name}=${quote}${fromRoot(address)}${quote}`);
 
 /** Items stand in the section itself or in another file, such as news.toml or the file of a page with cards. */
-function loadItems({ type, items, source, limit }: SectionConfig, { locale }: Place): ItemData[] {
+function loadItems({ type, items, source, limit }: SectionConfig, { locale }: Place, origin: HasOrigin): ItemData[] {
   const file = isEmpty(items) && textOf(source) ? getTomlContent<ItemsFile>(source!, locale) : null;
+  const list = !isEmpty(items) ? partOf(origin, 'items') : textOf(source) ? comesFrom(source!, file?.items ? 'items' : 'news') : {};
 
   return tablesOf<ItemConfig>(isEmpty(items) ? file?.items ?? file?.news : items)
-    .map((item) => toItem(item, type, locale))
+    .map((item, index) => toItem(partOf(list, index), item, type, locale))
     .filter(showsSomething)
     .slice(0, countOf(limit));
 }
 
-function loadBlock(section: SectionConfig, place: Place, isMain = false): BlockData | undefined {
+function loadBlock(section: SectionConfig, place: Place, origin: HasOrigin, isMain = false): BlockData | undefined {
   const { type, limit } = section;
   const source = textOf(section.source);
 
   switch (type) {
     case 'markdown': {
       const content = textOf(section.content) ?? (source && textOf(getMarkdownContent(source, place.locale)));
-      return content ? { type, content: renderMarkdown(content, { locale: place.locale, anchors: isMain && place.anchors }) } : undefined;
+      return content ? { type, content: renderMarkdown(content, { locale: place.locale, anchors: isMain && place.anchors }), ...originAs('text', textOf(section.content) ? partOf(origin, 'content') : comesFrom(source!)) } : undefined;
     }
     case 'publications': {
       const view = section.view === 'full' ? 'full' : 'short';
@@ -93,12 +96,12 @@ function loadBlock(section: SectionConfig, place: Place, isMain = false): BlockD
     }
     case 'list':
     case 'timeline': {
-      const items = loadItems(section, place);
+      const items = loadItems(section, place, origin);
       return items.length > 0 ? { type, items } : undefined;
     }
     case 'cards':
     case 'gallery': {
-      const items = loadItems(section, place).filter(({ image }) => type === 'cards' || image);
+      const items = loadItems(section, place, origin).filter(({ image }) => type === 'cards' || image);
       const columns = Math.min(countOf(section.columns) ?? (type === 'cards' ? 1 : 3), 3);
       return items.length > 0 ? { type, items, columns, imageFit: section.image_fit === 'contain' ? 'contain' : 'cover' } : undefined;
     }
@@ -107,7 +110,7 @@ function loadBlock(section: SectionConfig, place: Place, isMain = false): BlockD
       return latest?.posts.length ? { type, posts: latest.posts, layout: latest.layout, more: latest.href } : undefined;
     }
     case 'links': {
-      const links = resolveLinks(section.links);
+      const links = resolveLinks(section.links, partOf(origin, 'links'));
       return links.length > 0 ? { type, links } : undefined;
     }
     case 'embed': {
@@ -126,8 +129,8 @@ function loadBlock(section: SectionConfig, place: Place, isMain = false): BlockD
         // Pages carry it as JSON, so the component gets the same on the server and in browsers
         props: JSON.parse(JSON.stringify(section.props ?? {})),
         content: content ? renderMarkdown(content, { locale: place.locale }) : undefined,
-        items: loadItems({ ...section, source: source?.endsWith('.md') ? undefined : source }, place),
-        links: resolveLinks(section.links),
+        items: loadItems({ ...section, source: source?.endsWith('.md') ? undefined : source }, place, origin),
+        links: resolveLinks(section.links, partOf(origin, 'links')),
       };
     }
     default:
@@ -151,10 +154,12 @@ export function loadBlocks(config: BasePageConfig, place: Place, taken: Set<stri
   };
 
   const type = mainSections[config.type];
-  const main = type && loadBlock({ view: 'full', ...config, type }, place, true);
-  const sections = tablesOf<SectionConfig>(config.sections).flatMap((section) => {
-    const block = loadBlock(section, place);
-    return block ? [{ id: uniqueId(section.id), title: textOf(section.title), description: textsOf(section.description).map((text) => renderMarkdown(text, { locale: place.locale }))[0], ...(section.width === 'half' && { isHalf: true }), ...block }] : [];
+  const file = comesFrom(`${place.page}.toml`);
+  const main = type && loadBlock({ view: 'full', ...config, type }, place, file, true);
+  const sections = tablesOf<SectionConfig>(config.sections).flatMap((section, index) => {
+    const origin = partOf(file, 'sections', index);
+    const block = loadBlock(section, place, origin);
+    return block ? [{ id: uniqueId(section.id), title: textOf(section.title), description: textsOf(section.description).map((text) => renderMarkdown(text, { locale: place.locale }))[0], ...(section.width === 'half' && { isHalf: true }), ...origin, ...block }] : [];
   });
 
   return main ? [main, ...sections] : sections;

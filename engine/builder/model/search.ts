@@ -6,7 +6,7 @@ import { byDate, plain, readCoauthors, readPapers, splitAuthors } from './papers
 import { postsOf } from './posts.ts';
 import type { ProjectFiles } from './project.ts';
 import { blogFolder, CONFIG, HOME, languagesOf, listOf, pagesOf, tableOf, textOf, type Language } from './site.ts';
-import type { Place } from './targets.ts';
+import type { Place } from './places.ts';
 import { hasFile, readTable } from './toml.ts';
 import { fold, wordsOf } from './words.ts';
 
