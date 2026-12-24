@@ -87,4 +87,10 @@ describe('themeCss', () => {
     assert.match(valueIn(css, 'font-heading')!, /^'STIX Two Text'/);
     assert.deepEqual(['round', 'page-width', 'density'].map((name) => valueIn(css, name)), ['0', '0.86', '0.88']);
   });
+
+  test('takes cards and the menu from the theme until they are set', () => {
+    const shapeOf = (css: string) => ['card-box', 'card-line', 'menu-box'].map((name) => valueIn(css, name));
+    assert.deepEqual(shapeOf(themeCss({ name: 'paper' })), shapeOf(themeCss({ cards: 'plain', menu: 'underline' })));
+    assert.deepEqual(shapeOf(themeCss({ name: 'paper', cards: 'raised', menu: 'tint' })), shapeOf(themeCss()));
+  });
 });

@@ -48,26 +48,29 @@ export function ThemeChoice({ value, onChange }: { value: string; onChange: (nam
   const chosen = value || themeList[0].name;
 
   return (
-    <div className="themes" role="radiogroup">
-      {themeList.map(({ name, title, description, font, headingWeight, headingTracking, corner, cards, sample }) => (
-        <button type="button" key={name} role="radio" aria-checked={name === chosen} title={description[locale]} onClick={() => onChange(name)}>
-          <span className="theme-sample" aria-hidden>
-            {[sample.light, sample.dark].map(({ background, card, line, text, accent }) => {
-              const box = { background: cards === 'plain' ? 'transparent' : card, borderColor: cards === 'filled' || cards === 'plain' ? 'transparent' : line, borderBottomColor: cards === 'filled' ? 'transparent' : line, borderRadius: cards === 'plain' ? 0 : corner };
-              return (
-                <span key={background} style={{ background, color: text }}>
-                  <b style={{ fontFamily: familyOf(font), fontWeight: headingWeight, letterSpacing: headingTracking }}>Aa</b>
-                  <i style={{ background: accent }} />
-                  <em style={box} />
-                  <em style={box} />
-                </span>
-              );
-            })}
-          </span>
-          {title[locale]}
-        </button>
-      ))}
-    </div>
+    <>
+      <div className="themes" role="radiogroup">
+        {themeList.map(({ name, title, description, font, headingWeight, headingTracking, corner, cards, sample }) => (
+          <button type="button" key={name} role="radio" aria-checked={name === chosen} title={description[locale]} onClick={() => onChange(name)}>
+            <span className="theme-sample" aria-hidden>
+              {[sample.light, sample.dark].map(({ background, card, line, text, accent }) => {
+                const box = { background: cards === 'plain' ? 'transparent' : card, borderColor: cards === 'filled' || cards === 'plain' ? 'transparent' : line, borderBottomColor: cards === 'filled' ? 'transparent' : line, borderRadius: cards === 'plain' ? 0 : corner };
+                return (
+                  <span key={background} style={{ background, color: text }}>
+                    <b style={{ fontFamily: familyOf(font), fontWeight: headingWeight, letterSpacing: headingTracking }}>Aa</b>
+                    <i style={{ background: accent }} />
+                    <em style={box} />
+                    <em style={box} />
+                  </span>
+                );
+              })}
+            </span>
+            {title[locale]}
+          </button>
+        ))}
+      </div>
+      <p className="note">{(themeList.find(({ name }) => name === chosen) ?? themeList[0]).description[locale]}</p>
+    </>
   );
 }
 

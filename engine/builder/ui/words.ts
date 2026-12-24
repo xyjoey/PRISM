@@ -90,7 +90,7 @@ const pairs = {
 
   // Welcome
   quickStart: ['Quick start', '快速开始'],
-  quickStartText: ['A few steps, and your first website is ready. Leave out what you like. Everything can be changed later.', '只需几步，完成网站的初始设置。所有项目均可跳过，之后随时可以修改。'],
+  quickStartText: ['A few steps, and your first website is ready. Only your name is needed. Everything can be changed later.', '只需几步，完成网站的初始设置。除姓名外均可跳过，之后随时可以修改。'],
   privateBrowser: ['Everything stays in your browser. None of your data is uploaded.', '所有操作均在浏览器本地完成，不会上传任何数据。'],
   privateFolder: ['Everything stays on this computer. None of your data is uploaded.', '所有操作均在本机完成，不会上传任何数据。'],
   privateLookup: ['Only when you look up a paper by its DOI or arXiv number, that number goes to doi.org and to registries such as Crossref.', '仅在通过 DOI 或 arXiv 编号查找论文时，该编号会发送至 doi.org 及 Crossref 等登记机构。'],

@@ -977,8 +977,12 @@ li[data-dragged] > * {
 /* Colours, fonts and shape */
 .themes {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
   gap: 10px;
+}
+
+.themes + .note {
+  margin-top: 8px;
 }
 
 .themes button {
@@ -1914,7 +1918,7 @@ li[data-selected] .item {
 }
 
 .quick-start .themes {
-  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
 }
 
 .quick-start .aside {

@@ -1,4 +1,6 @@
 import './styles.css';
+// For the samples of the themes. Browsers load a font only when it is shown.
+import '../site/styles/fonts.css';
 import { createRoot } from 'react-dom/client';
 import { browserStorage } from './model/browser-storage.ts';
 import { serverStorage, type ServerStorage } from './model/server-storage.ts';
