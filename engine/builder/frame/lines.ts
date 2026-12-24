@@ -69,24 +69,57 @@ const lineOf = (block: Element) => spanOf(block).line;
 
 const EAST_ASIAN = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
 
+type Words = Pick<Place, 'word' | 'before' | 'signs' | 'inFront'>;
+/** What to look for in the source, and how many letters of it stand before the place */
+type Found = Omit<Words, 'before'> & { done: number };
+
+/** Stands around a formula, whose letters are no words */
+const FORMULA = '\ufffc';
+
+/** What stands before a place in an element, with formulas as in the source */
+function textBefore(element: Element, node: Node, offset: number): string {
+  const range = document.createRange();
+  range.setStart(element, 0);
+  range.setEnd(node, offset);
+  const text = range.cloneContents();
+  for (const formula of text.querySelectorAll('.katex')) formula.replaceWith(FORMULA, formula.querySelector('annotation')?.textContent ?? '', FORMULA);
+  return text.textContent!;
+}
+
+/** Code stands in the source as it is, so this is its line up to the end of the word, or the rest of the line. In an empty line, it is the one above. */
+function lineAt(before: string, after: string): Found {
+  const [line] = /[^\n]*$/.exec(before)!;
+  const [rest] = /^[^\n]*/.exec(after)!;
+  if (!line.trim() && rest.trim()) return { word: rest, inFront: true, done: 0 };
+  const own = line.trim() ? line : /[^\n]+\n\s*$/.exec(before)?.[0] ?? '';
+  return { word: own + /^[\p{L}\p{N}]*/u.exec(rest)![0], done: own.length };
+}
+
+/** The word at a place, or the one before it with the signs in between. Chinese has no spaces, so a few letters before the place have to do, or those behind it. */
+function wordIn(before: string, after: string): Found {
+  const [, last, signs] = /([\p{L}\p{N}]*)([^\p{L}\p{N}\ufffc]*)$/u.exec(before)!;
+  const [, gap, next] = /^([^\p{L}\p{N}]*)([\p{L}\p{N}]*)/u.exec(after)!;
+  const isPhrase = EAST_ASIAN.test(gap ? last : last + next);
+  if (last && (!signs || gap || !next)) {
+    const word = isPhrase ? last.slice(-4) : signs || gap ? last : last + next;
+    return { word, ...(signs && { signs }), done: (isPhrase ? word : last).length + signs.length };
+  }
+  return isPhrase || gap ? { word: isPhrase ? next.slice(0, 4) : next, inFront: true, done: 0 } : { word: next, done: 0 };
+}
+
 /** The word at a point, and how often it stands before it in the element around it. */
-export function wordAt(around: Element, x: number, y: number): Pick<Place, 'word' | 'before' | 'inFront'> {
+export function wordAt(around: Element, x: number, y: number): Words {
   const caret = document.caretPositionFromPoint?.(x, y);
   const range = caret ? undefined : document.caretRangeFromPoint?.(x, y);
   const [node, offset] = [caret?.offsetNode ?? range?.startContainer, caret?.offset ?? range?.startOffset ?? 0];
-  // A drawn formula has other letters than its source
   if (node?.nodeType !== Node.TEXT_NODE || !around.contains(node) || node.parentElement!.closest('.katex')) return {};
-  const text = node.nodeValue!;
-  const [inFront] = /[\p{L}\p{N}]*$/u.exec(text.slice(0, offset))!;
-  const [behind] = /^[\p{L}\p{N}]*/u.exec(text.slice(offset))!;
-  // Chinese has no spaces, so a few letters before the cursor have to do, or those behind it
-  const isPhrase = EAST_ASIAN.test(inFront + behind);
-  const word = !isPhrase ? inFront + behind : inFront ? inFront.slice(-4) : behind.slice(0, 4);
-  if (!word) return {};
-  const above = document.createRange();
-  above.setStart(around, 0);
-  above.setEnd(node, offset - (isPhrase && inFront ? word : inFront).length);
-  return { word, before: above.toString().split(word).length - 1, ...(isPhrase && !inFront && { inFront: true }) };
+  const code = node.parentElement!.closest('pre');
+  // Only words of the same paragraph or cell belong together
+  const own = textBefore(code ?? node.parentElement!, node, offset);
+  const { done, ...words } = code ? lineAt(own, code.textContent!.slice(own.length)) : wordIn(own, node.nodeValue!.slice(offset));
+  if (!words.word) return {};
+  const before = textBefore(around, node, offset);
+  return { ...words, before: before.slice(0, before.length - done).split(words.word).length - 1 };
 }
 
 /** Scrolls to the block with a line if it is out of sight. */

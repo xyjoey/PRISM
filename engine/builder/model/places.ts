@@ -20,6 +20,8 @@ export interface Place {
   /** The word that was pointed at, and how often it stands before it in the same field or paragraph */
   word?: string;
   before?: number;
+  /** What stands between the word and the point, such as a full stop */
+  signs?: string;
   /** The cursor belongs in front of the word and not behind it */
   inFront?: boolean;
 }
@@ -49,7 +51,7 @@ function paperField({ fields, type, venue: shownVenue, year }: Paper, field: str
 }
 
 /** Where something on a page is edited, in the language on display. */
-export function placeOf(files: ProjectFiles, { folder }: Pick<Language, 'folder'>, [name, ...path]: Origin, at: Pick<Place, 'line' | 'end' | 'word' | 'before' | 'inFront'> = {}): Place {
+export function placeOf(files: ProjectFiles, { folder }: Pick<Language, 'folder'>, [name, ...path]: Origin, at: Pick<Place, 'line' | 'end' | 'word' | 'before' | 'signs' | 'inFront'> = {}): Place {
   const own = `${folder}/${name}`;
   // The entries of a list without a translation are edited where they are. Other fields have a place in the translation already.
   const file = shownFile(files, folder, name, typeof path[1] === 'number' ? String(path[0]) : undefined);

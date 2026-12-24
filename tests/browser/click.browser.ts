@@ -137,6 +137,9 @@ description: What a loom does
 
 A loom weaves[^1] cloth.
 
+It is *old*.
+Nobody knows its age (about $10^3$ years).
+
 ## Numbers
 
 Table 1: Threads
@@ -150,6 +153,9 @@ def warp(threads):
     return threads
 
 def weft(rows):
+    if not rows:
+        return []
+
     return rows
 \`\`\`
 
@@ -306,16 +312,43 @@ describe('a click in the preview', { concurrency: true }, () => {
     await endsWith(page, 'Folded away.\n\nThe');
   }));
 
-  test('at the start of a Chinese phrase puts the cursor there', () => withBuilder('Blog/On looms', async (page, frame) => {
-    const at = (before: string) => frame.getByText('此前，我在').evaluate((element, start) => {
+  /** Clicks right behind some words, or further to the right */
+  const clickBehind = async (element: playwright.Locator, words: string, further = 1) => {
+    await element.scrollIntoViewIfNeeded();
+    const position = await element.evaluate((element, [words, further]) => {
       const range = document.createRange();
-      const text = element.firstChild!;
-      range.setStart(text, text.nodeValue!.indexOf(start) + start.length);
+      const texts = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      for (let left = element.textContent!.indexOf(words) + words.length; left > 0 && texts.nextNode();) {
+        const { length } = texts.currentNode as Text;
+        if (left <= length) range.setEnd(texts.currentNode, left);
+        if (left <= length) range.setStart(texts.currentNode, left - 1);
+        left -= length;
+      }
       const [spot, around] = [range.getBoundingClientRect(), element.getBoundingClientRect()];
-      return { x: spot.x - around.x + 1, y: spot.y - around.y + spot.height / 2 };
-    }, before);
-    for (const before of ['此前，', '一等荣誉），', '毕业论文研究分裂']) {
-      await frame.getByText('此前，我在').click({ position: await at(before) });
+      return { x: spot.right - around.x + further, y: spot.y - around.y + spot.height / 2 };
+    }, [words, further] as const);
+    await element.click({ position });
+  };
+
+  test('at the start of a Chinese phrase puts the cursor there', () => withBuilder('Blog/On looms', async (page, frame) => {
+    for (const before of ['此前，', '一等荣誉），', '毕业论文研究分裂', '分裂方法。']) {
+      await clickBehind(frame.getByText('此前，我在'), before);
+      await endsWith(page, before);
+    }
+  }));
+
+  test('behind a sign puts the cursor there, in each line of code and of a text', () => withBuilder('Blog/On looms', async (page, frame) => {
+    for (const line of ['def warp(threads):', 'def weft(rows):', '    if not rows:', '        return []', '    return threads', '    return rows']) {
+      await clickBehind(frame.locator('pre'), line, 60);
+      await endsWith(page, line);
+    }
+    await frame.locator('pre').evaluate((code) => code.scrollIntoView({ block: 'center' }));
+    const { height, y } = await frame.locator('pre').evaluate((code) => ({ height: parseFloat(getComputedStyle(code).lineHeight), y: parseFloat(getComputedStyle(code).paddingTop) }));
+    await frame.locator('pre').click({ position: { x: 100, y: y + height * 6.5 } });
+    await endsWith(page, 'return []\n');
+    const text = frame.getByText('It is');
+    for (const [words, before] of [['It is old.', 'It is *old*.'], ['years).', 'years).'], ['cloth.', 'cloth.']]) {
+      await clickBehind(words === 'cloth.' ? frame.getByText('A loom weaves') : text, words);
       await endsWith(page, before);
     }
   }));
