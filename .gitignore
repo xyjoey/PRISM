@@ -18,6 +18,8 @@
 
 # production
 /build
+/my-website.zip
+/my-update.zip
 
 # misc
 .DS_Store

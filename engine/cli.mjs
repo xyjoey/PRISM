@@ -12,12 +12,15 @@ const usage = `Commands:
   npm run check    Look for problems in the content
   npm run build    Write the finished website to out/
   npm start        Show the finished website
+  node engine/cli.mjs pack          Write the website and its content into one zip file
+  node engine/cli.mjs open my.zip   Take the content out of such a zip file or folder
 
 Options, after two dashes, as in "npm run build -- --base my-repo":
   --port 4000      dev, start: use another port
-  --out my-site    build, start: use another folder
+  --out my-site    build, start: use another folder. pack: another file, such as my-site.zip
   --base my-repo   build, start: the website is in a subfolder, as on https://me.github.io/my-repo/
-  --no-check       build: do not look for problems first
+  --update my.zip  pack: only what is different from that website, with the steps to upload it
+  --no-check       build, pack: do not look for problems first
   --format json    check: print the problems for other programs`;
 
 const { UserError } = await import('./node/user-error.ts');
@@ -43,7 +46,7 @@ const commands = {
     return !errors;
   },
 
-  async build({ out, base, format, 'no-check': skipCheck }) {
+  async build({ out = 'out', base, format, 'no-check': skipCheck }) {
     const start = performance.now();
     if (!skipCheck && !(await commands.check({ format }))) return console.error('The website was not built.');
 
@@ -55,7 +58,30 @@ const commands = {
     console.log(`Built ${pages.length} ${pages.length === 1 ? 'page' : 'pages'} into ${folder} in ${seconds} s`);
   },
 
-  async serve({ out, base, port }) {
+  async pack({ update, out = update ? 'my-update.zip' : 'my-website.zip', base, format, 'no-check': skipCheck }) {
+    if (!skipCheck && !(await commands.check({ format }))) return console.error('The website was not packed.');
+
+    const { buildEngine, siteBase } = await import('./node/build.ts');
+    const { writeBundle } = await import('./node/bundle.ts');
+    const file = path.resolve(root, out);
+    await writeBundle(await buildEngine(), { root, out: file, update, base: siteBase(root, base) });
+    console.log(`Written: ${file}`);
+  },
+
+  async open({ file }) {
+    if (!file) throw new UserError('Say what to open, for example: node engine/cli.mjs open my-website.zip');
+
+    const { openInto } = await import('./node/bundle.ts');
+    const backup = await openInto(root, path.resolve(root, file));
+    if (backup) console.log(`Your earlier content is in ${backup}/. Delete that folder when you do not need it.`);
+  },
+
+  async online({ out = '.prism/online' }) {
+    const { writeOnline } = await import('./node/online.ts');
+    console.log(`Written: ${await writeOnline(path.resolve(root, out))}`);
+  },
+
+  async serve({ out = 'out', base, port }) {
     const { siteBase } = await import('./node/build.ts');
     const { serve } = await import('./node/serve.ts');
     const { existsSync } = await import('node:fs');
@@ -81,18 +107,19 @@ try {
     allowPositionals: true,
     options: {
       port: { type: 'string', default: '3000' },
-      out: { type: 'string', default: 'out' },
+      out: { type: 'string' },
       base: { type: 'string' },
+      update: { type: 'string' },
       format: { type: 'string', default: defaultFormat },
       'no-check': { type: 'boolean' },
     },
   });
-  const [name] = positionals;
+  const [name, file] = positionals;
   const port = Number(values.port);
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new UserError(`"${values.port}" is not a port. Use a number, for example: --port 4000`);
 
   if (Object.hasOwn(commands, name ?? '')) {
-    await commands[name]({ ...values, port });
+    await commands[name]({ ...values, file, port });
   } else {
     console.log(usage);
     process.exitCode = name ? 1 : 0;

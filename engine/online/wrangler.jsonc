@@ -1,0 +1,14 @@
+// The online Builder on Cloudflare: static files, without a Worker script.
+// node engine/cli.mjs online && npx wrangler deploy --config engine/online/wrangler.jsonc
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "prism-builder",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "prism-builder.jialeliu.com", "custom_domain": true }],
+  "assets": {
+    "directory": "../../.prism/online",
+    "not_found_handling": "none"
+  }
+}
