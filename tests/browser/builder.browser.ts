@@ -893,6 +893,7 @@ describe('in a folder', () => {
       assert.equal(await lab.getAttribute('aria-current'), 'page');
       const files = fs.readdirSync(path.join(own, 'content'));
       await page.locator('.panel-head').getByRole('button', { name: 'Delete' }).click();
+      await page.locator('.dialog', { hasText: 'Lab' }).locator('footer .danger').click();
       await lab.waitFor({ state: 'detached' });
       await saved(page);
       assert.deepEqual(fs.readdirSync(path.join(own, 'content')), files);
