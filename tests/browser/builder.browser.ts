@@ -443,6 +443,55 @@ describe('in a folder', () => {
     assert.equal(read(root, 'content/bio.md'), 'Written in the Builder.');
   }));
 
+  test('opening another website asks first, keeps the files of before, and an update is still possible after a reload', async () => {
+    const own = copyTemplate();
+    write(own, 'content/bio.md', 'My own text.\n');
+    const other = await serveBuilder({ root: own, app, port: 0 });
+    await visit(other.startUrl, async (page) => {
+      const download = page.waitForEvent('download');
+      await page.getByRole('button', { name: 'Download website' }).click();
+      const zip = path.join(own, 'my-website.zip');
+      await (await download).saveAs(zip);
+      await page.locator('.dialog').getByLabel('Close').click();
+      write(own, 'content/bio.md', 'A newer text.\n');
+      await preview(page).getByText('A newer text.').waitFor();
+
+      await page.locator('.top input[type=file]').setInputFiles(zip);
+      await page.getByRole('button', { name: 'Cancel' }).click();
+      assert.equal(await page.getByRole('button', { name: 'Download changes' }).count(), 0);
+      await page.locator('.top input[type=file]').setInputFiles(zip);
+      await page.getByRole('button', { name: 'Replace', exact: true }).click();
+      await page.getByText('Your earlier website is in the folder old-content.').waitFor();
+      await page.locator('.dialog').getByLabel('Close').click();
+      await saved(page);
+      assert.deepEqual([read(own, 'content/bio.md'), read(own, 'old-content/content/bio.md')], ['My own text.\n', 'A newer text.\n']);
+      await page.reload();
+      await page.getByRole('button', { name: 'Download changes' }).waitFor();
+    }).finally(() => other.close());
+  });
+
+  test('a picture keeps its format, and Quick start asks before its answers are lost', async () => {
+    const own = copyTemplate();
+    const other = await serveBuilder({ root: own, app, port: 0 });
+    await visit(other.url, async (page) => {
+      const asked: string[] = [];
+      page.on('dialog', (dialog) => (asked.push(dialog.type()), dialog.accept()));
+      await page.reload();
+      await page.getByRole('button', { name: 'Next' }).click();
+      await page.getByLabel('Your name').fill('Grace');
+      await page.reload();
+      assert.deepEqual(asked, ['beforeunload']);
+
+      await page.getByRole('button', { name: 'Look at the example first' }).click();
+      await page.locator('.rail').getByText('Pictures and files').click();
+      const webp = path.join(repository, 'public/papers/hyperbolic-ising.webp');
+      await page.locator('.panel input[type=file]').first().setInputFiles(webp);
+      await page.getByText('Added hyperbolic-ising.webp').waitFor();
+      await saved(page);
+      assert.deepEqual(fs.readFileSync(path.join(own, 'public/images/hyperbolic-ising.webp')), fs.readFileSync(webp));
+    }).finally(() => other.close());
+  });
+
   test('a paper stays open when another program adds one above it', async () => {
     const own = copyTemplate();
     const paper = (key: string) => `@article{${key}, title = {About ${key}}, author = {Ada}, journal = {Nature}, year = {2020}}\n`;

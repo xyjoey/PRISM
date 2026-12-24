@@ -2612,6 +2612,10 @@ body:has(.bulk) .toast {
   font-weight: 600;
 }
 
+.message .row {
+  margin: 18px 0;
+}
+
 .panes {
   display: none;
 }
