@@ -3,7 +3,7 @@ import ContentLink from '@/components/ui/ContentLink';
 import Icon from '@/components/ui/Icon';
 import { widthOf, type ItemWidth } from '@/lib/itemWidth';
 import { holds, shows } from '@/lib/origin';
-import { cn } from '@/lib/utils';
+import { cn, type HeadingLevel } from '@/lib/utils';
 import type { ImageFit, ItemData } from '@/types/blocks';
 import Badges from '@/components/ui/Badges';
 import { ItemLinks, ItemTitle } from './ItemParts';
@@ -14,6 +14,8 @@ interface CardsProps {
     columns: number;
     imageFit: ImageFit;
     compact?: boolean;
+    /** Level of the titles */
+    heading: HeadingLevel;
 }
 
 function CardImage({ item, fit, className }: { item: ItemData; fit: ImageFit; className: string }) {
@@ -24,17 +26,17 @@ function CardImage({ item, fit, className }: { item: ItemData; fit: ImageFit; cl
     return item.link ? <ContentLink href={item.link} tabIndex={item.title ? -1 : undefined} {...shows(item, 'image')} className={box}>{picture}</ContentLink> : <div {...shows(item, 'image')} className={box}>{picture}</div>;
 }
 
-function CardText({ item, small }: { item: ItemData; small?: boolean }) {
+function CardText({ item, small, heading: Heading }: { item: ItemData; small?: boolean } & Pick<CardsProps, 'heading'>) {
     const { title, subtitle, date, place, content, icon, link, links, tags, badges } = item;
 
     return (
         <div className="flex-grow min-w-0">
             <div className="flex justify-between items-start gap-3 mb-2">
                 {(title || icon) && (
-                    <h3 {...shows(item, title ? 'title' : 'icon')} className={cn(small ? 'text-lg' : 'text-xl', 'font-semibold text-primary')}>
+                    <Heading {...shows(item, title ? 'title' : 'icon')} className={cn(small ? 'text-lg' : 'text-xl', 'font-semibold text-primary')}>
                         {icon && <Icon icon={icon} className="inline-block h-5 w-5 mr-2 -mt-1 text-accent" />}
                         <ItemTitle title={title} link={link} />
-                    </h3>
+                    </Heading>
                 )}
                 {date && (
                     <span {...shows(item, 'date')} className="shrink-0 max-w-1/2 ml-auto text-sm text-neutral-500 font-medium bg-(--chip) px-2 py-1 rounded-control">
@@ -63,7 +65,7 @@ function CardText({ item, small }: { item: ItemData; small?: boolean }) {
 /** A row has six parts, for halves and thirds. */
 const spans: Record<ItemWidth, string> = { full: 'col-span-6', half: 'col-span-6 @xl:col-span-3', third: 'col-span-6 @xl:col-span-3 @2xl:col-span-2' };
 
-export default function Cards({ items, columns, imageFit, compact }: CardsProps) {
+export default function Cards({ items, columns, imageFit, compact, heading }: CardsProps) {
     const isGrid = items.some((item) => widthOf(item, columns) !== 'full');
 
     return (
@@ -84,7 +86,7 @@ export default function Cards({ items, columns, imageFit, compact }: CardsProps)
                             {item.image && width !== 'full' && <CardImage item={item} fit={imageFit} className={cn('card-picture aspect-video', imageFit === 'contain' && 'm-4 mb-0')} />}
                             <div className="card-body flex flex-col @xl:flex-row gap-x-6 gap-y-4">
                                 {item.image && width === 'full' && <CardImage item={item} fit={imageFit} className="w-full @xl:w-48 aspect-video @xl:aspect-[4/3] self-start rounded-lg" />}
-                                <CardText item={item} small={small} />
+                                <CardText item={item} small={small} heading={heading} />
                             </div>
                         </div>
                     );

@@ -5,7 +5,7 @@ import Image from '@/Image';
 import Link from '@/Link';
 import { useMessages } from '@/lib/i18n/useMessages';
 import { shows } from '@/lib/origin';
-import { cn } from '@/lib/utils';
+import { cn, type HeadingLevel } from '@/lib/utils';
 import type { PaperListOptions } from '@/types/page';
 import type { Publication } from '@/types/publication';
 import AuthorNames from './AuthorNames';
@@ -19,6 +19,8 @@ interface PaperCardProps {
     options: PaperListOptions;
     number?: number;
     embedded: boolean;
+    /** Level of the title */
+    heading: HeadingLevel;
     /** Shows the keywords, as buttons that call this function */
     onKeyword?: (keyword: string) => void;
 }
@@ -36,7 +38,7 @@ function Unfolding({ children }: { children: ReactNode }) {
     );
 }
 
-export default function PaperCard({ paper, options, number, embedded, onKeyword }: PaperCardProps) {
+export default function PaperCard({ paper, options, number, embedded, heading: Heading, onKeyword }: PaperCardProps) {
     const messages = useMessages().publications;
     const [showsAbstract, setShowsAbstract] = useState(false);
     const [showsBibtex, setShowsBibtex] = useState(false);
@@ -61,10 +63,10 @@ export default function PaperCard({ paper, options, number, embedded, onKeyword 
                 </div>
             )}
             <div className="flex-grow min-w-0">
-                <h3 {...shows(paper, 'title')} className={`${embedded ? "text-lg" : "text-xl"} font-semibold text-primary mb-2 leading-tight`}>
+                <Heading {...shows(paper, 'title')} className={`${embedded ? "text-lg" : "text-xl"} font-semibold text-primary mb-2 leading-tight`}>
                     {number !== undefined && <span className="@xl:hidden font-normal text-neutral-500 tabular-nums">{number}. </span>}
                     {paper.page ? <Link href={paper.page} className="hover:text-accent transition-colors">{title}</Link> : title}
-                </h3>
+                </Heading>
                 <p {...shows(paper, 'author')} className={`${embedded ? "text-sm" : "text-base"} text-neutral-600 dark:text-neutral-500 mb-2`}>
                     <AuthorNames of={paper} authors={paper.authors} editors={paper.areEditors} more={paper.moreAuthors} max={maxAuthors} />
                 </p>

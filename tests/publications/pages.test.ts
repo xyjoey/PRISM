@@ -17,7 +17,7 @@ test('papers only have pages of their own if the owner wants them', () => {
 
   const without = draw({ 'content/publications.toml': publicationsPage });
   assert.deepEqual(Object.keys(without.pages).filter((page) => page.startsWith('publications/')), ['publications/index.html']);
-  assert.doesNotMatch(without.list, /<h3[^>]*><a/);
+  assert.doesNotMatch(without.list, /<h2[^>]*><a/);
 });
 
 test('the check knows the pages of the papers', () => {
@@ -37,8 +37,8 @@ test('the check knows the pages of the papers', () => {
 
 test('titles lead to the page, from the list and from the homepage', () => {
   const { list, home } = draw();
-  assert.match(list, /<h3[^>]*><a class="[^"]*" href="\.\.\/publications\/DBLP-journals-x-Li24\/">On /);
-  assert.match(home, /<h3[^>]*><a class="[^"]*" href="\.\/publications\/DBLP-journals-x-Li24\/">On /);
+  assert.match(list, /<h2[^>]*><a class="[^"]*" href="\.\.\/publications\/DBLP-journals-x-Li24\/">On /);
+  assert.match(home, /<h2[^>]*><a class="[^"]*" href="\.\/publications\/DBLP-journals-x-Li24\/">On /);
 });
 
 test('the page shows everything about the paper', () => {

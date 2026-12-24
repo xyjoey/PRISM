@@ -191,6 +191,25 @@ describe('sections on a page', () => {
     assert.match(warnings.join(), /extra\.toml.*"map"/);
   });
 
+  it('have headings that go down one level at a time', () => {
+    const kinds = ['cards', 'timeline', 'publications'].map((type) => `type = "${type}"\nitems = [{ title = "Item" }]`);
+    const blocks = [...kinds, ...kinds.map((kind) => `title = "Titled"\n${kind}`), 'type = "publications"\nview = "full"\ntitle = "All"\ngroup_by = "year"'];
+    const toml = `title = "Extra"\n${blocks.map((block) => `[[sections]]\n${block}\n`).join('')}`;
+    const menu = `${config}\n[[navigation]]\ntitle = "Extra"\ntype = "page"\ntarget = "extra"\nhref = "/extra"\n`;
+
+    for (const onePage of [false, true]) {
+      const { main } = drawFiles({
+        'content/config.toml': menu.replace('one_page_mode = false', `one_page_mode = ${onePage}`),
+        'content/about.toml': toml, 'content/extra.toml': toml, 'content/publications.bib': paper('a'),
+      });
+      for (const page of ['', 'extra', 'publications']) {
+        const levels = [...main(page).matchAll(/<h(\d)/g)].map(([, level]) => Number(level));
+        assert.equal(levels[0], 1);
+        assert.ok(levels.every((level, index) => index === 0 || level <= levels[index - 1] + 1), `${page}: ${levels}`);
+      }
+    }
+  });
+
   it('work the same on the homepage', () => {
     const about = 'title = "About"\n[[sections]]\ntitle = "Path"\nid = "path"\ntype = "timeline"\nitems = [{ title = "PhD", date = "2023" }]\n';
     const { main } = drawFiles({ 'content/about.toml': about });

@@ -48,7 +48,7 @@ export default function Profile({ name, title, institution, avatar, avatarShape,
             {/* Research Interests */}
             {researchInterests.length > 0 && (
                 <div {...shows(interests)} className="panel mb-6">
-                    <h3 className="font-semibold text-primary mb-3">{messages.profile.researchInterests}</h3>
+                    <h2 className="font-semibold text-primary mb-3">{messages.profile.researchInterests}</h2>
                     <div className="space-y-2 text-sm text-neutral-700 dark:text-neutral-500">
                         {researchInterests.map((interest, index) => (
                             <div key={index}><Markdown inline content={interest} /></div>
