@@ -17,7 +17,7 @@ PRISM 2 is a new version from the ground up. Your content files stay valid. [Mov
 - Badges, such as `badges = {Best Paper, Oral}`, and a status for papers that are not published yet, such as `status = {under-review}`.
 - Options for order, headings by year or type, filters, numbers, pictures, long lists of authors and short names of venues.
 - With `paper_pages = true`, a page for each paper that Google Scholar can find.
-- All common BibTeX and BibLaTeX is understood. A paper with a mistake is left out with a warning, and the others are shown. Books show their publisher, and those without authors their editors. Copies from arXiv, DBLP, Google Scholar and Zotero can be added as they are.
+- All common BibTeX and BibLaTeX is understood. A paper with a mistake is left out with a warning, and the others are shown. Books show their publisher, and those without authors their editors. Copies from arXiv, DBLP, Google Scholar and Zotero can be added as they are, and PRISM Builder looks up several DOIs or arXiv numbers at once.
 - The search also covers keywords, summaries, abstracts and publishers, finds names with letters such as ø and ł when they are typed without them, and says how many papers it has found.
 - Large collaborations: a list shows 30 authors at first, or as many as `max_authors` says, and names the `collaboration`.
 - The BibTeX that visitors copy is your own text, without the fields that only PRISM uses.
@@ -26,6 +26,7 @@ PRISM 2 is a new version from the ground up. Your content files stay valid. [Mov
 ### Pages
 - Every page can have `[[sections]]`: text, papers, lists, cards, timelines, galleries, posts, buttons, and code from other websites, such as maps and videos.
 - Tables, footnotes, task lists, formulas, coloured code with a copy button, boxes for notes and theorems, videos, and pictures with captions in all longer texts.
+- News can have a title, a link, a place, tags and badges, like the entries of other lists.
 - Cards can have a picture, a link, buttons, tags, and up to three columns. Single cards and pictures can be as wide as the page or half of it, and two sections with half the width stand side by side.
 - Components of your own in `custom/sections/`, for people who write React.
 - The example website shows all of this once: nine papers with badges, buttons and pages of their own, projects with a gallery and a small simulation, timelines in the CV, and a blog with three posts. PRISM Builder takes it out when you start.
@@ -41,7 +42,7 @@ PRISM 2 is a new version from the ground up. Your content files stay valid. [Mov
 - Eight themes in light and dark: classic, clay, mono, silver, indigo, paper, ivy and rosewood. Set your own colours, font, corners, width, spacing, cards and menu in `[theme]`, and write CSS into `content/custom.css`.
 - Texts are easier to read in light and dark mode, long names and words fit on phones, and printed pages are black on white without the menu.
 - A menu with many entries folds up behind a button on windows of any width.
-- Everything can be used with a keyboard and a screen reader, and the menu also works without JavaScript.
+- Everything can be used with a keyboard and a screen reader, and the menu also works without JavaScript. Back and Forward return to the place on a page where a visitor was.
 
 ### Profile, menu and footer
 - Many more profiles, such as Bluesky, Mastodon, Semantic Scholar, DBLP, Zhihu and WeChat, and links of your own with `[[links]]`.
@@ -52,7 +53,8 @@ PRISM 2 is a new version from the ground up. Your content files stay valid. [Mov
 ### Languages and search engines
 - Shared links show the title and description of the page they lead to.
 - Each language has addresses of its own, such as `/zh/cv`, so you can send a link to one of them.
-- A translation needs only what is different. Everything else comes from `content/`.
+- A translation needs only what is different. Everything that is missing or empty in it comes from `content/`. `url` and `favicon` below `[site]` count for all languages.
+- The button for languages shows each language by its own name, such as Deutsch or Português, without a setting.
 - With `url` below `[site]`, the website gets a `sitemap.xml` and `robots.txt`.
 
 Thanks to [@virgiling](https://github.com/virgiling), whose pull request [#16](https://github.com/xyjoey/PRISM/pull/16) is the origin of the PDF and slides buttons, the links to co-authors and the paper status, and to everybody who sent ideas and reported problems.
