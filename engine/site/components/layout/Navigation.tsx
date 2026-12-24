@@ -251,7 +251,7 @@ export default function Navigation({ items, siteTitle, titleOrigin, onePage }: N
             <WideMenu {...menu} nav={nav} />
             <LanguageToggle />
             <ThemeToggle />
-            <FoldedMenu {...menu} />
+            {items.length > 0 && <FoldedMenu {...menu} />}
           </div>
         </div>
       </div>
