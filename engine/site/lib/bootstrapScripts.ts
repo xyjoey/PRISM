@@ -54,3 +54,11 @@ export function buildFirstVisitScript({ locales, defaultLocale, mode, fixedLocal
 })();
 `;
 }
+
+/** Says on <html> whether the page has scrolled, because the menu bar then needs a background. Runs in every page before the other scripts, and in the menu bar for the preview. */
+export function watchMenuBar() {
+  const update = () => document.documentElement.toggleAttribute('data-scrolled', window.scrollY > 20);
+  update();
+  window.addEventListener('scroll', update);
+  return () => window.removeEventListener('scroll', update);
+}

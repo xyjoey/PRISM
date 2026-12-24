@@ -404,17 +404,33 @@ for (const { name, root, base } of sites) {
       }, { viewport: { width: 1280, height: 500 } });
     });
 
-    test('the menu bar has a background wherever the text begins behind it', async () => {
+    test('the menu bar has a background wherever text stands behind it, with and without scripts', async () => {
+      const background = (page: Page) => page.evaluate(() => getComputedStyle(document.querySelector('nav > div')!).backgroundColor);
+      const clear = 'rgba(0, 0, 0, 0)';
+      const options = { viewport: { width: 1280, height: 500 } };
+
       await visit('blog/', async (page) => {
-        const isOpaque = () => page.waitForFunction(() => getComputedStyle(document.querySelector('nav > div')!).backgroundColor !== 'rgba(0, 0, 0, 0)');
+        assert.equal(await background(page), clear);
         await scrollPage(page, 300);
-        await isOpaque();
-        for (const again of [() => page.reload(), () => page.goto('about:blank').then(() => page.goBack())]) {
-          await again();
+        const scripts = await lateFiles(page, '**/*.js');
+        for (const [way, comeBack] of returns) {
+          scripts.holdBack();
+          await comeBack(page);
+          await page.waitForFunction(() => scrollY === 300);
+          // The bar slides in at first
+          await page.waitForTimeout(800);
+          const before = await background(page);
+          assert.notEqual(before, clear, way);
+          // It must not blink either
+          await page.evaluate(() => addEventListener('transitionrun', ({ target }) => (target as Element).matches('nav > div') && document.body.setAttribute('data-blinked', '')));
+          scripts.letGo();
           await themeButton(page).waitFor();
-          await isOpaque();
+          await page.waitForTimeout(100);
+          assert.equal(await background(page), before);
+          assert.equal(await page.locator('[data-blinked]').count(), 0);
         }
-      }, { viewport: { width: 1280, height: 500 } });
+      }, options);
+      await visit('blog/', async (page) => assert.notEqual(await background(page), clear), { ...options, javaScriptEnabled: false });
     });
 
     test('a search on the page of a tag looks through all posts and says so', async () => {

@@ -16,6 +16,17 @@
   }
 }
 
+/* While text can stand behind the menu bar. Without scripts nobody knows, so it is always so. */
+@custom-variant scrolled {
+  :root[data-scrolled] & {
+    @slot;
+  }
+
+  @media (scripting: none) {
+    @slot;
+  }
+}
+
 @theme inline {
   /* Backgrounds, lines and decoration */
   --color-background: var(--background);

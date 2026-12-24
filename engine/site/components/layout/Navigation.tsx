@@ -9,6 +9,7 @@ import LanguageToggle from '@/components/ui/LanguageToggle';
 import ContentLink from '@/components/ui/ContentLink';
 import Icon from '@/components/ui/Icon';
 import { useMenu } from '@/components/ui/useMenu';
+import { watchMenuBar } from '@/lib/bootstrapScripts';
 import { useMessages } from '@/lib/i18n/useMessages';
 import { shows, type HasOrigin } from '@/lib/origin';
 import type { MenuItem } from '@/types/blocks';
@@ -165,19 +166,11 @@ function FoldedMenu({ items, isActive, onChoose }: MenuProps) {
 
 export default function Navigation({ items, siteTitle, titleOrigin, onePage }: NavigationProps) {
   const { path: pathname } = usePage();
-  const [scrolled, setScrolled] = useState(false);
   const [activeHash, setActiveHash] = useState('');
   const messages = useMessages().navigation;
   const nav = useRef<HTMLElement>(null);
 
-  useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 20);
-
-    // The browser can have scrolled already
-    handleScroll();
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+  useEffect(watchMenuBar, []);
 
   const visibleSections = useRef(new Set<string>());
 
@@ -230,14 +223,7 @@ export default function Navigation({ items, siteTitle, titleOrigin, onePage }: N
 
   return (
     <nav ref={nav} aria-label={messages.mainMenu} className="group/nav fixed top-0 left-0 right-0 z-50">
-      <div
-        className={cn(
-          'animate-slide-down transition-all duration-300 ease-out',
-          scrolled
-            ? 'bg-background/85 backdrop-blur-xl border-b border-neutral-200/60 shadow-bar'
-            : 'bg-transparent'
-        )}
-      >
+      <div className="animate-slide-down transition-all duration-300 ease-out scrolled:bg-background/85 scrolled:backdrop-blur-xl scrolled:border-b scrolled:border-neutral-200/60 scrolled:shadow-bar">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-2 lg:gap-3 h-16 lg:h-20">
             {/* Where room is short, the title takes two lines before the menu does */}
