@@ -8,6 +8,7 @@ research_interests = [
   "定理证明"
 ]
 
+# 首页由区块组成，按这个顺序显示。
 [[sections]]
 id = "about"
 type = "markdown"
@@ -26,3 +27,13 @@ id = "news"
 type = "list"
 title = "动态"
 source = "news.toml"
+
+# 还有其他区块：cards（卡片）、timeline（时间线）、gallery（图库）、posts（文章）、links（按钮）和 embed（嵌入代码），每个页面都能用。
+# [[sections]]
+# type = "timeline"
+# title = "教育背景"
+#
+# [[sections.items]]
+# title = "物理学博士"
+# subtitle = "你的大学"
+# date = "2023 – 至今"

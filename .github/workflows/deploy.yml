@@ -1,68 +1,87 @@
-name: Deploy PRISM to GitHub Pages
+# Publishes your website on GitHub Pages after each change. To switch it on, open Settings > Pages of your repository
+# and choose "GitHub Actions" as the source. Nothing in this file has to be changed.
+name: Deploy to GitHub Pages
 
 on:
-  # Push triggers are disabled by default for template users.
-  # Uncomment the lines below to enable automatic deployment on push.
-  # push:
-  #  branches: 
-  #      - main
-  #      - ci
+  push:
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
 
-# One deployment at a time. A running one always finishes.
+# One deployment at a time. A running one always finishes, and other branches do not push a waiting one out.
 concurrency:
-  group: pages
+  group: pages-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
-  build:
+  settings:
+    name: See whether GitHub Pages is switched on
+    if: github.event_name == 'workflow_dispatch' || github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pages: read
+    outputs:
+      is-on: ${{ steps.source.outputs.is-on }}
+    steps:
+      - id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if answer=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type 2>&1); then
+            if [ "$answer" = workflow ]; then echo 'is-on=true' >> "$GITHUB_OUTPUT"; exit; fi
+          elif [[ "$answer" != *'HTTP 404'* ]]; then
+            echo "$answer"
+            echo '::error::GitHub did not answer, so your change is not online yet. Wait a little, then choose "Re-run all jobs".'
+            exit 1
+          fi
+          message="Not published yet. Open $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/settings/pages, choose \"GitHub Actions\" as the source, and run this workflow again."
+          echo "$message" >> "$GITHUB_STEP_SUMMARY"
+          # Websites that are published elsewhere should not get a red cross after every change
+          if [ "$GITHUB_EVENT_NAME" = push ]; then echo "::notice::$message"; exit; fi
+          echo "::error::$message"
+          exit 1
+
+  build:
+    name: Check the content and build the website
+    needs: settings
+    if: needs.settings.outputs.is-on
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       pages: read
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      # Fails when Settings > Pages > Source is not "GitHub Actions"
-      - name: Read the address of the site
-        id: pages
+      - run: npm ci
+      - id: pages
         uses: actions/configure-pages@v6
-
-      - name: Check the content and build the site
-        run: npm run build
+      - run: npm run build
         env:
+          # The folder of the website, such as /my-repo. It is empty with a domain of your own
           PRISM_BASE: ${{ steps.pages.outputs.base_path }}
-
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v5
+      - uses: actions/upload-pages-artifact@v5
         with:
-          path: ./out
+          path: out
+          include-hidden-files: true
 
   deploy:
+    name: Publish
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-
     steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
+      - id: deployment
         uses: actions/deploy-pages@v5

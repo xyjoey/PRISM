@@ -56,10 +56,8 @@ const examples: Record<IssueCode, Example | Example[]> = {
     { wrong: edit(AWARDS, '["History", "Programs"]', '["History"， "Programs"]'), at: AWARDS, line: 'tags = ["History"， "Programs"]' },
   ],
   'toml-backslash': { wrong: edit(AWARDS, 'date = "1980"', 'date = "\\1980"'), right: edit(AWARDS, 'date = "1980"', "date = '\\1980'"), at: AWARDS, line: 'date = "\\1980"' },
-  'toml-duplicate': [
-    { wrong: config('title = "Researcher"', 'title = "Researcher"\ntitle = "Countess"'), at: CONFIG, line: 'title = "Countess"' },
-    { wrong: config('[features]', '[author]\n\n[features]'), at: CONFIG, line: '[author]' },
-  ],
+  'toml-duplicate': { wrong: config('title = "Researcher"', 'title = "Researcher"\ntitle = "Countess"'), at: CONFIG, line: 'title = "Countess"' },
+  'toml-duplicate-block': { wrong: config('[features]', '[author]\n\n[features]'), at: CONFIG, line: '[author]' },
   'encoding': { wrong: edit('content/cv.md', 'Taught', '\uFFFD\uFFFD'), at: 'content/cv.md', line: '�� at home.' },
   'unused-file': [
     { wrong: withFile('content/talks.toml', ''), right: withFile('content_zh/cv.toml', files[CV]), at: 'content/talks.toml' },

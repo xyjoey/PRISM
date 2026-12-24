@@ -2,6 +2,8 @@ type = "card"
 title = "奖项"
 description = "我获得的荣誉与奖项。"
 
+# 每个块是一张卡片，除了下面的字段，还可以有 image、icon、link、links、tags 和 badges。
+# 在上面写 columns = 2，卡片就并排显示。
 [[items]]
 title = "示例奖项"
 subtitle = "颁发机构"

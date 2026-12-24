@@ -8,6 +8,7 @@ research_interests = [
   "Proof of Theorems"
 ]
 
+# The home page is made of sections, in this order.
 [[sections]]
 id = "about"
 type = "markdown"
@@ -27,7 +28,7 @@ type = "list"
 title = "News"
 source = "news.toml"
 
-# More kinds of sections: cards, timeline, gallery, links and embed. They work on every page.
+# More kinds of sections: cards, timeline, gallery, posts, links and embed. They work on every page.
 # [[sections]]
 # type = "timeline"
 # title = "Education"

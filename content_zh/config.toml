@@ -1,6 +1,12 @@
+# 中文页面的设置。这里没写的内容沿用 content/config.toml，主题、语言等整个网站共用的设置也只写在那里。
+# 全部字段的说明：https://github.com/xyjoey/PRISM/wiki/全部字段
+#
+# 以 # 开头的行不起作用。想用某个例子，就删掉它每一行前面的 #。
+
 [site]
 title = "刘嘉乐"
 description = "某某大学博士生个人主页。"
+# 页脚的日期。各种语言都不写这一行时，显示生成网站的那一天。
 last_updated = "2025年11月18日"
 
 [author]
@@ -15,6 +21,13 @@ location_details = [
   "大学路，城市，国家"
 ]
 
+# 中文页面自己的链接
+# [[links]]
+# label = "课题组"
+# url = "https://example.com"
+# icon = "flask-conical"
+
+# 菜单，按这个顺序显示。中文菜单要写完整，不会从 content/config.toml 补上。
 [[navigation]]
 title = "关于我"
 type = "page"
@@ -51,11 +64,24 @@ type = "page"
 target = "cv"
 href = "/cv"
 
+# 博客。把这里和 content/config.toml 里的 # 都删掉就能打开，文章是 content/blog/ 和 content_zh/blog/ 里的文件。
 # [[navigation]]
 # title = "博客"
 # type = "page"
 # target = "blog"
 # href = "/blog"
+
+# 菜单项也可以打开其他网站，或 "/slides/talk.pdf" 这样的文件。每一项都可以有图标。
+# 写上 hidden = true，页面仍然在线，但菜单里不显示。
+# [[navigation]]
+# title = "课题组"
+# type = "link"
+# href = "https://example.com"
+# icon = "flask-conical"
+
+# 页脚
+# [footer]
+# text = "© 刘嘉乐"
 
 # 替换界面上的文字
 # [text]

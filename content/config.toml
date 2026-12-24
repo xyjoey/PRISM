@@ -1,8 +1,16 @@
+# Settings of your website. All fields: https://github.com/xyjoey/PRISM/wiki/All-fields
+# 网站设置，全部字段的中文说明：https://github.com/xyjoey/PRISM/wiki/全部字段
+#
+# A line that starts with # has no effect. To use an example, delete the # in front of each of its lines.
+
 [site]
 title = "Jiale Liu"
 description = "PhD student at the University of Example."
 favicon = "/favicon.svg"
+# The date at the bottom. Without this line, it is the day on which the website was built.
 last_updated = "November 18, 2025"
+# The address of your finished website. RSS, search engines, Google Scholar and previews of shared links need it.
+# url = "https://username.github.io"
 
 [author]
 name = "Jiale Liu"
@@ -11,13 +19,12 @@ name = "Jiale Liu"
 title = "PhD Student"
 institution = "University of Example"
 avatar = "/bio.jpg"
-# avatar_shape = "circle"       # or "rounded", "square"
+# avatar_shape = "circle"       # or "rounded" (as now), "square"
 # avatar_position = "50% 20%"   # which part of a photo that is not square stays visible
-# avatar_link = "/cv"
+# avatar_link = "/cv"           # what a click on the photo opens
 
 [social]
-# Contact information (leave blank or delete to hide)
-
+# The icons under your name, in this order. An empty line shows no icon.
 email = "john.doe@example.com"
 location = "City, Country"
 location_url = "https://maps.google.com"
@@ -29,7 +36,8 @@ google_scholar = "https://scholar.google.com"
 orcid = "https://orcid.org"
 github = "https://github.com"
 linkedin = "https://linkedin.com"
-# Many more work the same way, such as x, bluesky, mastodon, semantic_scholar, dblp, zhihu, wechat, phone and cv
+# Many more work the same way, such as x, bluesky, mastodon, semantic_scholar, dblp, researchgate, zhihu, wechat, phone
+# and cv. Write the address, or only your name or number there.
 
 # Links of your own, with any icon from https://v0.lucide.dev/icons
 # [[links]]
@@ -38,10 +46,9 @@ linkedin = "https://linkedin.com"
 # icon = "flask-conical"
 
 [features]
-# Show a like button on the about page (only remembered in the visitor's browser, not counted)
+# The like button under your photo. It only remembers the click in the visitor's browser and counts nothing.
 enable_likes = true
-
-# Display all subpages on a single page
+# Shows all pages below each other on the home page
 enable_one_page_mode = false
 
 # What you leave out here comes from the theme
@@ -52,23 +59,36 @@ name = "classic"
 # accent = "#1e5aa8"
 # What visitors see first: system (as their device is set), light or dark
 mode = "system"
+# switcher = false      # takes away the button for light and dark
+# font = "georgia"      # or palatino, stix, helvetica, atkinson
+# radius = "medium"     # round corners: none, small, medium or large
+# width = "normal"      # of the page: narrow, normal or wide
+# density = "normal"    # space between things: compact, normal or spacious
+# For everything else, write CSS into the file content/custom.css.
 
+# Other colours in dark mode
+# [theme.dark]
+# accent = "gold"
+
+# Languages. content/ is in the default language, and content_zh/ is the translation into zh.
 [i18n]
+# false for a website in only one language, the default one
 enabled = true
 locales = ["zh", "en"]
 default_locale = "en"
-# "auto" means the locale will be determined by the browser's language setting, "fixed" means the locale will be fixed to the default locale (but can be switched still, if you want to disable, set "enable=false")
+# How the home page opens: "auto" is the language of the visitor's browser, "fixed" is fixed_locale for everyone
 mode = "auto"
 fixed_locale = "en"
-# If true, PRISM will remember user's language preference in browser's localStorage
+# Remembers which language a visitor chose
 persist = true
-# Show a language switcher on the top right corner
+# Shows the button for the language at the top
 switcher = true
 
 [i18n.labels]
 zh = "中文"
 en = "English"
 
+# The menu, in this order. Each page is a file in content/: target = "cv" is content/cv.toml.
 [[navigation]]
 title = "About"
 type = "page"
@@ -105,29 +125,31 @@ type = "page"
 target = "cv"
 href = "/cv"
 
-# To open a blog, take the # away here and in content_zh/config.toml. Posts are in content/blog/.
+# A blog. Take the # away here and in content_zh/config.toml. The posts are the files in content/blog/.
 # [[navigation]]
 # title = "Blog"
 # type = "page"
 # target = "blog"
 # href = "/blog"
 
-# A menu entry can also open a file or another website, and have an icon
+# A menu entry can also open another website or a file such as "/slides/talk.pdf". All entries can have an icon.
+# With hidden = true, a page is online but not in the menu.
 # [[navigation]]
 # title = "Lab"
 # type = "link"
 # href = "https://example.com"
 # icon = "flask-conical"
 
+# The bottom of the page
 # [footer]
 # text = "© Jiale Liu"
-# show_date = true
-# show_prism = true
+# show_date = true      # last_updated from above
+# show_prism = true     # "Built with PRISM"
 
 # Other words for the interface
 # [text]
 # profile.like = "Say hi"
 
-# Code for the head of every page, such as visitor statistics
+# Code for the head of every page, such as visitor statistics. It can also be in the file content/head.html.
 # [head]
 # html = """<script defer src="https://example.com/count.js"></script>"""

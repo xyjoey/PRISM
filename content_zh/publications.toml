@@ -4,6 +4,7 @@ description = "我的研究成果列表。"
 source = "publications.bib"
 
 # 列表的排序、分组、筛选等选项沿用 content/publications.toml，写在这里则只影响中文页面。
+# 每个选项的说明：https://github.com/xyjoey/PRISM/wiki/论文
 
 # 按钮的中文名称。这里没写的内容（如图标）沿用 content/publications.toml。
 [[buttons]]

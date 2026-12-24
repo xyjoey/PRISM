@@ -4,7 +4,7 @@ description: 一篇示例文章，展示可以写哪些内容。
 tags: [笔记]
 ---
 
-一篇文章就是 `content_zh/blog/` 里的一个文本文件。文件名就是网址：`hello-world.md` 的网址是 `/blog/hello-world`。**翻译：**和 `content/blog/` 里的原文用同一个文件名，没写的设置（例如日期）沿用原文。还没写完时，在开头加上 `draft: true`，这样只有预览里看得到。
+一篇文章就是 `content_zh/blog/` 里的一个文本文件。文件名就是网址的最后一段：`hello-world.md` 的网址以 `/blog/hello-world` 结尾。**翻译：**和 `content/blog/` 里的原文用同一个文件名，没写的设置（例如日期）沿用原文。还没写完时，在开头加上 `draft: true`，这样只有预览里看得到。
 
 ## 文字
 

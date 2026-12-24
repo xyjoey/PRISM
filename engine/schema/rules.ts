@@ -41,6 +41,11 @@ const siteRules = {
     en: '“{text}” was already used above, so delete one of the two.',
     zh: '“{text}”在上面已经出现过，请删掉其中一处。',
   },
+  'toml-duplicate-block': {
+    severity: 'error',
+    en: 'The block {text} is already further up, so move the lines below this one to the end of that block, and delete this line.',
+    zh: '上面已经有 {text} 这个块，请把这一行下面的内容移到那个块的末尾，再删掉这一行。',
+  },
   'encoding': {
     severity: 'warning',
     en: 'Some characters are garbled, so open the original file and save it as “UTF-8”.',

@@ -1,3 +1,4 @@
+# 按这个顺序显示，请把最新的放在最前面。content 里可以用 Markdown：[文字](https://example.com) 是链接。
 [[news]]
 date = "2025-11"
 content = "我们的工作被顶级期刊接收了 🎉"

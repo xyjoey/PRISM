@@ -1,0 +1,35 @@
+# Publishes docs/wiki. Only for PRISM itself, and skipped in all other repositories.
+name: Wiki
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - docs/wiki/**
+      - .github/publish-wiki.sh
+      - .github/workflows/wiki.yml
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: wiki
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'xyjoey/PRISM'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      # The Wiki belongs to the contents of the repository
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Copy docs/wiki to the Wiki
+        run: .github/publish-wiki.sh docs/wiki "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.wiki.git" "Update from ${GITHUB_SHA::7}"
+        env:
+          TOKEN: ${{ github.token }}

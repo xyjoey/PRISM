@@ -13,7 +13,7 @@ export interface TomlFile {
 }
 
 export interface TomlProblem {
-  code: 'toml-syntax' | 'toml-open-text' | 'toml-quotes' | 'toml-backslash' | 'toml-duplicate';
+  code: 'toml-syntax' | 'toml-open-text' | 'toml-quotes' | 'toml-backslash' | 'toml-duplicate' | 'toml-duplicate-block';
   line: number;
   params: Record<string, string>;
 }
@@ -36,7 +36,7 @@ function explain(text: string, error: TomlError): TomlProblem {
 
   if (/[“”„‘’「」『』＂＝，［］]/.test(params.text)) return { code: 'toml-quotes', line, params };
   if (isOpenText) return { code: 'toml-open-text', line, params };
-  if (error.message.includes('redefine')) return { code: 'toml-duplicate', line, params };
+  if (error.message.includes('redefine')) return { code: params.text.startsWith('[') ? 'toml-duplicate-block' : 'toml-duplicate', line, params };
   if (error.message.includes('escape')) return { code: 'toml-backslash', line, params };
   return { code: 'toml-syntax', line, params };
 }

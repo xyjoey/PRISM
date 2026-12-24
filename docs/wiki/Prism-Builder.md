@@ -1,0 +1,55 @@
+**English** · [中文](可视化编辑器)
+
+Prism Builder is the visual editor of PRISM. You fill in forms on the left and see your website on the right. It writes the same text files that you could also edit yourself.
+
+## Online or on your computer
+
+| | Online | On your computer |
+| --- | --- | --- |
+| Open it | [prism-builder.jialeliu.com](https://prism-builder.jialeliu.com) | `npm run builder` in the folder of your website |
+| You need | a browser | [Node.js](Quick-start#3-on-your-computer) |
+| Your content is | in this browser, until you download it | in the folders `content/` and `public/` |
+| You publish | the zip file of the finished website | with git, or whatever you use for this folder |
+
+Online, nothing is sent to a server except the DOI or arXiv number of a paper that you look up. Your work stays in this one browser and is lost when you delete its data, so select **Save a copy** now and then. This zip file holds everything, drafts included, and **Open** brings it back on any computer. If the Builder first asks for your name there, choose **Look at the example first**, and then **Open**.
+
+On your computer, the Builder opens only with the address that `npm run builder` shows, because that address contains a key. Close it with Ctrl+C in the terminal.
+
+## The first five minutes
+
+1. Fill in your name, position, university and e-mail, choose a photo, and select **Create my website**. This removes all example content. To look around first, choose **Look at the example first**.
+2. **Next steps** shows what is still missing: a text about yourself, a paper, your links.
+3. Click on anything in the preview to edit it. The buttons above the preview show your website as on a phone, and in light and dark.
+
+Everything can be undone with the arrows at the top, or with Ctrl+Z (Command+Z on a Mac). Changes are saved by themselves.
+
+## Where to find things
+
+| On the left | What you do there |
+| --- | --- |
+| **About you** | Name, photo, e-mail, profiles, research interests |
+| **Pages** | Everything on the menu. Select **+** for a new page, and drag pages into another order |
+| **Look** | Theme, colours, fonts, light and dark, your own CSS |
+| **Co-authors** | Homepages, so that names in your papers become links |
+| **Pictures and files** | Upload pictures, PDFs and slides, and find those that nothing uses |
+| **Languages** | Add a second language. Tabs above each form then lead from one language to the other |
+| **Site settings** | Site title and address, footer, wording, badges, visitor statistics |
+| **To check** | Mistakes in your content, in plain words. A click leads to the right place |
+
+**A new page.** Select **+** next to **Pages** and choose what the page is for, such as Projects, Talks or Teaching. **Hide page** takes a page off the menu and keeps its content.
+
+**Sections.** The home page and all other pages are made of sections, such as text, papers, cards or a timeline. Select **Add section**, and drag sections into the order that you like.
+
+**Papers.** Paste a DOI, an arXiv number, a link or BibTeX below **Add a paper**, and select **Find**. In the form of a paper you can add buttons for the PDF, the slides or the code, upload files for them, and choose **Add your own** for a button that PRISM does not have. The star puts a paper on the home page.
+
+**Posts.** Add **Your own page: Blog**, then select **New post**. A post starts as a draft. Turn **Draft** off when everybody may read it.
+
+## Put the website online
+
+Online, select **Download website**. The Builder then shows the steps for GitHub, Cloudflare and other web space, and [Publishing](Publishing#upload-a-finished-website) explains them in more detail. Keep the zip file: when you want to change something, open it again in the Builder, on this or any other computer. **Download changes** then gives you only the files that are new or different. The content is inside the zip file, in `prism/source.zip`, and so anyone can download it from your website. Drafts are left out.
+
+On your computer, the files are in the folder already. Commit and push them, or run `npm run build` as described in [Files and commands](Files-and-commands#commands).
+
+## Together with an editor or an AI agent
+
+You can edit the same folder with other programs while the Builder is open. It takes over their changes. If you and another program change the same file at the same moment, it asks which version you want to keep.

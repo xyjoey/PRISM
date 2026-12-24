@@ -2,6 +2,8 @@ type = "card"
 title = "Awards"
 description = "Honors and awards I have received."
 
+# Each block is a card. Besides these fields, it can have image, icon, link, links, tags and badges.
+# With columns = 2 above, cards stand next to each other.
 [[items]]
 title = "Example Award"
 subtitle = "Organization"

@@ -1,30 +1,49 @@
 # CHANGELOG
 
 ## v2.0.0 (unreleased)
-- Papers can have buttons for their PDF, slides, video, arXiv page and URL, next to DOI and Code. Write `pdf = {my-paper.pdf}` in `publications.bib` and put the file into `public/pdf/`, or write a web address.
-- You can add buttons of your own to papers, with your own name and an icon: any Lucide icon, an emoji or an image. Define them with `[[buttons]]` in `content/publications.toml`. The same block changes the text or icon of the buttons that PRISM has already.
-- PRISM has an optional blog, with tags, drafts, a table of contents, translations and RSS. Take away the `#` in front of its menu entry in `content/config.toml` and write your posts into `content/blog/`.
-- Markdown can hold tables, footnotes, task lists, formulas, coloured code and pictures with captions, on all pages. Bold and italic text works next to Chinese, Japanese and Korean marks. Links to pages of your own site open in the same tab.
-- With `url` below `[site]`, the site gets a `sitemap.xml` and `robots.txt` for search engines.
-- Names of co-authors can be links to their homepages. List them in `content/collaborators.toml`.
-- Papers that are not published yet can show a status, such as `status = {under-review}`.
+
+PRISM 2 is a new version from the ground up. Your content files stay valid. [Move from PRISM 1](https://github.com/xyjoey/PRISM/wiki/Move-from-PRISM-1) shows how to take them over, together with most changes that you made in the code. If your website is a fork, do not use **Sync fork > Discard commits** for this, because that deletes your content.
+
+### New ways to work
+- [Prism Builder](https://prism-builder.jialeliu.com) edits your website in the browser, online without an account or on your computer with `npm run builder`. A downloaded website can be opened and changed again.
+- `npm run check` names mistakes with file, line, and what to do. A website with a serious mistake is not published.
+- `npm run upgrade` brings later versions and leaves your content alone. `npm run migrate` takes over a PRISM 1 website.
+- The website works in every folder and at every address without a setting. PRISM no longer uses Next.js, and builds the example website in a few seconds.
+- The documentation is in the [Wiki](https://github.com/xyjoey/PRISM/wiki), in English and Chinese.
+
+### Papers
+- Buttons for PDF, slides, video, arXiv and the publisher's page, next to DOI and code. Add your own with `[[buttons]]`, with any name and icon.
+- Links to the homepages of co-authors, from `content/collaborators.toml`.
+- Badges, such as `badges = {Best Paper, Oral}`, and a status for papers that are not published yet, such as `status = {under-review}`.
+- Options for order, headings by year or type, filters, numbers, pictures, long lists of authors and short names of venues.
+- With `paper_pages = true`, a page for each paper that Google Scholar can find.
+- All common BibTeX and BibLaTeX is understood. A paper with a mistake is left out with a warning, and the others are shown. The search also finds keywords, and books without authors show their editors.
 - The BibTeX that visitors copy is your own text, without the fields that only PRISM uses.
-- PRISM reads all common BibTeX: field names in any letter case, `@string`, `crossref`, parentheses, comments, LaTeX accents and short formulas, and the field names of BibLaTeX. A paper with a mistake in it is left out with a warning, and the others are shown.
-- Your name is only highlighted where it is the whole name. Add other spellings with `aliases` in `[author]`.
-- Lists of papers have options for order, headings, filters, numbers, pictures, long author lists and short venues. The search also finds keywords, and the address keeps search and filters. Books without authors show their editors.
-- Papers can have badges, such as `badges = {Best Paper, Oral}`.
-- With `paper_pages = true`, each paper gets a page of its own that Google Scholar can find.
-- Choose one of five themes in `[theme]` of `content/config.toml`: classic, paper, modern, blackboard and iris. You can also set your own colours, fonts, corners, page width and spacing, and whether visitors start in light or dark mode.
-- Your own CSS goes into `content/custom.css`.
-- Text is easier to read in light and dark mode, and links in the accent colour are darker for that. Long names no longer push the menu button off the screen of a phone.
-- Printed pages are black on white, without the menu.
-- Every page can have `[[sections]]`, not only the homepage. New kinds of sections are cards, timeline, gallery, links and embed. Papers in a section can be chosen by keyword, type and year.
-- Cards can have a picture, a link, buttons, and up to three columns.
-- Many more links for your profile, such as Bluesky, Mastodon, Semantic Scholar, DBLP and WeChat, and `[[links]]` for your own.
-- The photo can be round, square or a link. Position and institution can have several lines and links, and research interests can be links.
-- Menu entries can have an icon, be hidden, and open files and other websites. The bottom of the page, the words of the interface and code for the head of the page can be set in `config.toml`.
-- A translated page only needs the fields that are different. The others come from `content/`.
-- Based on #16 by [@virgiling](https://github.com/virgiling), thank you!
+- Your name stands out only where it is the whole name. Add other spellings with `aliases`.
+
+### Pages
+- Every page can have `[[sections]]`: text, papers, lists, cards, timelines, galleries, posts, buttons, and code from other websites, such as maps and videos.
+- An optional blog with tags, drafts, a table of contents, translations and RSS.
+- Tables, footnotes, task lists, formulas, coloured code and pictures with captions in all texts.
+- Cards can have a picture, a link, buttons, tags, and up to three columns.
+- Components of your own in `custom/sections/`, for people who write React.
+
+### Look
+- Five themes in light and dark: classic, paper, modern, blackboard and iris. Set your own colours, font, corners, width and spacing in `[theme]`, and write CSS into `content/custom.css`.
+- Texts are easier to read in light and dark mode, long names fit on phones, and printed pages are black on white without the menu.
+
+### Profile, menu and footer
+- Many more profiles, such as Bluesky, Mastodon, Semantic Scholar, DBLP, Zhihu and WeChat, and links of your own with `[[links]]`.
+- The photo can be round or square, show another part, and be a link. Position, institution and research interests can have links.
+- Menu entries can have an icon, be hidden, and open files and other websites.
+- The footer, the words of the interface, and code for the head of every page are settings in `content/config.toml`.
+
+### Languages and search engines
+- Each language has addresses of its own, such as `/zh/cv`, so you can send a link to one of them.
+- A translation needs only what is different. Everything else comes from `content/`.
+- With `url` below `[site]`, the website gets a `sitemap.xml` and `robots.txt`.
+
+Thanks to [@virgiling](https://github.com/virgiling), whose pull request [#16](https://github.com/xyjoey/PRISM/pull/16) is the origin of the PDF and slides buttons, the links to co-authors and the paper status, and to everybody who sent ideas and reported problems.
 
 ## v1.3.4 on Dec 23, 2026
 - Fixed avatar, publication previews, and favicon returning 404 when deployed under a `basePath` (e.g., `username.github.io/repo`).
