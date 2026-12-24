@@ -1,6 +1,9 @@
 // Takes the website of the Builder out as a zip file, and back in. Failures are a BundleError with a note for the user.
-import { BundleError, openBundle, packProject, type Manifest, type Note, type Project } from '../bundle/index.ts';
-import { isContentText } from '../bundle/project.ts';
+import { BundleError, openBundle, packProject, type Manifest, type Note, type Opened, type Project } from '../bundle/index.ts';
+import { limit } from '../bundle/open.ts';
+import { isContentText, withPlainNames } from '../bundle/project.ts';
+import { writeZip } from '../bundle/zip.ts';
+import type { Locale } from '../migrate/findings.ts';
 import type { PackRequest, PackResult, Packed } from './pack.worker.ts';
 
 /** The files as the Builder keeps them */
@@ -15,6 +18,15 @@ export interface OpenedFiles {
   online?: Manifest;
   /** What was found, and what the user should know */
   notes: Note[];
+  /** What became of a website from PRISM 1 */
+  moved?: Moved;
+}
+
+export interface Moved {
+  /** The report as Markdown */
+  report: Record<Locale, string>;
+  /** The report as files, with the old code that it names */
+  saveReport: () => void;
 }
 
 /** Browsers recognise all other pictures without help. */
@@ -41,11 +53,33 @@ function save(name: string, zip: Uint8Array) {
   setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
 }
 
-export async function openZip(zip: Blob): Promise<OpenedFiles> {
-  const { found, project, manifest, notes } = await openBundle(new Uint8Array(await zip.arrayBuffer()));
-  const assets = Object.fromEntries(Object.entries(project.binaries).map(([path, bytes]) => [path, { size: bytes.length, blob: new Blob([bytes as BlobPart], { type: typeOf(path) }) }]));
+function toStored({ files, binaries }: Project): StoredFiles {
+  const assets = Object.fromEntries(Object.entries(binaries).map(([path, bytes]) => [path, { size: bytes.length, blob: new Blob([bytes as BlobPart], { type: typeOf(path) }) }]));
+  return { texts: files, assets };
+}
 
-  return { files: { texts: project.files, assets }, online: manifest, notes: [found, ...notes] };
+async function moveRepository(repository: NonNullable<Opened['repository']>): Promise<{ project: Project; moved: Moved }> {
+  // Large, and few people need it
+  const { describeReport, isMade, migrate } = await import('../migrate/index.ts');
+  const list = [...repository].filter(([path]) => !isMade(path));
+  limit(list.map(([, file]) => file));
+  const { files, publicFiles, report } = migrate(Object.fromEntries(await Promise.all(list.map(async ([path, file]) => [path, await file.read()] as const))));
+
+  const [own, oldCode] = [true, false].map((isOwn) => Object.entries(files).filter(([path]) => isContentText(path) === isOwn));
+  const project = withPlainNames({ files: Object.fromEntries(own), binaries: Object.fromEntries(Object.entries(publicFiles).map(([path, bytes]) => [`public/${path}`, bytes])) });
+  const texts = { en: describeReport(report, 'en'), zh: describeReport(report, 'zh') };
+  const encoder = new TextEncoder();
+  const saveReport = () => save('migration-report.zip', writeZip(Object.fromEntries([['MIGRATION.md', texts.en], ['MIGRATION_cn.md', texts.zh], ...oldCode].map(([path, text]) => [path, encoder.encode(text)]))));
+
+  return { project, moved: { report: texts, saveReport } };
+}
+
+export async function openZip(zip: Blob): Promise<OpenedFiles> {
+  const { found, project, manifest, notes, repository } = await openBundle(new Uint8Array(await zip.arrayBuffer()));
+  if (!repository) return { files: toStored(project), online: manifest, notes: [found, ...notes] };
+
+  const { project: next, moved } = await moveRepository(repository);
+  return { files: toStored(next), notes, moved };
 }
 
 /** The finished website, or only what is different from the one that is online. */

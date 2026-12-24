@@ -5,6 +5,8 @@ import { BundleError, notesAbout, type Note } from './notes.ts';
 import { isContentText, isUserFile, withPlainNames, type Project } from './project.ts';
 import { listZip, type PackedFile } from './unzip.ts';
 
+type Files = Map<string, PackedFile>;
+
 export interface Opened {
   /** What it is: "site", "project", "repository" or "old-repository" */
   found: Note;
@@ -13,6 +15,8 @@ export interface Opened {
   manifest?: Manifest;
   /** What the user should know. Show them with describeNote(). */
   notes: Note[];
+  /** Everything in an old repository, for migrate() */
+  repository?: Files;
 }
 
 const CONFIG = 'content/config.toml';
@@ -22,8 +26,6 @@ const MB = 1024 * 1024;
 
 /** Packed folders of developers are full of other links. */
 const LINK_THAT_MATTERS = /^(?!.*node_modules\/)(.*\/)?(content(_[\w-]+)?|public|custom)(\/|$)/;
-
-type Files = Map<string, PackedFile>;
 
 const read = async (file: PackedFile) => new TextDecoder().decode(await file.read());
 
@@ -171,7 +173,7 @@ async function openRepository(files: Files, notes: Note[]): Promise<Opened> {
   const isOld = !files.has('engine/cli.mjs') && [...files.keys()].some((path) => /^(src|app)\/|^next\.config\.\w+$/.test(path));
   const code = files.has('engine/cli.mjs') ? 'repository' : isOld ? 'old-repository' : 'project';
 
-  return { found: { code }, project, manifest, notes };
+  return { found: { code }, project, manifest, notes, ...(isOld && { repository: files }) };
 }
 
 /** Says what else it could be. */

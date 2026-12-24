@@ -9,7 +9,7 @@ You have PRISM 1 if your copy has a folder `src/`.
 ## In the browser
 
 1. Open your repository on GitHub and choose **Code > Download ZIP**.
-2. Open [Prism Builder](https://prism-builder.jialeliu.com) and choose **Look at the example first**. Then select **Open** at the top, and choose the zip file. You do not have to unpack it.
+2. Open [Prism Builder](https://prism-builder.jialeliu.com) and select **Open its zip file**. Choose the zip file, which you do not have to unpack. If the Builder shows a website already, select **Open** at the top.
 3. Read the list of what was taken over and what needs a look. Then look through your pages.
 4. Select **Download website** and [put it online](Publishing#upload-a-finished-website), or select **Save a copy** to continue later.
 

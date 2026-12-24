@@ -10,7 +10,7 @@ import { assetAddress, useStudio } from './studio.ts';
 import { exampleFor } from './words.ts';
 
 /** Asks for the few things that a first website needs, and takes out the example content. */
-export default function Welcome({ onClose, onLocale }: { onClose: () => void; onLocale: () => void }) {
+export default function Welcome({ onClose, onLocale, onOpen }: { onClose: () => void; onLocale: () => void; onOpen: (zip: File) => void }) {
   const { files, locale, t, edit, setLanguage, show } = useStudio();
   const [chosen, setMode] = useState<string>();
   const mode = chosen ?? locale;
@@ -52,6 +52,7 @@ export default function Welcome({ onClose, onLocale }: { onClose: () => void; on
         }}
       >
         <p className="note">{t('welcomeText')} <button type="button" className="link" onClick={onLocale}>{t('interfaceLanguage')}</button></p>
+        <p className="note">{t('haveSite')} <FileButton className="link" accept=".zip" onFile={onOpen}>{t('openSite')}</FileButton></p>
         <div className="fields">
           <Field label={t('siteLanguage')}>
             <Segments label={t('siteLanguage')} value={mode} onChange={setMode} choices={[{ value: 'en', name: t('onlyEnglish') }, { value: 'zh', name: t('onlyChinese') }, { value: 'both', name: t('bothLanguages') }]} />

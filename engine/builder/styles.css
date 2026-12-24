@@ -1486,6 +1486,34 @@ li[data-dragged] > * {
   margin-top: 0.75rem;
 }
 
+.report {
+  margin-top: 14px;
+  overflow-wrap: anywhere;
+}
+
+.report h3 {
+  margin: 18px 0 6px;
+}
+
+.report ul {
+  margin: 0;
+  padding-left: 20px;
+  list-style: disc;
+}
+
+.report li {
+  margin-bottom: 7px;
+}
+
+.report li[data-inner] {
+  margin-left: 18px;
+  list-style: circle;
+}
+
+.report code {
+  font-size: 0.88em;
+}
+
 .publish {
   display: grid;
   gap: 9px;

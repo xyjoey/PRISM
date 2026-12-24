@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Redo2, Undo2 } from 'lucide-react';
 import { useStore } from 'zustand';
 import type { Locale } from '../../schema/index.ts';
@@ -16,7 +16,7 @@ import LookPanel from './LookPanel.tsx';
 import Preview from './Preview.tsx';
 import Rail from './Rail.tsx';
 import { StudioContext, type Studio, type View } from './studio.ts';
-import TransferButtons from './TransferButtons.tsx';
+import TransferButtons, { type Opener } from './TransferButtons.tsx';
 import { ClashDialog, RefusedDialog } from './Trouble.tsx';
 import { useRender } from './useRender.ts';
 import Welcome from './Welcome.tsx';
@@ -49,6 +49,7 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
   const [message, setMessage] = useState<{ text: string; key: number } | null>(null);
   const [pane, setPane] = useState<'contents' | 'edit' | 'preview'>('edit');
   const [welcome, setWelcome] = useState(() => isTemplate(files));
+  const opener = useRef<Opener>(null);
 
   const t = useMemo(() => translator(locale), [locale]);
   const languages = useMemo(() => languagesOf(files), [files]);
@@ -209,7 +210,7 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
           </div>
           <div className="row end">
             <button type="button" className="quiet" lang={locale === 'zh' ? 'en' : 'zh'} onClick={switchLocale}>{t('interfaceLanguage')}</button>
-            <TransferButtons onOpen={(opened) => session.change(t('openProject'), opened)} />
+            <TransferButtons ref={opener} onOpen={(opened) => session.change(t('openProject'), opened)} />
           </div>
         </header>
         <Rail />
@@ -237,7 +238,10 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
           {(['contents', 'edit', 'preview'] as const).map((name) => <button type="button" key={name} aria-pressed={pane === name} onClick={() => setPane(name)}>{t(name)}</button>)}
         </nav>
 
-        {welcome && <Welcome onClose={() => setWelcome(false)} onLocale={switchLocale} />}
+        {welcome && <Welcome onClose={() => setWelcome(false)} onLocale={switchLocale} onOpen={(file) => {
+          setWelcome(false);
+          opener.current?.open(file);
+        }} />}
         {clashes.length > 0 && <ClashDialog key={clashes[0].path} clash={clashes[0]} mine={getFile(files, clashes[0].path)} onChoose={(choice) => session.resolve(clashes[0].path, choice)} />}
         {refusal && (
           <RefusedDialog

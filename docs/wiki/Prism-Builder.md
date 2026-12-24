@@ -11,7 +11,7 @@ Prism Builder is the visual editor of PRISM. You fill in forms on the left and s
 | Your content is | in this browser, until you download it | in the folders `content/` and `public/` |
 | You publish | the zip file of the finished website | with git, or whatever you use for this folder |
 
-Online, nothing is sent to a server except the DOI or arXiv number of a paper that you look up. Your work stays in this one browser and is lost when you delete its data, so select **Save a copy** now and then. This zip file holds everything, drafts included, and **Open** brings it back on any computer. If the Builder first asks for your name there, choose **Look at the example first**, and then **Open**.
+Online, nothing is sent to a server except the DOI or arXiv number of a paper that you look up. Your work stays in this one browser and is lost when you delete its data, so select **Save a copy** now and then. This zip file holds everything, drafts included, and **Open** brings it back on any computer. If the Builder first asks for your name there, choose **Open its zip file** at the top of that window.
 
 On your computer, the Builder opens only with the address that `npm run builder` shows, because that address contains a key. Close it with Ctrl+C in the terminal.
 
