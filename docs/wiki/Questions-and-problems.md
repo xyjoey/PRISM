@@ -36,7 +36,7 @@ If your question is not here, ask in the [discussions](https://github.com/xyjoey
 
 **How do I count visitors, or show a map of them?** See [Visitor statistics](Menu-footer-and-wording#visitor-statistics).
 
-**Can everybody see my drafts?** They are not on the website. If your repository on GitHub is public, people can find them there.
+**Can everybody see my drafts?** Their text is not on the website, but the pictures and files that they use are. If your repository on GitHub is public, people can find them there.
 
 ## On your computer
 

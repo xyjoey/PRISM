@@ -8,7 +8,7 @@ A PRISM website is a folder of files. Any service that can show files on the web
 | The zip file from PRISM Builder | [Upload it](#upload-a-finished-website) to GitHub or Cloudflare |
 | Web space at your university | [Copy the folder](#any-other-web-space) there |
 
-What you publish is public. A website that you download from PRISM Builder also carries your content along, in the file `prism/source.zip`, so that the Builder can open it again. Comments in your files and hidden pages are in there, too. Drafts of posts are not.
+What you publish is public. A website that you download from PRISM Builder also carries your content along, in the file `prism/source.zip`, so that the Builder can open it again. Comments in your files and hidden pages are in there, too. Drafts of posts are not, but the pictures and files that they use are part of the website, like everything in `public/`.
 
 ## GitHub Pages
 

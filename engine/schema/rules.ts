@@ -405,6 +405,16 @@ const siteRules = {
     en: 'The post has no date that PRISM can sort by and comes last, so write one such as date: 2025-11-18 between the --- lines at the top.',
     zh: '文章没有有效日期，将排在最后，请在开头的两行 --- 之间添加日期，例如 date: 2025-11-18。',
   },
+  'post-future': {
+    severity: 'hint',
+    en: 'This date is in the future, but the post is public already, so write draft: true if it should wait.',
+    zh: '日期晚于今天，但文章已经公开，如需延后发布，请设置 draft: true。',
+  },
+  'post-draft-files': {
+    severity: 'hint',
+    en: 'Everything in public/ is on the finished site, also the files of drafts such as “{value}”, so add them later if nobody may see them yet.',
+    zh: 'public/ 中的文件全部公开，包括草稿使用的“{value}”，如需保密，请在发布文章时再添加。',
+  },
   'post-paper': {
     severity: 'warning',
     en: 'No paper has the key “{key}”, so take it out, or write the key that stands behind @article{ or another type in your .bib file.',

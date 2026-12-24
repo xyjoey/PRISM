@@ -44,7 +44,7 @@ Everything can be undone with the arrows at the top, or with Ctrl+Z (Command+Z o
 
 **Posts.** Add **Your own page: Blog**, then select **New post**.
 
-- Pictures, videos and other files can be pasted or dropped into the text. **Insert** adds formulas, code, tables, boxes and videos.
+- Pictures, videos and other files can be pasted or dropped into the text. Text from web pages, Word and Google Docs keeps its headings, lists, tables and formulas. **Insert** adds formulas, code, tables, boxes and videos.
 - **More about this post** has the summary, picture, co-authors and related papers.
 - A post is a draft until you select **Publish**. **Publish** and **Back to draft** change only the language that is open. Visitors read the original until its translation is published.
 - While you translate, **Original** shows the original next to your text.
@@ -57,7 +57,7 @@ Everything can be undone with the arrows at the top, or with Ctrl+Z (Command+Z o
 
 ## Put the website online
 
-Online, select **Download website**. The Builder then shows the steps for GitHub, Cloudflare and other web space, and [Publishing](Publishing#upload-a-finished-website) explains them in more detail. Keep the zip file: when you want to change something, open it again in the Builder, on this or any other computer. **Download changes** then gives you only the files that are new or different. The content is inside the zip file, in `prism/source.zip`, and so anyone can download it from your website. Drafts are left out.
+Online, select **Download website**. The Builder then shows the steps for GitHub, Cloudflare and other web space, and [Publishing](Publishing#upload-a-finished-website) explains them in more detail. Keep the zip file: when you want to change something, open it again in the Builder, on this or any other computer. **Download changes** then gives you only the files that are new or different. The content is inside the zip file, in `prism/source.zip`, and so anyone can download it from your website. Drafts are left out, but not the pictures and files that they use.
 
 On your computer, the files are in the folder already. Commit and push them, or run `npm run build` as described in [Files and commands](Files-and-commands#commands).
 

@@ -3,7 +3,7 @@ import { checkFields } from './check-fields.ts';
 import { checkLanguages } from './check-languages.ts';
 import { checkAddresses, checkMenu } from './check-menu.ts';
 import { checkLinks, checkPage } from './check-pages.ts';
-import { checkPosts, checkSiteAddress, findUnusedBlogs } from './check-posts.ts';
+import { checkDraftFiles, checkPosts, checkSiteAddress, findUnusedBlogs } from './check-posts.ts';
 import { checkCustomCss } from './check-theme.ts';
 import { configSchema, translatedConfigSchema } from './config.ts';
 import type { Issue, Report } from './issue.ts';
@@ -98,6 +98,7 @@ function checkSite(site: Site) {
     checkLinks(site, file, people, collaboratorsSchema, '');
   }
 
+  checkDraftFiles(site);
   checkSiteAddress(site);
   checkLeftovers(site, findUnusedBlogs(site));
 }
