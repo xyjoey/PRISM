@@ -4,7 +4,7 @@ An academic homepage, made from text files. Most requests are content edits: cha
 
 ## Commands
 
-- `npm run check` lists problems with file and line. Run it after every edit and correct what your edit caused. `node engine/cli.mjs check --format json` prints the same for programs.
+- `npm run check` lists problems with file and line. Run it after every edit and correct what your edit caused. `npm run --silent check -- --format json` prints the same for programs.
 - `npm run dev` shows the website at http://127.0.0.1:3000/ and follows every change.
 - `npm run build` checks the content and writes the website to `out/`. `npm start` shows the result.
 - `npm run builder` opens the visual editor for the owner. It takes over edits that you make at the same time.
