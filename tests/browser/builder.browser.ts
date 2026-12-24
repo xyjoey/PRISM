@@ -463,6 +463,12 @@ describe('in a folder', () => {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
     await page.getByRole('button', { name: '预览' }).click();
     await preview(page).getByText('The Education of a Computer').waitFor();
+
+    await page.getByRole('button', { name: 'PRISM Builder 界面语言' }).click();
+    await page.getByRole('menuitemradio', { name: 'English' }).click();
+    await page.getByRole('button', { name: 'Contents' }).waitFor();
+    await page.reload();
+    await page.getByRole('button', { name: 'Contents' }).waitFor();
   }, { locale: 'zh-CN', viewport: { width: 390, height: 844 } }));
 });
 

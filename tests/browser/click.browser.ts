@@ -190,6 +190,7 @@ async function withBuilder(address: string, steps: (page: playwright.Page, frame
     const frame = page.frameLocator('iframe');
     await frame.getByRole('heading', { name: 'Ada Lovelace' }).waitFor();
     for (const name of address.split('/').filter(Boolean)) await frame.getByText(name, { exact: true }).first().click(name === address ? {} : { modifiers: ['ControlOrMeta'] });
+    if (address) await frame.locator('main h1', { hasText: address.split('/').at(-1) }).waitFor();
     await steps(page, frame);
   } finally {
     await context.close();
@@ -249,6 +250,11 @@ describe('a click in the preview', { concurrency: true }, () => {
     await endsWith(page, 'Two *machines');
     await frame.getByText('Bernoulli numbers').click({ position: { x: 6, y: 8 } });
     await endsWith(page, 'Quantum systems\nBernoulli');
+    await frame.getByText('Charles Babbage').click();
+    await page.locator('[id="content/publications.bib/0/author/1"]:focus').waitFor();
+    await page.keyboard.press('ControlOrMeta+A');
+    await page.keyboard.type('C. Babbage');
+    await frame.getByText('C. Babbage').waitFor();
     await frame.getByText('A letter about looms').click();
     await page.locator('[id="content/news.toml/news/1/content"]:focus').waitFor();
   }));

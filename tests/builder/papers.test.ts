@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, test } from 'node:test';
 import { lookUp, LookupError, readReference } from '../../engine/builder/model/lookup.ts';
-import { addButton, addPapers, findPerson, isSamePaper, joinAuthors, readButtons, readCoauthors, readNames, readPapers, readPeople, removePapers, setHomepage, setPaperField, setPaperSource, setPaperType, sourceOf, splitAuthors } from '../../engine/builder/model/papers.ts';
+import { addButton, addPapers, findPerson, isSamePaper, joinAuthors, readButtons, readCoauthors, readNames, readPapers, readPeople, removePapers, renameAuthor, setHomepage, setPaperField, setPaperSource, setPaperType, sourceOf, splitAuthors } from '../../engine/builder/model/papers.ts';
 import type { ProjectFiles } from '../../engine/builder/model/project.ts';
 import { EditRefused } from '../../engine/builder/model/toml.ts';
 import { example, problemsIn } from './files.ts';
@@ -203,4 +203,15 @@ test('a paper is listed with the full name of its venue', () => {
   const text = '@string{nips = "Advances in Neural Information Processing Systems"}\n@inproceedings{a, title={A}, booktitle = nips}\n@inproceedings{b, title={B}, crossref={v}}\n@proceedings{v, title={The Volume}}\n';
   const [a, b] = readPapers(text);
   assert.deepEqual([a.venue, a.fields.booktitle, b.venue], ['Advances in Neural Information Processing Systems', 'nips', 'The Volume']);
+});
+
+test('an author gets another name in the order in which the file has it', () => {
+  const rename = (raw: string, name: string) => joinAuthors(splitAuthors(raw).map((author) => renameAuthor(author, name) ?? author));
+  assert.equal(rename('Ada Lovelace#*', 'Ada King'), 'Ada King#*');
+  assert.equal(rename('Lovelace, Ada', 'Augusta Ada Lovelace'), 'Lovelace, Augusta Ada');
+  assert.equal(rename('Garcia, Gabriel', 'Gabriel García Márquez'), 'García Márquez, Gabriel');
+  assert.equal(rename('Lovelace, Ada', 'Turing, Alan'), 'Turing, Alan');
+  assert.equal(rename('刘嘉乐', '刘 嘉'), '刘 嘉');
+  // On the way to another name, and more than one name
+  for (const text of ['', '  ', 'Ada and ', 'Ada and Alan']) assert.equal(rename('Ada Lovelace', text), 'Ada Lovelace');
 });

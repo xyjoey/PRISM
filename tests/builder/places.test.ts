@@ -25,7 +25,7 @@ test('a paper is found by its key, and its fields by the names of the form', () 
   const file = 'content/publications.bib';
   const papers = withTexts({
     ...example.texts,
-    [file]: '@article{a/b, title={One}, journal={Journal}, year={2024}, volume={4}, pages={12--18}, note={Note}, eprint={2401.1}}\n@phdthesis{t, title={Two}, school={School}, year=2020}\n@misc{t, title={Three}, editor={Ada}, howpublished={x}}',
+    [file]: '@article{a/b, title={One}, author={Ada and Bob}, journal={Journal}, year={2024}, volume={4}, pages={12--18}, venue_short={JRNL}, note={Note}, eprint={2401.1}}\n@phdthesis{t, title={Two}, school={School}, year=2020}\n@misc{t, title={Three}, editor={Ada}, howpublished={x}}',
   });
   const fieldOf = (origin: Origin, word?: string) => {
     const { paper, field } = placeOf(papers, english, ['publications.bib', ...origin], { word });
@@ -35,6 +35,7 @@ test('a paper is found by its key, and its fields by the names of the form', () 
   assert.deepEqual(fieldOf(['a/b', 0]), [0, 'title']);
   assert.deepEqual(fieldOf(['a/b', 0, 'venue'], 'Journal'), [0, 'journal']);
   assert.deepEqual(fieldOf(['a/b', 0, 'venue'], '2024'), [0, 'year']);
+  assert.deepEqual(fieldOf(['a/b', 0, 'venue'], 'JRNL'), [0, 'venue_short']);
   assert.deepEqual(fieldOf(['a/b', 0, 'description']), [0, 'note']);
   assert.deepEqual(fieldOf(['a/b', 0, 'arxiv']), [0, 'eprint']);
   assert.deepEqual(fieldOf(['a/b', 0, 'volume'], '4'), [0, 'volume']);
@@ -42,6 +43,8 @@ test('a paper is found by its key, and its fields by the names of the form', () 
   assert.deepEqual(fieldOf(['t', 0, 'venue']), [1, 'school']);
   assert.deepEqual(fieldOf(['t', 1, 'venue']), [2, 'year']);
   assert.deepEqual(fieldOf(['t', 1, 'author']), [2, 'editor']);
+  assert.deepEqual(fieldOf(['a/b', 0, 'author', 1]), [0, 'author/1']);
+  assert.deepEqual(originOf(papers, { file, paper: 0, field: 'author/1' }), ['publications.bib', 'a/b', 0, 'author', 1]);
   assert.deepEqual(placeOf(papers, english, ['publications.bib', 'gone', 0, 'title']), { file });
   assert.deepEqual(originOf(papers, { file, paper: 2, field: 'title' }), ['publications.bib', 't', 1, 'title']);
   assert.deepEqual(originOf(papers, { file: 'content/about.toml', path: ['sections', 0] }), ['about.toml', 'sections', 0]);

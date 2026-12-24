@@ -225,6 +225,18 @@ export const splitAuthors = (text = ''): Author[] =>
     return { name: plain(firstNameFirst(raw)), equal: part.includes('#'), corresponding: part.includes('*'), raw };
   });
 
+/** An author with another name. "Lovelace, Ada" keeps its order in the file. Nothing if the text is no single name. */
+export function renameAuthor(author: Author, text: string): Author | undefined {
+  const name = text.replace(/[#*{}\\]/g, '').replace(/\s+/g, ' ').trim();
+  if (!name || /\sand(\s|$)/.test(name)) return undefined;
+  const [last, first, ...others] = author.raw.split(',').map((part) => part.trim());
+  if (!first || others.length > 0 || name.includes(',')) return { ...author, name, raw: name };
+  const [surname, given] = [plain(last), plain(first)];
+  if (name.endsWith(` ${surname}`)) return { ...author, name, raw: `${last}, ${name.slice(0, -surname.length).trim()}` };
+  if (name.startsWith(`${given} `)) return { ...author, name, raw: `${name.slice(given.length).trim()}, ${first}` };
+  return { ...author, name, raw: name };
+}
+
 export const joinAuthors = (authors: Author[]) => authors.map(({ raw, equal, corresponding }) => `${raw}${equal ? '#' : ''}${corresponding ? '*' : ''}`).join(' and ');
 
 const isEastAsian = (text: string) => /^[\p{scx=Han}\p{scx=Hiragana}\p{scx=Katakana}\p{scx=Hangul}·\s]+$/u.test(text);

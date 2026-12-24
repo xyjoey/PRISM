@@ -66,7 +66,7 @@ export default function PaperCard({ paper, options, number, embedded, onKeyword 
                     {paper.page ? <Link href={paper.page} className="hover:text-accent transition-colors">{title}</Link> : title}
                 </h3>
                 <p {...shows(paper, 'author')} className={`${embedded ? "text-sm" : "text-base"} text-neutral-600 dark:text-neutral-500 mb-2`}>
-                    <AuthorNames authors={paper.authors} editors={paper.areEditors} more={paper.moreAuthors} max={maxAuthors} />
+                    <AuthorNames of={paper} authors={paper.authors} editors={paper.areEditors} more={paper.moreAuthors} max={maxAuthors} />
                 </p>
                 <p {...shows(paper, 'venue')} className="text-sm font-medium text-neutral-800 dark:text-neutral-600 mb-3">
                     <PaperVenue paper={paper} short={shortVenues} />

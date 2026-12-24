@@ -23,7 +23,6 @@ const pairs = {
   openFailedText: ['Reload the page. If that does not help, check that your browser lets this page store data.', '请刷新页面。如仍无法打开，请检查浏览器是否允许此页面保存数据。'],
   noKeyTitle: ['Open PRISM Builder from the terminal', '请从终端打开 PRISM Builder'],
   noKeyText: ['For your safety, the address contains a key that changes every time. Run “npm run builder” and open the address that it shows.', '出于安全考虑，地址中包含一个每次更新的密钥。请运行“npm run builder”，并打开终端显示的地址。'],
-  interfaceLanguage: ['中文界面', 'English interface'],
   openProject: ['Open', '打开'],
   saveProject: ['Save a copy', '保存副本'],
   downloadSite: ['Download website', '下载网站'],
@@ -308,6 +307,7 @@ const pairs = {
   corresponding: ['Corresponding author', '通讯作者'],
   homepage: ['Homepage', '主页'],
   homepageOf: ['Homepage of {name}', '{name} 的主页'],
+  authorName: ['Name of {name}', '{name} 的姓名'],
   you: ['you', '你'],
   kind: ['Kind', '类型'],
   venue: ['Journal', '期刊'],
@@ -478,6 +478,8 @@ const pairs = {
   previewFailed: ['The preview is waiting until this is corrected:', '修正以下问题后，预览会继续更新：'],
   previewStopped: ['The preview cannot be drawn. Your content is safe.', '预览无法显示，网站内容不受影响。'],
   clickHint: ['Click anything here to edit it', '点击页面上任何内容进行编辑'],
+  followHint: ['Hold ⌘ or Ctrl and click a link to follow it', '按住 ⌘ 或 Ctrl 点击链接，可打开对应页面'],
+  showPaperPage: ['Show its page', '查看论文页面'],
 
   // Trouble
   refusedTitle: ['This change needs a fresh file', '需要重写文件'],

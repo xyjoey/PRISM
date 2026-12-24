@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import NewTabLink from '@/components/ui/NewTabLink';
 import { useMessages } from '@/lib/i18n/useMessages';
+import { shows, type HasOrigin } from '@/lib/origin';
 import type { Author } from '@/types/publication';
 
 interface AuthorNamesProps {
     authors: Author[];
+    /** The paper, if its names can be edited in the preview */
+    of?: HasOrigin;
     /** Show only so many authors at first, and always the owner of the site */
     max?: number;
     /** There are more authors, but the .bib file does not name them */
@@ -13,7 +16,7 @@ interface AuthorNamesProps {
     editors?: boolean;
 }
 
-export default function AuthorNames({ authors, max, more, editors }: AuthorNamesProps) {
+export default function AuthorNames({ authors, of, max, more, editors }: AuthorNamesProps) {
     const messages = useMessages().publications;
     const [isOpen, setIsOpen] = useState(false);
     const isFirst = (index: number) => !max || max < 1 || index < max;
@@ -25,7 +28,7 @@ export default function AuthorNames({ authors, max, more, editors }: AuthorNames
         <>
             {editors && `${messages.editedBy} `}
             {shown.map(({ author, index }, place) => (
-                <span key={index}>
+                <span key={index} {...shows(of, 'author', index)}>
                     {index > (shown[place - 1]?.index ?? -1) + 1 && '…, '}
                     <span className={`${author.isHighlighted ? 'font-semibold text-accent' : ''} ${author.isCoAuthor ? `underline underline-offset-4 ${author.isHighlighted ? 'decoration-accent' : 'decoration-neutral-400'}` : ''}`}>
                         {author.homepage ? (

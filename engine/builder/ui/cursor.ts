@@ -20,7 +20,7 @@ function inputOf({ file, path = [], paper, field: name }: Place): HTMLElement | 
   const place: Place = { file, path, paper, field: name };
   const places: Place[] = paper === undefined
     ? path.map((_, index) => ({ ...place, path: path.slice(0, path.length - index) }))
-    : [place, { ...place, field: 'title' }];
+    : [place, { ...place, field: name?.split('/')[0] }, { ...place, field: 'title' }];
 
   for (const id of places.map(placeId)) {
     const element = document.getElementById(id);

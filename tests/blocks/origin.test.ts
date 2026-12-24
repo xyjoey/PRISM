@@ -76,7 +76,7 @@ test('every mark in the preview leads to something in the files', () => {
       seen.add(`${kind} ${origin[0].replace(/^.*\./, '')}`);
       if (place.paper !== undefined) {
         const { fields } = readPapers(site.texts[place.file])[place.paper];
-        if (kind === 'from' && !['source', 'post'].includes(String(origin[3]))) assert.ok(fields[place.field!], told);
+        if (kind === 'from' && !['source', 'post'].includes(String(origin[3]))) assert.ok(fields[place.field!.split('/')[0]], told);
       } else if (place.file.endsWith('.toml') || place.path) {
         const file = hasFile(site, place.file) ? place.file : place.file.replace(/^\w+/, 'content');
         const value = valueAt(readTable(site, file), place.path ?? []) ?? valueAt(readTable(site, `content/${origin[0]}`), place.path ?? []);

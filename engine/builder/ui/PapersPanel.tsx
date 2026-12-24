@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, CopyPlus, Star, Tag, Trash2 } from 'lucide-react';
+import { ArrowLeft, CopyPlus, Eye, Star, Tag, Trash2 } from 'lucide-react';
 import type { NewBibEntry } from '../../edit/index.ts';
 import { linkFields } from '../../schema/bibtex.ts';
 import { pageSchemas } from '../../schema/index.ts';
@@ -38,7 +38,8 @@ export default function PapersPanel({ page, paper }: { page: Page; paper?: numbe
 }
 
 function OpenPaper({ page, file, paper }: { page: Page; file: string; paper: Paper }) {
-  const { t, edit, show, tell } = useStudio();
+  const { files, t, edit, show, tell, preview } = useStudio();
+  const [address] = paperAddressesOf(readPapers(files.texts[file]), page.name, [paper]);
   useTop();
   const duplicate = () => {
     const message = t('duplicated', { what: plain(paper.fields.title) });
@@ -51,7 +52,10 @@ function OpenPaper({ page, file, paper }: { page: Page; file: string; paper: Pap
     <>
       <header className="panel-head">
         <button type="button" className="quiet" onClick={() => show({ kind: 'page', page: page.name })}><ArrowLeft size={16} />{t('papers')}</button>
-        <ActionsMenu actions={[{ name: t('duplicate'), icon: CopyPlus, run: duplicate }]} />
+        <div className="row end">
+          {readTable(files, `content/${page.name}.toml`)?.paper_pages === true && <button type="button" className="quiet" onClick={() => preview(address)}><Eye size={16} />{t('showPaperPage')}</button>}
+          <ActionsMenu actions={[{ name: t('duplicate'), icon: CopyPlus, run: duplicate }]} />
+        </div>
       </header>
       <PaperForm page={page.name} file={file} paper={paper} />
     </>

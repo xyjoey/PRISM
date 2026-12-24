@@ -3,7 +3,7 @@ import { Link2, Plus, Trash2, X } from 'lucide-react';
 import { linkFields } from '../../schema/bibtex.ts';
 import { entrySchema, fieldMeta, type EntryField } from '../../schema/index.ts';
 import {
-  addButton, findPerson, joinAuthors, monthNames, monthOf, plain, readButtons, readNames, readPeople, removePapers, sameName, setHomepage, setPaperField, setPaperSource, setPaperType, sourceOf, splitAuthors,
+  addButton, findPerson, joinAuthors, monthNames, monthOf, plain, readButtons, readNames, readPeople, removePapers, renameAuthor, sameName, setHomepage, setPaperField, setPaperSource, setPaperType, sourceOf, splitAuthors,
   venueOfKind, type Author, type Paper,
 } from '../model/papers.ts';
 import { joinBadges, splitBadges } from '../model/badges.ts';
@@ -70,7 +70,7 @@ export default function PaperForm({ page, file, paper }: PaperFormProps) {
         <LongText id={idOf('title')} rows={1} value={fields.title ?? ''} onFocus={focus('title')} onChange={(value) => set(t('title'), 'title', value.replace(/\n/g, ' '))} />
       </Field>
       <Field label={t('authors')} htmlFor={idOf('author')}>
-        <AuthorsEditor id={idOf('author')} value={fields.author ?? ''} onChange={(value) => set(t('authors'), 'author', value)} />
+        <AuthorsEditor id={idOf('author')} value={fields.author ?? ''} onFocus={focus('author')} onChange={(value) => set(t('authors'), 'author', value)} />
       </Field>
 
       <div className="columns">
@@ -160,7 +160,7 @@ function StatusField({ id, value, isKnown, onChange }: { id: string; value: stri
   );
 }
 
-function AuthorsEditor({ id, value, onChange }: { id: string; value: string; onChange: (value: string) => boolean }) {
+function AuthorsEditor({ id, value, onFocus, onChange }: { id: string; value: string; onFocus: () => void; onChange: (value: string) => boolean }) {
   const { files, t, edit } = useStudio();
   const [input, setInput] = useState('');
   const [linking, setLinking] = useState<number | null>(null);
@@ -193,7 +193,19 @@ function AuthorsEditor({ id, value, onChange }: { id: string; value: string; onC
             <>
               <div className="author">
                 {handle}
-                <span className="author-name">{author.name}{isOwn && <small>{t('you')}</small>}</span>
+                <span className="author-name">
+                  <TextInput
+                    id={`${id}/${index}`}
+                    label={t('authorName', { name: author.name })}
+                    value={author.name}
+                    onFocus={onFocus}
+                    onChange={(text) => {
+                      const next = renameAuthor(author, text);
+                      if (next) change(index, next);
+                    }}
+                  />
+                  {isOwn && <small>{t('you')}</small>}
+                </span>
                 <button type="button" className="mark" aria-pressed={author.equal} title={t('equal')} aria-label={`${author.name}: ${t('equal')}`} onClick={() => change(index, { equal: !author.equal })}>#</button>
                 <button type="button" className="mark" aria-pressed={author.corresponding} title={t('corresponding')} aria-label={`${author.name}: ${t('corresponding')}`} onClick={() => change(index, { corresponding: !author.corresponding })}>*</button>
                 <button type="button" className="mark" disabled={isOwn} aria-pressed={Boolean(homepage)} title={t('homepage')} aria-label={t('homepageOf', { name: author.name })} onClick={() => setLinking(linking === index ? null : index)}><Link2 size={15} /></button>

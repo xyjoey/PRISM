@@ -39,7 +39,7 @@ export default function PaperPage({ paper, list }: PaperPageData) {
                     <FormattedBibTeXText nodes={paper.titleNodes} fallback={paper.title} />
                 </h1>
                 <p {...shows(paper, 'author')} className="text-lg text-neutral-600 dark:text-neutral-500 mb-2">
-                    <AuthorNames authors={paper.authors} editors={paper.areEditors} more={paper.moreAuthors} />
+                    <AuthorNames of={paper} authors={paper.authors} editors={paper.areEditors} more={paper.moreAuthors} />
                 </p>
                 <p {...shows(paper, 'venue')} className="text-sm font-medium text-neutral-800 dark:text-neutral-600">
                     <PaperVenue paper={paper} />

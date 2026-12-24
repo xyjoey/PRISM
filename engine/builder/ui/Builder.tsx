@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Redo2, Search, Undo2 } from 'lucide-react';
+import { Globe, Redo2, Search, Undo2 } from 'lucide-react';
 import { useStore } from 'zustand';
 import type { Locale } from '../../schema/index.ts';
 import { changedPaths, getFile, nameIn } from '../model/project.ts';
@@ -14,6 +14,7 @@ import { EditRefused, hasFile, readTable, rewriteFile } from '../model/toml.ts';
 import { fromAddress, toAddress } from '../model/view-address.ts';
 import icon from '../icon.svg';
 import logo from '../logo.svg';
+import ActionsMenu from './ActionsMenu.tsx';
 import FilesPanel from './FilesPanel.tsx';
 import { LanguagesPanel, ProblemsPanel, ProfilePanel, SettingsPanel } from './OtherPanels.tsx';
 import { SkippedDialog } from './ManageDialogs.tsx';
@@ -250,7 +251,6 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
     localStorage.setItem(PREVIEW_KEY, isPreviewHidden ? 'shown' : 'hidden');
     setPreviewHidden(!isPreviewHidden);
   };
-  const switchLocale = () => setLocale(locale === 'zh' ? 'en' : 'zh');
   const studio: Studio = { files, languages, language, setLanguage: setCode, locale, t, view, show, edit, editMany, endStep: session.endStep, refused, round, readOnly: session.readOnly, issues, wanted, goTo, reveal, isPreviewHidden, togglePreview, preview: setShownPage, tell };
   const page = view.kind === 'page' ? menu.find((other) => other.name === view.page && other.link === undefined) ?? menu.find(({ isHome }) => isHome) : undefined;
   const isPost = page?.type === 'blog' && wanted?.file.endsWith('.md') && nameIn(wanted.file).startsWith(`${blogFolder(files, page.name)}/`) && languages.some(({ folder }) => [folder, 'content'].some((each) => hasFile(files, `${each}/${nameIn(wanted.file)}`)));
@@ -300,8 +300,13 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
           </div>
           {isLarge(files) && <button type="button" className="find-all" onClick={() => setSearching(true)}><Search size={16} /><span>{t('searchAll')}</span><kbd>{/Mac|iP/.test(navigator.platform) ? '⌘K' : 'Ctrl K'}</kbd></button>}
           <div className="row end">
-            <button type="button" className="quiet" lang={locale === 'zh' ? 'en' : 'zh'} onClick={switchLocale}>{t('interfaceLanguage')}</button>
             <TransferButtons ref={opener} onOpen={(opened) => session.change(t('openProject'), opened)} />
+            <ActionsMenu
+              label={t('builderLanguage')}
+              icon={Globe}
+              size={18}
+              actions={[{ name: 'English', lang: 'en', isChosen: locale === 'en', run: () => setLocale('en') }, { name: '中文', lang: 'zh', isChosen: locale === 'zh', run: () => setLocale('zh') }]}
+            />
           </div>
         </header>
         <Rail />

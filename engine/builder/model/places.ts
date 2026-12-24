@@ -13,6 +13,7 @@ export interface Place {
   file: string;
   path?: Path;
   paper?: number;
+  /** Of a paper. One of its authors is "author/0". */
   field?: string;
   line?: number;
   /** The word that was pointed at, and how often it stands before it in the same field or paragraph */
@@ -22,16 +23,18 @@ export interface Place {
 
 /** The field of the form that has what the website shows. The website knows some by a common name. */
 function paperField(fields: Record<string, string>, type: string, field: string, word?: string): string {
-  if (word && word === fields.year && field === 'venue') return 'year';
+  const has = (name: string) => word !== undefined && (fields[name]?.split(/[^\p{L}\p{N}]+/u).includes(word) ?? false);
   switch (field) {
-    case 'venue':
-      return venueFieldOf(type, fields) ?? 'year';
+    case 'venue': {
+      const venue = venueFieldOf(type, fields) ?? 'year';
+      return [venue, 'venue_short', 'series', 'year'].find(has) ?? venue;
+    }
     case 'author':
       return !fields.author && fields.editor ? 'editor' : field;
     case 'description':
       return !fields.description && fields.note ? 'note' : field;
     case 'volume':
-      return ['volume', 'number', 'issue', 'pages'].find((name) => word && fields[name]?.split(/\P{N}+/u).includes(word)) ?? field;
+      return ['volume', 'number', 'issue', 'pages'].find(has) ?? field;
     case 'pdf':
       return !fields.pdf && fields.pdfurl ? 'pdfurl' : field;
     case 'arxiv':
@@ -47,10 +50,12 @@ export function placeOf(files: ProjectFiles, { folder }: Pick<Language, 'folder'
   const file = hasFile(files, own) ? own : `content/${name}`;
 
   if (name.endsWith('.bib')) {
-    const [key, place = 0, field = 'title'] = path;
+    const [key, place = 0, part = 'title', index] = path;
     const same = readPapers(files.texts[file]).filter((paper) => paper.key === key);
     const paper = same[Number(place)] ?? same[0];
-    return paper ? { file, paper: paper.index, field: paperField(paper.fields, paper.type, String(field), at.word), ...at } : { file };
+    if (!paper) return { file };
+    const field = paperField(paper.fields, paper.type, String(part), at.word);
+    return { file, paper: paper.index, field: field === 'author' && index !== undefined ? `author/${index}` : field, ...at };
   }
   // Some settings exist only once
   if (name === nameIn(CONFIG)) return { file: Object.hasOwn(translatedConfigSchema.shape, path[0]) ? file : CONFIG, path, ...at };
@@ -65,7 +70,7 @@ export function originOf(files: ProjectFiles, { file, path = [], paper, field }:
   if (paper === undefined) return [name, ...path];
   const papers = readPapers(files.texts[file]);
   const key = papers[paper]?.key ?? '';
-  return [name, key, papers.slice(0, paper).filter((other) => other.key === key).length, ...(field ? [field] : [])];
+  return [name, key, papers.slice(0, paper).filter((other) => other.key === key).length, ...(field ? field.split('/').map((part) => (/^\d+$/.test(part) ? Number(part) : part)) : [])];
 }
 
 /** The files with the texts of a page */

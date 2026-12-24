@@ -129,7 +129,7 @@ export default function Preview({ pages, texts, failed, page, onPage, onSearch, 
   return (
     <section className="preview" aria-label={t('preview')}>
       <div className="preview-bar" data-original={canCompare && isOriginal ? '' : undefined}>
-        <span className="hint"><MousePointerClick size={15} />{t('clickHint')}</span>
+        <span className="hint" title={t('followHint')}><MousePointerClick size={15} />{t('clickHint')}</span>
         {canCompare && <Segments label={t('preview')} value={isOriginal ? 'original' : 'preview'} onChange={(value) => setOriginal(value === 'original')} choices={[{ value: 'preview', name: t('preview') }, { value: 'original', name: t('original') }]} />}
         {!post && languages.length > 1 && <Segments label={t('editingIn')} value={language.code} onChange={setLanguage} choices={languages.map(({ code, name }) => ({ value: code, name }))} />}
         <button type="button" className="quiet square" title={t(theme === 'light' ? 'dark' : 'light')} aria-label={t(theme === 'light' ? 'dark' : 'light')} onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}</button>
