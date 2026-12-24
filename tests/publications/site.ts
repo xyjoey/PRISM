@@ -5,6 +5,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from 'vite';
 import { renderBuild } from '../../engine/node/vite-config.ts';
+import type { PaperListOptions } from '../../engine/site/types/page.ts';
 import type { Publication } from '../../engine/site/types/publication.ts';
 
 export const temporaryFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'prism-test-'));
@@ -64,14 +65,7 @@ const site = { 'content/config.toml': config, 'content/about.toml': aboutPage, '
 /** Draws the small site with the given files added or replaced. */
 export function drawSite(files: Record<string, string>) {
   const warnings: string[] = [];
-  const { warn } = console;
-  console.warn = (message: string) => warnings.push(message);
-  let pages: Record<string, string>;
-  try {
-    pages = generate({ ...site, ...files }, { scripts: [], styles: [] });
-  } finally {
-    console.warn = warn;
-  }
+  const pages = generate({ ...site, ...files }, { scripts: [], styles: [] }, { onWarning: (message) => warnings.push(message) });
 
   const list = pages['publications/index.html'].split('<script id="prism-data"')[0];
   const home = pages['index.html'].split('<script id="prism-data"')[0];
@@ -83,6 +77,7 @@ export function drawSite(files: Record<string, string>) {
     list: list.slice(list.indexOf('<div class="space-y-6">'), list.indexOf('</main>')),
     home: home.slice(home.indexOf('<div class="space-y-4">'), home.indexOf('</section>')),
     papers: (locale = 'en', page = 'publications') => data(page).props.dataByLocale[locale].blocks[0].publications as Publication[],
+    options: (locale = 'en') => data('publications').props.dataByLocale[locale].blocks[0].options as PaperListOptions,
     warnings,
   };
 }

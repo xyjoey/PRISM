@@ -56,7 +56,7 @@ describe('checkContent', () => {
   });
 
   test('reports a file once, however often it is used', () => {
-    const site = { ...edit('content/config.toml', 'enable_one_page_mode = false', 'enable_one_page_mode = true'), 'content/publications.bib': '@article{a, title = {A}, title = {B}, author = {C}, year = {2020}}' };
+    const site = { ...edit('content/config.toml', 'enable_one_page_mode = false', 'enable_one_page_mode = true'), 'content/publications.bib': '@article{a, title = {A}, title = {B}, author = {Ada Lovelace}, year = {2020}}' };
     assert.deepEqual(codes(site, { publicFiles }), ['bib-repeated-field']);
   });
 
@@ -119,6 +119,12 @@ content/cv.md
   warning  line 1: “/gone.pdf” does not exist, so put the file into public/ or correct the path.
 
 Found 1 error and 1 warning. Please fix the error first: content would be lost or a page would break.`);
+  });
+
+  test('says which mistakes keep a paper off the website', () => {
+    const { text } = run(edit('content/publications.bib', '{ada1844music,', '{ada 1844 music,'));
+    assert.match(text, /“ada 1844 music” has a space .* Until then, the website leaves this paper out\./);
+    assert.doesNotMatch(run(edit('content/publications.bib', 'volume = {3},', 'volume = {3}')).text, /leaves this paper out/);
   });
 
   test('writes annotations for GitHub', () => {

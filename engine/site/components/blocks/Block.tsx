@@ -20,16 +20,18 @@ interface BlockProps {
     compact?: boolean;
     /** Below the heading of a page on the homepage */
     nested?: boolean;
+    /** The address of the page keeps what visitors search for in this list of papers */
+    keepsChoice?: boolean;
 }
 
-function BlockBody({ block, compact }: Pick<BlockProps, 'block' | 'compact'>) {
+function BlockBody({ block, compact, keepsChoice }: Pick<BlockProps, 'block' | 'compact' | 'keepsChoice'>) {
     switch (block.type) {
         case 'markdown':
             return <MarkdownText className="text-neutral-700 dark:text-neutral-600">{block.content}</MarkdownText>;
         case 'publications':
             return block.view === 'full'
-                ? <PublicationsList publications={block.publications} embedded={compact} />
-                : <SelectedPublications publications={block.publications} />;
+                ? <PublicationsList publications={block.publications} options={block.options} embedded={compact} keepsChoice={keepsChoice} />
+                : <SelectedPublications publications={block.publications} options={block.options} />;
         case 'list':
             return <NewsList items={block.items} />;
         case 'cards':
@@ -50,7 +52,7 @@ function BlockBody({ block, compact }: Pick<BlockProps, 'block' | 'compact'>) {
 }
 
 /** One part of a page: heading and description, if there are any, and what the kind of block shows. */
-export default function Block({ block, index, compact, nested }: BlockProps) {
+export default function Block({ block, index, compact, nested, keepsChoice }: BlockProps) {
     const messages = useMessages();
     const { id, title, description } = block;
     const Heading = nested ? 'h3' : 'h2';
@@ -75,7 +77,7 @@ export default function Block({ block, index, compact, nested }: BlockProps) {
                     </div>
                 )}
                 {description && <MarkdownText small className="text-neutral-600 dark:text-neutral-500 max-w-2xl mb-4">{description}</MarkdownText>}
-                <BlockBody block={block} compact={compact} />
+                <BlockBody block={block} compact={compact} keepsChoice={keepsChoice} />
             </div>
         </section>
     );

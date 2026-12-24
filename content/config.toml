@@ -6,6 +6,8 @@ last_updated = "November 18, 2025"
 
 [author]
 name = "Jiale Liu"
+# Other spellings of your name in papers, so that they stand out too
+# aliases = ["J. Liu", "刘嘉乐"]
 title = "PhD Student"
 institution = "University of Example"
 avatar = "/bio.jpg"

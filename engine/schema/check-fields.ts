@@ -21,7 +21,7 @@ export function isClearDate(value: string | number): boolean {
 export const isEmail = (value: string) => /^[^\s@,;]+@[^\s@,;]+\.[^\s@.,;]+$/.test(value.trim());
 
 const isBlock = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value) && !(value instanceof Date);
-const isListOfBlocks = (value: unknown): value is unknown[] => Array.isArray(value) && value.length > 0 && value.every(isBlock);
+const isListOfBlocks = (value: unknown): value is object[] => Array.isArray(value) && value.length > 0 && value.every(isBlock);
 
 function schemaAt(schema: z.ZodType, path: Path): z.ZodType {
   return path.reduce<z.ZodType>((current, part) => {
@@ -80,11 +80,11 @@ function reportUnknown(schema: z.ZodObject, path: Path, keys: string[], values: 
   const names = Object.keys(known.shape);
   const missing = names.filter((name) => !Object.hasOwn(values, name));
   /** The list that the blocks could be meant for. What stands in them has to fit, because people also keep lists of their own. */
-  const listFor = (blocks: unknown[]) => missing.find((name) => {
+  const listFor = (blocks: object[]) => missing.find((name) => {
     const list = unwrap(known.shape[name] as z.ZodType);
     if (!(list instanceof z.ZodArray)) return false;
     const block = unwrap(list.element as z.ZodType);
-    return block instanceof z.ZodObject && blocks.some((values) => block.safeParse(values).success);
+    return block instanceof z.ZodObject && blocks.some((values) => Object.keys(values).length > 1 && block.safeParse(values).success);
   });
 
   for (const key of keys) {

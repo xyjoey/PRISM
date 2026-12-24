@@ -111,7 +111,7 @@ function checkSection(site: Site, page: Page, section: Record<string, unknown>, 
 
 /** Checks a file that a page or a section shows. */
 function checkSource(site: Site, { folder, file, toml, address }: Page, path: Path, source: unknown) {
-  const { buttons, files, find, read, references, report, used } = site;
+  const { files, find, read, references, report, used } = site;
   if (typeof source !== 'string' || !source) return;
 
   const found = find(folder, source);
@@ -125,7 +125,7 @@ function checkSource(site: Site, { folder, file, toml, address }: Page, path: Pa
 
   used.add(source);
   if (found.endsWith('.bib')) {
-    checkBibtex(found, files[found], buttons, references, report);
+    checkBibtex(site, found);
   } else if (found.endsWith('.toml')) {
     const list = read(found);
     if (!list) return;

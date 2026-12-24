@@ -22,6 +22,7 @@ const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQ
 function writeExample() {
   const site: Record<string, string | Uint8Array> = {
     ...files,
+    'content/config.toml': files['content/config.toml'].replace('switcher = false', 'switcher = true'),
     // People copy an entry and forget to change its key
     'content/publications.bib': files['content/publications.bib'] + paper('Alpha Paper') + paper('Beta Paper'),
     ...Object.fromEntries(Object.keys(publicFiles).map((name) => [`public/${name}`, pixel])),

@@ -1,11 +1,8 @@
+import type { Badge } from './badge';
 import type { IconData } from './icon';
 
 export interface Author {
   name: string;
-  isMainAuthor?: boolean;
-  affiliation?: string;
-  email?: string;
-  orcid?: string;
   isHighlighted?: boolean;
   isCorresponding?: boolean;
   isCoAuthor?: boolean;
@@ -30,44 +27,47 @@ export interface PublicationLink {
 }
 
 export interface Publication {
+  /** The citation key. Different for each paper of a list. */
   id: string;
+  /** Place in the .bib file, counted from 0 */
+  position: number;
   title: string;
   titleNodes?: BibTeXInlineNode[];
   authors: Author[];
+  /** The author list ends with "and others" */
+  moreAuthors?: boolean;
+  /** The book has no authors, so its editors are shown */
+  areEditors?: boolean;
   abstract?: string;
+  /** Only there if the text has formulas or other formatting */
+  abstractNodes?: BibTeXInlineNode[];
   journal?: string;
   conference?: string;
+  /** University of a thesis, or institution of a report */
+  institution?: string;
+  /** Abbreviated journal or conference */
+  venueShort?: string;
   volume?: string;
   issue?: string;
   pages?: string;
-  year: number;
-  /** An unpublished paper without a year. Its year is only good for sorting. */
-  undated?: boolean;
-  month?: string;
-  publishedDate?: string;
+  year?: number;
+  month?: number;
+  day?: number;
   doi?: string;
-  arxivId?: string;
-  pmid?: string;
-  url?: string;
   links: PublicationLink[];
-  tags: string[];
+  badges?: Badge[];
   keywords?: string[];
   type: PublicationType;
   /** A known status, or the author's own words */
   status: PublicationStatus | (string & {});
-  citations?: number;
-  impactFactor?: number;
-  quartile?: 'Q1' | 'Q2' | 'Q3' | 'Q4';
   bibtex?: string;
-  venue?: string;
-  location?: string;
-  awards?: string[];
-  featured?: boolean;
   selected?: boolean;
+  /** Address of a picture */
   preview?: string;
-  summary?: string;
-  researchArea: ResearchArea;
   description?: string;
+  descriptionNodes?: BibTeXInlineNode[];
+  /** Path of the paper's own page from the site root, if it has one */
+  page?: string;
 }
 
 export type PublicationType =
@@ -79,7 +79,10 @@ export type PublicationType =
   | 'thesis'
   | 'preprint'
   | 'patent'
-  | 'technical-report';
+  | 'technical-report'
+  | 'software'
+  | 'dataset'
+  | 'other';
 
 export type PublicationStatus =
   | 'published'
@@ -88,15 +91,3 @@ export type PublicationStatus =
   | 'submitted'
   | 'in-preparation'
   | 'draft';
-
-export type ResearchArea =
-  | 'ai-healthcare'
-  | 'signal-processing'
-  | 'reliability-engineering'
-  | 'quantum-computing'
-  | 'machine-learning'
-  | 'fault-diagnosis'
-  | 'neural-networks'
-  | 'transformer-architectures'
-  | 'biomedical-engineering'
-  | 'other';

@@ -1,5 +1,7 @@
 // What pages carry: everything from the content files, ready to be drawn
+import type { Badge } from './badge';
 import type { IconData } from './icon';
+import type { PaperListOptions } from './page';
 import type { Publication } from './publication';
 
 /** Markdown as people write it, for <MarkdownText> and <InlineMarkdown> */
@@ -23,6 +25,7 @@ export interface ItemData {
   link?: string;
   links: LinkData[];
   tags: string[];
+  badges: Badge[];
 }
 
 interface BlockHead {
@@ -38,7 +41,7 @@ export type BlockData = BlockHead &
   (
     | { type: 'markdown'; content: MarkdownSource }
     /** "more" leads to the page with all papers. */
-    | { type: 'publications'; view: 'short' | 'full'; publications: Publication[]; more?: string }
+    | { type: 'publications'; view: 'short' | 'full'; publications: Publication[]; options: PaperListOptions; more?: string }
     | { type: 'list' | 'timeline'; items: ItemData[] }
     | { type: 'cards' | 'gallery'; items: ItemData[]; columns: number; imageFit: ImageFit }
     | { type: 'links'; links: LinkData[] }

@@ -17,7 +17,6 @@
     "@decimalturn/toml-patch": "3.3.6",
     "@headlessui/react": "^2.2.4",
     "@heroicons/react": "^2.2.0",
-    "bibtex-parse-js": "^0.0.24",
     "clsx": "^2.1.1",
     "fflate": "^0.8.4",
     "framer-motion": "^12.18.1",

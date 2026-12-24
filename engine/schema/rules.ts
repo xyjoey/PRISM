@@ -319,16 +319,6 @@ const siteRules = {
     en: 'The paper {entry} shows no button for {name}, because “{value}” is neither a web address nor the name of a file, so write one like https://example.com or paper.pdf.',
     zh: '论文 {entry} 没有显示 {name} 按钮，因为“{value}”既不是网址也不是文件名，请写成 https://example.com 或 paper.pdf 这样。',
   },
-  'bib-lost-field': {
-    severity: 'error',
-    en: 'The paper {entry} shows no {name}, because “{found}” has capital letters, so write “{name}”.',
-    zh: '论文 {entry} 显示不出 {name}，因为“{found}”用了大写字母，请写成“{name}”。',
-  },
-  'bib-field-case': {
-    severity: 'warning',
-    en: 'PRISM does not see “{found}” in the paper {entry} because of its capital letters, so write “{name}”.',
-    zh: '论文 {entry} 里的“{found}”用了大写字母，PRISM 认不出来，请写成“{name}”。',
-  },
   'bib-misspelt-field': {
     severity: 'warning',
     en: 'PRISM does not know “{found}” in the paper {entry}, so change it to “{name}” if that is what you mean.',
@@ -346,8 +336,8 @@ const siteRules = {
   },
   'bib-year': {
     severity: 'warning',
-    en: 'The paper {entry} has no year that PRISM can read and appears under the current year, so add year = {2024} with the right year.',
-    zh: '读不出论文 {entry} 的年份，它会被算到今年，请加上 year = {2024} 这样的一行，填对年份。',
+    en: 'The paper {entry} has no year that PRISM can read and is listed without one, so add year = {2024} with the right year.',
+    zh: '读不出论文 {entry} 的年份，页面上不会显示年份，请加上 year = {2024} 这样的一行，填对年份。',
   },
   'bib-month': {
     severity: 'warning',
@@ -360,98 +350,83 @@ const siteRules = {
     zh: '论文 {entry} 写的是 selected = {{value}}，会被当成“否”，要显示在首页请写 true。',
   },
   'bib-authors': {
-    severity: 'error',
-    en: 'Some authors of {entry} get lost, so join the names with “and” and use at most one comma in each, such as Smith, John and Doe, Jane.',
-    zh: '论文 {entry} 有些作者会漏掉，请用 “and” 隔开各位作者，每个名字里最多一个逗号，例如 Smith, John and Doe, Jane。',
+    severity: 'warning',
+    en: 'The authors of {entry} are not joined by “and”, so PRISM has to guess where a name ends. Please write them like Ada Lovelace and Alan Turing.',
+    zh: '论文 {entry} 的作者之间没有用 “and” 隔开，PRISM 只能猜测，请写成 Ada Lovelace and Alan Turing 这样。',
+  },
+  'bib-one-author': {
+    severity: 'warning',
+    en: 'PRISM reads “{value}” in {entry} as the name of one author, so if there are several, join them with “and”.',
+    zh: '论文 {entry} 里的“{value}”会被当成一位作者，如果是几位，请用 “and” 隔开。',
+  },
+  'bib-owner': {
+    severity: 'hint',
+    en: 'Your name “{value}” is in none of the papers in {source}, so it does not stand out there. If they spell it in another way, add that spelling below your name, such as aliases = ["J. Liu"].',
+    zh: '{source} 的论文里没有找到你的名字“{value}”，所以不会突出显示。如果论文里是另一种写法，请在名字下面加一行，例如 aliases = ["J. Liu"]。',
   },
   'bib-latex': {
     severity: 'warning',
-    en: 'The LaTeX command {command} in the {name} of {entry} shows up as plain letters, so type the character itself, such as ü or β.',
-    zh: '论文 {entry} 的 {name} 里的 LaTeX 命令 {command} 会显示成普通字母，请直接输入那个字符，例如 ü 或 β。',
+    en: 'PRISM does not know the LaTeX command {command} in the {name} of {entry}, so type the character itself, such as ü or β.',
+    zh: 'PRISM 不认识论文 {entry} 的 {name} 里的 LaTeX 命令 {command}，请直接输入那个字符，例如 ü 或 β。',
   },
 } satisfies Record<string, Rule>;
 
-// The parser stops at any of these and no page can be built, or it loses text without a word
+// The website leaves out what it cannot read, and shows all other papers
 const bibRules: Record<BibProblemCode, Rule> = {
   'bib-stray-at': {
-    severity: 'error',
-    en: 'The @ in “{text}” looks like the start of a paper, so delete this line or write (at) instead.',
-    zh: '“{text}”里的 @ 会被当成一篇论文的开头，请删掉这一行，或者用 (at) 代替。',
-  },
-  'bib-commented-out': {
-    severity: 'error',
-    en: 'PRISM still reads this paper although % stands in front of it, so delete it or move it below the first paper.',
-    zh: '虽然前面加了 %，这篇论文还是会被读取，请删掉它，或者移到第一篇论文后面。',
-  },
-  'bib-string': {
-    severity: 'error',
-    en: 'PRISM cannot read @string abbreviations, so write the full names into the papers and delete the @string lines.',
-    zh: 'PRISM 读不了 @string 缩写，请在论文里直接写全称，并删掉 @string 这些行。',
-  },
-  'bib-comment': {
-    severity: 'error',
-    en: 'PRISM cannot read @{type} blocks, so delete it.',
-    zh: 'PRISM 读不了 @{type}，请把它删掉。',
-  },
-  'bib-parentheses': {
-    severity: 'error',
-    en: 'This paper is written in parentheses, so replace the first ( by { and the last ) by }.',
-    zh: '这篇论文用了圆括号，请把最前面的 ( 换成 {，最后面的 ) 换成 }。',
+    severity: 'warning',
+    en: '“{text}” looks like the start of a paper, but there is no { behind the type, so write it like @article{smith2024, title = {…}}.',
+    zh: '“{text}”看起来是一篇论文的开头，但类型后面没有 {，请写成 @article{smith2024, title = {…}} 这样。',
   },
   'bib-key': {
-    severity: 'error',
+    severity: 'warning',
     en: 'The citation key “{key}” has a space in it or after it, so take the space out and put the comma right behind the key.',
     zh: '引用名“{key}”中间或后面有空格，请去掉空格，让逗号紧跟在后面。',
   },
   'bib-key-comma': {
-    severity: 'error',
+    severity: 'warning',
     en: 'A comma is missing after the citation key {entry}, so add it.',
     zh: '引用名 {entry} 后面少了一个逗号，请补上。',
   },
   'bib-empty': {
-    severity: 'error',
+    severity: 'warning',
     en: 'The paper {entry} has no fields, so fill it in or delete it.',
     zh: '论文 {entry} 没有任何内容，请补全或删掉。',
   },
   'bib-field': {
-    severity: 'error',
+    severity: 'warning',
     en: 'PRISM cannot read “{text}” in the paper {entry}, so write it like title = {My paper}, with a comma at the end.',
     zh: '读不懂论文 {entry} 里的“{text}”，请写成 title = {论文标题}, 这样，以逗号结尾。',
   },
   'bib-bare-value': {
-    severity: 'error',
+    severity: 'warning',
     en: 'The {field} of {entry} needs braces, so write {field} = {{value}}.',
     zh: '论文 {entry} 的 {field} 要放在花括号里，请写成 {field} = {{value}}。',
   },
   'bib-comma': {
-    severity: 'error',
+    severity: 'warning',
     en: 'A comma is missing after the {field} of {entry}, so add it.',
     zh: '论文 {entry} 的 {field} 后面少了一个逗号，请补上。',
   },
   'bib-unclosed-value': {
-    severity: 'error',
+    severity: 'warning',
     en: 'The {field} of {entry} is not closed and hides what comes after it, so add the missing brace or quote at its end.',
     zh: '论文 {entry} 的 {field} 没有结束，把后面的内容也吞掉了，请在它末尾补上花括号或引号。',
   },
   'bib-unclosed-entry': {
-    severity: 'error',
+    severity: 'warning',
     en: 'The paper {entry} is not closed, so check its braces and add the missing } at its end.',
     zh: '论文 {entry} 没有结束，请检查花括号是否成对，并在末尾补上缺少的 }。',
   },
   'bib-quote': {
-    severity: 'error',
+    severity: 'warning',
     en: 'The {field} of {entry} contains quotes inside quotes, so put the whole text into braces instead: {field} = {…}.',
     zh: '论文 {entry} 的 {field} 在引号里又用了引号，请改用花括号括住全部文字：{field} = {…}。',
   },
   'bib-closed-early': {
-    severity: 'error',
+    severity: 'warning',
     en: 'The paper {entry} ends here because of an extra brace, and the fields after it are lost, so delete that brace.',
     zh: '论文 {entry} 在这里就结束了，因为多了一个花括号，后面的内容会丢失，请删掉多余的花括号。',
-  },
-  'bib-final-comment': {
-    severity: 'error',
-    en: 'The last line is a % comment without a line end, which PRISM never finishes reading, so press Enter after it or delete it.',
-    zh: '最后一行是 % 注释，而且末尾没有换行，PRISM 会一直读不完，请在它后面按一下回车，或者删掉它。',
   },
 };
 

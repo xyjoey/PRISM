@@ -3,6 +3,7 @@ import ContentLink from '@/components/ui/ContentLink';
 import Icon from '@/components/ui/Icon';
 import { cn } from '@/lib/utils';
 import type { ImageFit, ItemData } from '@/types/blocks';
+import Badges from '@/components/ui/Badges';
 import { ItemLinks, ItemTitle } from './ItemParts';
 import MarkdownText from './MarkdownText';
 
@@ -22,7 +23,7 @@ function CardImage({ item, fit, className }: { item: ItemData; fit: ImageFit; cl
 }
 
 function CardText({ item, small }: { item: ItemData; small?: boolean }) {
-    const { title, subtitle, date, place, content, icon, link, links, tags } = item;
+    const { title, subtitle, date, place, content, icon, link, links, tags, badges } = item;
 
     return (
         <div className="flex-grow min-w-0">
@@ -39,6 +40,7 @@ function CardText({ item, small }: { item: ItemData; small?: boolean }) {
                     </span>
                 )}
             </div>
+            {badges.length > 0 && <p className="mb-3"><Badges badges={badges} /></p>}
             {subtitle && <p className={cn(small ? 'text-sm' : 'text-base', 'text-accent font-medium mb-3')}>{subtitle}</p>}
             {place && <p className="text-sm text-neutral-500 mb-3">{place}</p>}
             {content && <MarkdownText small className={cn(small ? 'text-sm' : 'text-base', 'text-neutral-600 dark:text-neutral-500')}>{content}</MarkdownText>}

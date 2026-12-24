@@ -18,8 +18,11 @@ export interface PaperButton {
   shortForm?: ShortForm;
 }
 
+/** "10.1000/182", also if the field has the whole address. */
+export const bareDoi = (value: string) => value.trim().replace(/^(https?:\/\/)?(dx\.)?doi\.org\/|^doi:\s*/i, '');
+
 const fromDoi: ShortForm = (value) => {
-  const doi = value.replace(/^(https?:\/\/)?(dx\.)?doi\.org\/|^doi:\s*/i, '');
+  const doi = bareDoi(value);
   return /^[a-z][a-z\d+.-]*:/i.test(doi) ? undefined : `https://doi.org/${doi}`;
 };
 
@@ -43,10 +46,10 @@ const PRESETS: Array<{ field: keyof LocaleMessages['publications']['buttons']; s
 
 // BibTeX fields that say something else about a paper
 const TAKEN_FIELDS = new Set(
-  `abstract address annote annotation archiveprefix author booktitle chapter crossref date day description edition editor
+  `abstract address annote annotation archiveprefix author badges booktitle chapter crossref date day description edition editor
   eprint eprintclass eprinttype howpublished id institution isbn issn issue journal journaltitle key keywords langid
   language location month note number organization pages pdfurl preview primaryclass publisher school selected series
-  shorttitle status subtitle title translator type urldate volume year`.split(/\s+/),
+  shorttitle status subtitle title translator type urldate venue_short volume year`.split(/\s+/),
 );
 
 /**

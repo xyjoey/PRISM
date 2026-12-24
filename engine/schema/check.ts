@@ -33,8 +33,8 @@ export function checkContent(written: Record<string, string>, options: CheckOpti
 
   // Files in content/ stand in for missing translations, so the same issue can come up once per language
   const issues = new Map<string, Issue>();
-  const report: Report = (code, { file, path, line, entry, params = {} }) => {
-    const issue: Issue = { severity: rules[code].severity, code, file, ...(path && { path }), ...(line && { line }), ...(entry && { entry }), params };
+  const report: Report = (code, { file, path, line, entry, params = {}, lost }) => {
+    const issue: Issue = { severity: rules[code].severity, code, file, ...(path && { path }), ...(line && { line }), ...(entry && { entry }), params, ...(lost && { lost }) };
     issues.set(JSON.stringify(issue), issue);
   };
 

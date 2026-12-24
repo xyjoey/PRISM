@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { messages, type LocaleMessages } from '../site/lib/i18n/messages.ts';
 import { socialPresets } from '../site/lib/socialLinks.ts';
-import { label, printed } from './fields.ts';
+import { badges, label, printed } from './fields.ts';
 import { linkFields } from './pages.ts';
 import { themeSchema } from './theme.ts';
 
@@ -27,6 +27,9 @@ const author = z.strictObject({
   name: z.string().meta(label(
     'Your name', 'Shown under your photo and highlighted in the author lists of your papers.',
     '姓名', '显示在头像下面，并在论文作者列表里突出显示。')),
+  aliases: z.array(printed()).optional().meta(label(
+    'Other spellings of your name', 'Highlighted in your papers too, such as "J. Liu" or your name in another script.',
+    '姓名的其他写法', '在论文里也会突出显示，例如 "J. Liu" 或你的英文名。')),
   title: printed().optional().meta(label(
     'Position', 'Such as PhD Student or Assistant Professor. It can have several lines, and links such as [text](https://example.com).',
     '身份', '例如博士生、助理教授。可以写多行，也可以用 [文字](https://example.com) 写链接。', 'markdown')),
@@ -195,6 +198,7 @@ export const configSchema = z.strictObject({
   text,
   head,
   sections,
+  badges: badges(),
 }).meta(label('Site settings', 'content/config.toml', '网站设置', 'content/config.toml'));
 
 const translated = <Shape extends z.core.$ZodLooseShape>(schema: z.ZodObject<Shape, z.core.$strict>) => schema.partial().optional().meta(schema.meta()!);
@@ -209,6 +213,7 @@ export const translatedConfigSchema = z.strictObject({
   footer,
   text,
   sections,
+  badges: badges(),
 }).meta(label('Translated site settings', 'config.toml of a translation. Fields left out come from content/config.toml.', '网站设置的翻译', '某个翻译文件夹里的 config.toml。没写的字段沿用 content/config.toml。'));
 
 export type SiteConfig = z.infer<typeof configSchema>;

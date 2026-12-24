@@ -5,7 +5,12 @@
 - You can add buttons of your own to papers, with your own name and an icon: any Lucide icon, an emoji or an image. Define them with `[[buttons]]` in `content/publications.toml`. The same block changes the text or icon of the buttons that PRISM has already.
 - Names of co-authors can be links to their homepages. List them in `content/collaborators.toml`.
 - Papers that are not published yet can show a status, such as `status = {under-review}`.
-- The BibTeX that visitors copy leaves out the fields that only PRISM uses.
+- The BibTeX that visitors copy is your own text, without the fields that only PRISM uses.
+- PRISM reads all common BibTeX: field names in any letter case, `@string`, `crossref`, parentheses, comments, LaTeX accents and short formulas, and the field names of BibLaTeX. A paper with a mistake in it is left out with a warning, and the others are shown.
+- Your name is only highlighted where it is the whole name. Add other spellings with `aliases` in `[author]`.
+- Lists of papers have options for order, headings, filters, numbers, pictures, long author lists and short venues. The search also finds keywords, and the address keeps search and filters. Books without authors show their editors.
+- Papers can have badges, such as `badges = {Best Paper, Oral}`.
+- With `paper_pages = true`, each paper gets a page of its own that Google Scholar can find.
 - Choose one of five themes in `[theme]` of `content/config.toml`: classic, paper, modern, blackboard and iris. You can also set your own colours, fonts, corners, page width and spacing, and whether visitors start in light or dark mode.
 - Your own CSS goes into `content/custom.css`.
 - Text is easier to read in light and dark mode, and links in the accent colour are darker for that. Long names no longer push the menu button off the screen of a phone.

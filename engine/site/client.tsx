@@ -138,6 +138,8 @@ function Site({ first }: { first: PageData }) {
         setScroll(push ? { hash: url.hash, samePage } : null);
       });
       next.shown = true;
+      // A page can keep things in its address, such as a search
+      if (samePage) window.dispatchEvent(new Event('prism:address'));
     };
 
     try {

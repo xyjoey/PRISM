@@ -1,17 +1,49 @@
+import type { PaperListOptions, PublicationPageConfig, SectionConfig } from '@/types/page';
 import type { Publication } from '@/types/publication';
-import type { SectionConfig } from '@/types/page';
 import { parseBibTeX } from './bibtexParser';
-import { getBibtexContent } from './content';
+import { loadPeople } from './collaborators';
+import { getBibtexContent, getTomlContent } from './content';
+import { remember } from './files';
 import { getPageSlugs, HOME } from './pages';
 import { loadPaperButtons } from './paperButtons';
+import { paperAddresses } from './paperAddress';
 import { textsOf } from './values';
 
-/** Buttons that one page defines work for all papers of the site, but each page can have its own text and icon for them. */
-export function loadPapers(source: string, locale?: string, page?: string): Publication[] {
-  const otherPages = [HOME, ...getPageSlugs()].filter((slug) => slug !== page);
-  const buttons = loadPaperButtons(page ? [...otherPages, page] : otherPages, locale);
+/** The pages that are a list of papers. */
+export function getPaperPages(): Array<{ slug: string; config: PublicationPageConfig }> {
+  return remember('paper pages', () =>
+    getPageSlugs().flatMap((slug) => {
+      const config = getTomlContent<PublicationPageConfig>(`${slug}.toml`, undefined, { optional: true });
+      return config?.type === 'publication' ? [{ slug, config }] : [];
+    }),
+  );
+}
 
-  return parseBibTeX(getBibtexContent(source, locale), buttons, locale);
+/** What a page or a section says about the look of its list. */
+export const listOptionsOf = ({ order, group_by, filters, numbering, previews, max_authors, short_venues }: PaperListOptions): PaperListOptions => ({
+  order, group_by, filters, numbering, previews, max_authors, short_venues,
+});
+
+/**
+ * The papers of a .bib file, the newest first. Buttons that one page defines work for all papers of the site, but each
+ * page can have its own text and icon for them.
+ */
+export function loadPapers(source: string, locale?: string, page?: string): Publication[] {
+  return remember(`papers ${JSON.stringify([source, locale, page])}`, () => {
+    const others = [HOME, ...getPageSlugs()].filter((slug) => slug !== page);
+    const papers = parseBibTeX(getBibtexContent(source, locale), {
+      source,
+      buttons: loadPaperButtons(page ? [...others, page] : others, locale),
+      people: loadPeople(locale),
+      locale,
+    });
+
+    // If several lists show the same file, its papers still have one page each
+    const home = getPaperPages().find(({ config }) => config.paper_pages === true && config.source === source);
+    if (!home) return papers;
+    const addresses = paperAddresses(papers.map(({ id }) => id));
+    return papers.map((paper) => ({ ...paper, page: `/${home.slug}/${addresses.get(paper.id)}/` }));
+  });
 }
 
 const lowerCase = (values: unknown) => textsOf(values).map((value) => value.trim().toLowerCase());
@@ -26,6 +58,6 @@ export function choosePapers(papers: Publication[], section: SectionConfig): Pub
     (section.filter !== 'selected' || paper.selected) &&
     (keywords.length === 0 || lowerCase(paper.keywords).some((keyword) => keywords.includes(keyword))) &&
     (types.length === 0 || types.includes(paper.type)) &&
-    (years.length === 0 || (!paper.undated && years.includes(String(paper.year)))),
+    (years.length === 0 || years.includes(String(paper.year))),
   );
 }

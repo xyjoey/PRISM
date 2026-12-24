@@ -1,4 +1,5 @@
 import { parse } from 'smol-toml';
+import type { BadgeConfig } from '@/types/badge';
 import type { ThemeConfig } from '@/lib/theme/css';
 import type { I18nConfig } from '@/types/i18n';
 import type { LinkConfig } from '@/types/page';
@@ -17,11 +18,13 @@ export interface SiteConfig {
   site: {
     title: string;
     description: string;
+    url?: string;
     favicon: string;
     last_updated?: string;
   };
   author: {
     name: string;
+    aliases?: string[];
     title: string;
     institution: string;
     avatar: string;
@@ -64,6 +67,7 @@ export interface SiteConfig {
   };
   i18n?: I18nConfig;
   theme?: ThemeConfig;
+  badges?: BadgeConfig[];
 }
 
 const DEFAULT_CONTENT_DIR = 'content';

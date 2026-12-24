@@ -1,10 +1,12 @@
 // Turns the sections of a page file into blocks that are ready to be drawn.
 import type { BlockData, ItemData } from '@/types/blocks';
 import type { BasePageConfig, ItemConfig, SectionConfig, SectionType } from '@/types/page';
+import { resolveBadges } from './badges';
 import { getMarkdownContent, getTomlContent } from './content';
 import { readable, resolveLinks, toIcon, toImageAddress, toLinkAddress } from './links';
 import { DEFAULT_PAPERS, papersAddress } from './pages';
-import { choosePapers, loadPapers } from './papers';
+import { orderPapers } from './paperList';
+import { choosePapers, listOptionsOf, loadPapers } from './papers';
 import { tablesOf, textOf, textsOf } from './values';
 import { warnOnce } from './warnOnce';
 
@@ -25,7 +27,7 @@ const DEFAULT_LIMIT = 5;
 const countOf = (value: unknown) => (Number(value) >= 1 ? Math.floor(Number(value)) : undefined);
 const isEmpty = (value: unknown) => value === undefined || (Array.isArray(value) && value.length === 0);
 
-function toItem({ title, subtitle, date, place, content, image, icon, link, links, tags }: ItemConfig): ItemData {
+function toItem({ title, subtitle, date, place, content, image, icon, link, links, tags, badges }: ItemConfig, locale?: string): ItemData {
   const picture = toImageAddress(image);
   const address = toLinkAddress(link);
 
@@ -41,6 +43,7 @@ function toItem({ title, subtitle, date, place, content, image, icon, link, link
     link: address,
     links: resolveLinks(links),
     tags: textsOf(tags),
+    badges: resolveBadges(badges, locale),
   };
 }
 
@@ -51,7 +54,7 @@ function loadItems({ items, source, limit }: SectionConfig, { locale }: Place): 
   const file = isEmpty(items) && textOf(source) ? getTomlContent<ItemsFile>(source!, locale) : null;
 
   return tablesOf<ItemConfig>(isEmpty(items) ? file?.items ?? file?.news : items)
-    .map(toItem)
+    .map((item) => toItem(item, locale))
     .filter(showsSomething)
     .slice(0, countOf(limit));
 }
@@ -68,10 +71,11 @@ function loadBlock(section: SectionConfig, place: Place): BlockData | undefined 
     case 'publications': {
       const view = section.view === 'full' ? 'full' : 'short';
       const file = source ?? DEFAULT_PAPERS;
-      const publications = choosePapers(loadPapers(file, place.locale, place.page), section)
+      const papers = choosePapers(loadPapers(file, place.locale, place.page), section);
+      const publications = orderPapers(papers, section.order)
         .slice(0, countOf(limit) ?? (view === 'short' ? DEFAULT_LIMIT : undefined));
       const more = view === 'short' ? papersAddress(file, place.page) : undefined;
-      return publications.length > 0 ? { type, view, publications, more } : undefined;
+      return publications.length > 0 ? { type, view, publications, options: listOptionsOf(section), more } : undefined;
     }
     case 'list':
     case 'timeline': {

@@ -3,6 +3,22 @@ title = "Publications"
 description = "A collection of my research work."
 source = "publications.bib"
 
+# How the list looks. To use one of these lines, delete the # in front of it.
+# order = "oldest"              # or "newest" (as now), or "file" for the order in the .bib file
+# group_by = "year"             # or "type"
+# filters = ["search", "year", "type", "keywords"]    # [] shows none of them
+# numbering = "down"            # or "up"
+# previews = "whole"            # or "square", "crop" (as now), "none"
+# max_authors = 10              # longer lists open with a click, and you are always shown
+# short_venues = true           # shows venue_short = {NeurIPS} from the .bib file in place of the full name
+# paper_pages = true            # gives each paper a page of its own, which Google Scholar can find
+#
+# Badges: write badges = {Best Paper, Oral} into a paper. Here you can choose their text and colour.
+# [[badges]]
+# name = "Best Paper"
+# label = "🏆 Best Paper"
+# color = "goldenrod"
+
 # Your own buttons for papers. PDF, DOI, Paper, arXiv, Code, Slides and Video are there already.
 #
 # To add a button, copy the block below to the end of this file and change the text between the quotation marks.

@@ -12,11 +12,13 @@ export interface Issue {
   /** Citation key of the BibTeX entry. */
   entry?: string;
   params: Record<string, string | number>;
+  /** The whole paper is missing from the website because of this. */
+  lost?: boolean;
 }
 
 /** Where an issue is. */
 export type Place = Pick<Issue, 'file' | 'path' | 'line' | 'entry'>;
-export type Report = (code: IssueCode, where: Place & Partial<Pick<Issue, 'params'>>) => void;
+export type Report = (code: IssueCode, where: Place & Partial<Pick<Issue, 'params' | 'lost'>>) => void;
 export type Locale = 'en' | 'zh';
 
 /** ['navigation', 2, 'href'] is “href” in [[navigation]] no. 3. */
@@ -37,7 +39,8 @@ function fieldName(path: Path, locale: Locale): string {
 export function describeIssue(issue: Issue, locale: Locale): string {
   const params: Issue['params'] = { ...(issue.path && { field: fieldName(issue.path, locale) }), ...(issue.entry && { entry: issue.entry }), ...issue.params };
 
-  return rules[issue.code][locale].replace(/\{([a-z]+)\}/gi, (placeholder, name: string) => (name in params ? String(params[name]) : placeholder));
+  const text = rules[issue.code][locale].replace(/\{([a-z]+)\}/gi, (placeholder, name: string) => (name in params ? String(params[name]) : placeholder));
+  return issue.lost ? text + (locale === 'zh' ? '改好之前，网站上不会有这篇论文。' : ' Until then, the website leaves this paper out.') : text;
 }
 
 /** One sentence that also names the file and the line. */

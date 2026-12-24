@@ -1,4 +1,5 @@
 import Image from '@/Image';
+import Badges from '@/components/ui/Badges';
 import Icon from '@/components/ui/Icon';
 import { cn } from '@/lib/utils';
 import type { ItemData } from '@/types/blocks';
@@ -21,7 +22,7 @@ export default function Timeline({ items }: { items: ItemData[] }) {
 
     return (
         <ol className={cn('relative space-y-8', hasPictures ? 'ml-5' : 'ml-1.5')}>
-            {items.map(({ title, subtitle, date, place, content, image, icon, link, links, tags }, index) => (
+            {items.map(({ title, subtitle, date, place, content, image, icon, link, links, tags, badges }, index) => (
                 <li
                     key={index}
                     className={cn(
@@ -33,7 +34,7 @@ export default function Timeline({ items }: { items: ItemData[] }) {
                 >
                     <Marker image={image} icon={icon} />
                     <div className="flex flex-col-reverse sm:flex-row sm:items-baseline sm:justify-between gap-x-4">
-                        {title && <h3 className="text-lg font-semibold text-primary"><ItemTitle title={title} link={link} /></h3>}
+                        {(title || badges.length > 0) && <h3 className="text-lg font-semibold text-primary"><ItemTitle title={title} link={link} /> <Badges badges={badges} className="ml-1" /></h3>}
                         {date && <span className="text-sm text-neutral-500 font-medium sm:shrink-0">{date}</span>}
                     </div>
                     <ItemSubtitle subtitle={subtitle} place={place} className="text-sm" />

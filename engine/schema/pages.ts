@@ -1,8 +1,6 @@
 import { z } from 'zod';
-import { label, printed } from './fields.ts';
-
-/** Kinds of papers, as the filter of the list of papers names them. */
-export const paperTypes = ['journal', 'conference', 'book-chapter', 'book', 'thesis', 'preprint', 'technical-report'] as const;
+import { badges, label, printed } from './fields.ts';
+import { paperListFields, paperTypes } from './paper-list.ts';
 
 export const sectionTypes = ['markdown', 'publications', 'list', 'cards', 'timeline', 'gallery', 'links', 'embed'] as const;
 export type SectionType = (typeof sectionTypes)[number];
@@ -65,6 +63,9 @@ const items = z.array(z.strictObject({
   tags: only(['list', 'cards', 'timeline'], z.array(printed()).optional().meta(label(
     'Tags', 'Short words at the bottom.',
     '标签', '显示在底部的短词。'))),
+  badges: only(['list', 'cards', 'timeline'], z.array(printed()).optional().meta(label(
+    'Badges', 'Coloured words next to the title, such as Best Demo. [[badges]] in config.toml gives them a colour.',
+    '徽章', '标题旁边的彩色短词，例如“最佳演示”。颜色在 config.toml 的 [[badges]] 里设置。'))),
 })).optional().meta(label('Items', 'Shown in this order.', '条目', '按这个顺序显示。'));
 
 const columns = z.number().optional().meta(label(
@@ -89,6 +90,10 @@ const paperFilters = {
     'Only these years', 'Such as 2024 and 2025.',
     '只要这些年份', '例如 2024 和 2025。')),
 };
+
+const sectionListFields = Object.fromEntries(
+  Object.entries(paperListFields).map(([name, field]) => [name, only(['publications'], field)]),
+) as typeof paperListFields;
 
 const withItems: SectionType[] = ['list', 'cards', 'timeline', 'gallery'];
 
@@ -124,6 +129,7 @@ const sections = z.array(z.strictObject({
   keywords: only(['publications'], paperFilters.keywords),
   types: only(['publications'], paperFilters.types),
   years: only(['publications'], paperFilters.years),
+  ...sectionListFields,
   columns: only(['cards', 'gallery'], columns),
   image_fit: only(['cards', 'gallery'], image_fit),
 })).optional().meta(label('Sections', 'Parts of the page, in this order.', '区块', '页面的各个部分，按这个顺序显示。'));
@@ -176,6 +182,11 @@ export const publicationPageSchema = z.strictObject({
   ...paperFilters,
   buttons,
   sections: moreSections,
+  ...paperListFields,
+  paper_pages: z.boolean().optional().meta(label(
+    'A page for each paper', 'Titles lead to a page with the abstract, all buttons and the BibTeX. Google Scholar can find these pages.',
+    '每篇论文一个页面', '点标题会打开这篇论文的页面，有摘要、所有按钮和 BibTeX，谷歌学术也能收录。')),
+  badges: badges(),
 }).meta(label('List of papers', 'Shows the entries of a BibTeX file, with search and filters.', '论文列表', '显示一个 BibTeX 文件里的论文，可搜索和筛选。'));
 
 export const textPageSchema = z.strictObject({

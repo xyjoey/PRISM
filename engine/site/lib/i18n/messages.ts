@@ -1,4 +1,4 @@
-import type { PublicationStatus } from '@/types/publication';
+import type { PublicationStatus, PublicationType } from '@/types/publication';
 
 export interface LocaleMessages {
   common: {
@@ -43,6 +43,19 @@ export interface LocaleMessages {
     /** Buttons that come with PRISM, by BibTeX field */
     buttons: Record<'pdf' | 'doi' | 'url' | 'arxiv' | 'code' | 'slides' | 'video', string>;
     status: Record<Exclude<PublicationStatus, 'published'>, string>;
+    types: Record<PublicationType, string>;
+    keywords: string;
+    removeFilter: string;
+    /** Heading above the papers without a year */
+    undated: string;
+    /** Opens a long list of authors. {count} is how many are hidden. */
+    moreAuthors: string;
+    /** Closes it again */
+    fewerAuthors: string;
+    /** In front of the names of a book that has editors and no authors */
+    editedBy: string;
+    /** After the authors, if the .bib file does not name all of them */
+    otherAuthors: string;
   };
   footer: {
     lastUpdated: string;
@@ -110,6 +123,27 @@ const en: LocaleMessages = {
       'in-preparation': 'In preparation',
       draft: 'Draft',
     },
+    types: {
+      journal: 'Journal',
+      conference: 'Conference',
+      workshop: 'Workshop',
+      'book-chapter': 'Book Chapter',
+      book: 'Book',
+      thesis: 'Thesis',
+      preprint: 'Preprint',
+      patent: 'Patent',
+      'technical-report': 'Technical Report',
+      software: 'Software',
+      dataset: 'Dataset',
+      other: 'Other',
+    },
+    keywords: 'Keywords',
+    removeFilter: 'Remove filter',
+    undated: 'Without a year',
+    moreAuthors: '+{count} more',
+    fewerAuthors: 'show fewer',
+    editedBy: 'Edited by',
+    otherAuthors: 'et al.',
   },
   footer: {
     lastUpdated: 'Last updated',
@@ -177,6 +211,27 @@ const zh: LocaleMessages = {
       'in-preparation': '准备中',
       draft: '草稿',
     },
+    types: {
+      journal: '期刊',
+      conference: '会议',
+      workshop: '研讨会',
+      'book-chapter': '书籍章节',
+      book: '书籍',
+      thesis: '学位论文',
+      preprint: '预印本',
+      patent: '专利',
+      'technical-report': '技术报告',
+      software: '软件',
+      dataset: '数据集',
+      other: '其他',
+    },
+    keywords: '关键词',
+    removeFilter: '取消筛选',
+    undated: '未注明年份',
+    moreAuthors: '另有 {count} 位',
+    fewerAuthors: '收起',
+    editedBy: '编者',
+    otherAuthors: '等',
   },
   footer: {
     lastUpdated: '最近更新',

@@ -1,145 +1,190 @@
 import type { BibTeXInlineNode } from '@/types/publication';
+import { accents, dropped, mathRelations, mathSymbols, symbols, wrappers } from './latexTables.ts';
+import { parseMath } from './latexMath.ts';
 
-const commandTypes: Record<string, Exclude<BibTeXInlineNode['type'], 'text'>> = {
+export const commandTypes: Record<string, Exclude<BibTeXInlineNode['type'], 'text'>> = {
   emph: 'em',
   textit: 'em',
+  textsl: 'em',
   textbf: 'strong',
   textsc: 'smallCaps',
   textsuperscript: 'sup',
   textsubscript: 'sub',
 };
 
-interface ParseResult {
-  nodes: BibTeXInlineNode[];
-  index: number;
-}
+const quotes: Record<string, [string, string]> = { enquote: ['“', '”'], mkbibquote: ['“', '”'] };
+
+const FORMULA = /(\$\$?)(?!\s)((?:\\[^]|[^\\$])+?)(?<!\s)\1|\\\(([^]+?)\\\)/y;
+
+/** Prices such as "$5 or $10" are no formulas. */
+const isPrice = (formula: string, next = '') => /\d/.test(next) && !/[\\^_]/.test(formula);
 
 export interface ParsedBibTeXInline {
   plainText: string;
   nodes: BibTeXInlineNode[];
 }
 
-function normalizeBibTeXInput(value: string): string {
-  return value.replace(/^["']|["']$/g, '');
-}
-
-function pushText(nodes: BibTeXInlineNode[], text: string) {
+export function pushText(nodes: BibTeXInlineNode[], text: string) {
   if (!text) return;
 
-  const last = nodes[nodes.length - 1];
-  if (last?.type === 'text') {
-    last.text += text;
-    return;
-  }
-
-  nodes.push({ type: 'text', text });
+  const last = nodes.at(-1);
+  if (last?.type === 'text') last.text += text;
+  else nodes.push({ type: 'text', text });
 }
 
-function readCommand(value: string, index: number): { command: string; index: number } {
-  let cursor = index;
-  let command = '';
-
-  while (cursor < value.length && /[A-Za-z]/.test(value[cursor])) {
-    command += value[cursor];
-    cursor += 1;
+export function pushNodes(nodes: BibTeXInlineNode[], more: BibTeXInlineNode[]) {
+  for (const node of more) {
+    if (node.type === 'text') pushText(nodes, node.text);
+    else nodes.push(node);
   }
-
-  if (!command && cursor < value.length) {
-    command = value[cursor];
-    cursor += 1;
-  }
-
-  return { command, index: cursor };
 }
 
-function parseGroup(value: string, index: number): ParseResult | null {
-  if (value[index] !== '{') {
-    return null;
+/** Reads LaTeX text into the parts that a page can show. */
+class InlineParser {
+  #text: string;
+  #at = 0;
+
+  constructor(text: string) {
+    this.#text = text;
   }
 
-  return parseNodes(value, index + 1, true);
-}
+  #match(pattern: RegExp): RegExpExecArray | null {
+    pattern.lastIndex = this.#at;
+    const match = pattern.exec(this.#text);
+    if (match) this.#at = pattern.lastIndex;
+    return match;
+  }
 
-function parseNodes(value: string, startIndex: number, stopAtBrace: boolean): ParseResult {
-  const nodes: BibTeXInlineNode[] = [];
-  let index = startIndex;
+  /** Reads up to the end, or up to the brace that closes a group. */
+  nodes(inGroup = false): BibTeXInlineNode[] {
+    const nodes: BibTeXInlineNode[] = [];
 
-  while (index < value.length) {
-    const char = value[index];
-
-    if (char === '}' && stopAtBrace) {
-      return { nodes, index: index + 1 };
-    }
-
-    if (char === '{') {
-      const parsedGroup = parseGroup(value, index);
-      if (parsedGroup) {
-        nodes.push(...parsedGroup.nodes);
-        index = parsedGroup.index;
-        continue;
-      }
-    }
-
-    if (char === '\\') {
-      const { command, index: afterCommand } = readCommand(value, index + 1);
-
-      if (command === 'cite') {
-        const citationGroup = parseGroup(value, afterCommand);
-        index = citationGroup?.index ?? afterCommand;
+    while (this.#at < this.#text.length) {
+      const formula = this.#match(FORMULA);
+      if (formula) {
+        const source = formula[2] ?? formula[3];
+        const math = isPrice(source, this.#text[this.#at]) ? undefined : parseMath(source);
+        if (math) pushNodes(nodes, math);
+        else pushText(nodes, formula[0]);
         continue;
       }
 
-      const nodeType = commandTypes[command];
-      if (nodeType && value[afterCommand] === '{') {
-        const parsedGroup = parseGroup(value, afterCommand);
-        if (parsedGroup) {
-          nodes.push({ type: nodeType, children: parsedGroup.nodes });
-          index = parsedGroup.index;
-          continue;
-        }
+      const char = this.#text[this.#at];
+      if (char === '}' && inGroup) {
+        this.#at += 1;
+        return nodes;
       }
-
-      pushText(nodes, command ? command : '\\');
-      index = afterCommand;
-      continue;
+      if (char === '{') {
+        this.#at += 1;
+        pushNodes(nodes, this.nodes(true));
+      } else if (char === '\\') {
+        this.#at += 1;
+        this.#command(nodes);
+      } else {
+        const [run] = this.#match(/---?|``|''|`|~|}|[^\\{}$~`'-]+|[^]/y)!;
+        const typographic: Record<string, string> = { '---': '—', '--': '–', '``': '“', "''": '”', '`': '‘', '~': ' ', '}': '' };
+        pushText(nodes, Object.hasOwn(typographic, run) ? typographic[run] : run);
+      }
     }
-
-    if (char === '~') {
-      pushText(nodes, ' ');
-      index += 1;
-      continue;
-    }
-
-    pushText(nodes, char);
-    index += 1;
+    return nodes;
   }
 
-  return { nodes, index };
+  /** What a command applies to: a group in braces, another command or one character. */
+  #argument(): BibTeXInlineNode[] {
+    this.#match(/\s*/y);
+    const char = this.#text[this.#at];
+    if (char === undefined || char === '}') return [];
+
+    this.#at += 1;
+    if (char === '{') return this.nodes(true);
+    const nodes: BibTeXInlineNode[] = [];
+    if (char === '\\') this.#command(nodes);
+    else {
+      const [letter] = this.#text.slice(this.#at - 1).match(/^\P{M}\p{M}*/u) ?? [char];
+      this.#at += letter.length - 1;
+      nodes.push({ type: 'text', text: letter });
+    }
+    return nodes;
+  }
+
+  /** Reads a group in braces as a formula. Leaves it alone if it is none, or not a simple one. */
+  #formula(): BibTeXInlineNode[] | undefined {
+    let end = this.#at;
+    for (let depth = 0; end < this.#text.length; end++) {
+      if (this.#text[end] === '\\') end++;
+      else if (this.#text[end] === '{') depth++;
+      else if (this.#text[end] === '}' && --depth === 0) break;
+    }
+    const math = parseMath(this.#text.slice(this.#at + 1, end));
+    if (math) this.#at = end + 1;
+    return math;
+  }
+
+  #command(nodes: BibTeXInlineNode[]) {
+    const name = this.#match(/[A-Za-z]+\*?|[^]/y)?.[0] ?? '\\';
+    const hasGroup = this.#text[this.#at] === '{';
+    // The space behind a command only ends its name, as in "\o re"
+    const skipSpace = () => /[a-z]$/i.test(name) && this.#match(/\s+/y);
+
+    // Some people write \"quotes\" this way
+    if (name === '"' && /^\s|^$/.test(this.#text.slice(this.#at, this.#at + 1))) {
+      pushText(nodes, name);
+    } else if (Object.hasOwn(accents, name) && (hasGroup || !/^[a-z]$/i.test(name) || /^\s+[^\s\\{}]|^\\/.test(this.#text.slice(this.#at)))) {
+      const letters = flattenBibTeXInlineNodes(this.#argument());
+      pushText(nodes, withAccent(letters, name));
+    } else if (Object.hasOwn(commandTypes, name)) {
+      nodes.push({ type: commandTypes[name], children: this.#argument() });
+    } else if (Object.hasOwn(symbols, name)) {
+      pushText(nodes, symbols[name]);
+      if (hasGroup) this.#match(/\{\}/y);
+      else skipSpace();
+    } else if (Object.hasOwn(quotes, name)) {
+      pushNodes(nodes, [{ type: 'text', text: quotes[name][0] }, ...this.#argument(), { type: 'text', text: quotes[name][1] }]);
+    } else if (dropped.has(name)) {
+      this.#match(/\*?(\[[^\]]*\])*/y);
+      if (this.#text[this.#at] === '{') this.#argument();
+    } else if (name === 'href') {
+      this.#argument();
+      pushNodes(nodes, this.#argument());
+    } else if (Object.hasOwn(mathSymbols, name) || Object.hasOwn(mathRelations, name)) {
+      pushText(nodes, mathSymbols[name] ?? mathRelations[name]);
+      this.#match(/\{\}/y);
+    } else if (name === 'ensuremath' && hasGroup) {
+      pushNodes(nodes, this.#formula() ?? []);
+    } else if (wrappers.has(name) || hasGroup) {
+      if (!hasGroup) skipSpace();
+    } else {
+      pushText(nodes, name);
+    }
+  }
 }
 
-function compactWhitespace(value: string): string {
-  return value.replace(/\s+/g, ' ').trim();
+function withAccent(letters: string, name: string): string {
+  // Accents replace the dot of an i
+  const plain = letters.replace(/^ı/, 'i').replace(/^ȷ/, 'j');
+  const [first = ''] = plain;
+  const accented = (first + accents[name]).normalize('NFC');
+  if (name === '"' && [...accented].length > 1) return name + letters;
+  return first ? accented + plain.slice(first.length) : '';
 }
+
+const SIGNS = '0123456789+−';
+const RAISED = [...'⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻'];
+const LOWERED = [...'₀₁₂₃₄₅₆₇₈₉₊₋'];
 
 export function flattenBibTeXInlineNodes(nodes: BibTeXInlineNode[]): string {
   return nodes.map((node) => {
-    if (node.type === 'text') {
-      return node.text;
-    }
-    return flattenBibTeXInlineNodes(node.children);
+    if (node.type === 'text') return node.text;
+
+    const text = flattenBibTeXInlineNodes(node.children);
+    if (node.type !== 'sup' && node.type !== 'sub') return text;
+    if (/^[+−]?\d[\d, ]*$|^[+−]$/.test(text)) return text.replace(/[\d+−]/g, (sign) => (node.type === 'sup' ? RAISED : LOWERED)[SIGNS.indexOf(sign)]);
+    return node.type === 'sup' && /[/+−]/.test(text) ? `^(${text})` : text;
   }).join('');
 }
 
-export function parseBibTeXInline(value?: string): ParsedBibTeXInline {
-  if (!value) {
-    return { plainText: '', nodes: [] };
-  }
+export function parseBibTeXInline(value = ''): ParsedBibTeXInline {
+  const nodes = new InlineParser(value.replace(/&(amp|lt|gt);/g, (_, name: 'amp' | 'lt' | 'gt') => ({ amp: '\\&', lt: '<', gt: '>' })[name])).nodes();
 
-  const parsed = parseNodes(normalizeBibTeXInput(value), 0, false);
-  const plainText = compactWhitespace(flattenBibTeXInlineNodes(parsed.nodes));
-
-  return {
-    plainText,
-    nodes: parsed.nodes,
-  };
+  return { plainText: flattenBibTeXInlineNodes(nodes).replace(/\s+/g, ' ').trim(), nodes };
 }

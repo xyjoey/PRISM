@@ -35,9 +35,9 @@ Fetch the entry instead of writing it: `curl -sLH "Accept: application/x-bibtex"
 }
 ```
 
-- Write field names in lower case. `code`, `slides`, `video`, `status` and `description` are optional. A PDF in `public/pdf/` is `pdf = {name.pdf}`.
+- `code`, `slides`, `video`, `status`, `badges` and `description` are optional. `badges = {Best Paper, Oral}` shows small labels, with text and colour in `[[badges]]`. A PDF in `public/pdf/` is `pdf = {name.pdf}`.
 - `#` marks equal contribution and `*` a corresponding author. `selected` shows the paper on the homepage. `preview` is a picture in `public/papers/`.
-- Papers are sorted by date. The owner's name stands out when it matches `[author] name` in `content/config.toml`.
+- Papers are sorted by date. The owner's name stands out when it matches `name` or one of the `aliases` in `[author]` of `content/config.toml`.
 - Ask whether the paper also belongs in `content/news.toml` and `content/cv.md`.
 
 ## Other common edits

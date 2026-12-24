@@ -3,6 +3,7 @@ import HomePageClient from '@/components/home/HomePageClient';
 import Footer from '@/components/layout/Footer';
 import Navigation from '@/components/layout/Navigation';
 import DynamicPageClient from '@/components/pages/DynamicPageClient';
+import PaperPage from '@/components/publications/PaperPage';
 import { LocaleProvider } from '@/components/ui/LocaleProvider';
 import { useLocale } from '@/lib/i18n/useLocale';
 import { ThemeProvider } from '@/components/ui/ThemeProvider';
@@ -13,6 +14,7 @@ import { PageContext, type PageContextValue } from './page-context';
 export type PageView =
   | { view: 'home'; props: ComponentProps<typeof HomePageClient> }
   | { view: 'page'; props: ComponentProps<typeof DynamicPageClient> }
+  | { view: 'paper'; props: ComponentProps<typeof PaperPage> }
   | { view: 'not-found'; props: null };
 
 /** Everything the browser needs to draw one page. Each page carries its own copy. */
@@ -29,6 +31,8 @@ const View = memo(function View(page: PageView) {
       return <HomePageClient {...page.props} />;
     case 'page':
       return <DynamicPageClient {...page.props} />;
+    case 'paper':
+      return <PaperPage {...page.props} />;
     case 'not-found':
       return <NotFound />;
   }

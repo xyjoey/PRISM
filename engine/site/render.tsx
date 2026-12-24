@@ -4,10 +4,12 @@ import { buildLocaleBootstrapScript, buildThemeBootstrapScript } from '@/lib/boo
 import { getConfig, type SiteConfig } from '@/lib/config';
 import { getPageConfig } from '@/lib/content';
 import { loadHomeData, loadLayoutData, loadSubPageData } from '@/lib/pageData';
+import { loadPaperPages } from '@/lib/paperPages';
 import { getPageSlugs } from '@/lib/pages';
 import { plainText, textsOf } from '@/lib/values';
 import { CUSTOM_CSS, themeCss } from '@/lib/theme/css';
 import { loadCustomCss, versionOf } from '@/lib/theme/customCss';
+import { startWarnings } from '@/lib/warnOnce';
 import type { BasePageConfig } from '@/types/page';
 import App, { type PageData, type PageView } from './App';
 import { readFile, setFiles } from '@/lib/files';
@@ -22,11 +24,17 @@ export interface Assets {
 export interface GenerateOptions {
   /** Folder that the site is served from, such as "/my-repo/". The 404 page needs it, all others work anywhere. */
   base?: string;
+  /** Called once for each mistake in the content that a page has to work around. The warnings are printed if left out. */
+  onWarning?: (message: string) => void;
 }
 
 interface PageMeta {
   title: string;
   description?: string;
+  /** Title of the one thing that the page is about, for link previews. The site's title if left out. */
+  headline?: string;
+  /** More <meta> tags, as names and contents */
+  tags?: Array<[name: string, content: string]>;
   /** Say nothing else about the page in <head>. */
   titleOnly?: boolean;
 }
@@ -43,20 +51,23 @@ const addSlashScript = `if(!/\\/$|\\.html?$/.test(location.pathname))history.rep
 
 function metaTags(config: SiteConfig, meta: PageMeta, openGraphLocale: string): string {
   const { site, author } = config;
+  const shareTitle = meta.headline ?? (site.title || meta.title);
+  const shareDescription = meta.headline ? meta.description : site.description || meta.description;
   const tags: Array<['name' | 'property', string, string | undefined]> = [
     ['name', 'description', meta.description],
     ['name', 'author', author.name],
     ['name', 'keywords', [author.name, 'PhD', 'Research', plainText(textsOf(author.institution).join('\n'), ', ')].join(',')],
     ['name', 'creator', author.name],
     ['name', 'publisher', author.name],
-    ['property', 'og:title', site.title || meta.title],
-    ['property', 'og:description', site.description || meta.description],
+    ['property', 'og:title', shareTitle],
+    ['property', 'og:description', shareDescription],
     ['property', 'og:site_name', `${author.name}'s Academic Website`],
     ['property', 'og:locale', openGraphLocale],
     ['property', 'og:type', 'website'],
     ['name', 'twitter:card', 'summary'],
-    ['name', 'twitter:title', site.title || meta.title],
-    ['name', 'twitter:description', site.description || meta.description],
+    ['name', 'twitter:title', shareTitle],
+    ['name', 'twitter:description', shareDescription],
+    ...(meta.tags ?? []).map(([name, content]): ['name', string, string] => ['name', name, content]),
   ];
 
   return tags
@@ -72,8 +83,9 @@ function withoutBase(page: PageData, base: string): PageData {
   );
 }
 
-export function generate(files: Record<string, string>, assets: Assets, { base = '/' }: GenerateOptions = {}): Record<string, string> {
+export function generate(files: Record<string, string>, assets: Assets, { base = '/', onWarning }: GenerateOptions = {}): Record<string, string> {
   setFiles(files);
+  startWarnings(onWarning);
 
   const config = getConfig();
   const layout = loadLayoutData();
@@ -129,6 +141,10 @@ export function generate(files: Record<string, string>, assets: Assets, { base =
     } else {
       pages[`${slug}/index.html`] = renderPage({ view: 'not-found', props }, path, root, { title: NOT_FOUND_TITLE, titleOnly: true });
     }
+  }
+
+  for (const { path, meta, ...page } of loadPaperPages()) {
+    pages[`${path.slice(1)}index.html`] = renderPage(page, path, '../'.repeat(path.split('/').length - 2), meta);
   }
 
   const notFound = renderPage({ view: 'not-found', props: null }, '/404/', base, { title: NOT_FOUND_TITLE, description });

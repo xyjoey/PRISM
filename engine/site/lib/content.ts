@@ -8,7 +8,7 @@ interface ReadOptions {
   optional?: boolean;
 }
 
-function normalizeLocale(locale: string): string {
+export function normalizeLocale(locale: string): string {
   return locale.trim().replace('_', '-').toLowerCase();
 }
 

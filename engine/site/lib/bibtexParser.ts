@@ -1,134 +1,127 @@
-import bibtexParse from 'bibtex-parse-js';
-import { Author, Publication, PublicationStatus, PublicationType, ResearchArea } from '@/types/publication';
-import { loadHomepages } from './collaborators';
-import { getConfig } from './config';
-import { getRuntimeI18nConfig } from './i18n/config';
+import type { Author, BibTeXInlineNode, Publication, PublicationStatus, PublicationType } from '@/types/publication';
+import { splitNames, splitOutsideBraces } from '../../schema/bibtex-names.ts';
+import { MONTHS, papersIn, readBibtex, valuesOf } from '../../schema/bibtex-reader.ts';
+import { toAddress } from './address';
+import { resolveBadges } from './badges';
+import { bibtexToCopy } from './bibtexCopy';
 import { parseBibTeXInline } from './bibtexInline';
-import { buildNameVariants, firstNameFirst, normalizePersonNameForMatch } from './names';
-import { getPaperLinks, ownFields, type PaperButton } from './paperButtons';
+import type { People } from './collaborators';
+import { firstNameFirst } from './names';
+import { bareDoi, getPaperLinks, ownFields, type PaperButton } from './paperButtons';
+import { warnOnce } from './warnOnce';
 
 // Map BibTeX entry types to our publication types
 const typeMapping: Record<string, PublicationType> = {
   article: 'journal',
   inproceedings: 'conference',
   conference: 'conference',
+  proceedings: 'conference',
+  workshop: 'workshop',
   incollection: 'book-chapter',
+  inbook: 'book-chapter',
   book: 'book',
+  booklet: 'book',
+  collection: 'book',
+  mvbook: 'book',
   phdthesis: 'thesis',
   mastersthesis: 'thesis',
+  thesis: 'thesis',
   techreport: 'technical-report',
+  report: 'technical-report',
+  manual: 'technical-report',
   unpublished: 'preprint',
   misc: 'preprint',
-};
-
-// Convert month names to numbers
-const monthMapping: Record<string, number> = {
-  jan: 1, january: 1,
-  feb: 2, february: 2,
-  mar: 3, march: 3,
-  apr: 4, april: 4,
-  may: 5,
-  jun: 6, june: 6,
-  jul: 7, july: 7,
-  aug: 8, august: 8,
-  sep: 9, september: 9, sept: 9,
-  oct: 10, october: 10,
-  nov: 11, november: 11,
-  dec: 12, december: 12,
+  online: 'preprint',
+  patent: 'patent',
+  software: 'software',
+  dataset: 'dataset',
 };
 
 const statuses: PublicationStatus[] = ['published', 'accepted', 'under-review', 'submitted', 'in-preparation', 'draft'];
 
-export function parseBibTeX(bibtexContent: string, buttons: PaperButton[], locale?: string): Publication[] {
-  const highlightNames = getHighlightNames(locale);
-  const findHomepage = loadHomepages(highlightNames, locale);
-  const customFields = ['selected', 'preview', 'description', 'keywords', 'status', 'pdfurl', ...ownFields(buttons)];
-  const entries = bibtexParse.toJSON(bibtexContent);
+// Fields that say something to PRISM, but nothing to people who cite the paper
+const PRISM_FIELDS = ['selected', 'preview', 'description', 'keywords', 'status', 'pdfurl', 'badges', 'venue_short'];
+
+/** Notes, folders and paths that reference managers keep for their user */
+const PRIVATE_FIELDS = /^(file|localfile|local-url|annote|annotation|comments?|owner|username|groups|timestamp|creationdate|modificationdate|readstatus|ranking|relevance|priority|printed|qualityassured|(mendeley|bdsk|date)-.*)$/;
+
+export interface ParseOptions {
+  /** Name of the file, for warnings */
+  source: string;
+  buttons: PaperButton[];
+  people: People;
+  locale?: string;
+}
+
+/** A series such as "KDD '23" is the short name of a conference. Others are books, such as "Lecture Notes in Computer Science". */
+const NAME_WITH_YEAR = /^\p{L}.{0,20}?\s*(['’]\d\d|\b(19|20)\d\d)$/u;
+
+/** Reads the papers of a .bib file, the newest first. */
+export function parseBibTeX(bibtexContent: string, { source, buttons, people, locale }: ParseOptions): Publication[] {
+  const { entries, problems } = readBibtex(bibtexContent);
+  for (const { entry, line, lost } of problems) {
+    if (lost) warnOnce(`${source}, line ${line}: ${entry ? `the paper "${entry}"` : 'a paper'} cannot be read and is left out. Please check its commas, quotes and braces.`);
+  }
+
+  const hidden = new Set([...PRISM_FIELDS, ...ownFields(buttons)]);
   const ids = new Set<string>();
 
-  return entries.map((entry: { entryType: string; citationKey: string; entryTags: Record<string, string> }, index: number) => {
-    const tags = entry.entryTags;
-    const fields = Object.fromEntries(Object.entries(tags).map(([name, value]) => [name.toLowerCase(), value]));
+  return papersIn(entries, (names) => splitNames(names).some((name) => people.isOwner(name)))
+    .map((entry, position) => {
+      const fields = valuesOf(entry);
+      const id = freeId(entry.key || fields.id || `paper-${position + 1}`, ids);
+      return { ...readPaper(entry.type, fields, id, position), bibtex: bibtexToCopy(entry, (field) => hidden.has(field) || PRIVATE_FIELDS.test(field)) };
+    })
+    .sort((a, b) => comparePapers(a, b));
 
-    // Parse authors
-    const authors = parseAuthors(tags.author || '', highlightNames, findHomepage);
+  function readPaper(entryType: string, fields: Record<string, string>, id: string, position: number): Publication {
+    const text = (value?: string) => cleanBibTeXString(value) || undefined;
+    const title = parseBibTeXInline(joinTitle(fields.title, fields.subtitle) || 'Untitled');
+    const abstract = formatted(fields.abstract);
+    const description = formatted(fields.description || fields.note);
+    const { year, month, day } = readDate(fields.year, fields.month, fields.date);
+    const { authors, moreAuthors } = readAuthors(fields.author || fields.editor || '', people);
 
-    // Parse year and month
-    const year = parseInt(tags.year) || new Date().getFullYear();
-    const monthStr = tags.month?.toLowerCase() || '';
-    const month = monthMapping[monthStr] || (parseInt(monthStr) || undefined);
-
-    // Determine type
-    const type = typeMapping[entry.entryType.toLowerCase()] || 'journal';
-
-    // Parse tags/keywords
-    const keywords = tags.keywords?.split(',').map((k: string) => k.trim()) || [];
-
-    // Parse selected field (convert string to boolean)
-    const selected = tags.selected === 'true' || tags.selected === 'yes';
-
-    // Parse preview field (remove braces if present)
-    const preview = tags.preview?.replace(/[{}]/g, '');
-    const title = parseBibTeXInline(tags.title || 'Untitled');
-
-    const status = parseStatus(fields.status);
-
-    // Create publication object
     const publication: Publication = {
-      id: freeId(entry.citationKey || tags.id || `paper-${index + 1}`, ids),
+      id,
+      position,
       title: title.plainText || 'Untitled',
       titleNodes: title.nodes,
       authors,
+      moreAuthors: moreAuthors || undefined,
+      areEditors: (!fields.author && authors.length > 0) || undefined,
       year,
-      undated: status !== 'published' && !parseInt(tags.year) ? true : undefined,
-      month: monthMapping[tags.month?.toLowerCase()] ? String(month) : tags.month,
-      type,
-      status,
-      tags: keywords,
-      keywords,
-      researchArea: detectResearchArea(tags.title, keywords),
-
-      // Optional fields
-      journal: cleanBibTeXString(tags.journal),
-      conference: cleanBibTeXString(tags.booktitle),
-      volume: tags.volume,
-      issue: tags.number,
-      pages: tags.pages,
-      doi: tags.doi,
-      url: tags.url,
-      links: getPaperLinks(entry.citationKey, fields, buttons),
-      abstract: cleanBibTeXString(tags.abstract),
-      description: cleanBibTeXString(tags.description || tags.note),
-      selected,
-      preview,
-
-      // Store original BibTeX (excluding custom fields)
-      bibtex: reconstructBibTeX(entry, customFields),
+      month,
+      day,
+      type: typeMapping[entryType.toLowerCase()] ?? (fields.journal ? 'journal' : 'other'),
+      status: parseStatus(fields.status),
+      keywords: splitKeywords(fields.keywords),
+      badges: fields.badges ? resolveBadges(fields.badges, locale) : undefined,
+      journal: text(fields.journal || fields.journaltitle),
+      conference: text(fields.booktitle),
+      institution: text(fields.school || fields.institution),
+      venueShort: text(fields.venue_short) ?? text(fields.series)?.match(NAME_WITH_YEAR)?.[0],
+      volume: text(fields.volume),
+      issue: text(fields.number),
+      pages: text(fields.pages?.replace(/(\d)\s*-\s*(?=\d)/g, '$1--')),
+      doi: bareDoi(fields.doi ?? '') || undefined,
+      links: getPaperLinks(id, fields, buttons),
+      abstract: abstract.text,
+      abstractNodes: abstract.nodes,
+      description: description.text,
+      descriptionNodes: description.nodes,
+      selected: /^(true|yes)$/i.test(fields.selected ?? '') || undefined,
+      preview: readPreview(fields.preview),
     };
 
-    // Clean up undefined fields
-    Object.keys(publication).forEach(key => {
-      if (publication[key as keyof Publication] === undefined) {
-        delete publication[key as keyof Publication];
-      }
-    });
+    return Object.fromEntries(Object.entries(publication).filter(([, value]) => value !== undefined)) as unknown as Publication;
+  }
+}
 
-    return publication;
-  }).sort((a: Publication, b: Publication) => {
-    // Sort by year (descending), then by month if available
-    if (b.year !== a.year) return b.year - a.year;
-
-    // For month comparison, treat missing months as January (1) to ensure they appear last within the year
-    const monthA = typeof a.month === 'string' ?
-      (monthMapping[a.month.toLowerCase()] || parseInt(a.month) || 1) :
-      (a.month || 1);
-    const monthB = typeof b.month === 'string' ?
-      (monthMapping[b.month.toLowerCase()] || parseInt(b.month) || 1) :
-      (b.month || 1);
-
-    // Sort by month descending (December to January)
-    return monthB - monthA;
-  });
+/** The newest first. A paper without a year is most often not published yet, and one without a month comes after the others of its year. */
+export function comparePapers(a: Publication, b: Publication): number {
+  if (a.year !== b.year) return (b.year ?? Infinity) - (a.year ?? Infinity);
+  return (b.month ?? 1) - (a.month ?? 1) || (b.day ?? 0) - (a.day ?? 0) || a.position - b.position;
 }
 
 function freeId(wanted: string, taken: Set<string>): string {
@@ -138,33 +131,23 @@ function freeId(wanted: string, taken: Set<string>): string {
   return id;
 }
 
-function getHighlightNames(locale?: string): string[] {
-  const names = new Set<string>();
-  const baseConfig = getConfig();
-  const runtimeI18n = getRuntimeI18nConfig(baseConfig.i18n);
+const joinTitle = (title = '', subtitle = '') => (title && subtitle ? `${title}${/[?!:.]$/.test(title) ? '' : ':'} ${subtitle}` : title);
 
-  const addName = (name?: string) => {
-    const cleaned = cleanBibTeXString(name).trim();
-    if (cleaned) {
-      names.add(cleaned);
-    }
-  };
+/** Plain text, and its parts too if some of them have a format of their own. */
+function formatted(value?: string): { text?: string; nodes?: BibTeXInlineNode[] } {
+  const { plainText, nodes } = parseBibTeXInline(value);
+  return { text: plainText || undefined, nodes: nodes.some(({ type }) => type !== 'text') ? nodes : undefined };
+}
 
-  addName(baseConfig.author.name);
+function readDate(year = '', month = '', date = ''): { year?: number; month?: number; day?: number } {
+  // BibLaTeX writes 2025-06-30, and 2025-06/2025-07 for a time span
+  const [, dateYear, dateMonth, dateDay] = date.match(/(\d{4})(?:-(\d\d))?(?:-(\d\d))?/) ?? [];
+  const foundYear = Number(year.match(/\d{4}/)?.[0] ?? dateYear) || undefined;
+  if (!month) return foundYear === Number(dateYear) ? { year: foundYear, month: Number(dateMonth) || undefined, day: Number(dateDay) || undefined } : { year: foundYear };
 
-  if (runtimeI18n.enabled) {
-    runtimeI18n.locales.forEach((localeCode) => {
-      const localizedConfig = getConfig(localeCode);
-      addName(localizedConfig.author.name);
-    });
-  }
-
-  if (locale) {
-    const currentLocaleConfig = getConfig(locale);
-    addName(currentLocaleConfig.author.name);
-  }
-
-  return Array.from(names);
+  const [name] = month.toLowerCase().match(new RegExp(MONTHS.join('|'))) ?? [];
+  const number = name ? MONTHS.indexOf(name) + 1 : parseInt(month);
+  return { year: foundYear, month: number >= 1 && number <= 12 ? number : undefined };
 }
 
 /** Understands "Under Review", "under_review" and the like. Keeps the author's own words if it is something else. */
@@ -176,114 +159,40 @@ function parseStatus(value?: string): Publication['status'] {
   return statuses.find((status) => status === name) ?? (text || 'published');
 }
 
-function parseAuthors(authorsStr: string, highlightNames: string[], findHomepage: (name: string) => string | undefined): Author[] {
-  if (!authorsStr) return [];
-
-  const highlightTextCandidates = new Set<string>();
-  const highlightNormalizedCandidates = new Set<string>();
-
-  highlightNames.forEach((name) => {
-    const variants = buildNameVariants(name);
-    variants.forEach((variant) => {
-      highlightTextCandidates.add(variant);
-      highlightNormalizedCandidates.add(normalizePersonNameForMatch(variant));
-    });
-  });
-
-  const highlightTextList = Array.from(highlightTextCandidates);
-  const highlightNormalizedList = Array.from(highlightNormalizedCandidates);
-
-  // Split by "and" and clean up
-  return authorsStr
-    .split(/\sand\s/)
-    .map(author => {
-      // Clean up the author name
-      let name = author.trim();
-
-      // Check for corresponding author marker
-      const isCorresponding = name.includes('*');
-
-      // Check for co-author marker (#)
-      const isCoAuthor = name.includes('#');
-
-      // Remove special markers from name
-      name = name.replace(/[*#]/g, '');
-
-      name = firstNameFirst(name);
-      const homepage = findHomepage(name);
-      name = cleanBibTeXString(name);
-
-      // Check if this is the site owner (to highlight)
-      const lowerName = name.toLowerCase();
-      const normalizedName = normalizePersonNameForMatch(lowerName);
-      const isHighlighted =
-        highlightTextList.some((candidate) => lowerName.includes(candidate)) ||
-        highlightNormalizedList.some((candidate) => normalizedName.includes(candidate));
-
-      return {
-        name,
-        isHighlighted,
-        isCorresponding,
-        isCoAuthor,
-        ...(homepage && { homepage }),
-      };
-    })
-    .filter(author => author.name);
+function splitKeywords(value = ''): string[] | undefined {
+  const keywords = splitOutsideBraces(value, value.includes(';') ? /;/ : /[,，、；]/).map(cleanBibTeXString).filter(Boolean);
+  return keywords.length > 0 ? [...new Set(keywords)] : undefined;
 }
 
-function cleanBibTeXString(str?: string): string {
-  if (!str) return '';
-
-  return parseBibTeXInline(str).plainText;
+/** The name of a picture in public/papers/, a path from the site root or a web address. */
+function readPreview(value = ''): string | undefined {
+  const name = value.replace(/[{}]/g, '').trim();
+  return name ? toAddress(name, 'papers') ?? `/papers/${name}` : undefined;
 }
 
-function detectResearchArea(title: string, keywords: string[]): ResearchArea {
-  const text = (title + ' ' + keywords.join(' ')).toLowerCase();
+// What stays of "$^{*}$" and "\textsuperscript{*}" without the mark
+const EMPTY_MARK = /\$\s*\^?\s*(\{[\s,]*\})?\s*\$|\\textsuperscript\{[\s,]*\}|\^\{\s*\}/g;
 
-  if (text.includes('healthcare') || text.includes('medical') || text.includes('health')) {
-    return 'ai-healthcare';
-  }
-  if (text.includes('signal') || text.includes('processing')) {
-    return 'signal-processing';
-  }
-  if (text.includes('reliability') || text.includes('fault') || text.includes('diagnosis')) {
-    return 'reliability-engineering';
-  }
-  if (text.includes('quantum')) {
-    return 'quantum-computing';
-  }
-  if (text.includes('neural') || text.includes('spiking')) {
-    return 'neural-networks';
-  }
-  if (text.includes('transformer') || text.includes('attention')) {
-    return 'transformer-architectures';
-  }
+function readAuthors(value: string, { isOwner, homepageOf }: People): { authors: Author[]; moreAuthors: boolean } {
+  const names = splitNames(value);
+  const isRest = (name: string) => /^(others|et\.?\s*al\.?)$/i.test(name);
 
-  return 'machine-learning';
+  const authors = names.filter((name) => !isRest(name)).map((written) => {
+    const name = firstNameFirst(written.replace(/[*#]/g, '').replace(EMPTY_MARK, ''));
+    const homepage = homepageOf(name);
+
+    return {
+      name: cleanBibTeXString(name),
+      isHighlighted: isOwner(name),
+      isCorresponding: written.includes('*'),
+      isCoAuthor: written.includes('#'),
+      ...(homepage && { homepage }),
+    };
+  }).filter(({ name }) => name);
+
+  return { authors, moreAuthors: names.some(isRest) };
 }
 
-function reconstructBibTeX(entry: { entryType: string; citationKey: string; entryTags: Record<string, string> }, excludeFields: string[] = []): string {
-  const { entryType, citationKey, entryTags } = entry;
-
-  let bibtex = `@${entryType}{${citationKey},\n`;
-
-  Object.entries(entryTags).forEach(([key, value]) => {
-    // Skip excluded fields
-    if (!excludeFields.includes(key.toLowerCase())) {
-      let cleanValue = value;
-
-      // Clean author field by removing # and * symbols
-      if (key.toLowerCase() === 'author') {
-        cleanValue = value.replace(/[#*]/g, '');
-      }
-
-      bibtex += `  ${key} = {${cleanValue}},\n`;
-    }
-  });
-
-  // Remove trailing comma and newline
-  bibtex = bibtex.slice(0, -2) + '\n';
-  bibtex += '}';
-
-  return bibtex;
-} 
+function cleanBibTeXString(value?: string): string {
+  return value ? parseBibTeXInline(value).plainText : '';
+}

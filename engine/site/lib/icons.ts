@@ -3,6 +3,7 @@ import lucide from 'lucide-static/icon-nodes.json';
 import type { IconData } from '@/types/icon';
 import { toAddress } from './address';
 import { brandIcons } from './brandIcons';
+import oldNames from './oldIconNames.json';
 import { warnOnce } from './warnOnce';
 
 const IMAGE = /\.(svg|png|jpe?g|webp)$/i;
@@ -43,7 +44,9 @@ export function resolveIcon(value: string): IconData | undefined {
 
   const name = text.toLowerCase().replace(/[\s_]+/g, '-');
   if (Object.hasOwn(brandIcons, name)) return { type: 'svg', shapes: [['path', { d: brandIcons[name], fill: 'currentColor', stroke: 'none' }]] };
-  if (Object.hasOwn(lucide, name)) return { type: 'svg', shapes: lucide[name] };
+  // Lucide has renamed some icons, and both names are on the web
+  const current = Object.hasOwn(oldNames, name) ? oldNames[name as keyof typeof oldNames] : name;
+  if (Object.hasOwn(lucide, current)) return { type: 'svg', shapes: lucide[current] };
 
   const closest = closestName(name);
   warnOnce(

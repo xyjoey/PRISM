@@ -118,6 +118,6 @@ test('the list and the homepage show the links', () => {
   });
   for (const html of [list, home]) {
     assert.equal(html.match(/<a /g)?.length, 1);
-    assert.match(html, /underline-offset-4 decoration-neutral-400"><a href="https:\/\/ada\.example" target="_blank" rel="noopener noreferrer" class="[^"]*">Ada Lovelace<\/a><\/span><sup /);
+    assert.match(html, /underline-offset-4 decoration-neutral-400"><a href="https:\/\/ada\.example" target="_blank" rel="noopener noreferrer" class="[^"]*">Ada Lovelace<\/a><\/span><sup>/);
   }
 });

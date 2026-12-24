@@ -8,6 +8,9 @@ const FILE_ENDINGS = new Set(
 // "github.com/me/repo", "www.example.de" and "example.com:8080", but not "paper.v2" or "me@example.com"
 const WEBSITE = /^(?:[\p{L}\d-]+\.)+(\p{L}{2,})(?::\d+)?(?:[/?#]|$)/iu;
 
+// "2025.acl/x.pdf" is a file in a folder that starts with a year or version, but "163.com/x.pdf" is on a website
+const NUMBERED_FOLDER = /^v?\d+\.(?!(com|net|org|edu|gov|info|xyz|top|vip|site|online)\/)[a-z]{3,}\//i;
+
 const HAS_EXTENSION = /\.(?=\w*[a-z])\w{1,8}$/i;
 
 const EMAIL = /^[^\s@/:]+@[^\s@/:]+\.[^\s@/:]+$/;
@@ -20,9 +23,9 @@ export function toAddress(value: string, folder?: string): string | undefined {
   if (/^https?:\/\/./i.test(value)) return value;
   if (value.startsWith('//')) return `https:${value}`;
 
-  // A folder with a dot in its name looks like a website too, so it needs the whole path: "/pdf/2025.acl/paper.pdf"
   const ending = value.match(WEBSITE)?.[1].toLowerCase();
-  const isFile = folder && ending && FILE_ENDINGS.has(ending) && !/^www\.|\//i.test(value);
+  const isFile = folder && ending && FILE_ENDINGS.has(value.match(/\.(\w+)$/)?.[1].toLowerCase() ?? '') &&
+    (value.includes('/') ? NUMBERED_FOLDER.test(value) : !/^www\./i.test(value));
   if (ending && !isFile) return `https://${value}`;
 
   // Files of the site cannot be outside of public/

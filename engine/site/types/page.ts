@@ -1,3 +1,5 @@
+import type { BadgeConfig } from './badge';
+
 /** A link as people write it: in a card, in the footer, under the photo. */
 export interface LinkConfig {
     label?: string;
@@ -17,12 +19,26 @@ export interface ItemConfig {
     link?: string;
     links?: LinkConfig[];
     tags?: string[];
+    badges?: string[];
+}
+
+/** How a list of papers looks. Every option can be left out. */
+export interface PaperListOptions {
+    order?: 'newest' | 'oldest' | 'file';
+    group_by?: 'year' | 'type';
+    /** What visitors can search and choose. Search, year and type if left out. */
+    filters?: Array<'search' | 'year' | 'type' | 'keywords'>;
+    /** Counts upwards, or down to 1 for the last paper */
+    numbering?: 'up' | 'down';
+    previews?: 'crop' | 'square' | 'whole' | 'none';
+    max_authors?: number;
+    short_venues?: boolean;
 }
 
 export type SectionType = 'markdown' | 'publications' | 'list' | 'cards' | 'timeline' | 'gallery' | 'links' | 'embed';
 
 /** What a section can say, whether it stands in [[sections]] or is the page itself. */
-export interface SectionConfig {
+export interface SectionConfig extends PaperListOptions {
     id?: string;
     type: SectionType;
     title?: string;
@@ -56,9 +72,11 @@ export interface BasePageConfig {
     description?: string;
     sections?: SectionConfig[];
     buttons?: PaperButtonConfig[];
+    badges?: BadgeConfig[];
 }
 
-export interface PublicationPageConfig extends BasePageConfig {
+export interface PublicationPageConfig extends BasePageConfig, PaperListOptions {
     type: 'publication';
     source: string;
+    paper_pages?: boolean;
 }

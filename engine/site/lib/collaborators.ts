@@ -1,7 +1,8 @@
 import { toAddress } from './address';
-import { parseBibTeXInline } from './bibtexInline';
+import { getConfig } from './config';
 import { getTomlContent } from './content';
-import { buildNameVariants, firstNameFirst } from './names';
+import { getRuntimeI18nConfig } from './i18n/config';
+import { allNameKeys, nameKeys, ownerKeys } from './names.ts';
 import { warnOnce } from './warnOnce';
 
 interface Collaborator {
@@ -14,60 +15,40 @@ interface CollaboratorsFile {
   people?: Collaborator[];
 }
 
-// Letters that are no combination of a plain letter and an accent
-const PLAIN_LETTERS: Record<string, string> = { ø: 'o', ł: 'l', đ: 'd', ı: 'i', ß: 'ss', æ: 'ae', œ: 'oe' };
-
-// Chinese, Japanese and Korean names are written with or without a space
-const WITHOUT_SPACES = /^[\p{scx=Han}\p{scx=Hiragana}\p{scx=Katakana}\p{scx=Hangul}]+$/u;
-
-/** Leaves the plain letter of a LaTeX accent, such as the r of "{\v r}" or "\v{r}". */
-const withoutAccents = (name: string) =>
-  name.replace(/\\([`'^"~=.]|[Hcvurbdtk](?![a-z]))\s*/gi, '').replace(/\\aa(?![a-z])/gi, 'a');
-
-/**
- * What stays the same when a name is written with or without accents, punctuation and capital letters.
- * Keeps the last name apart from the others, because "Minghan Li" and "Liming Han" are two people.
- */
-function nameKey(name: string): string {
-  const words = parseBibTeXInline(withoutAccents(name))
-    .plainText.toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[øłđıßæœ]/g, (letter) => PLAIN_LETTERS[letter])
-    .split(/[\s.]+/)
-    .map((word) => word.replace(/[^\p{L}\p{M}\p{N}]/gu, ''))
-    .filter(Boolean);
-
-  if (words.every((word) => WITHOUT_SPACES.test(word))) return words.join('');
-  return `${words.slice(0, -1).join('')} ${words.at(-1)}`;
+export interface People {
+  isOwner: (author: string) => boolean;
+  /** The homepage of a co-author. The site's owner has none. */
+  homepageOf: (author: string) => string | undefined;
 }
 
-const nameKeys = (name: string) => [...buildNameVariants(withoutAccents(firstNameFirst(name)))].map(nameKey).filter(Boolean);
-
-/**
- * Reads collaborators.toml. The result finds the homepage of a co-author by the name in BibTeX, first name first.
- * It never finds one for the site's owner.
- */
-export function loadHomepages(ownerNames: string[], locale?: string): (name: string) => string | undefined {
+/** Tells who the authors of papers are, from config.toml and collaborators.toml. */
+export function loadPeople(locale?: string): People {
   const file = getTomlContent<CollaboratorsFile>('collaborators.toml', locale, { optional: true });
-  const owner = new Set(ownerNames.flatMap(nameKeys));
-  const homepages = new Map<string, string | undefined>();
-
-  const people = [file?.people ?? []].flat().map(({ name = '', aliases = [], homepage = '' }) => {
-    const keys = [name, ...[aliases].flat()].map(String).flatMap(nameKeys);
-    return { name, keys, homepage: String(homepage).trim(), isOwner: keys.some((key) => owner.has(key)) };
+  const people = [file?.people ?? []].flat();
+  const { enabled, locales } = getRuntimeI18nConfig(getConfig().i18n);
+  const languages = [undefined, ...(enabled ? locales : []), ...(locale ? [locale] : [])];
+  const authors = languages.map((language) => {
+    const { name, aliases } = getConfig(language).author;
+    return { name, aliases };
   });
+  const owner = ownerKeys(authors, people);
+  const isOwner = (author: string) => nameKeys(author).some((key) => owner.has(key));
 
-  // The owner comes first, so that nobody else's homepage gets a name that the owner uses too
-  for (const { name, keys, homepage, isOwner } of people.sort((a, b) => Number(b.isOwner) - Number(a.isOwner))) {
-    const url = isOwner ? undefined : toAddress(homepage);
-    if (!isOwner && !url) {
+  const homepages = new Map<string, string>();
+  for (const person of people) {
+    const [name, homepage] = [person.name, person.homepage].map((text) => String(text ?? '').trim());
+    if (isOwner(name)) continue;
+    const url = toAddress(homepage);
+    if (!url) {
       if (homepage) warnOnce(`collaborators.toml: the homepage of ${name} has to be a web address such as https://example.com. It says "${homepage}".`);
       continue;
     }
     // If two people share a name, the first one in the file wins
-    keys.filter((key) => !homepages.has(key)).forEach((key) => homepages.set(key, url));
+    allNameKeys(person).filter((key) => !homepages.has(key)).forEach((key) => homepages.set(key, url));
   }
 
-  return (name) => homepages.get(nameKey(name));
+  return {
+    isOwner,
+    homepageOf: (author) => (isOwner(author) ? undefined : nameKeys(author).map((key) => homepages.get(key)).find(Boolean)),
+  };
 }

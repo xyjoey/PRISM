@@ -32,6 +32,13 @@ test('values become addresses', () => {
     ['pdf', 'public/pdf/paper.pdf', '/pdf/paper.pdf'],
     ['pdf', '/public/files/paper.pdf', '/files/paper.pdf'],
     ['pdf', '/pdf/2025.acl/paper.pdf', '/pdf/2025.acl/paper.pdf'],
+    ['pdf', '2025.acl/paper.pdf', '/pdf/2025.acl/paper.pdf'],
+    ['pdf', 'v1.final/paper.pdf', '/pdf/v1.final/paper.pdf'],
+    ['pdf', 'mysite.top/paper.pdf', 'https://mysite.top/paper.pdf'],
+    ['pdf', '163.com/paper.pdf', 'https://163.com/paper.pdf'],
+    ['pdf', 'v1.final/paper.pdf', '/pdf/v1.final/paper.pdf'],
+    ['pdf', '2024.emnlp.org/paper.pdf', 'https://2024.emnlp.org/paper.pdf'],
+    ['pdf', 'example.ai/paper.pdf', 'https://example.ai/paper.pdf'],
     ['pdfUrl', 'paper.pdf', '/pdf/paper.pdf'],
     ['pdf', '/files/my paper.pdf', '/files/my%20paper.pdf'],
     ['pdf', '/files/my%20paper.pdf#page=2', '/files/my%20paper.pdf#page=2'],
@@ -188,7 +195,7 @@ test('the BibTeX for visitors has no fields of PRISM', () => {
      code = {https://c.org}, slides = {s.pdf}, video = {v.mp4}, status = {accepted}, POSTER = {a.pdf}, selected = {true}, volume = {1}`,
     { 'content/publications.toml': OWN },
   );
-  const fields = [...paper.bibtex!.matchAll(/^ {2}(\w+) = /gm)].map((match) => match[1]);
+  const fields = [...paper.bibtex!.matchAll(/(\w+) = /g)].map((match) => match[1]);
   assert.deepEqual(fields, ['title', 'author', 'year', 'doi', 'url', 'arxiv', 'eprint', 'volume']);
 });
 

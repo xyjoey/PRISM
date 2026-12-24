@@ -12,6 +12,8 @@ interface DynamicPageClientProps {
 export default function DynamicPageClient({ dataByLocale, defaultLocale }: DynamicPageClientProps) {
   const locale = useLocale();
   const { title, description, blocks } = dataByLocale[locale] ?? dataByLocale[defaultLocale] ?? Object.values(dataByLocale)[0];
+  // Several lists cannot share one address
+  const firstList = blocks.findIndex((block) => block.type === 'publications' && block.view === 'full');
   // Long lines are hard to read
   const isText = blocks.every(({ type }) => type === 'markdown');
 
@@ -25,7 +27,7 @@ export default function DynamicPageClient({ dataByLocale, defaultLocale }: Dynam
           </header>
         )}
         <div className="space-y-12">
-          {blocks.map((block, index) => <Block key={index} block={block} index={index} />)}
+          {blocks.map((block, index) => <Block key={index} block={block} index={index} keepsChoice={index === firstList} />)}
         </div>
       </div>
     </div>

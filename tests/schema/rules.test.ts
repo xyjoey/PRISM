@@ -241,49 +241,34 @@ const examples: Record<IssueCode, Example | Example[]> = {
   // Papers
   'bib-duplicate-key': { wrong: bib('ada1844music', 'ada1843notes'), at: BIB, line: '@inproceedings{ada1843notes,' },
   'bib-link': { wrong: bib('https://github.com/ada-lovelace/engine', 'coming soon'), right: bib('https://github.com/ada-lovelace/engine', 'github.com/ada-lovelace/engine'), at: BIB, line: 'code = {coming soon},' },
-  'bib-lost-field': [
-    { wrong: bib('title = {Music', 'Title = {Music'), at: BIB, line: 'Title = {Music by Machine},' },
-    { wrong: bib('author = {Ada', 'AUTHOR = {Ada'), at: BIB, line: 'AUTHOR = {Ada Lovelace},' },
-  ],
-  'bib-field-case': { wrong: bib('volume =', 'Volume ='), right: bib('doi =', 'DOI ='), at: BIB, line: 'Volume = {3},' },
   'bib-misspelt-field': { wrong: bib('abstract =', 'abstarct ='), right: bib('number =', 'issue ='), at: BIB, line: 'abstarct = {A program for Bernoulli numbers.},' },
   'bib-repeated-field': { wrong: bib('volume = {3},', 'volume = {3},\n  volume = {4},'), at: BIB, line: 'volume = {4},' },
-  'bib-missing-field': { wrong: bib('  author = {Ada Lovelace},\n', ''), at: BIB, line: '@inproceedings{ada1844music,' },
+  'bib-missing-field': { wrong: bib('  author = {Ada Lovelace},\n', ''), right: bibText(`${files[BIB]}\n@inproceedings{c, title = {T}, author = {A}, crossref = {vol}}\n@proceedings{vol, title = {V}, year = 1850}\n@set{s, entryset = {c}}`), at: BIB, line: '@inproceedings{ada1844music,' },
   'bib-year': [
-    { wrong: bib('year = 1844', 'date = {1844-01-01}'), at: BIB, line: '@inproceedings{ada1844music,' },
+    { wrong: bib('year = 1844', 'x = 1'), right: bib('year = 1844', 'date = {1844-01-01}'), at: BIB, line: '@inproceedings{ada1844music,' },
     { wrong: bib('year = {1843}', 'year = {in press}'), at: BIB, line: 'year = {in press},' },
   ],
   'bib-month': { wrong: bib('month = sep', 'month = {autumn}'), right: bib('month = sep', 'month = {September}'), at: BIB, line: 'month = {autumn},' },
-  'bib-selected': { wrong: bib('selected = {true}', 'selected = {True}'), right: bib('selected = {true}', 'selected = {yes}'), at: BIB, line: 'selected = {True},' },
+  'bib-selected': { wrong: bib('selected = {true}', 'selected = {home}'), right: bib('selected = {true}', 'Selected = {Yes}'), at: BIB, line: 'selected = {home},' },
   'bib-authors': { wrong: bib('Lovelace, Ada* and Menabrea, Luigi', 'Ada Lovelace, Luigi Menabrea, Charles Babbage'), at: BIB, line: 'author = {Ada Lovelace, Luigi Menabrea, Charles Babbage},' },
-  'bib-latex': [
-    { wrong: bib('Luigi', 'Lu{\\"i}gi'), right: bib('Luigi', 'Luïgi'), at: BIB, line: 'author = {Lovelace, Ada* and Menabrea, Lu{\\"i}gi},' },
-    { wrong: bib('A program', 'An $\\alpha$ program'), right: bib('A program', '100\\% \\textbf{sure} \\& \\emph{fast}'), at: BIB, line: 'abstract = {An $\\alpha$ program for Bernoulli numbers.},' },
+  'bib-one-author': [
+    { wrong: bib('{Ada Lovelace}', '{Ada Lovelace, Alan Turing}'), right: bib('{Ada Lovelace}', '{García Márquez, Gabriel José and Turing, Alan and Lovelace, Ada}'), at: BIB, line: 'author = {Ada Lovelace, Alan Turing},' },
+    { wrong: bib('{Ada Lovelace}', '{{Ada Lovelace and Alan Turing}}'), right: bib('{Ada Lovelace}', '{{Analytical Society} and van der Berg, Jan Peter}'), at: BIB, line: 'author = {{Ada Lovelace and Alan Turing}},' },
   ],
-  'bib-stray-at': [
-    { wrong: bibText(`Contact ada@example.org\n${files[BIB]}`), right: bibText(`Contact Ada\n% a comment\n${files[BIB]}`), at: BIB, line: 'Contact ada@example.org' },
-  ],
-  'bib-commented-out': { wrong: bibText(`% @article{old, title = {Old}}\n${files[BIB]}`), right: bib('@inproceedings', '% @article{old, title = {Old}}\n@inproceedings'), at: BIB, line: '% @article{old, title = {Old}}' },
-  'bib-string': { wrong: bibText(`@string{sm = "Scientific Memoirs"}\n${files[BIB]}`), at: BIB, line: '@string{sm = "Scientific Memoirs"}' },
-  'bib-comment': [
-    { wrong: bibText(`${files[BIB]}\n@Comment{jabref-meta: databaseType:bibtex;}\n`), at: BIB, line: '@Comment{jabref-meta: databaseType:bibtex;}' },
-    { wrong: bibText(`@preamble{"x"}\n${files[BIB]}`), at: BIB, line: '@preamble{"x"}' },
-  ],
-  'bib-parentheses': { wrong: bibText('@article(ada, title = {T}, author = {A}, year = {2000})\n'), right: bibText('@article{ada, title = {T}, author = {A}, year = {2000}}\n'), at: BIB, line: '@article(ada, title = {T}, author = {A}, year = {2000})' },
-  'bib-key': [
-    { wrong: bib('{ada1844music,', '{ada 1844 music,'), at: BIB, line: '@inproceedings{ada 1844 music,' },
-    { wrong: bib('{ada1844music,', '{ada1844music ,'), at: BIB, line: '@inproceedings{ada1844music ,' },
-  ],
+  'bib-owner': { wrong: bibText('@article{a, title = {T}, author = {A. A. Lovelace}, year = 1843}'), right: bibText('@book{a, title = {T}, editor = {Lovelace, Ada#}, year = 1843}'), at: CONFIG, line: 'name = "Ada Lovelace"' },
+  'bib-latex': {
+    wrong: bib('A program', 'A \\foo{program}'), right: bib('A program', '100\\% \\textbf{sure} \\& \\emph{f\\"ast}, $\\foo$ in {\\ensuremath{\\Lambda}}CDM, {\\mnras}'),
+    at: BIB, line: 'abstract = {A \\foo{program} for Bernoulli numbers.},',
+  },
+  'bib-stray-at': { wrong: bibText(`@article ada2000, title = {T}}\n${files[BIB]}`), right: bibText(`Contact ada@example.org\n% @article{old, title = {Old}}\n@string{a = "b"}\n${files[BIB]}`), at: BIB, line: '@article ada2000' },
+  'bib-key': { wrong: bib('{ada1844music,', '{ada 1844 music,'), right: bib('{ada1844music,', '{ada1844music ,'), at: BIB, line: '@inproceedings{ada 1844 music,' },
   'bib-key-comma': { wrong: bib('{ada1844music,', '{ada1844music'), at: BIB, line: '@inproceedings{ada1844music' },
   'bib-empty': { wrong: bibText(`@article{todo}\n${files[BIB]}`), at: BIB, line: '@article{todo}' },
   'bib-field': [
     { wrong: bib('title = {Music by Machine}', 'title {Music by Machine}'), at: BIB, line: 'title {Music by Machine},' },
     { wrong: bib('note = {Invited}', 'invited\nnote={Invited}'), at: BIB, line: 'invited' },
   ],
-  'bib-bare-value': [
-    { wrong: bib('month = sep', 'month = September'), at: BIB, line: 'month = September,' },
-    { wrong: bib('year = 1844,', 'year = 1844'), right: bib('year = 1844,', 'year = {1844}'), at: BIB, line: 'year = 1844' },
-  ],
+  'bib-bare-value': { wrong: bib('month = sep', 'month = September'), right: bib('year = 1844,', 'year = 1844'), at: BIB, line: 'month = September,' },
   'bib-comma': { wrong: bib('volume = {3},', 'volume = {3}'), at: BIB, line: 'volume = {3}' },
   'bib-unclosed-value': [
     { wrong: bib('title = {Music by Machine},', 'title = {Music by Machine,'), at: BIB, line: 'title = {Music by Machine,' },
@@ -293,9 +278,8 @@ const examples: Record<IssueCode, Example | Example[]> = {
     { wrong: bib('preview = {engine.png}\n}', 'preview = {engine.png}\n'), at: BIB, line: 'preview = {engine.png}' },
     { wrong: bibText(files[BIB].trimEnd().slice(0, -1)), at: BIB, line: 'year = 1844,' },
   ],
-  'bib-quote': { wrong: bib('{Music by Machine}', '"The {"}Music{"} Machine"'), right: bib('{Music by Machine}', '"The {Music} Machine"'), at: BIB, line: 'title = "The {"}Music{"} Machine",' },
+  'bib-quote': { wrong: bib('{Music by Machine}', '"The "Music" Machine"'), right: bib('{Music by Machine}', '"The {"}Music{"} Machine"'), at: BIB, line: 'title = "The "Music" Machine",' },
   'bib-closed-early': { wrong: bib('journal = {Scientific Memoirs},', 'journal = {Scientific Memoirs}},'), right: bibText(`${files[BIB]}\n}\n`), at: BIB, line: 'journal = {Scientific Memoirs}},' },
-  'bib-final-comment': { wrong: bibText(`${files[BIB]}% the end`), right: bibText(`${files[BIB]}% the end\n`), at: BIB, line: '% the end' },
 };
 
 const check = (site: Files, publicOnes = publicFiles) => checkContent(site, { publicFiles: publicOnes });

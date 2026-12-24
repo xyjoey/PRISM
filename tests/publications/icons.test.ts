@@ -19,6 +19,11 @@ test('a Lucide name becomes shapes in the colour of the text', () => {
   assert.match(button, /<svg [^>]*stroke="currentColor"[^>]*aria-hidden="true" class="h-3 w-3 mr-1\.5 shrink-0"><path d="M2 3h20"><\/path>/);
 });
 
+test('names that Lucide has given up still work', () => {
+  const same = [['home', 'house'], ['Edit', 'square-pen'], ['help-circle', 'circle-question-mark'], ['filter', 'funnel']];
+  for (const [old, current] of same) assert.deepEqual(drawIcon(old), drawIcon(current));
+});
+
 test('an emoji stays text', () => {
   for (const emoji of ['📄', '🇨🇳', '1️⃣', '👩‍🔬', '✏️']) assert.deepEqual(drawIcon(emoji).icon, { type: 'emoji', text: emoji });
   assert.match(drawIcon('📄').button, /<svg [^>]*aria-hidden="true"[^>]*><text [^>]*>📄<\/text><\/svg>Poster/);
@@ -40,7 +45,7 @@ test('an unknown name gives a button without icon and a warning with the closest
 });
 
 test('the warning only names an icon that could be meant, and explains images', () => {
-  for (const name of ['home', '/icons/a.gif', '../icons/a.svg']) {
+  for (const name of ['homes', '/icons/a.gif', '../icons/a.svg']) {
     const { icon, warnings } = drawIcon(name);
     assert.equal(icon, undefined);
     assert.doesNotMatch(warnings.join(), /closest/);

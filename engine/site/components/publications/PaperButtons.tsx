@@ -28,7 +28,7 @@ interface PaperToggleProps {
 /** A button that shows or hides a part of the paper's card. */
 export function PaperToggle({ icon: ToggleIcon, active, onClick, children }: PaperToggleProps) {
     return (
-        <button onClick={onClick} className={cn(shape, 'transition-colors', active ? 'bg-accent text-on-accent' : idle)}>
+        <button type="button" aria-expanded={active} onClick={onClick} className={cn(shape, 'transition-colors', active ? 'bg-accent text-on-accent' : idle)}>
             <ToggleIcon className={iconClass} />
             {children}
         </button>

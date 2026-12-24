@@ -28,10 +28,13 @@ const contentTypes: Record<string, z.ZodObject[]> = {
   PublicationPageConfig: [publicationPageSchema],
   // A page of type text, card or publication is a section of its own
   SectionConfig: [objectIn(aboutSchema.shape.sections)!, ...pages],
+  PaperListOptions: [objectIn(aboutSchema.shape.sections)!, publicationPageSchema],
   ItemsFile: [itemsSchema, newsSchema],
   ItemConfig: [item, news],
   LinkConfig: [item, news].map((schema) => objectIn(schema.shape.links)!),
   CollaboratorsFile: [collaboratorsSchema],
+  BadgesFile: [configSchema],
+  BadgeConfig: [objectIn(configSchema.shape.badges)!],
 };
 
 /** Fields that the code looks up by their name. */
@@ -40,8 +43,6 @@ const byName = (field: string) =>
 
 /** Fields that people may write although no page shows them. */
 const notShown = [
-  // Tells the build in which folder the site is
-  'config.toml: site.url',
   // A warning says that they belong into about.toml
   'config.toml: sections',
 ];
@@ -193,7 +194,7 @@ describe('the schema fits the code', () => {
     const read = [parser, buttons].flatMap((file) => [...nodesIn(file)]).filter(ts.isPropertyAccessExpression)
       .filter((node) => ['tags', 'fields'].includes(node.expression.getText())).map((node) => node.name.text);
     // Buttons look up their field by name
-    read.push('code', 'slides', 'video');
+    read.push('url', 'code', 'slides', 'video');
 
     assert.deepEqual([...new Set(read)].sort(), Object.keys(entrySchema.shape).sort());
   });
