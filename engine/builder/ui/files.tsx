@@ -9,6 +9,8 @@ import { assetAddress, useStudio } from './studio.ts';
 
 /** Address on the website: "public/pdf/a.pdf" is "/pdf/a.pdf" */
 export const toSiteAddress = (path: string) => path.slice('public'.length);
+/** The same for fields that name a file in their own folder: "public/pdf/a.pdf" is "a.pdf" */
+const toFieldValue = (path: string, folder: string) => (path.startsWith(`public/${folder}/`) ? path.slice(`public/${folder}/`.length) : toSiteAddress(path));
 export const toAssetPath = (address: string) => `public/${address.replace(/^\/?(public\/)?/, '')}`;
 
 /** Makes files ready and tells the user when one cannot be taken. */
@@ -124,7 +126,7 @@ export function PictureField({ value, onChange, folder = '', square, label, onFo
 
   const save = (asset: Asset, name: string) => {
     const target = freePath(files, ['public', folder].filter(Boolean).join('/'), name);
-    onChange(folder ? target.slice(`public/${folder}/`.length) : toSiteAddress(target), (all) => withFile(withoutTrial(all, path), target, asset));
+    onChange(toFieldValue(target, folder), (all) => withFile(withoutTrial(all, path), target, asset));
   };
 
   const take = async (file: File) => {
@@ -161,7 +163,7 @@ export function PictureField({ value, onChange, folder = '', square, label, onFo
           onClose={() => setChoosing(false)}
           onChoose={(chosen) => {
             setChoosing(false);
-            onChange(folder ? chosen.slice(`public/${folder}/`.length) : toSiteAddress(chosen));
+            onChange(toFieldValue(chosen, folder));
           }}
         />
       )}
@@ -214,7 +216,7 @@ export function LinkOrFile({ id, value, folder, label, onChange, onFocus }: { id
     const ready = await prepare(file);
     if (!ready) return;
     const target = freePath(files, `public/${folder}`, ready.name);
-    onChange(target.slice(`public/${folder}/`.length), (all) => withFile(all, target, ready.asset));
+    onChange(toFieldValue(target, folder), (all) => withFile(all, target, ready.asset));
   };
 
   return (

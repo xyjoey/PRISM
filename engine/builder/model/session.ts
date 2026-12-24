@@ -163,6 +163,8 @@ export function createSession(storage: Storage, first: Snapshot, { delay = 700, 
 
   const findClash = async (path: string) => {
     const version = (await storage.versions())[path];
+    // Nobody has changed it, and it was refused all the same. Asking would not help.
+    if (version === versions[path]) throw new Error(`${path} cannot be written`);
     const theirs = version ? await storage.read(path) : undefined;
     const others = getState().clashes.filter((clash) => clash.path !== path);
     if (theirs === getFile(getState().files, path)) return takeOver(path, theirs, version);

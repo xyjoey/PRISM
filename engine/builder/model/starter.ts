@@ -1,7 +1,7 @@
 import type { NewBibEntry } from '../../edit/index.ts';
 import { templateTexts, translatedConfigSchema } from '../../schema/index.ts';
 import example from './example.json' with { type: 'json' };
-import { withFile, withoutFiles, type Asset, type ProjectFiles } from './project.ts';
+import { freePath, withFile, withoutFiles, type Asset, type ProjectFiles } from './project.ts';
 import { addPapers, plain, readPapers, removePapers, withHomePapers } from './papers.ts';
 import { addPage, CONFIG, HOME, languageNames, listOf, pagesOf, languagesOf, removePage, tableOf, textOf, usualPages } from './site.ts';
 import { arrangeList, hasFile, readTable, withValue, writeTable, type Data } from './toml.ts';
@@ -178,11 +178,12 @@ export function startClean(files: ProjectFiles, { names, aliases = [], position 
   }
 
   const config = readTable(next, CONFIG) ?? {};
-  if (photo) next = withFile(next, 'public/photo.jpg', photo);
+  const photoPath = freePath(next, 'public', 'photo.jpg');
+  if (photo) next = withFile(next, photoPath, photo);
   next = writeTable(next, CONFIG, {
     ...config,
     site: { description: '', ...tableOf(config.site), title: names[main] },
-    author: { ...tableOf(config.author), name: names[main], title: position[main] ?? '', institution: institution[main] ?? '', avatar: photo ? '/photo.jpg' : textOf(tableOf(config.author).avatar), ...(aliases.length > 0 && { aliases }) },
+    author: { ...tableOf(config.author), name: names[main], title: position[main] ?? '', institution: institution[main] ?? '', avatar: photo ? photoPath.slice('public'.length) : textOf(tableOf(config.author).avatar), ...(aliases.length > 0 && { aliases }) },
     social: { ...tableOf(config.social), ...Object.fromEntries(Object.entries(social).filter(([, value]) => value.trim())) },
     features: { ...tableOf(config.features), enable_likes: false },
     theme: { ...tableOf(config.theme), ...theme },

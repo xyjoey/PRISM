@@ -164,6 +164,19 @@ describe('saving', () => {
     assert.deepEqual([state().status, state().failed], ['saved', []]);
   });
 
+  test('names a file that is refused although nobody has changed it, instead of asking again and again', async () => {
+    const { disk, session, write, state } = await open();
+    const { write: put } = disk.storage;
+    // As a Mac does when there is a B.md
+    disk.storage.write = async (path) => { throw new OutdatedError(path); };
+    write('content/c.md', 'new');
+    await session.save();
+    assert.deepEqual([state().status, state().failed, state().clashes], ['failed', ['content/c.md'], []]);
+    disk.storage.write = put;
+    await session.save();
+    assert.equal(state().status, 'saved');
+  });
+
   test('writes texts in an old encoding again when the user wants it', async () => {
     const disk = memory({ [A]: 'Müller', [B]: 'two' });
     const session = createSession(disk.storage, { ...(await disk.storage.open()), legacy: [A] }, { delay: 1e6 });
