@@ -36,7 +36,7 @@ The BibTeX that visitors copy leaves out what is only for PRISM: `pdf`, `code`, 
 | `preview = {engine.png}` | Shows the picture `public/papers/engine.png` |
 | `description = {…}` | Shows one or two sentences below the authors |
 | `abstract = {…}` | Adds a button that opens the abstract |
-| `keywords = {…, …}` | Words that the search finds, and that sections can choose papers by |
+| `keywords = {…, …}` | More words that the search finds, and that sections can choose papers by |
 | `status = {under-review}` | Marks a paper that is not published yet: `accepted`, `under-review`, `submitted`, `in-preparation`, `draft`, or words of your own |
 | `badges = {Best Paper, Oral}` | Adds [badges](#badges) |
 | `venue_short = {NeurIPS}` | The short name of the venue, for lists with `short_venues = true` |
@@ -150,6 +150,8 @@ short_venues = true
 | `previews` | `"crop"`, `"square"`, `"whole"` or `"none"` |
 | `max_authors` | Shortens longer lists of authors. You are always shown, and a click opens the rest |
 | `short_venues` | Shows `venue_short` in place of the full name |
+
+The search finds everything that the list shows about a paper, and its abstract. Accents and special letters are optional: `soren` finds Søren.
 
 A section on another page can show some of your papers, for example all theses. [Pages and sections](Pages-and-sections#add-a-section) explains how.
 

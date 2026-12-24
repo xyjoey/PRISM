@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useMessages } from '@/lib/i18n/useMessages';
 import { holds } from '@/lib/origin';
 import { filterPapers, groupPapers, type PaperFilter } from '@/lib/paperList';
+import { cn } from '@/lib/utils';
 import type { PaperListOptions } from '@/types/page';
 import type { Publication } from '@/types/publication';
 import PaperCard from './PaperCard';
@@ -30,6 +31,8 @@ export default function PublicationsList({ publications: papers, options, embedd
     const groups = groupPapers(filterPapers(papers, choice), options);
     const places = new Map(groups.flatMap((group) => group.papers).map((paper, index) => [paper.id, index]));
 
+    const isChosen = Object.values(choice).some(Boolean);
+
     const groupTitle = (name: string) => {
         if (name === 'undated') return messages.undated;
         return options.group_by === 'type' ? messages.types[name as Publication['type']] : name;
@@ -42,12 +45,13 @@ export default function PublicationsList({ publications: papers, options, embedd
         >
             <PaperFilters papers={papers} shown={filters} choice={choice} onChange={choose} />
 
+            {/* It is always there, because screen readers only read out what changes in it */}
+            <div role="status" className={cn('text-neutral-500', places.size === 0 ? 'py-12 text-center' : isChosen && 'mb-4 text-sm')}>
+                {places.size === 0 ? messages.noResults : isChosen && (places.size === 1 ? messages.countOne : messages.count.replace('{count}', String(places.size)))}
+            </div>
+
             <div className="card-list">
-                {places.size === 0 ? (
-                    <div className="text-center py-12 text-neutral-500">
-                        {messages.noResults}
-                    </div>
-                ) : groups.flatMap(({ name, papers: members }) => [
+                {groups.flatMap(({ name, papers: members }) => [
                     name && (
                         <h2 key={`group ${name}`} className={`${embedded ? "text-xl" : "text-2xl"} font-serif font-bold text-primary pt-4 first:pt-0`}>
                             {groupTitle(name)}

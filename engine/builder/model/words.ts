@@ -1,8 +1,6 @@
-/** Letters that Unicode does not take apart into a plain letter and its accent */
-const PLAIN: Record<string, string> = { ß: 'ss', æ: 'ae', œ: 'oe', ø: 'o', đ: 'd', ð: 'd', þ: 'th', ł: 'l', ħ: 'h', ı: 'i' };
+import { fold } from '../../site/lib/letters.ts';
 
-/** Text the way a search compares it: without accents, capital letters and wide forms. */
-export const fold = (text: string) => text.normalize('NFKD').replace(/\p{M}+/gu, '').toLowerCase().replace(/[ßæœøđðþłħı]/g, (letter) => PLAIN[letter]);
+export { fold };
 
 export const wordsOf = (query: string) => fold(query).split(/[\s,，、]+/).filter(Boolean);
 

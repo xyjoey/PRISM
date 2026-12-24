@@ -1,5 +1,6 @@
 import type { PaperListOptions } from '@/types/page';
 import type { Publication, PublicationType } from '@/types/publication';
+import { fold } from './letters.ts';
 
 /** What visitors chose above the list. Empty texts mean everything. */
 export interface PaperChoice {
@@ -50,20 +51,17 @@ export function venueAndYear(paper: Publication, short = false): string {
   return year && new RegExp(`\\b${year}\\b|['’]${year.slice(2)}$`).test(venue) ? venue : `${venue} ${year}`.trim();
 }
 
-/** Letters without accents, capitals and other differences that nobody types when searching. */
-const simplify = (text: string) => text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
-
 /** Whether every word of the search is somewhere in the text. */
 export function hasWords(text: string, query: string): boolean {
-  const simple = simplify(text);
-  return simplify(query).split(/\s+/).every((word) => simple.includes(word));
+  const folded = fold(text);
+  return fold(query).split(/\s+/).every((word) => folded.includes(word));
 }
 
-/** Whether every word of the search is somewhere in the paper's title, authors, venue, year, keywords or badges. */
+/** Whether every word of the search is somewhere in what the list shows about a paper, or in its abstract. */
 export function matchesSearch(paper: Publication, query: string): boolean {
-  const { title, authors, journal, conference, institution, venueShort, keywords, badges, year } = paper;
+  const { title, authors, journal, conference, institution, venueShort, keywords, badges, year, description, abstract } = paper;
   const text = [
-    title, ...authors.map(({ name }) => name), journal, conference, institution, venueShort, ...(keywords ?? []), ...(badges ?? []).map(({ label }) => label), year,
+    title, ...authors.map(({ name }) => name), journal, conference, institution, venueShort, ...(keywords ?? []), ...(badges ?? []).map(({ label }) => label), year, description, abstract,
   ].join(' \n ');
 
   return hasWords(text, query);
@@ -73,8 +71,8 @@ export function filterPapers(papers: Publication[], { query, year, type, keyword
   return papers.filter((paper) =>
     (!year || String(paper.year) === year) &&
     (!type || paper.type === type) &&
-    (!keyword || paper.keywords?.some((own) => simplify(own) === simplify(keyword))) &&
-    matchesSearch(paper, query));
+    (!keyword || paper.keywords?.some((own) => fold(own) === fold(keyword))) &&
+    (!query || matchesSearch(paper, query)));
 }
 
 /** Takes the papers with the newest first, as loadPapers() gives them. */

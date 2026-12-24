@@ -471,6 +471,8 @@ Put your own words below `[text]`, for example `profile.like = "Say hi"`: in `co
 | `publications.year` | Year | 年份 |
 | `publications.type` | Type | 类型 |
 | `publications.noResults` | No publications found matching your criteria. | 未找到符合条件的论文。 |
+| `publications.count` | {count} publications | {count} 篇论文 |
+| `publications.countOne` | 1 publication | 1 篇论文 |
 | `publications.abstract` | Abstract | 摘要 |
 | `publications.bibtex` | BibTeX | BibTeX |
 | `publications.buttons.pdf` | PDF | PDF |

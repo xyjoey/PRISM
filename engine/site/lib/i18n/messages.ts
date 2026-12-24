@@ -38,6 +38,9 @@ export interface LocaleMessages {
     year: string;
     type: string;
     noResults: string;
+    /** How many papers a search has found */
+    count: string;
+    countOne: string;
     abstract: string;
     bibtex: string;
     /** Buttons that come with PRISM, by BibTeX field */
@@ -156,6 +159,8 @@ const en: LocaleMessages = {
     year: 'Year',
     type: 'Type',
     noResults: 'No publications found matching your criteria.',
+    count: '{count} publications',
+    countOne: '1 publication',
     abstract: 'Abstract',
     bibtex: 'BibTeX',
     buttons: {
@@ -303,6 +308,8 @@ const zh: LocaleMessages = {
     year: '年份',
     type: '类型',
     noResults: '未找到符合条件的论文。',
+    count: '{count} 篇论文',
+    countOne: '1 篇论文',
     abstract: '摘要',
     bibtex: 'BibTeX',
     buttons: {

@@ -22,6 +22,16 @@ test('the search looks at title, authors, venue, year, keywords and badges', () 
   assert.deepEqual(['etude', 'LOVELACE', 'nordstrom', 'nature phys', 'iclr', '2023', 'best paper', 'h2o', 'liu 2023 chaos', 'nothing here'].map(found), ['a', 'a', 'b', 'a', 'b', 'ca', 'a', 'c', 'a', '']);
 });
 
+test('the search does not need special letters, dashes and quotes', () => {
+  const { papers: list } = drawSite({ 'content/publications.bib': '@misc{a, title = {The Fokker--Planck Equation and Maxwell’s “Demon”}, author = {Łukasz Weiß and Søren Kjær}}' });
+  for (const query of ['lukasz', 'Łukasz', 'weiss', 'soren kjaer', 'fokker-planck', 'fokker–planck', "maxwell's", '"demon"']) assert.equal(keys(filterPapers(list(), { ...everything, query })), 'a', query);
+});
+
+test('the search finds words of the summary and the abstract', () => {
+  const { papers: list } = drawSite({ 'content/publications.bib': '@misc{a, title = {A}, description = {About Lindblad equations}, abstract = {Matrices of low rank}}\n@misc{b, title = {B}, note = {Talk in Rome}}' });
+  assert.deepEqual(['lindblad', 'low rank', 'rome'].map((query) => keys(filterPapers(list(), { ...everything, query }))), ['a', 'a', 'b']);
+});
+
 test('filters work together, and a paper without a year belongs to no year', () => {
   const found = (choice: object) => keys(filterPapers(papers, { ...everything, ...choice }));
   assert.equal(found({ year: '2023' }), 'ca');
