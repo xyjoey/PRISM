@@ -9,7 +9,7 @@ import { freePath, withFile, type ProjectFiles } from '../model/project.ts';
 import { changeBetween, placeAfter } from '../model/text-change.ts';
 import { addBox, addFootnote, addFormula, addLink, addSource, changeIndent, continueBlock, endCode, insertBlock, insertFormatted, insertText, isAddress, linkTo, pictureAt, toggleBlock, toggleMark, writePicture, type PictureLine, type Writing } from '../model/writing.ts';
 import ActionsMenu from './ActionsMenu.tsx';
-import { TextInput, useDraft } from './controls.tsx';
+import { TextInput, useDraft, writingIn } from './controls.tsx';
 import { findWord } from './cursor.ts';
 import { FileButton, LibraryDialog, toAssetPath, toSiteAddress, useUpload } from './files.tsx';
 import { BoxDialog, VideoDialog } from './InsertDialogs.tsx';
@@ -73,7 +73,7 @@ export default function MarkdownEditor({ id, label, value, onChange, onFocus, on
     panel.scrollTop += box.top - (isAsked ? frame.top + frame.height / 3 : box.top < top + 4 ? top + 40 : frame.bottom - 100);
   };
 
-  const writing = (): Writing => ({ text: area.current!.value, start: area.current!.selectionStart, end: area.current!.selectionEnd });
+  const writing = () => writingIn(area.current!);
 
   /** Takes over what a button or key has made of the text, as a step of its own for undo. */
   const apply = (next: Writing | undefined, isOwnStep = true) => {

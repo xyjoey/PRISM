@@ -1020,8 +1020,11 @@ describe('in a folder', () => {
       await text.evaluate((area: HTMLTextAreaElement) => area.setSelectionRange(10, 15));
       await page.locator('.toolbar').getByRole('button', { name: 'Bold' }).click();
       await expect(/The \*\*\[first\]\*\* paragraph/);
-      await outside((all) => `Two.\n\n${all}\nEnd.\n`);
-      await expect(/^Two\.\n\nOne\.\n\nThe \*\*\[first\]\*\* paragraph[^]*End\.$/);
+      await outside((all) => `Two.\n\n${all}\n![End](/gallery/ising-critical.webp)\n`);
+      await expect(/^Two\.\n\nOne\.\n\nThe \*\*\[first\]\*\* paragraph[^]*!\[End\]\(.*\)$/);
+      assert.equal(await page.locator('.picture-bar').count(), 0);
+      await preview(page).getByAltText('End').click();
+      assert.equal(await page.locator('.picture-bar').getByLabel('What can be seen?').inputValue(), 'End');
 
       if (engineName !== 'chromium') return;
       const keyboard = await page.context().newCDPSession(page);
@@ -1039,11 +1042,11 @@ describe('in a folder', () => {
       }
       await page.keyboard.type('!');
       await saved(page);
-      assert.equal(file().trim(), 'Top.\n\nZero.\n\nTwo.\n\nOne.\n\nThe **first**计算量子中文! paragraph.\n\nThe last one.\n\nEnd.\n\nBy agent.\n\nBottom.');
+      assert.equal(file().trim(), 'Top.\n\nZero.\n\nTwo.\n\nOne.\n\nThe **first**计算量子中文! paragraph.\n\nThe last one.\n\n![End](/gallery/ising-critical.webp)\n\nBy agent.\n\nBottom.');
     }).finally(() => other.close());
   });
 
-  test('Undo brings back what was typed into a dialog or a search, and leaves the website alone', { skip: engineName === 'webkit' && 'the WebKit of Playwright has no Undo of its own' }, async () => {
+  test('Undo brings back what was typed into a dialog or a search, and leaves the website alone', async () => {
     const own = copyTemplate();
     const other = await serveBuilder({ root: own, app, port: 0 });
     await visit(other.url, async (page) => {
@@ -1054,7 +1057,8 @@ describe('in a folder', () => {
         await page.keyboard.press('Backspace');
         assert.equal(await field.inputValue(), '');
         await page.keyboard.press('ControlOrMeta+z');
-        assert.equal(await field.inputValue(), words);
+        // The WebKit of Playwright takes back everything at once
+        if (engineName !== 'webkit') assert.equal(await field.inputValue(), words);
       };
       await page.getByRole('button', { name: 'Next' }).click();
       await retype(page.locator('#start-bio-en'), 'I build engines.');
@@ -1075,6 +1079,27 @@ describe('in a folder', () => {
       for (let count = 0; count < 8; count++) await page.keyboard.press('ControlOrMeta+z');
       await saved(page);
       assert.match(read(own, 'content/config.toml'), /title = "Countess"/);
+
+      // The browser has one history for all fields, and never goes on with that of another one
+      await page.getByLabel('Search this list').fill('');
+      await page.getByText('Page and buttons').click();
+      const name = page.getByLabel('Name in the menu');
+      await name.click();
+      await page.keyboard.press('End');
+      await page.keyboard.type(' ab');
+      const stars = page.locator('.papers .star[aria-pressed="false"]');
+      const count = await stars.count();
+      await stars.first().click();
+      await stars.first().click();
+      for (let index = 0; index < 2; index++) await page.getByRole('button', { name: 'Undo' }).click();
+      await page.getByLabel('Search this list').click();
+      await page.keyboard.type('r');
+      for (let index = 0; index < 4; index++) await page.keyboard.press('ControlOrMeta+z');
+      assert.deepEqual([await name.inputValue(), await page.getByLabel('Search this list').inputValue()], ['Publications ab', '']);
+      for (let index = 0; index < 2; index++) await page.getByRole('button', { name: 'Redo' }).click();
+      assert.equal(await stars.count(), count - 2);
+      for (let index = 0; index < 3; index++) await page.getByRole('button', { name: 'Undo' }).click();
+      assert.equal(await name.inputValue(), 'Publications');
 
       // What has become a part of the website is taken back there, whatever field has the cursor
       const authors = page.getByPlaceholder('Add authors');

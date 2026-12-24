@@ -226,6 +226,8 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
   }, [session, t, tell]);
 
   useEffect(() => {
+    // The website behind a dialog stays as it is
+    const step = (isRedo: boolean) => !document.querySelector('dialog[open]') && (isRedo ? redo : undo)();
     const press = (event: KeyboardEvent) => {
       if (!(event.metaKey || event.ctrlKey) || event.altKey || event.isComposing) return;
       const key = event.key.toLowerCase();
@@ -238,8 +240,7 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
       else if (key === 'z' || (key === 'y' && !event.metaKey)) {
         // The browser takes back what was typed there
         if (event.target === ownText.current) return;
-        // The website behind a dialog stays as it is
-        if (!document.querySelector('dialog[open]')) (key === 'y' || event.shiftKey ? redo : undo)();
+        step(key === 'y' || event.shiftKey);
       } else return;
       event.preventDefault();
     };
@@ -247,6 +248,15 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
     const type = (event: Event) => {
       const { inputType = '' } = event as InputEvent;
       if (event.type === 'compositionend' || (inputType && !inputType.includes('Composition'))) ownText.current = event.target;
+    };
+    // Many browsers have one history for all fields. It never goes on in another field than the one with the cursor.
+    const takeBack = (event: InputEvent) => {
+      if (!event.inputType.startsWith('history')) return;
+      const isOwn = document.activeElement === ownText.current;
+      if (isOwn && event.target === ownText.current) return;
+      event.preventDefault();
+      // It can come from the menu of the browser, too
+      if (!isOwn) step(event.inputType === 'historyRedo');
     };
     const leave = (event: BeforeUnloadEvent) => {
       if (!session.hasUnsaved()) return;
@@ -256,11 +266,13 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
     window.addEventListener('keydown', press, true);
     window.addEventListener('input', type, true);
     window.addEventListener('compositionend', type, true);
+    window.addEventListener('beforeinput', takeBack, true);
     window.addEventListener('beforeunload', leave);
     return () => {
       window.removeEventListener('keydown', press, true);
       window.removeEventListener('input', type, true);
       window.removeEventListener('compositionend', type, true);
+      window.removeEventListener('beforeinput', takeBack, true);
       window.removeEventListener('beforeunload', leave);
     };
   }, [session, undo, redo]);

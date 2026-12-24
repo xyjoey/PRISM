@@ -12,7 +12,7 @@ const REMEMBERED = 200;
 type TextElement = HTMLInputElement | HTMLTextAreaElement;
 
 /** What stands in an input, with its cursor. Some browsers do not tell when a click in the preview or a button has moved it. */
-const writingIn = ({ value, selectionStart, selectionEnd }: TextElement): Writing => ({ text: value, start: selectionStart ?? 0, end: selectionEnd ?? 0 });
+export const writingIn = ({ value, selectionStart, selectionEnd }: TextElement): Writing => ({ text: value, start: selectionStart ?? 0, end: selectionEnd ?? 0 });
 
 interface Draft {
   draft: string;
