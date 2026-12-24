@@ -1,5 +1,7 @@
 // Reads the parts of TSX that say something to visitors: texts, lists of data and elements. It never runs code.
 // What it does not understand is UNKNOWN, and callers name it in the report.
+import { toString } from 'mdast-util-to-string';
+import { readLine } from '../site/lib/markdownReader.ts';
 
 export interface Element {
   tag: string;
@@ -35,6 +37,13 @@ export type Value = string | number | boolean | null | undefined | typeof UNKNOW
 export type Scope = Record<string, Value>;
 
 class Unreadable extends Error {}
+
+/** JSX and Markdown write some signs as codes, such as &apos; and &amp;. Texts in TOML files show them as they are. */
+export const withSigns = (text: string) => text.replace(/&#?\w+;/g, (code) => toString(readLine(code)));
+
+/** Elements that show something without words */
+const PICTURE = /^((motion\.)?img|Image|iframe|video|audio|object|embed)$/;
+export const isPicture = ({ tag }: Element) => PICTURE.test(tag);
 
 const isSpace = (char: string) => /\s/.test(char);
 const CLOSING: Record<string, string> = { '(': ')', '[': ']', '{': '}' };
@@ -109,7 +118,7 @@ function readElement(text: string, start: number): Element {
     } else {
       at = text.indexOf(text[from], from + 1) + 1;
       if (!/["']/.test(text[from]) || at === 0) throw new Unreadable();
-      element.attributes[name] = { code: JSON.stringify(text.slice(from + 1, at - 1)), start: from };
+      element.attributes[name] = { code: JSON.stringify(withSigns(text.slice(from + 1, at - 1))), start: from };
     }
   }
 
@@ -162,19 +171,19 @@ export function* walkElements(text: string, elements: Element['children'] = elem
   }
 }
 
-/** Positions of everything that the elements of a file say to visitors. */
-export function wordsIn(text: string): number[] {
+/** Positions of everything that visitors see in the elements of a file: words, pictures and videos. */
+export function shownIn(text: string): number[] {
   const inCode = (child: Element['children'][number]) => {
     const value = typeof child === 'object' && 'code' in child && evaluate(child.code);
     return typeof value === 'string' && /\p{L}/u.test(value) ? [(child as Code).start] : [];
   };
-  return [...walkElements(text)].flatMap(({ words, children }) => [...words, ...children.flatMap(inCode)]);
+  return [...walkElements(text)].flatMap((element) => [...(isPicture(element) ? [element.start] : []), ...element.words, ...element.children.flatMap(inCode)]);
 }
 
 /** The words in an element, such as those of a link. */
 export function textOf({ children }: Element): string {
   const words = children.map((child) => {
-    if (typeof child === 'string') return child;
+    if (typeof child === 'string') return withSigns(child);
     const value = 'code' in child ? evaluate(child.code) : new View(child, {});
     return value instanceof View ? textOf(value.element) : typeof value === 'string' ? value : '';
   });
@@ -464,7 +473,7 @@ export function bind(parameters: string, values: Value[]): Scope {
   if (table !== undefined) {
     const [first] = values;
     return Object.fromEntries(table.split(',').flatMap((part) => {
-      const [, name, other, fallback] = /^\s*(\w+)(?:\s*:\s*(\w+))?(?:\s*=\s*([^]+))?$/.exec(part) ?? [];
+      const [, name, other, fallback] = /^(\w+)(?:\s*:\s*(\w+))?(?:\s*=\s*([^]+))?$/.exec(part.trim()) ?? [];
       const given = isTable(first) ? first[name] : UNKNOWN;
       return name ? [[other ?? name, given === undefined && fallback ? evaluate(fallback) : given]] : [];
     }));

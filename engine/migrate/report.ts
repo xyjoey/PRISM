@@ -21,7 +21,7 @@ const frame = {
     kept: 'Code that was not taken over, and your own components, are in old-code/ as well. PRISM does not use that folder. Delete it, and this file, when you need them no more.',
     line: (line: number) => `line ${line}`,
     lines: (count: number) => `${count} ${count === 1 ? 'line' : 'lines'}`,
-    words: (text: string) => `with the words “${text}”`,
+    words: (text: string) => `with “${text}”`,
   },
   zh: {
     title: '网站已迁移到 PRISM 2',

@@ -2,7 +2,7 @@
 import { parseColor } from '../site/lib/theme/color.ts';
 import { themes } from '../site/lib/theme/themes.ts';
 import { isOwnLine } from './baseline.ts';
-import { wordsIn } from './code.ts';
+import { shownIn } from './code.ts';
 import { blocksOf, declarationsOf, withoutComments, type CssBlock, type Declaration } from './css.ts';
 import { CONFIG, tableIn, type Migration, type TomlData } from './migration.ts';
 
@@ -151,7 +151,8 @@ function movePhoto(site: Migration) {
   const text = site.old[PROFILE];
   if (!text) return;
   const at = text.search(/src=\{[^}]*avatar/);
-  const image = at < 0 ? '' : text.slice(text.lastIndexOf('<', at), text.indexOf('>', at) + 1);
+  const start = text.lastIndexOf('<', at);
+  const image = at < 0 ? '' : text.slice(start, text.indexOf('>', at) + 1);
   const frame = text.slice(Math.max(at - 500, 0), at) + image;
   const lineNumber = site.lineOf(PROFILE, /src=\{[^}]*avatar/);
   const place = { file: PROFILE, line: lineNumber };
@@ -174,8 +175,8 @@ function movePhoto(site: Migration) {
   if (isChanged && position && isOwnLine(PROFILE, `className="w-full h-full object-cover object-[${position.replaceAll(' ', '_')}]"`)) site.note('avatar-position', place, { position });
   const size = isChanged ? frame.match(/\bw-(?!full)(\d+|\[[^\]]+\])/)?.[1] : undefined;
   if (size && size !== '64') site.note('avatar-size', place);
-  const words = wordsIn(text).map((position) => text.slice(0, position).split('\n').length);
-  site.explain(PROFILE, ({ number }) => lineNumber !== undefined && Math.abs(number - lineNumber) < 9 && !words.includes(number));
+  const others = shownIn(text).filter((position) => position !== start).map((position) => text.slice(0, position).split('\n').length);
+  site.explain(PROFILE, ({ number }) => lineNumber !== undefined && Math.abs(number - lineNumber) < 9 && !others.includes(number));
 }
 
 function moveMode(site: Migration) {
