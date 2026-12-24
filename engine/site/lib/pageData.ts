@@ -4,6 +4,7 @@ import { getMarkdownContent, getBibtexContent, getTomlContent, getPageConfig } f
 import { parseBibTeX } from '@/lib/bibtexParser';
 import { loadPaperButtons } from '@/lib/paperButtons';
 import { getRuntimeI18nConfig } from '@/lib/i18n/config';
+import { getThemeSettings, type ThemeSettings } from '@/lib/theme/settings';
 import type { HomePageLocaleData } from '@/components/home/HomePageClient';
 import type { DynamicPageLocaleData } from '@/components/pages/DynamicPageClient';
 import type { I18nRuntimeConfig } from '@/types/i18n';
@@ -45,6 +46,7 @@ function buildLocalizedConfigMaps(
 
 export interface LayoutData {
   i18n: I18nRuntimeConfig;
+  theme: ThemeSettings;
   favicon: string;
   navigation: {
     items: SiteConfig['navigation'];
@@ -65,6 +67,7 @@ export function loadLayoutData(): LayoutData {
 
   return {
     i18n: runtimeI18n,
+    theme: getThemeSettings(config.theme),
     favicon: config.site.favicon,
     navigation: {
       items: config.navigation,

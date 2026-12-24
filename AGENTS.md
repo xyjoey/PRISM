@@ -44,6 +44,7 @@ Fetch the entry instead of writing it: `curl -sLH "Accept: application/x-bibtex"
 
 - Bio: `content/bio.md`. Research interests and the sections of the homepage: `content/about.toml`.
 - Name, position, photo, e-mail and links: `[author]` and `[social]` in `content/config.toml`.
+- Look: `[theme]` in `content/config.toml` sets the theme, `accent`, `font`, `radius`, `width`, `density` and `mode`. For anything else write `content/custom.css`, which is loaded after PRISM's own styles.
 - News: a `[[news]]` block with `date` and `content` at the top of `content/news.toml`.
 - Menu: the `[[navigation]]` blocks in `content/config.toml`, in the order they are shown. A translation has its own full list in `content_<locale>/config.toml`, so change that too.
 - New page: create `content/talks.toml` and add a menu block with `title = "Talks"`, `type = "page"`, `target = "talks"` and `href = "/talks"`. Without a menu block the page is not built. Start the file with `type = "card"` and `title`, then one `[[items]]` block for each card, as in `content/awards.toml`. For running text use `type = "text"` and `source = "talks.md"`, as in `content/cv.toml`.

@@ -80,12 +80,13 @@ function connect(server: ViteDevServer, root: string) {
     const name = address.slice(1);
     const sendPublicFile = () => sendStatic(request, response, path.join(root, 'public'), name, withSlash);
     const sendPage = (status: number, html: string) => {
-      response.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+      const type = name.endsWith('.css') ? 'text/css' : 'text/html';
+      response.writeHead(status, { 'content-type': `${type}; charset=utf-8`, 'cache-control': 'no-store' });
       response.end(html.replace('<head>', (tag) => tag + reloadScripts));
     };
 
-    // Pages come first, as in the finished website, but a picture needs no page to be drawn
-    const isPage = address.endsWith('/') || ['', '.html'].includes(path.posix.extname(address));
+    // Pages and the own CSS come first, as in the finished website, but a picture needs no page to be drawn
+    const isPage = address.endsWith('/') || ['', '.html', '.css'].includes(path.posix.extname(address));
     if (!isPage && sendPublicFile()) return;
 
     try {
@@ -96,7 +97,7 @@ function connect(server: ViteDevServer, root: string) {
       failed = false;
 
       const page = pages[address.endsWith('/') ? `${name}index.html` : name];
-      if (page) sendPage(200, page);
+      if (page !== undefined) sendPage(200, page);
       else if (pages[`${name}/index.html`]) redirect(response, withSlash);
       else if (!sendPublicFile()) sendPage(404, pages['404.html']);
     } catch (error) {

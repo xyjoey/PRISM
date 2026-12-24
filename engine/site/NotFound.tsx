@@ -1,32 +1,16 @@
-const css =
-  'body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}' +
-  '@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}';
+import Link from './Link';
+import { useMessages } from '@/lib/i18n/useMessages';
 
 export default function NotFound() {
+  const messages = useMessages().notFound;
+
   return (
-    <div
-      style={{
-        fontFamily: 'system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif,"Apple Color Emoji","Segoe UI Emoji"',
-        height: '100vh',
-        textAlign: 'center',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <div>
-        <style dangerouslySetInnerHTML={{ __html: css }} />
-        <h1
-          className="next-error-h1"
-          style={{ display: 'inline-block', margin: '0 20px 0 0', padding: '0 23px 0 0', fontSize: 24, fontWeight: 500, verticalAlign: 'top', lineHeight: '49px' }}
-        >
-          404
-        </h1>
-        <div style={{ display: 'inline-block' }}>
-          <h2 style={{ fontSize: 14, fontWeight: 400, lineHeight: '49px', margin: 0 }}>This page could not be found.</h2>
-        </div>
-      </div>
+    <div className="flex min-h-[70vh] flex-col items-center justify-center gap-4 px-4 text-center">
+      <h1 className="font-serif text-4xl font-bold text-primary">404</h1>
+      <p className="text-neutral-600">{messages.text}</p>
+      <Link href="/" className="rounded font-medium text-accent hover:underline underline-offset-4">
+        {messages.home}
+      </Link>
     </div>
   );
 }

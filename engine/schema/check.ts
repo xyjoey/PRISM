@@ -2,6 +2,7 @@ import { checkFields } from './check-fields.ts';
 import { checkLanguages } from './check-languages.ts';
 import { checkAddresses, checkMenu } from './check-menu.ts';
 import { checkLinks, checkPage } from './check-pages.ts';
+import { checkCustomCss } from './check-theme.ts';
 import { configSchema, translatedConfigSchema } from './config.ts';
 import type { Issue, Report } from './issue.ts';
 import { lineCounter } from './lines.ts';
@@ -49,6 +50,7 @@ function checkSite(site: Site) {
   checkFields(configSchema, CONFIG, config, report);
   checkLinks(site, CONFIG, config, configSchema, '');
   checkLanguages(site);
+  checkCustomCss(site);
   checkMenu(site, CONFIG, config, menu);
   checkAddresses(site);
 

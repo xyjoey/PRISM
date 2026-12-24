@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { label, printed } from './fields.ts';
+import { themeSchema } from './theme.ts';
 
 const site = z.strictObject({
   title: z.string().meta(label(
@@ -122,6 +123,7 @@ export const configSchema = z.strictObject({
   social,
   features,
   i18n: i18n.optional(),
+  theme: themeSchema.optional(),
   navigation,
   sections,
 }).meta(label('Site settings', 'content/config.toml', '网站设置', 'content/config.toml'));

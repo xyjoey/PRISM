@@ -6,6 +6,10 @@
 - Names of co-authors can be links to their homepages. List them in `content/collaborators.toml`.
 - Papers that are not published yet can show a status, such as `status = {under-review}`.
 - The BibTeX that visitors copy leaves out the fields that only PRISM uses.
+- Choose one of five themes in `[theme]` of `content/config.toml`: classic, paper, modern, blackboard and iris. You can also set your own colours, fonts, corners, page width and spacing, and whether visitors start in light or dark mode.
+- Your own CSS goes into `content/custom.css`.
+- Text is easier to read in light and dark mode, and links in the accent colour are darker for that. Long names no longer push the menu button off the screen of a phone.
+- Printed pages are black on white, without the menu.
 - Based on #16 by [@virgiling](https://github.com/virgiling), thank you!
 
 ## v1.3.4 on Dec 23, 2026

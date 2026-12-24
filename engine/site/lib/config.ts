@@ -1,4 +1,5 @@
 import { parse } from 'smol-toml';
+import type { ThemeConfig } from '@/lib/theme/css';
 import type { I18nConfig } from '@/types/i18n';
 import { readFile } from './files';
 
@@ -45,6 +46,7 @@ export interface SiteConfig {
     limit?: number;
   }>;
   i18n?: I18nConfig;
+  theme?: ThemeConfig;
 }
 
 const DEFAULT_CONTENT_DIR = 'content';

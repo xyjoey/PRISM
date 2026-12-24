@@ -151,8 +151,10 @@ export default function Navigation({
   }, [measureIndicator]);
 
   useEffect(() => {
-    window.addEventListener('resize', measureIndicator);
-    return () => window.removeEventListener('resize', measureIndicator);
+    // The menu also changes its size with the language and once its font has loaded
+    const observer = new ResizeObserver(measureIndicator);
+    observer.observe(navContainerRef.current!);
+    return () => observer.disconnect();
   }, [measureIndicator]);
 
   return (
@@ -163,7 +165,7 @@ export default function Navigation({
             className={cn(
               'animate-slide-down transition-all duration-300 ease-out',
               scrolled
-                ? 'bg-background/80 backdrop-blur-xl border-b border-neutral-200/50 shadow-lg'
+                ? 'bg-background/90 backdrop-blur-xl border-b border-neutral-200/50 shadow-lg'
                 : 'bg-transparent'
             )}
           >
@@ -172,11 +174,11 @@ export default function Navigation({
                 <motion.div
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
-                  className="flex-shrink-0"
+                  className="min-w-0 lg:shrink-0"
                 >
                   <Link
                     href="/"
-                    className="text-xl lg:text-2xl font-serif font-semibold text-primary hover:text-accent transition-colors duration-200"
+                    className="line-clamp-2 text-xl leading-tight lg:text-2xl font-serif font-semibold text-primary hover:text-accent transition-colors duration-200"
                   >
                     {effectiveSiteTitle}
                   </Link>
@@ -242,7 +244,7 @@ export default function Navigation({
                   </div>
                 </div>
 
-                <div className="lg:hidden flex items-center space-x-2">
+                <div className="lg:hidden shrink-0 flex items-center space-x-2 ml-3">
                   <LanguageToggle i18n={i18n} />
                   <ThemeToggle />
                   <Disclosure.Button className="inline-flex items-center justify-center p-2 rounded-md text-neutral-600 hover:text-primary hover:bg-neutral-100 dark:hover:bg-neutral-800 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-accent transition-colors duration-200">

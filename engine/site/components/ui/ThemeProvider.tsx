@@ -1,57 +1,40 @@
-import { useEffect, useState } from 'react';
-import { useThemeStore, resolveTheme } from '@/lib/stores/themeStore';
+import { createContext, useContext, useEffect, type ReactNode } from 'react';
+import { MotionConfig } from 'framer-motion';
+import { applyTheme, DARK_QUERY, useThemeStore } from '@/lib/stores/themeStore';
+import type { ThemeSettings } from '@/lib/theme/settings';
 
-type MediaQueryListWithDeprecated = MediaQueryList & {
-  addListener?: (listener: (this: MediaQueryList, ev: MediaQueryListEvent) => void) => void;
-  removeListener?: (listener: (this: MediaQueryList, ev: MediaQueryListEvent) => void) => void;
-};
+const ThemeContext = createContext<ThemeSettings>({ mode: 'system', switcher: true });
 
-export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const { theme } = useThemeStore();
-  const [mounted, setMounted] = useState(false);
+/** Whether the page is light, dark or as the visitor's device is set, and how to change it. */
+export function useTheme() {
+  const { mode, switcher } = useContext(ThemeContext);
+  const { theme: chosen, setTheme } = useThemeStore();
+
+  // Without a button, nobody could undo an earlier choice
+  return { theme: (switcher && chosen) || mode, setTheme, switcher };
+}
+
+function ThemeClass() {
+  const { theme } = useTheme();
 
   useEffect(() => {
-    setMounted(true);
-  }, []);
+    applyTheme(theme);
+    if (theme !== 'system') return;
 
-  useEffect(() => {
-    if (!mounted) return;
+    const media = window.matchMedia(DARK_QUERY);
+    const onChange = () => applyTheme(theme);
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  }, [theme]);
 
-    const root = document.documentElement;
+  return null;
+}
 
-    const apply = () => {
-      const effective = resolveTheme(theme);
-      root.classList.remove('light', 'dark');
-      root.classList.add(effective);
-      root.setAttribute('data-theme', effective);
-    };
-
-    apply();
-
-    // If following system, update on OS preference changes
-    let media: MediaQueryList | null = null;
-    const onChange = () => apply();
-    if (theme === 'system' && typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-      media = window.matchMedia('(prefers-color-scheme: dark)') as MediaQueryListWithDeprecated;
-      try {
-        media.addEventListener('change', onChange);
-      } catch {
-        // Safari <14 fallback - addListener is deprecated
-        media?.addListener?.(onChange);
-      }
-    }
-
-    return () => {
-      if (media) {
-        try {
-          media.removeEventListener('change', onChange);
-        } catch {
-          // Safari <14 fallback - removeListener is deprecated
-          (media as MediaQueryListWithDeprecated)?.removeListener?.(onChange);
-        }
-      }
-    };
-  }, [theme, mounted]);
-
-  return <>{children}</>;
-} 
+export function ThemeProvider({ mode, switcher, children }: ThemeSettings & { children: ReactNode }) {
+  return (
+    <ThemeContext.Provider value={{ mode, switcher }}>
+      <ThemeClass />
+      <MotionConfig reducedMotion="user">{children}</MotionConfig>
+    </ThemeContext.Provider>
+  );
+}

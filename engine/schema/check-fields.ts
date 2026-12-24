@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { parseColor } from '../site/lib/theme/color.ts';
 import { closest } from './closest.ts';
 import { fieldMeta, unwrap, walkFields, type Path } from './fields.ts';
 import type { Issue, Report } from './issue.ts';
@@ -62,6 +63,7 @@ export function checkFields(schema: z.ZodObject, file: string, toml: TomlFile, r
     if (value === '' || value === undefined) continue;
     if (meta?.movedTo) add('moved-field', path, { place: meta.movedTo });
     else if (meta?.control === 'email' && typeof value === 'string' && !isEmail(value)) add('email', path, { value });
+    else if (meta?.control === 'color' && typeof value === 'string' && !parseColor(value)) add('color', path, { value });
     else if (meta?.control === 'link' && typeof value === 'string' && !leadsSomewhere(value)) add('web-address', path, { value });
     else if (meta?.control === 'date' && (typeof value === 'string' || typeof value === 'number') && !isClearDate(value)) add('date', path, { value });
   }
@@ -70,7 +72,7 @@ export function checkFields(schema: z.ZodObject, file: string, toml: TomlFile, r
 /** Were in [author] in 1.0. */
 const contactFields = ['email', 'location', 'location_url', 'location_details'];
 /** Parts of content/config.toml that a translation cannot change. */
-const defaultOnly = ['features', 'i18n'];
+const defaultOnly = ['features', 'i18n', 'theme'];
 
 type Add = (code: Issue['code'], path: Path, params?: Issue['params']) => void;
 

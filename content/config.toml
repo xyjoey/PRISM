@@ -32,6 +32,15 @@ enable_likes = true
 # Display all subpages on a single page
 enable_one_page_mode = false
 
+# What you leave out here comes from the theme
+[theme]
+# classic, paper, modern, blackboard or iris
+name = "classic"
+# Your own colour for links and buttons, such as "#1e5aa8". It is made darker or lighter where it would be hard to read.
+# accent = "#1e5aa8"
+# What visitors see first: system (as their device is set), light or dark
+mode = "system"
+
 [i18n]
 enabled = true
 locales = ["zh", "en"]

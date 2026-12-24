@@ -1,9 +1,11 @@
 // Content files in, website files out. Runs in Node and in browsers.
 import { renderToString } from 'react-dom/server.edge';
-import { buildLocaleBootstrapScript, themeBootstrapScript } from '@/lib/bootstrapScripts';
+import { buildLocaleBootstrapScript, buildThemeBootstrapScript } from '@/lib/bootstrapScripts';
 import { getConfig, type SiteConfig } from '@/lib/config';
 import { getPageConfig } from '@/lib/content';
 import { getPageSlugs, loadHomeData, loadLayoutData, loadSubPageData } from '@/lib/pageData';
+import { CUSTOM_CSS, themeCss } from '@/lib/theme/css';
+import { loadCustomCss, versionOf } from '@/lib/theme/customCss';
 import type { BasePageConfig } from '@/types/page';
 import App, { type PageData, type PageView } from './App';
 import { setFiles } from '@/lib/files';
@@ -75,6 +77,9 @@ export function generate(files: Record<string, string>, assets: Assets, { base =
   const layout = loadLayoutData();
   const { defaultLocale } = layout.i18n;
   const pages: Record<string, string> = {};
+  const customCss = loadCustomCss(config.theme);
+  const styles = customCss === undefined ? assets.styles : [...assets.styles, `${CUSTOM_CSS}?v=${versionOf(customCss)}`];
+  const htmlClass = layout.theme.mode === 'dark' ? 'scroll-smooth dark' : 'scroll-smooth';
 
   const renderPage = (view: PageView, path: string, root: string, meta: PageMeta): string => {
     const page = withoutBase({ ...view, path, root, layout }, base);
@@ -86,17 +91,18 @@ export function generate(files: Record<string, string>, assets: Assets, { base =
     const icon = favicon ? ` href="${escapeHtml(toRelative(root, favicon))}"` : '';
 
     return [
-      `<!DOCTYPE html><html lang="${escapeHtml(defaultLocale)}" class="scroll-smooth"><head>`,
+      `<!DOCTYPE html><html lang="${escapeHtml(defaultLocale)}" class="${htmlClass}"><head>`,
       '<meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>',
       absolute ? '' : `<script>${addSlashScript}</script>`,
-      `<script>${themeBootstrapScript}</script>`,
+      `<script>${buildThemeBootstrapScript(layout.theme)}</script>`,
       `<script>${buildLocaleBootstrapScript(layout.i18n)}</script>`,
       meta.title ? `<title>${escapeHtml(meta.title)}</title>` : '',
       view.view === 'not-found' ? '<meta name="robots" content="noindex"/>' : '',
       `<link rel="icon"${icon} type="image/svg+xml"/>`,
       meta.titleOnly ? '' : metaTags(config, meta, defaultLocale === 'zh' ? 'zh_CN' : 'en_US'),
       icon && !meta.titleOnly ? `<link rel="icon"${icon}/>` : '',
-      ...assets.styles.map((file) => `<link rel="stylesheet" href="${url(file)}"/>`),
+      `<style id="prism-theme">${themeCss(config.theme)}</style>`,
+      ...styles.map((file) => `<link rel="stylesheet" href="${url(file)}"/>`),
       preloads,
       ...assets.scripts.map((file) => `<script type="module" src="${url(file)}"></script>`),
       `</head><body class="font-sans antialiased"><div id="root">${body}</div>`,
@@ -124,6 +130,7 @@ export function generate(files: Record<string, string>, assets: Assets, { base =
   const notFound = renderPage({ view: 'not-found', props: null }, '/404/', base, { title: NOT_FOUND_TITLE, description });
   pages['404.html'] = notFound;
   pages['404/index.html'] = notFound;
+  if (customCss !== undefined) pages[CUSTOM_CSS] = customCss;
 
   return pages;
 }

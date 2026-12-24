@@ -77,6 +77,25 @@ title = "PhD Student / Researcher"
 enable_likes = true
 ```
 
+**Colours and fonts**: choose a theme and change what you like. Every line is optional.
+
+```toml
+[theme]
+name = "classic"       # classic, paper, modern, blackboard or iris
+accent = "#1e5aa8"     # links and buttons; background and text can be set too
+font = "georgia"       # georgia, palatino, stix, helvetica or atkinson
+radius = "medium"      # none, small, medium or large
+width = "normal"       # narrow, normal or wide
+density = "normal"     # compact, normal or spacious
+mode = "system"        # what visitors see first: system, light or dark
+switcher = true        # the button for light and dark
+
+[theme.dark]           # other colours in dark mode
+accent = "gold"
+```
+
+Text in your colours is made darker or lighter where it would be hard to read. For anything else, write CSS into `content/custom.css`. Pictures and fonts for it belong in `public/`.
+
 ### 2. Homepage (`content/about.toml`)
 Customize the "About" section, "News", and "Selected Publications" on the homepage.
 

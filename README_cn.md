@@ -80,6 +80,25 @@ title = "博士生 / 研究员"
 enable_likes = true # 是否开启点赞功能
 ```
 
+**颜色和字体**：先选一套主题，再改想改的地方。每一行都可以不写。
+
+```toml
+[theme]
+name = "classic"       # classic、paper、modern、blackboard 或 iris
+accent = "#1e5aa8"     # 链接和按钮的颜色，也可以设 background 和 text
+font = "georgia"       # georgia、palatino、stix、helvetica 或 atkinson
+radius = "medium"      # 圆角：none、small、medium 或 large
+width = "normal"       # 页面宽度：narrow、normal 或 wide
+density = "normal"     # 疏密：compact、normal 或 spacious
+mode = "system"        # 访客先看到的样子：system、light 或 dark
+switcher = true        # 是否显示深浅色按钮
+
+[theme.dark]           # 深色模式下用别的颜色
+accent = "gold"
+```
+
+你选的颜色用在文字上时，看不清的会自动调深或调浅。其他样式可以写成 CSS，放在 `content/custom.css` 里，用到的图片和字体放在 `public/`。
+
 ### 2. 首页内容 (`content/about.toml`)
 
 自定义首页的“关于我 (About)”、“最新动态 (News)”以及“精选论文 (Selected Publications)”板块。

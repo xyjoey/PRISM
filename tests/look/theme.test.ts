@@ -1,0 +1,90 @@
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import fc from 'fast-check';
+import { contrast, mix, parseColor, toHex, type Rgb } from '../../engine/site/lib/theme/color.ts';
+import { resolveColors, themeCss } from '../../engine/site/lib/theme/css.ts';
+import { themes } from '../../engine/site/lib/theme/themes.ts';
+
+const PANELS = ['background', 'surface', 'card', 'neutral-50', 'neutral-100'];
+const TEXTS = ['foreground', 'primary', 'strong', 'body', 'muted', 'accent-text'];
+
+const hex = fc.integer({ min: 0, max: 0xffffff }).map((value) => `#${value.toString(16).padStart(6, '0')}`);
+const modes = themes.flatMap((theme) => (['light', 'dark'] as const).map((mode) => ({ name: `${theme.name}, ${mode}`, palette: theme[mode] })));
+
+/** Pairs of colours that are too close to each other. Tints and darker panels are only promised on the backgrounds of the themes. */
+function unreadable(colors: Record<string, string>, { ownBackground = false } = {}): string[] {
+  const rgb = (name: string) => parseColor(colors[name])!;
+  const problems: string[] = [];
+  const compare = (name: string, on: string, background: Rgb) => {
+    const value = contrast(rgb(name), background);
+    if (value < 4.5) problems.push(`${name} ${colors[name]} on ${on} ${toHex(background)}: ${value.toFixed(2)}`);
+  };
+
+  for (const panel of PANELS) {
+    for (const name of TEXTS) compare(name, panel, rgb(panel));
+    if (!ownBackground) for (const name of ['primary', 'accent-text']) compare(name, `tinted ${panel}`, mix(rgb(panel), rgb('accent'), 0.1));
+  }
+  if (!ownBackground) for (const name of ['primary', 'strong', 'body']) compare(name, 'neutral-200', rgb('neutral-200'));
+  compare('on-accent', 'accent', rgb('accent'));
+  compare('on-accent', 'accent-hover', rgb('accent-hover'));
+  return problems;
+}
+
+describe('text is readable', () => {
+  test('in every theme', () => {
+    for (const { name, palette } of modes) assert.deepEqual(unreadable(resolveColors(palette)), [], name);
+  });
+
+  test('in every theme with any accent colour', () => {
+    for (const { palette } of modes) {
+      fc.assert(fc.property(hex, (accent) => assert.deepEqual(unreadable(resolveColors(palette, { accent })), [])), { numRuns: 500 });
+    }
+  });
+
+  test('with any background, text and accent colour', () => {
+    for (const { palette } of modes) {
+      fc.assert(
+        fc.property(fc.record({ background: hex, text: hex, accent: hex }, { requiredKeys: [] }), (own) =>
+          assert.deepEqual(unreadable(resolveColors(palette, own), { ownBackground: true }), [])),
+        { numRuns: 500 },
+      );
+    }
+  });
+});
+
+describe('themeCss', () => {
+  const valueIn = (css: string, name: string, dark = false) => css.split(':root.dark{')[dark ? 1 : 0].match(new RegExp(`--${name}:([^;]*);`))?.[1];
+
+  test('is the classic theme without settings, with a name nobody knows and with nonsense in it', () => {
+    const css = themeCss();
+    assert.equal(valueIn(css, 'background'), '#fefffe');
+    assert.equal(valueIn(css, 'neutral-200'), '#e2e8f0');
+    assert.equal(valueIn(css, 'accent', true), '#e4b976');
+    const wrong = { name: 'fancy', accent: 'bleu', radius: 'huge', width: 'toString', font: 'comic' } as unknown as Parameters<typeof themeCss>[0];
+    assert.equal(themeCss(wrong), css);
+  });
+
+  test('uses the accent colour in both modes, unless dark mode has its own', () => {
+    const css = themeCss({ accent: 'steelblue' });
+    assert.equal(valueIn(css, 'accent'), '#4682b4');
+    assert.equal(valueIn(css, 'accent', true), '#4682b4');
+    assert.equal(valueIn(themeCss({ accent: 'steelblue', dark: { accent: 'gold' } }), 'accent', true), '#ffd700');
+  });
+
+  test('uses background and text colour only in light mode', () => {
+    const css = themeCss({ background: '#ffffff', text: '#222222' });
+    assert.equal(valueIn(css, 'background'), '#ffffff');
+    assert.equal(valueIn(css, 'foreground'), '#222222');
+    assert.equal(valueIn(css, 'background', true), '#0f172a');
+  });
+
+  test('tells the browser that a dark background is dark', () => {
+    assert.match(themeCss({ background: '#101418' }), /color-scheme:dark;.*:root\.dark\{color-scheme:dark;/);
+  });
+
+  test('sets fonts and shape one by one', () => {
+    const css = themeCss({ name: 'iris', font: 'stix', radius: 'none', width: 'narrow', density: 'compact' });
+    assert.match(valueIn(css, 'font-heading')!, /^'STIX Two Text'/);
+    assert.deepEqual(['round', 'page-width', 'density'].map((name) => valueIn(css, name)), ['0', '0.86', '0.88']);
+  });
+});

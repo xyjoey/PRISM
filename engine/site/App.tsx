@@ -43,7 +43,7 @@ export default function App({ page, navigate, prefetch }: AppProps) {
 
   return (
     <PageContext.Provider value={context}>
-      <ThemeProvider>
+      <ThemeProvider {...layout.theme}>
         <LocaleProvider config={layout.i18n}>
           <Navigation {...layout.navigation} i18n={layout.i18n} />
           <main className="min-h-screen pt-16 lg:pt-20">

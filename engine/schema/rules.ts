@@ -158,6 +158,11 @@ const siteRules = {
     en: '{field} is “{value}”, which does not look like an e-mail address, so check it.',
     zh: '{field}是“{value}”，不像邮箱地址，请检查一下。',
   },
+  'color': {
+    severity: 'warning',
+    en: '{field} is “{value}”, which PRISM cannot read as a colour, so write it like "#1e5aa8", or leave it out to get the colour of the theme.',
+    zh: '{field}是“{value}”，PRISM 认不出这个颜色，请写成 "#1e5aa8" 这样，或者删掉它，改用主题的颜色。',
+  },
   'web-address': {
     severity: 'warning',
     en: 'The link “{value}” does not lead anywhere, so write the full address with https:// in front.',
@@ -249,6 +254,11 @@ const siteRules = {
     severity: 'error',
     en: '{field} names a file that does not exist, so write “{suggestion}” instead of “{value}”.',
     zh: '{field}指向的文件不存在，请把“{value}”改成“{suggestion}”。',
+  },
+  'css-place': {
+    severity: 'warning',
+    en: 'This file has no effect, because PRISM reads your own CSS only from content/, so move its styles into content/{name}.',
+    zh: '这个文件不起作用，因为 PRISM 只读取 content/ 里的自定义 CSS，请把里面的样式移到 content/{name}。',
   },
   'home-papers': {
     severity: 'error',

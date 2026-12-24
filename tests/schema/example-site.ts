@@ -71,6 +71,24 @@ title = "Slides"
 type = "link"
 target = "slides"
 href = "/slides.pdf"
+
+[theme]
+name = "paper"
+accent = "#1e5aa8"
+background = "rgb(255 255 250)"
+text = "#111"
+font = "palatino"
+radius = "small"
+width = "wide"
+density = "compact"
+mode = "light"
+switcher = false
+css = "my.css"
+
+[theme.dark]
+accent = "gold"
+background = "black"
+text = "white"
 `,
   'content/about.toml': `type = "about"
 title = "About"
@@ -97,6 +115,7 @@ type = "list"
 title = "News"
 source = "news.toml"
 `,
+  'content/my.css': '.font-serif { font-weight: 600; }\n',
   'content/bio.md': `I write programs for the **Analytical Engine**.
 
 See my [papers](/publications), my [slides](/slides.pdf) and ![me](/ada.jpg).

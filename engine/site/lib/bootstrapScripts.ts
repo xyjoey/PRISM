@@ -1,22 +1,26 @@
 // Inline scripts for <head>. They run before the first paint.
+import type { ThemeSettings } from '@/lib/theme/settings';
 import type { I18nRuntimeConfig } from '@/types/i18n';
 
-export const themeBootstrapScript = `
-try {
-  const theme = localStorage.getItem('theme-storage');
-  const parsed = theme ? JSON.parse(theme) : null;
-  const setting = parsed?.state?.theme || 'system';
-  const prefersDark = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-  const effective = setting === 'dark' ? 'dark' : (setting === 'light' ? 'light' : (prefersDark ? 'dark' : 'light'));
+/** Sets the class that lib/stores/themeStore.ts keeps up to date later. */
+export function buildThemeBootstrapScript({ mode, switcher }: ThemeSettings): string {
+  const chosen = switcher ? "JSON.parse(localStorage.getItem('theme-storage'))?.state?.theme" : 'null';
+
+  return `
+(function () {
+  var theme;
+  try {
+    theme = ${chosen};
+  } catch (e) {}
+  theme = theme || '${mode}';
+  if (theme !== 'light' && theme !== 'dark') theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   var root = document.documentElement;
-  root.classList.add(effective);
-  root.setAttribute('data-theme', effective);
-} catch (e) {
-  var root = document.documentElement;
-  root.classList.add('light');
-  root.setAttribute('data-theme', 'light');
-}
+  root.classList.remove('light', 'dark');
+  root.classList.add(theme);
+  root.setAttribute('data-theme', theme);
+})();
 `;
+}
 
 export function buildLocaleBootstrapScript(config: I18nRuntimeConfig): string {
   const serializedConfig = JSON.stringify(config).replace(/</g, '\\u003c');

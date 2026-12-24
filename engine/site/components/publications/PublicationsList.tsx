@@ -85,7 +85,7 @@ export default function PublicationsList({ config, publications, embedded = fals
                             placeholder={messages.publications.searchPlaceholder}
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="w-full pl-10 pr-4 py-2 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 focus:ring-2 focus:ring-accent focus:border-transparent transition-all duration-200"
+                            className="w-full pl-10 pr-4 py-2 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-surface focus:ring-2 focus:ring-accent focus:border-transparent transition-all duration-200"
                         />
                     </div>
                     <button
@@ -93,8 +93,8 @@ export default function PublicationsList({ config, publications, embedded = fals
                         className={cn(
                             "flex items-center justify-center px-4 py-2 rounded-lg border transition-all duration-200",
                             showFilters
-                                ? "bg-accent text-white border-accent"
-                                : "bg-white dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800 text-neutral-600 hover:border-accent hover:text-accent"
+                                ? "bg-accent text-on-accent border-accent"
+                                : "bg-surface border-neutral-200 dark:border-neutral-800 text-neutral-600 hover:border-accent hover:text-accent"
                         )}
                     >
                         <FunnelIcon className="h-5 w-5 mr-2" />
@@ -120,10 +120,10 @@ export default function PublicationsList({ config, publications, embedded = fals
                                         <button
                                             onClick={() => setSelectedYear('all')}
                                             className={cn(
-                                                "px-3 py-1 text-xs rounded-full transition-colors",
+                                                "px-3 py-1 text-xs rounded-pill transition-colors",
                                                 selectedYear === 'all'
-                                                    ? "bg-accent text-white"
-                                                    : "bg-white dark:bg-neutral-800 text-neutral-600 hover:bg-neutral-100 dark:hover:bg-neutral-700"
+                                                    ? "bg-accent text-on-accent"
+                                                    : "bg-surface text-neutral-600 hover:bg-neutral-100"
                                             )}
                                         >
                                             {messages.common.all}
@@ -133,10 +133,10 @@ export default function PublicationsList({ config, publications, embedded = fals
                                                 key={year}
                                                 onClick={() => setSelectedYear(year)}
                                                 className={cn(
-                                                    "px-3 py-1 text-xs rounded-full transition-colors",
+                                                    "px-3 py-1 text-xs rounded-pill transition-colors",
                                                     selectedYear === year
-                                                        ? "bg-accent text-white"
-                                                        : "bg-white dark:bg-neutral-800 text-neutral-600 hover:bg-neutral-100 dark:hover:bg-neutral-700"
+                                                        ? "bg-accent text-on-accent"
+                                                        : "bg-surface text-neutral-600 hover:bg-neutral-100"
                                                 )}
                                             >
                                                 {year}
@@ -154,10 +154,10 @@ export default function PublicationsList({ config, publications, embedded = fals
                                         <button
                                             onClick={() => setSelectedType('all')}
                                             className={cn(
-                                                "px-3 py-1 text-xs rounded-full transition-colors",
+                                                "px-3 py-1 text-xs rounded-pill transition-colors",
                                                 selectedType === 'all'
-                                                    ? "bg-accent text-white"
-                                                    : "bg-white dark:bg-neutral-800 text-neutral-600 hover:bg-neutral-100 dark:hover:bg-neutral-700"
+                                                    ? "bg-accent text-on-accent"
+                                                    : "bg-surface text-neutral-600 hover:bg-neutral-100"
                                             )}
                                         >
                                             {messages.common.all}
@@ -167,10 +167,10 @@ export default function PublicationsList({ config, publications, embedded = fals
                                                 key={type}
                                                 onClick={() => setSelectedType(type)}
                                                 className={cn(
-                                                    "px-3 py-1 text-xs rounded-full capitalize transition-colors",
+                                                    "px-3 py-1 text-xs rounded-pill capitalize transition-colors",
                                                     selectedType === type
-                                                        ? "bg-accent text-white"
-                                                        : "bg-white dark:bg-neutral-800 text-neutral-600 hover:bg-neutral-100 dark:hover:bg-neutral-700"
+                                                        ? "bg-accent text-on-accent"
+                                                        : "bg-surface text-neutral-600 hover:bg-neutral-100"
                                                 )}
                                             >
                                                 {type.replace('-', ' ')}
@@ -195,11 +195,11 @@ export default function PublicationsList({ config, publications, embedded = fals
                         <div
                             key={pub.id}
                             style={{ animationDuration: '0.4s', animationDelay: `${0.1 * index}s` }}
-                            className="animate-fade-up bg-white dark:bg-neutral-900 p-6 rounded-xl shadow-sm border border-neutral-200 dark:border-neutral-800 hover:shadow-md transition-all duration-200"
+                            className="animate-fade-up bg-surface p-6 rounded-xl shadow-sm border border-neutral-200 dark:border-neutral-800 hover:shadow-md transition-all duration-200"
                         >
-                            <div className="flex flex-col md:flex-row gap-6">
+                            <div className="flex flex-col md:flex-row print:flex-row gap-6">
                                 {pub.preview && (
-                                    <div className="w-full md:w-48 flex-shrink-0">
+                                    <div className="w-full md:w-48 print:w-32 flex-shrink-0">
                                         <div className="aspect-video md:aspect-[4/3] relative rounded-lg overflow-hidden bg-neutral-100 dark:bg-neutral-800">
                                             <Image
                                                 src={`/papers/${pub.preview}`}
@@ -259,7 +259,7 @@ export default function PublicationsList({ config, publications, embedded = fals
                                                 exit={{ opacity: 0, height: 0 }}
                                                 className="overflow-hidden mt-4"
                                             >
-                                                <div className="bg-neutral-50 dark:bg-neutral-800 rounded-lg p-4 border border-neutral-200 dark:border-neutral-700">
+                                                <div className="bg-neutral-50 dark:bg-neutral-800 rounded-lg p-4 border border-neutral-200">
                                                     <p className="text-sm text-neutral-600 dark:text-neutral-500 leading-relaxed">
                                                         {pub.abstract}
                                                     </p>
@@ -274,7 +274,7 @@ export default function PublicationsList({ config, publications, embedded = fals
                                                 exit={{ opacity: 0, height: 0 }}
                                                 className="overflow-hidden mt-4"
                                             >
-                                                <div className="relative bg-neutral-50 dark:bg-neutral-800 rounded-lg p-4 border border-neutral-200 dark:border-neutral-700">
+                                                <div className="relative bg-neutral-50 dark:bg-neutral-800 rounded-lg p-4 border border-neutral-200">
                                                     <pre className="text-xs text-neutral-600 dark:text-neutral-500 overflow-x-auto whitespace-pre-wrap font-mono">
                                                         {pub.bibtex}
                                                     </pre>
@@ -283,7 +283,7 @@ export default function PublicationsList({ config, publications, embedded = fals
                                                             navigator.clipboard.writeText(pub.bibtex || '');
                                                             // Optional: Show copied feedback
                                                         }}
-                                                        className="absolute top-2 right-2 p-1.5 rounded-md bg-white dark:bg-neutral-700 text-neutral-500 hover:text-accent shadow-sm border border-neutral-200 dark:border-neutral-600 transition-colors"
+                                                        className="absolute top-2 right-2 p-1.5 rounded-md bg-surface text-neutral-500 hover:text-accent shadow-sm border border-neutral-200 transition-colors"
                                                         title={messages.common.copyToClipboard}
                                                     >
                                                         <ClipboardDocumentIcon className="h-4 w-4" />

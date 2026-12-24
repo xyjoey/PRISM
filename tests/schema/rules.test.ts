@@ -114,6 +114,10 @@ const examples: Record<IssueCode, Example | Example[]> = {
     { wrong: config('href = "/slides.pdf"', 'href = "www.example.org"'), right: config('href = "/slides.pdf"', 'href = "https://www.example.org"'), at: CONFIG, line: 'href = "www.example.org"' },
     { wrong: edit('content/bio.md', '(/slides.pdf)', '(www.example.org)'), at: 'content/bio.md', line: '(www.example.org)' },
   ],
+  'color': [
+    { wrong: config('accent = "#1e5aa8"', 'accent = "bleu"'), right: config('accent = "#1e5aa8"', 'accent = "navy"'), at: CONFIG, line: 'accent = "bleu"' },
+    { wrong: config('background = "black"', 'background = "#12"'), at: CONFIG, line: 'background = "#12"' },
+  ],
   'date': [
     { wrong: edit(AWARDS, '"1980"', '"1980-13"'), right: edit(AWARDS, '"1980"', '"1978 – 至今"'), at: AWARDS, line: 'date = "1980-13"' },
     { wrong: edit('content/news.toml', '"2025-11"', '"2025-02-30"'), right: edit('content/news.toml', '"2025-11"', '"2025.2.3"'), at: 'content/news.toml', line: 'date = "2025-02-30"' },
@@ -164,8 +168,13 @@ const examples: Record<IssueCode, Example | Example[]> = {
   'source-missing': [
     { wrong: without('content/cv.md'), at: CV, line: 'source = "cv.md"' },
     { wrong: edit(ABOUT, 'source = "news.toml"', 'source = "events.toml"'), right: edit(ABOUT, 'source = "news.toml"', 'source = ""'), at: ABOUT, line: 'source = "events.toml"' },
+    { wrong: without('content/my.css'), right: config('css = "my.css"', 'css = ""'), at: CONFIG, line: 'css = "my.css"' },
   ],
   'source-similar': { wrong: edit(CV, 'cv.md', 'CV.md'), at: CV, line: 'source = "CV.md"' },
+  'css-place': [
+    { wrong: withFile('content_zh/my.css', 'a{}'), at: 'content_zh/my.css' },
+    { wrong: files, publicFiles: { ...publicFiles, 'custom.css': 10 }, at: 'public/custom.css' },
+  ],
   'home-papers': {
     wrong: { ...without(BIB), 'content/papers.bib': files[BIB] },
     right: { ...files, 'content/papers.bib': files[BIB] },
@@ -177,6 +186,11 @@ const examples: Record<IssueCode, Example | Example[]> = {
     { wrong: edit('content/cv.md', 'Taught at home', '[Certificate](/certificate.pdf)'), right: edit('content/cv.md', 'Taught at home', '[Home](/) [Notes](https://example.org/notes.pdf) [top](#education) `[a](/b)`'), at: 'content/cv.md', line: '[Certificate](/certificate.pdf).' },
     { wrong: edit(AWARDS, '(/publications)', '(/books)'), at: AWARDS, line: 'content = "For the [notes](/books)."' },
     { wrong: edit('content/cv.md', 'Taught at home', '[Slides](slides.pdf)'), right: edit('content/cv.md', 'Taught at home', '[Slides](../slides.pdf)'), at: 'content/cv.md', line: '[Slides](slides.pdf).' },
+    {
+      wrong: { ...withFile('content/my.css', '/* url(old.png) */\n@import "fonts.css";'), 'content/fonts.css': 'a{}' },
+      right: withFile('content/my.css', '@import url("https://example.org/a.css");\na { background: url(ada.jpg), url("/ada.jpg"), url(#dots), url("data:image/svg+xml,%3Csvg/%3E") }'),
+      at: 'content/my.css', line: '@import "fonts.css";',
+    },
   ],
   'public-similar': [
     { wrong: config('"/ada.jpg"', '"/Ada.JPG"'), at: CONFIG, line: 'avatar = "/Ada.JPG"' },

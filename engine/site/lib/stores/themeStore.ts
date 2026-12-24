@@ -1,62 +1,24 @@
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
-
-export type Theme = 'light' | 'dark' | 'system';
+import { createJSONStorage, persist } from 'zustand/middleware';
+import type { ThemeMode } from '@/lib/theme/css';
 
 interface ThemeStore {
-  theme: Theme;
-  setTheme: (theme: Theme) => void;
-  toggleTheme: () => void; // toggles between light/dark (explicit override)
+  /** What the visitor chose, now or on an earlier visit */
+  theme?: ThemeMode;
+  setTheme: (theme: ThemeMode) => void;
 }
 
 export const useThemeStore = create<ThemeStore>()(
-  persist(
-    (set, get) => ({
-      // Default to system preference
-      theme: 'system',
-      setTheme: (theme: Theme) => {
-        set({ theme });
-        updateTheme(theme);
-      },
-      toggleTheme: () => {
-        const current = get().theme;
-        // When in system mode, first toggle explicitly to light
-        const newTheme = current === 'dark' ? 'light' : 'dark';
-        set({ theme: newTheme });
-        updateTheme(newTheme);
-      },
-    }),
-    {
-      name: 'theme-storage',
-      storage: createJSONStorage(() => {
-        if (typeof window !== 'undefined') {
-          return localStorage;
-        }
-        return {
-          getItem: () => null,
-          setItem: () => { },
-          removeItem: () => { },
-        };
-      }),
-    }
-  )
+  persist((set) => ({ setTheme: (theme) => set({ theme }) }), {
+    name: 'theme-storage',
+    storage: createJSONStorage(() => window.localStorage),
+  }),
 );
 
-function getSystemPrefersDark(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
-  return window.matchMedia('(prefers-color-scheme: dark)').matches;
-}
+export const DARK_QUERY = '(prefers-color-scheme: dark)';
 
-export function resolveTheme(theme: Theme): 'light' | 'dark' {
-  if (theme === 'system') {
-    return getSystemPrefersDark() ? 'dark' : 'light';
-  }
-  return theme;
-}
-
-function updateTheme(theme: Theme) {
-  const effective = resolveTheme(theme);
-  // Update DOM
+export function applyTheme(theme: ThemeMode) {
+  const effective = theme === 'system' ? (window.matchMedia(DARK_QUERY).matches ? 'dark' : 'light') : theme;
   const root = document.documentElement;
   root.classList.remove('light', 'dark');
   root.classList.add(effective);

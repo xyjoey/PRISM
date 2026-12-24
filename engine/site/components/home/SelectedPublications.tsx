@@ -35,7 +35,7 @@ export default function SelectedPublications({ publications, title, enableOnePag
                     <div
                         key={pub.id}
                         style={{ animationDuration: '0.4s', animationDelay: `${0.1 * index}s` }}
-                        className="animate-fade-up bg-neutral-50 dark:bg-neutral-800 p-4 rounded-lg shadow-sm border border-neutral-200 dark:border-[rgba(148,163,184,0.24)] hover:shadow-lg transition-all duration-200 hover:scale-[1.02]"
+                        className="animate-fade-up bg-card p-4 rounded-lg shadow-sm border border-neutral-200 hover:shadow-lg transition-all duration-200 hover:scale-(--lift)"
                     >
                         <h3 className="font-semibold text-primary mb-2 leading-tight">
                             <FormattedBibTeXText nodes={pub.titleNodes} fallback={pub.title} />
