@@ -10,8 +10,8 @@ export type SectionType = (typeof sectionTypes)[number];
 const only = <Schema extends z.ZodType>(types: SectionType[], schema: Schema) => schema.meta({ ...schema.meta()!, onlyFor: types });
 
 const title = printed().optional().meta(label(
-  'Title', 'Heading of the page and name in the browser tab.',
-  '标题', '页面标题，同时显示在浏览器标签页上。', 'text'));
+  'Title', 'Heading of the page and name in the browser tab. Without one, the tab shows the name in the menu.',
+  '标题', '页面标题，同时显示在浏览器标签页上。留空时标签页显示菜单名称。', 'text'));
 
 const pageType = <Type extends string>(type: Type) => z.literal(type).meta(label(
   'Kind of page', 'Decides which other fields the page has.',

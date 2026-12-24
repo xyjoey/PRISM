@@ -1,6 +1,6 @@
 import type { BasePageConfig, PublicationPageConfig, SectionConfig } from '@/types/page';
 import { getConfig } from './config';
-import { getTomlContent } from './content';
+import { getPageConfig, getTomlContent } from './content';
 import { tablesOf, textOf } from './values';
 
 /** Name of the home page's file */
@@ -15,6 +15,10 @@ const unique = (names: string[]) => [...new Set(names)];
 
 /** Names of all pages with an address of their own. Pages that the menu hides are among them. */
 export const getPageSlugs = () => unique(pageEntries().map(({ target }) => target)).filter((target) => target !== HOME);
+
+/** What a page is called in the browser tab and in links to it, also if it has no heading: its title, or else its name in the menu. */
+export const pageName = (slug: string, locale?: string) =>
+  textOf(getPageConfig<BasePageConfig>(slug, locale)?.title) ?? textOf(pageEntries(locale).find(({ target }) => target === slug)?.title) ?? slug;
 
 const typeOf = (slug: string) => getTomlContent<BasePageConfig>(`${slug}.toml`, undefined, { optional: true })?.type;
 

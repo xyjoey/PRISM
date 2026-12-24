@@ -1,7 +1,6 @@
 // Reads the posts of the blogs. The pages that show them are made in postPages.ts.
 import type { BlogPageConfig, PostLayout, PostLink, PostSettings, PostSummary, PostTag } from '@/types/post';
 import { resolveBadges } from './badges';
-import { getConfig } from './config';
 import { getPageConfig } from './content';
 import { formatDate, readDate, type DateStyle } from './dates';
 import { listFiles, readFile, remember } from './files';
@@ -10,7 +9,7 @@ import { getI18n, languagesOf, mainLocale, originalOf } from './i18n/languages';
 import { toImageAddress } from './links';
 import { readExcerpt, readMarkdown, type Excerpt, type MarkdownText } from './markdown';
 import { comesFrom } from './origin';
-import { getBlogPages } from './pages';
+import { getBlogPages, pageName } from './pages';
 import { firstHeading, folderOf, isOn, listPosts, readPost, tagsOf, titleOf, toSlug } from './postFiles';
 import { warnOnce } from './warnOnce';
 
@@ -154,13 +153,12 @@ function readBlog(page: string): Blog {
   posts.sort((a, b) => (timeOf(a) < timeOf(b) ? 1 : timeOf(a) > timeOf(b) ? -1 : 0));
 
   const lists = Object.fromEntries(locales.map((locale): [string, List] => {
-    const { title, description, layout: wanted, per_page } = getPageConfig<BlogPageConfig>(page, locale)!;
-    const menuEntry = getConfig(locale).navigation.find(({ type, target }) => type === 'page' && target === page);
+    const { description, layout: wanted, per_page } = getPageConfig<BlogPageConfig>(page, locale)!;
     const layout = layoutOf(wanted);
     const isPinned = (post: Post) => post.summaries[locale].pinned;
 
     return [locale, {
-      title: String(title || menuEntry?.title || page),
+      title: pageName(page, locale),
       description: description && String(description),
       layout,
       // The years are an overview of everything, so they are on one page, and no post leaves its year

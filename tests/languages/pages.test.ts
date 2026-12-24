@@ -195,6 +195,16 @@ test('an entry of the menu without a name shows the title of its page', () => {
   assert.deepEqual([titles('index.html'), titles('zh/index.html')], [['CV', 'Notes'], ['简历', '/slides.pdf']]);
 });
 
+test('a page without a heading has its name in the menu in the browser tab, and on links to it', () => {
+  const papers = { 'content/cv.toml': 'type = "publication"\ntitle = "CV"\nsource = "a.bib"\npaper_pages = true\n', 'content/a.bib': '@misc{a, title={A}, year={2020}}' };
+  const { pages } = drawSite({ ...papers, 'content/notes.toml': 'type = "blog"\ntitle = ""\n', 'content_zh/config.toml': '[[navigation]]\ntitle = "简历"\ntype = "page"\ntarget = "cv"\nhref = "/cv"\n', 'content_zh/cv.toml': 'title = false\n' });
+  const titles = ['cv', 'zh/cv', 'notes', 'zh/notes'].map((page) => pages[`${page}/index.html`].match(/<title>([^<]*)</)?.[1]);
+  assert.deepEqual(titles, ['CV | Ada', '简历 | Ada', 'Notes | Ada', 'notes | Ada']);
+  assert.ok(headOf(pages['zh/cv/index.html']).includes('<meta property="og:title" content="简历"/>'));
+  assert.doesNotMatch(mainOf(pages['zh/cv/index.html']), /<h1/);
+  assert.equal(dataOf(pages['zh/cv/a/index.html']).props.list.title, '简历');
+});
+
 test('the address and the icon of a website are the same in all languages', () => {
   const { pages } = drawSite({ ...chinese, 'content_zh/config.toml': '[site]\nurl = "https://other.example"\nfavicon = "/other.svg"\n' });
   assert.doesNotMatch(Object.values(pages).join(), /other\./);

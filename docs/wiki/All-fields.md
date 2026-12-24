@@ -211,7 +211,7 @@ Text, papers, cards, pictures and more, in any order.
 | Field | What it is | Value |
 | --- | --- | --- |
 | `type` | **Kind of page**. Decides which other fields the page has. | `page` |
-| `title` | **Title**. Heading of the page and name in the browser tab. | text |
+| `title` | **Title**. Heading of the page and name in the browser tab. Without one, the tab shows the name in the menu. | text |
 | `description` | **Description**. Shown below the title. Markdown works here. | text |
 | `sections` | **Sections**. Parts of the page, in this order. | [Sections](#sections) |
 | `buttons` | **Buttons**. Your own buttons for papers, besides PDF, DOI, Paper, arXiv, Code, Slides and Video. | [Buttons of papers](#buttons-of-papers) |
@@ -223,7 +223,7 @@ Shows a Markdown file. Good for a CV.
 | Field | What it is | Value |
 | --- | --- | --- |
 | `type` * | **Kind of page**. Decides which other fields the page has. | `text` |
-| `title` | **Title**. Heading of the page and name in the browser tab. | text |
+| `title` | **Title**. Heading of the page and name in the browser tab. Without one, the tab shows the name in the menu. | text |
 | `description` | **Description**. Shown below the title. Markdown works here. | text |
 | `source` * | **Markdown file**. File with the text of the page, such as cv.md. | text |
 | `sections` | **More sections**. Shown below the rest of the page, in this order. | [Sections](#sections) |
@@ -235,7 +235,7 @@ A list of cards. Good for projects, awards, teaching and services.
 | Field | What it is | Value |
 | --- | --- | --- |
 | `type` * | **Kind of page**. Decides which other fields the page has. | `card` |
-| `title` | **Title**. Heading of the page and name in the browser tab. | text |
+| `title` | **Title**. Heading of the page and name in the browser tab. Without one, the tab shows the name in the menu. | text |
 | `description` | **Description**. Shown below the title. Markdown works here. | text |
 | `columns` | **Columns**. 1, 2 or 3 next to each other. Phones show fewer. | number |
 | `image_fit` | **Pictures**. “cover” fills the frame and cuts off the edges, “contain” shows the whole picture, which is good for logos. | `cover`, `contain` |
@@ -249,7 +249,7 @@ Shows the entries of a BibTeX file, with search and filters.
 | Field | What it is | Value |
 | --- | --- | --- |
 | `type` * | **Kind of page**. Decides which other fields the page has. | `publication` |
-| `title` | **Title**. Heading of the page and name in the browser tab. | text |
+| `title` | **Title**. Heading of the page and name in the browser tab. Without one, the tab shows the name in the menu. | text |
 | `description` | **Description**. Shown below the title. Markdown works here. | text |
 | `source` * | **BibTeX file**. File with your papers, such as publications.bib. | text |
 | `filter` | **Which papers**. “selected” shows only papers with selected = {true} in the .bib file. | `selected`, `all` |
