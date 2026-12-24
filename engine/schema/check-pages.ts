@@ -4,7 +4,7 @@ import { checkFields } from './check-fields.ts';
 import { closest } from './closest.ts';
 import { fieldMeta, unwrap, walkFields, type Path } from './fields.ts';
 import type { Place, Report } from './issue.ts';
-import { aboutSchema, itemsSchema, newsSchema, pageSchemas, pageTypes, sectionTypes, type PageType, type SectionType } from './pages.ts';
+import { aboutSchema, itemsSchema, newsSchema, pageSchemas, pageTypes, sectionTypes, unusedContent, type PageType, type SectionType } from './pages.ts';
 import { HOME, listOf, textOf, type Site } from './site.ts';
 import type { TomlFile } from './toml.ts';
 
@@ -118,6 +118,7 @@ function checkSection(site: Site, page: Page, section: Record<string, unknown>, 
     site.report('section-empty', { ...place('type'), params: { fields: ownFields.map((field) => `“${field}”`).join(', ') } });
   }
   if (!ownFields.includes('source')) return;
+  if (unusedContent(section) === 'source') site.report('source-unused', { ...place('source'), params: { value: String(source) } });
 
   const endings = sourceEndings[type];
   if (endings && typeof source === 'string' && site.find(page.folder, source) && !endings.some((ending) => source.endsWith(ending))) {

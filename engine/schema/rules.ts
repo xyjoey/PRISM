@@ -315,6 +315,11 @@ const siteRules = {
     en: 'This section shows nothing, because it has no content, so add one of {fields}, or delete it.',
     zh: '此区块没有内容，不会显示，请填写 {fields} 中的一项，或将其删除。',
   },
+  'source-unused': {
+    severity: 'warning',
+    en: '{field} is not used, because the section has content of its own and shows only that, so delete one of the two.',
+    zh: '{field}无效，因为区块中已直接填写内容，且仅显示该内容，请删除其中一处。',
+  },
   'section-no-blog': {
     severity: 'warning',
     en: 'This section shows nothing, because the menu has no blog, so add a page of type “blog” to the menu, or delete the section.',

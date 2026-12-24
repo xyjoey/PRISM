@@ -3,7 +3,7 @@ export { describeIssue, formatIssue, type Issue, type Locale } from './issue.ts'
 export type { IssueCode, Severity } from './rules.ts';
 export { componentOf, listComponents } from './components.ts';
 export { configSchema, translatedConfigSchema, type SiteConfig, type TranslatedConfig } from './config.ts';
-export { aboutSchema, cardPageSchema, collaboratorsSchema, newsSchema, pageSchemas, pageTypes, publicationPageSchema, itemsSchema, sectionsPageSchema, sectionTypes, textPageSchema, type PageType } from './pages.ts';
+export { aboutSchema, cardPageSchema, collaboratorsSchema, newsSchema, pageSchemas, pageTypes, publicationPageSchema, itemsSchema, sectionsPageSchema, sectionTypes, textPageSchema, unusedContent, type PageType } from './pages.ts';
 export { fontList, themeCss, themeList, themeSchema } from './theme.ts';
 export { blogPageSchema, postSchema } from './posts.ts';
 export { entrySchema, entryTypes, type EntryField } from './bibtex.ts';

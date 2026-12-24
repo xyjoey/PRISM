@@ -431,6 +431,34 @@ describe('in a folder', () => {
     await isDone.finally(() => other.close());
   });
 
+  test('a section has one list, the one that visitors see', async () => {
+    const site = copyTemplate();
+    write(site, 'content/about.toml', `${read(site, 'content/about.toml')}\n[[sections]]\ntype = "cards"\ntitle = "Prizes"\nsource = "awards.toml"\n`);
+    const own = await serveBuilder({ root: site, app, port: 0 });
+    try {
+      await visit(own.url, async (page) => {
+        const section = (name: string) => page.locator('.panel .item', { has: page.locator('.item-title', { hasText: name }) }).first();
+        const lists = (name: string) => section(name).locator('.item-body .items-head h3');
+
+        await section('News').locator('.item-title').first().click();
+        assert.deepEqual(await lists('News').allInnerTexts(), ['News']);
+        await section('News').getByRole('button', { name: 'Add an entry' }).click();
+        await page.locator('.item-body .markdown textarea').first().fill('My new news');
+        await preview(page).getByText('My new news').waitFor();
+        await preview(page).getByText('I started my PhD').first().waitFor();
+
+        // The file of a page with cards has a list with another name
+        await section('Prizes').locator('.item-title').first().click();
+        assert.deepEqual(await lists('Prizes').allInnerTexts(), ['Items']);
+        assert.ok(await section('Prizes').locator('.item').count() > 0);
+        await saved(page);
+        assert.doesNotMatch(read(site, 'content/about.toml'), /items/);
+      });
+    } finally {
+      await own.close();
+    }
+  });
+
   test('changes from another program appear, and nothing is overwritten', () => visit(server.url, async (page) => {
     await preview(page).getByText('I teach computers English.').click();
     write(root, 'content/bio.md', 'Written in my editor.\n');

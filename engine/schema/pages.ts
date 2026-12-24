@@ -146,6 +146,17 @@ const buttons = z.array(z.strictObject({
   icon: linkFields.icon,
 })).optional().meta(label('Buttons', 'Your own buttons for papers, besides PDF, DOI, Paper, arXiv, Code, Slides and Video.', '按钮', '自定义论文按钮，补充内置的 PDF、DOI、论文、arXiv、代码、幻灯片和视频。'));
 
+/**
+ * A section shows its own text or entries, or else its file. Of the two fields for it, this is the one that means nothing:
+ * "source", or the field that the file stands for.
+ */
+export function unusedContent({ type, source, ...own }: Record<string, unknown>): string | undefined {
+  const field = type === 'embed' ? 'html' : type === 'markdown' || (type === 'custom' && !String(source).endsWith('.toml')) ? 'content' : withItems.includes(type as SectionType) ? 'items' : undefined;
+  if (!source || !field) return undefined;
+  const value = own[field];
+  return (typeof value === 'string' ? value.trim() : Array.isArray(value) && value.length > 0) ? 'source' : field;
+}
+
 export const aboutSchema = z.strictObject({
   type: pageType('about').optional(),
   title: printed().optional().meta(label(
