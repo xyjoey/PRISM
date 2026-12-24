@@ -72,6 +72,39 @@ test('only the words of PRISM are cut out of the bottom line', () => {
   assert.equal(footer('Last updated: Loading...'), undefined);
 });
 
+test('the bottom line of PRISM 1.3.4 keeps what its owner added, and nothing of PRISM', () => {
+  const footer = (behind: string, before = '', more = '') => {
+    const moved = move({
+      'src/lib/i18n/messages.ts': `const en: LocaleMessages = {\n  footer: {\n    lastUpdated: 'Updated on',\n    builtWithPrism: 'Built with PRISM',${more}\n  },\n};\n\nconst zh: LocaleMessages = {\n  footer: {\n    lastUpdated: '最近更新',\n    builtWithPrism: '由 PRISM 构建',\n    number: '京ICP备12345678号',\n  },\n};\n\nexport const messages: Record<string, LocaleMessages> = {\n  en,\n  zh,\n};\n`,
+      'src/components/layout/Footer.tsx': `import { useMessages } from '@/lib/i18n/useMessages';
+
+export default function Footer({ lastUpdated }: FooterProps) {
+  const messages = useMessages();
+
+  return (
+    <footer>
+      <p className="text-xs text-neutral-500">
+        {messages.footer.lastUpdated}: {lastUpdated}
+      </p>
+      <p className="text-xs text-neutral-500 flex items-center">
+        ${before}<a href="https://github.com/xyjoey/PRISM" target="_blank" rel="noopener noreferrer">
+          {messages.footer.builtWithPrism}
+        </a>
+        <span className="ml-2">🚀</span>${behind}
+      </p>
+    </footer>
+  );
+}
+`,
+    });
+    return config(moved.files).footer?.text;
+  };
+  assert.equal(footer(''), undefined);
+  assert.equal(footer('<span className="ml-2">京ICP备12345678号</span>'), '京ICP备12345678号');
+  assert.equal(footer('', '© 2026 Ada Lovelace ·&nbsp;'), '© 2026 Ada Lovelace');
+  assert.equal(footer('<span>{messages.footer.number}</span>', '', "\n    number: 'ICP 12345678',"), 'ICP 12345678');
+});
+
 test('words that own code replaced in the texts are named, and so is the code', () => {
   const moved = move({ 'content/bio.md': 'I wrote {{COUNT}} papers.\n', 'src/lib/content.ts': "export const fill = (text: string) => text.replaceAll('{{COUNT}}', '12');\n" });
   assert.equal(find(moved, 'placeholder')?.file, 'content/bio.md');

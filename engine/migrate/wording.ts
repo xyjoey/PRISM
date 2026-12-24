@@ -2,10 +2,9 @@
 import { getMessages } from '../site/lib/i18n/messages.ts';
 import { isOwnLine } from './baseline.ts';
 import { evaluate } from './code.ts';
-import { textOfCode } from './code-text.ts';
+import { MESSAGES, textOfCode } from './code-text.ts';
 import { CONFIG, isTable, tableIn, type Migration, type TomlData } from './migration.ts';
 
-const MESSAGES = 'src/lib/i18n/messages.ts';
 const FOOTER = 'src/components/layout/Footer.tsx';
 
 /** Words that have another place in PRISM 2 */
@@ -68,10 +67,13 @@ export function moveFooter(site: Migration) {
   const settings: TomlData = {};
   if (text === undefined || !/last_?updated|BUILD_|build(Date|Time)/i.test(text)) settings.show_date = false;
 
+  // Owners can have other words for these two
+  const code = text?.replace(/\{\s*\w+\.footer\.builtWithPrism\s*\}/g, 'Built with PRISM').replace(/\{\s*\w+\.footer\.lastUpdated\s*\}/g, 'Last updated');
+
   // Counters say "Loading..." until their code has run, and a picture alone is no text
   const isRunning = (line: string) => /loading\s*(\.\.|…)/i.test(line) || !/[\p{L}\p{N}]/u.test(line.replace(/!\[[^\]]*\]\([^)]*\)/g, ''));
   const texts = [main, ...others].map((language) => {
-    const { markdown, missing } = text === undefined ? { markdown: '', missing: [] } : textOfCode(site.old, FOOTER, language);
+    const { markdown, missing } = code === undefined ? { markdown: '', missing: [] } : textOfCode({ ...site.old, [FOOTER]: code }, FOOTER, language);
     const lines = markdown.split('\n').map(withoutPrism).filter((line) => /[\p{L}\p{N}]/u.test(line));
     return { language, lines: [...new Set(lines)], hasFrame: missing.some((part) => part.startsWith('<')) };
   });

@@ -7,6 +7,8 @@ export interface CodeText {
   missing: string[];
 }
 
+export const MESSAGES = 'src/lib/i18n/messages.ts';
+
 const HEADING = /^h[1-6]$/;
 const HIDDEN = /^(svg|style|script|input|select|textarea|canvas)$|Icon$/;
 const INLINE = /^(span|small|sup|sub|time|label|b|strong|em|i|code|a|Link|motion\.(span|a))$/;
@@ -52,6 +54,8 @@ export function textOfCode(files: Record<string, string>, path: string, language
         const value = source.endsWith('.json') ? evaluate(files[source]) : /\bconst\s/.test(files[source]) ? scopeOf(source)[name] : UNKNOWN;
         if (value !== undefined && value !== UNKNOWN) shared[name] = value;
       }
+      const [, messages] = /\bconst\s+(\w+)\s*=\s*useMessages\(\)/.exec(files[file]) ?? [];
+      if (messages && Object.hasOwn(files, MESSAGES)) shared[messages] = scopeOf(MESSAGES)[language] ?? scopeOf(MESSAGES).en;
       scopes.set(file, constantsOf(files[file], language, shared));
     }
     return scopes.get(file)!;
