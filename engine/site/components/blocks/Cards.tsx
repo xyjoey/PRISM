@@ -51,7 +51,7 @@ function CardText({ item, small, heading: Heading }: { item: ItemData; small?: b
             {tags.length > 0 && (
                 <div {...shows(item, 'tags')} className="flex w-fit flex-wrap gap-2 mt-4">
                     {tags.map((tag) => (
-                        <span key={tag} className="text-xs text-neutral-500 bg-(--chip) px-2 py-1 rounded-control">
+                        <span key={tag} className="text-xs text-neutral-500 bg-(--chip) px-2 py-1 rounded-control wrap-anywhere">
                             {tag}
                         </span>
                     ))}

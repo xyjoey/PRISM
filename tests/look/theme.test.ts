@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { describe, test } from 'node:test';
 import fc from 'fast-check';
 import { contrast, mix, parseColor, toHex, type Rgb } from '../../engine/site/lib/theme/color.ts';
@@ -62,6 +63,27 @@ describe('text is readable', () => {
       );
     }
   });
+});
+
+test('paper is white with dark text, also from dark mode', () => {
+  const css = fs.readFileSync(new URL('../../engine/site/styles/globals.css', import.meta.url), 'utf8');
+  const [, block] = css.match(/@media print \{\s*:root,\s*:root\.dark \{([^}]*)/)!;
+  const printed = Object.fromEntries([...block.matchAll(/--([\w-]+): (#\w+);/g)].map(([, name, color]) => [name, color]));
+  for (const { name, palette } of modes) {
+    const colors = { ...resolveColors(palette), ...printed };
+    assert.deepEqual(unreadable(colors), [], name);
+    for (const panel of [...PANELS, 'code']) assert.equal(colors[panel], '#fff', panel);
+  }
+});
+
+test('the stylesheets give text no other colours than these', () => {
+  const styles = new URL('../../engine/site/styles/', import.meta.url);
+  const names = [...TEXTS, ...INKS, 'on-accent', 'ink', 'link'].map((name) => `var(--${name})`);
+  for (const file of fs.readdirSync(styles).filter((name) => name.endsWith('.css'))) {
+    const colors = [...fs.readFileSync(new URL(file, styles), 'utf8').matchAll(/\s(?:color|--text-color-[\w-]+): ([^;]+);/g)].map(([, color]) => color);
+    // A grey such as --neutral-600 is a text in light mode, but a line in dark mode
+    assert.deepEqual(colors.filter((color) => ![...names, 'inherit'].includes(color)), [], file);
+  }
 });
 
 describe('themeCss', () => {

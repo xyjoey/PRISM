@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { HeartIcon } from '@heroicons/react/24/outline';
 import { HeartIcon as HeartSolidIcon } from '@heroicons/react/24/solid';
 import { useMessages } from '@/lib/i18n/useMessages';
+import { recall, remember } from '@/lib/storage';
 
 // Likes are only remembered in the visitor's own browser; nothing is counted or sent.
 const LIKED_STORAGE_KEY = 'prism-user-liked';
@@ -14,26 +15,21 @@ export default function LikeButton() {
     const [showThanks, setShowThanks] = useState(false);
 
     useEffect(() => {
-        if (localStorage.getItem(LEGACY_LIKED_STORAGE_KEY) === 'true') {
-            localStorage.setItem(LIKED_STORAGE_KEY, 'true');
-        }
-        localStorage.removeItem(LEGACY_LIKED_STORAGE_KEY);
+        if (recall(LEGACY_LIKED_STORAGE_KEY) === 'true') remember(LIKED_STORAGE_KEY, 'true');
+        remember(LEGACY_LIKED_STORAGE_KEY);
 
-        if (localStorage.getItem(LIKED_STORAGE_KEY) === 'true') {
-            setHasLiked(true);
-        }
+        if (recall(LIKED_STORAGE_KEY) === 'true') setHasLiked(true);
     }, []);
 
     const handleLike = () => {
         const newLikedState = !hasLiked;
         setHasLiked(newLikedState);
+        remember(LIKED_STORAGE_KEY, newLikedState ? 'true' : undefined);
 
         if (newLikedState) {
-            localStorage.setItem(LIKED_STORAGE_KEY, 'true');
             setShowThanks(true);
             setTimeout(() => setShowThanks(false), 2000);
         } else {
-            localStorage.removeItem(LIKED_STORAGE_KEY);
             setShowThanks(false);
         }
     };

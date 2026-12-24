@@ -5,7 +5,7 @@ import { shows, type HasOrigin } from '@/lib/origin';
 import { cn } from '@/lib/utils';
 import type { PublicationLink } from '@/types/publication';
 
-const shape = 'inline-flex items-center px-3 py-1 rounded-control text-xs font-medium';
+const shape = 'inline-flex items-center px-3 py-1 rounded-control text-xs font-medium wrap-anywhere';
 const idle = 'bg-(--chip) text-neutral-700 hover:bg-accent hover:text-on-accent';
 const iconClass = 'h-3 w-3 mr-1.5';
 

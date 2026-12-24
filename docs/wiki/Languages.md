@@ -45,7 +45,7 @@ The languages are below `[i18n]` in `content/config.toml`. To add German, for ex
 locales = ["en", "zh", "de"]
 ```
 
-The button shows the name that the language has for itself, here “Deutsch”. To show something else, write it below `[i18n.labels]`:
+The button and its list show the name that each language has for itself, here “Deutsch”. On phones, the button is only an icon. To show another name, write it below `[i18n.labels]`:
 
 ```toml content/config.toml [i18n.labels]
 de = "DE"

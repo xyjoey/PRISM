@@ -33,10 +33,10 @@
     border-bottom: 1px solid var(--neutral-200);
     font-size: calc(1.5rem * var(--heading-size));
     line-height: 1.333;
-  }
 
-  .dark .markdown h2 {
-    border-color: var(--neutral-800);
+    @variant dark {
+      border-color: var(--neutral-800);
+    }
   }
 
   .markdown :is(h3, h4, h5, h6) {
@@ -155,12 +155,12 @@
   }
 
   .markdown em {
-    color: var(--neutral-600);
+    color: var(--body);
     font-style: italic;
   }
 
   .dark .markdown:not(.markdown-article) em {
-    color: var(--neutral-500);
+    color: var(--muted);
   }
 
   .markdown-compact em {
@@ -182,7 +182,7 @@
     margin: 1rem 0;
     padding-left: 1rem;
     border-left: 4px solid color-mix(in oklab, var(--accent) 50%, transparent);
-    color: var(--neutral-600);
+    color: var(--body);
     font-style: italic;
   }
 
@@ -192,7 +192,7 @@
   }
 
   .dark .markdown:not(.markdown-article) blockquote {
-    color: var(--neutral-500);
+    color: var(--muted);
   }
 
   .markdown hr {
@@ -357,8 +357,9 @@
 
   .markdown figcaption {
     margin-top: 0.5rem;
-    color: var(--neutral-500);
+    color: var(--muted);
     font-size: 0.875rem;
+    overflow-wrap: anywhere;
     text-align: center;
   }
 

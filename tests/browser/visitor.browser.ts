@@ -16,15 +16,27 @@ let engine: Engine;
 let browser: Browser;
 
 const paper = (title: string) => `@article{same, title = {${title}}, author = {Ada Lovelace}, year = {1850}}\n`;
+const longWord = 'Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft';
 const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 
 /** A website of its own, so that the tests do not depend on what is in content/. */
 function writeExample() {
+  const menuEntry = (name: string, more = '') => `\n[[navigation]]\ntitle = "${name}"\ntype = "page"\ntarget = "${name}"\nhref = "/${name}"\n${more}`;
+  const config = files['content/config.toml']
+    .replace('"Ada Lovelace"', '"Dr. Alexander Johannes Schmidt"')
+    .replace('switcher = false', 'switcher = true')
+    .replace('\n[[navigation]]\ntitle = "CV"', (cv) => menuEntry('blog') + cv);
   const site: Record<string, string | Uint8Array> = {
     ...files,
-    'content/config.toml': files['content/config.toml'].replace('switcher = false', 'switcher = true'),
+    'content/config.toml': config + menuEntry('demo', 'hidden = true'),
     // People copy an entry and forget to change its key
-    'content/publications.bib': files['content/publications.bib'] + paper('Alpha Paper') + paper('Beta Paper'),
+    'content/publications.bib': files['content/publications.bib'].replace('{engines, programs}', `{engines, ${longWord}}`) + paper('Alpha Paper') + paper('Beta Paper'),
+    'content/publications.toml': `${files['content/publications.toml']}filters = ["search", "year", "type", "keywords"]\n`,
+    'content/awards.toml': files['content/awards.toml'].replace('"Programs"', `"${longWord}"`),
+    'content/demo.toml': 'type = "card"\ntitle = "Demo"\n[[sections]]\ntype = "embed"\nhtml = "<p style=\'height: 1500px\' id=\'run\'></p><script>run.textContent = \'It runs\'</script>"\n',
+    'content/blog.toml': 'type = "blog"\ntitle = "Blog"\n',
+    // So many that the blog has a search
+    ...Object.fromEntries(Array.from({ length: 15 }, (_, index) => [`content/blog/post-${index}.md`, `---\ntitle: Post ${index}\ndate: 2025-01-02\n---\n\nAbout looms.\n`])),
     ...Object.fromEntries(Object.keys(publicFiles).map((name) => [`public/${name}`, pixel])),
     'public/icon.svg': '<svg xmlns="http://www.w3.org/2000/svg"/>',
   };
@@ -108,7 +120,10 @@ for (const { name, root, base } of sites) {
         await visit(address, async (page) => {
           assert.notEqual(await page.title(), '');
           assert.notEqual(await page.locator('main').innerText(), '');
-          assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the page is wider than the window');
+          for (const width of [1280, 320]) {
+            await page.setViewportSize({ width, height: 720 });
+            assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${address} is wider than a window of ${width} pixels`);
+          }
         });
       }
     });
@@ -160,6 +175,21 @@ for (const { name, root, base } of sites) {
       });
     });
 
+    test('a browser that keeps nothing shows the pages, and the buttons work', async () => {
+      await visit('', async (page) => {
+        await page.addInitScript(() => {
+          for (const storage of ['localStorage', 'sessionStorage']) Object.defineProperty(window, storage, { get: () => { throw new DOMException('The operation is insecure.', 'SecurityError'); } });
+        });
+        await page.reload();
+        await page.getByRole('button', { name: 'Like' }).click();
+        await page.getByRole('button', { name: 'Liked' }).waitFor();
+        for (let clicks = 0; clicks < 3 && !(await page.locator('html.dark').count()); clicks += 1) await themeButton(page).click();
+        await page.locator('html.dark').waitFor();
+        await changeLanguage(page, 'English', '中文');
+        await page.locator('html.dark[lang="zh"]').waitFor();
+      });
+    });
+
     test('another language shows the same place of the same page', async () => {
       await visit('publications/?q=paper#top', async (page) => {
         const state = () => page.evaluate(() => [scrollY, document.querySelector<HTMLInputElement>('main input')!.value, document.querySelectorAll('main .card :is(h2, h3)').length]);
@@ -179,6 +209,46 @@ for (const { name, root, base } of sites) {
         await page.goBack();
         await page.locator('html[lang="en"]').waitFor();
         assert.ok(await page.evaluate(() => 'isSamePage' in window), 'the browser loaded a whole page');
+      });
+    });
+
+    test('back and forward show the place where a visitor was', async () => {
+      const scrollTo = async (page: Page, top: number) => {
+        await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), top);
+        // The history learns about it once the page stands still
+        await page.waitForFunction((top) => history.state?.scrolled === top, top);
+      };
+      const isAt = (page: Page, top: number) => page.waitForFunction((top) => document.querySelector('main')!.textContent !== '' && Math.abs(scrollY - top) < 2, top);
+
+      // The first one has a script, so the browser loads it anew
+      for (const [address, top] of [['demo/', 700], ['blog/', 300], ['blog/?q=looms', 200]] as const) {
+        await visit(address, async (page) => {
+          if (address === 'demo/') await page.getByText('It runs').waitFor();
+          else await page.locator('main article').nth(9).waitFor();
+          await scrollTo(page, top);
+          const other = pageLinks(page).nth(1);
+          const url = await other.evaluate((link: HTMLAnchorElement) => link.href);
+          await other.click();
+          await page.waitForURL(url);
+          await isAt(page, 0);
+          await scrollTo(page, 50);
+          await page.goBack();
+          await page.waitForURL(server.url + address);
+          await isAt(page, top);
+          await page.goForward();
+          await page.waitForURL(url);
+          await isAt(page, 50);
+        }, { viewport: { width: 1280, height: 500 }, reducedMotion: 'reduce' });
+      }
+    });
+
+    test('the headings of a blog and of its search go down one level at a time', async () => {
+      await visit('blog/', async (page) => {
+        const levels = () => page.locator('main :is(h1, h2, h3, h4)').evaluateAll((headings) => headings.map(({ tagName }) => tagName).slice(0, 3).join());
+        assert.equal(await levels(), 'H1,H2,H2');
+        await page.getByRole('searchbox').fill('looms');
+        await page.getByRole('status').waitFor();
+        assert.equal(await levels(), 'H1,H2,H2');
       });
     });
 
@@ -282,6 +352,15 @@ for (const { name, root, base } of sites) {
         await page.waitForURL(url);
         await page.waitForFunction((count) => [...document.querySelectorAll<HTMLElement>('nav a')].filter((link) => link.checkVisibility()).length === count, closed);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the page is wider than the phone');
+
+        for (const width of [390, 320]) {
+          await page.setViewportSize({ width, height: 600 });
+          assert.ok(await page.locator('nav a').first().evaluate((name) => name.scrollHeight <= name.clientHeight + 2), `the name is cut on a phone of ${width} pixels`);
+        }
+        // Turned on its side, with more languages than have room
+        await page.setViewportSize({ width: 667, height: 150 });
+        await page.locator('nav summary:visible').first().click();
+        assert.ok(await page.locator('nav details[open] ul').evaluate((list) => list.getBoundingClientRect().bottom <= innerHeight && list.scrollHeight > list.clientHeight), 'the languages do not scroll');
       }, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     });
   });

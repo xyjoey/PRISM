@@ -12,6 +12,8 @@ test('LaTeX in titles becomes the characters it stands for', () => {
     "{\\'e} \\'{\\i} \\v{r} {\\v s} \\c{c} \\H{o} \\~n \\^o \\`a \\=u \\.z \\k{a} \\r{u}": 'é í ř š ç ő ñ ô à ū ż ą ů',
     'S{\\o}ren, {\\O}rsted, Stra\\ss e, \\L{}ukasz, {\\AA}berg, \\ae, \\i': 'Søren, Ørsted, Straße, Łukasz, Åberg, æ, ı',
     '1996--2022 --- a ``quoted\'\' word~here': '1996–2022 — a “quoted” word here',
+    "A `single' and ``double'' quotation": 'A ‘single’ and “double” quotation',
+    "The Editors' Choice and don't": "The Editors' Choice and don't",
     'R\\&D, 50\\%, \\$5, C\\#, a\\_b, \\{x\\}': 'R&D, 50%, $5, C#, a_b, {x}',
     'The {GPU} and {{NASA}} Reports': 'The GPU and NASA Reports',
     '"Only a Method": A Study': '"Only a Method": A Study',
@@ -29,6 +31,8 @@ test('short formulas become text, and others stay as they are', () => {
   const cases: Record<string, string> = {
     '$x^2$ and $H_2$': 'x² and H₂',
     '$\\beta$-VAE in $O(n \\log n)$': 'β-VAE in O(n log n)',
+    'Sorting in $O(n\\log n)$ time and $2\\sin x$': 'Sorting in O(n log n) time and 2 sin x',
+    '$n^{2}\\log\\log n$, $(\\log n)$, $-\\log(p)$, $f(x)\\ln2$, $\\pi\\cos\\theta$, $\\max\\left(a, b\\right)$, $\\log_2 n$': 'n² log log n, (log n), −log(p), f(x) ln 2, π cos θ, max(a, b), log₂ n',
     '$\\nu = \\frac{1}{3}$ at $10^{-6}$': 'ν = 1/3 at 10⁻⁶',
     '$\\mathbb{R}^n$, $\\hat{H}$, $\\sqrt{2n}$': 'ℝⁿ, Ĥ, √(2n)',
     '$x_i$, $T_{opt}$, $e^{i\\pi}$, $n^{-1/2}$, $x^{(1)}$, 5\\textsuperscript{th}': 'xᵢ, T_opt, e^(iπ), n^(−1/2), x⁽¹⁾, 5th',

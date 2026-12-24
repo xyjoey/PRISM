@@ -17,7 +17,7 @@ export default function Badges({ badges, className }: { badges?: Badge[]; classN
                 <Fragment key={index}>
                     {index > 0 && ' '}
                     <span
-                        className="inline-flex items-center align-middle my-0.5 mr-0.5 rounded border px-1.5 py-px text-xs font-medium"
+                        className="inline-flex items-center align-middle my-0.5 mr-0.5 rounded border px-1.5 py-px text-xs font-medium wrap-anywhere"
                         style={{ ...colors, '--badge': color } as CSSProperties}
                     >
                         {label}

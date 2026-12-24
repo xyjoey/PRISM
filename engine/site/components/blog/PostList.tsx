@@ -39,7 +39,7 @@ export default function PostList({ blog, description, tag, tags, posts, layout, 
                 <h1 {...shows({ from }, 'title')} className="mb-4 text-4xl font-serif font-bold text-primary">{blog.title}</h1>
                 {(description || feed) && (
                     <div className="mb-8 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3 sm:flex-nowrap">
-                        {description && <Markdown {...shows({ from }, 'description')} content={description} className="markdown-compact text-lg leading-relaxed text-neutral-600 dark:text-neutral-500" />}
+                        {description && <Markdown {...shows({ from }, 'description')} content={description} className="markdown-compact text-lg leading-relaxed text-neutral-600 dark:text-neutral-500 wrap-anywhere" />}
                         {feed && (
                             <a href={toHref(context, '/rss.xml')} className="inline-flex shrink-0 items-center gap-1.5 text-sm text-neutral-500 hover:text-accent transition-colors">
                                 <Rss className="h-3.5 w-3.5" aria-hidden="true" />{messages.feed}
@@ -54,7 +54,7 @@ export default function PostList({ blog, description, tag, tags, posts, layout, 
                         {!found ? messages.noSearch : found.length === 0 ? messages.noResults : found.length === 1 ? messages.countOne : messages.count.replace('{n}', String(found.length))}
                     </div>
                 )}
-                {found?.map((post) => <PostRow key={post.href} post={post} heading="h3" summary={post.summary} />)}
+                {found?.map((post) => <PostRow key={post.href} post={post} heading="h2" summary={post.summary} />)}
                 {!found && tag && (
                     <div className="mb-2 flex items-baseline justify-between gap-6">
                         <h2 className="font-serif text-xl font-bold text-primary">

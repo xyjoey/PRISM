@@ -46,6 +46,7 @@ export function pushNodes(nodes: BibTeXInlineNode[], more: BibTeXInlineNode[]) {
 class InlineParser {
   #text: string;
   #at = 0;
+  #hasQuote = false;
   readonly hardFormulas: string[] = [];
 
   constructor(text: string) {
@@ -88,7 +89,9 @@ class InlineParser {
         this.#command(nodes);
       } else {
         const [run] = this.#match(/---?|``|''|`|~|}|[^\\{}$~`'-]+|[^]/y)!;
-        const typographic: Record<string, string> = { '---': '—', '--': '–', '``': '“', "''": '”', '`': '‘', '~': ' ', '}': '' };
+        if (run === '`') this.#hasQuote = true;
+        // A plain "'" stays one, as in "Editors' Choice", unless the text writes `quotes' like TeX
+        const typographic: Record<string, string> = { '---': '—', '--': '–', '``': '“', "''": '”', '`': '‘', ...(this.#hasQuote && { "'": '’' }), '~': ' ', '}': '' };
         pushText(nodes, Object.hasOwn(typographic, run) ? typographic[run] : run);
       }
     }
