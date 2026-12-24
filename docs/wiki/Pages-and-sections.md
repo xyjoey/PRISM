@@ -39,7 +39,7 @@ The first line of the file says what kind of page it is:
 | `"blog"` | [Posts](Blog) from a folder |
 | `"page"` or no `type` | Only the sections that you add |
 
-To hide a page, write `hidden = true` into its entry in the menu. The page keeps its address, and links to it still work. To remove it, delete the entry and the file.
+To hide a page, write `hidden = true` into its entry in the menu. The page keeps its address, and links to it still work. To remove it, delete the entry and the file, in each language. `npm run check` tells you if something else still needs the page.
 
 ## Add a section
 
@@ -76,7 +76,7 @@ url = "https://github.com/ada-lovelace"
 icon = "github"
 [[sections.links]]
 label = "Poster"
-url = "/poster/example.pdf"
+url = "/poster/existence-of-solutions.pdf"
 icon = "image"
 ```
 

@@ -1,6 +1,10 @@
 # Homepages of your co-authors. Their names in your papers become links to these pages.
 #
-# To add a person, copy one block below and change the text between the quotation marks.
+# To add a person, write a block with three lines like these:
+#   [[people]]
+#   name = "Ada Lovelace"
+#   homepage = "https://example.com"
+#
 # - name: as in your papers. "Ada Lovelace" also finds "Lovelace, Ada", and accents make no difference.
 # - homepage: the address of the page.
 # - aliases: other spellings of the same name, such as initials or Chinese characters. Leave it out if you need none.
@@ -16,3 +20,12 @@ homepage = "https://en.wikipedia.org/wiki/Ada_Lovelace"
 name = "Alan Turing"
 aliases = ["A. Turing", "Alan M. Turing", "艾伦·图灵"]
 homepage = "https://en.wikipedia.org/wiki/Alan_Turing"
+
+[[people]]
+name = "Charlie Brown"
+homepage = "https://example.com/charlie-brown"
+
+[[people]]
+name = "Sarah O'Connor"
+aliases = ["S. O'Connor"]
+homepage = "https://example.com/sarah-oconnor"

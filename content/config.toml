@@ -5,7 +5,7 @@
 
 [site]
 title = "Jiale Liu"
-description = "PhD student at the University of Example."
+description = "Jiale Liu is a PhD student in computational physics at the University of Example."
 favicon = "/favicon.svg"
 # The date at the bottom is the day on which the website was made. This line shows another text there.
 # last_updated = "December 2026"
@@ -15,9 +15,9 @@ favicon = "/favicon.svg"
 [author]
 name = "Jiale Liu"
 # Other spellings of your name in papers, so that they stand out too
-# aliases = ["J. Liu", "刘嘉乐"]
-title = "PhD Student"
-institution = "University of Example"
+aliases = ["J. Liu", "刘嘉乐"]
+title = "PhD Student in Computational Physics"
+institution = "[University of Example](https://example.com/university)"
 avatar = "/bio.jpg"
 # avatar_shape = "circle"       # or "rounded" (as now), "square"
 # avatar_position = "50% 20%"   # which part of a photo that is not square stays visible
@@ -40,10 +40,16 @@ linkedin = "https://linkedin.com"
 # and cv. Write the address, or only your name or number there.
 
 # Links of your own, with any icon from https://v0.lucide.dev/icons
-# [[links]]
-# label = "Our lab"
-# url = "https://example.com"
-# icon = "flask-conical"
+# With detail, visitors see a text when they point at the icon or tap on it.
+[[links]]
+label = "Our group"
+url = "https://example.com/group"
+icon = "flask-conical"
+
+[[links]]
+label = "Office hours"
+detail = "Tuesday, 14:00 to 16:00, Room 123"
+icon = "clock"
 
 [features]
 # The like button under your photo. It only remembers the click in the visitor's browser and counts nothing.
@@ -89,6 +95,7 @@ zh = "中文"
 en = "English"
 
 # The menu, in this order. Each page is a file in content/: target = "cv" is content/cv.toml.
+# To remove a page, delete its block here and in content_zh/config.toml, and then its files.
 [[navigation]]
 title = "About"
 type = "page"
@@ -100,6 +107,19 @@ title = "Publications"
 type = "page"
 target = "publications"
 href = "/publications"
+
+[[navigation]]
+title = "Projects"
+type = "page"
+target = "projects"
+href = "/projects"
+
+# The posts are the files in content/blog/
+[[navigation]]
+title = "Blog"
+type = "page"
+target = "blog"
+href = "/blog"
 
 [[navigation]]
 title = "Teaching"
@@ -114,23 +134,10 @@ target = "awards"
 href = "/awards"
 
 [[navigation]]
-title = "Services"
-type = "page"
-target = "services"
-href = "/services"
-
-[[navigation]]
 title = "CV"
 type = "page"
 target = "cv"
 href = "/cv"
-
-# A blog. Take the # away here and in content_zh/config.toml. The posts are the files in content/blog/.
-# [[navigation]]
-# title = "Blog"
-# type = "page"
-# target = "blog"
-# href = "/blog"
 
 # A menu entry can also open another website or a file such as "/slides/talk.pdf". All entries can have an icon.
 # With hidden = true, a page is online but not in the menu.
@@ -141,9 +148,18 @@ href = "/cv"
 # icon = "flask-conical"
 
 # The bottom of the page
-# [footer]
-# text = "© Jiale Liu"
+[footer]
+text = "© Jiale Liu. The scientific pictures come from my own simulations."
 # show_date = false     # leaves out the date
+
+[[footer.links]]
+label = "Privacy"
+url = "https://example.com/privacy"
+
+[[footer.links]]
+label = "Source"
+url = "https://github.com/xyjoey/PRISM"
+icon = "github"
 
 # Other words for the interface
 # [text]
@@ -151,4 +167,4 @@ href = "/cv"
 
 # Code for the head of every page, such as visitor statistics. It can also be in the file content/head.html.
 # [head]
-# html = """<script defer src="https://example.com/count.js"></script>"""
+# html = """<script defer src="https://stats.example/count.js"></script>"""

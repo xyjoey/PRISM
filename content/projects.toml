@@ -1,0 +1,105 @@
+type = "card"
+title = "Projects"
+description = "Software and side projects that grew out of my research."
+columns = 2
+
+# Each block is a card. Every line is optional.
+[[items]]
+title = "Low-Rank Lindblad"
+subtitle = "with Alan Turing and Jane Doe"
+date = "2025 – Present"
+content = "Follows open quantum systems without ever writing down the full density matrix. The rank adapts to the error that you allow."
+image = "/papers/lindblad-spectrum.webp"
+link = "/publications/liu2026lowrank"
+badges = ["Open source"]
+tags = ["Python", "Quantum dynamics"]
+links = [
+  { label = "Code", url = "https://github.com/xyjoey/PRISM", icon = "github" },
+  { label = "Documentation", url = "https://example.com/low-rank/docs", icon = "book-open" },
+]
+
+[[items]]
+title = "Stability Atlas"
+subtitle = "with Sarah O'Connor"
+date = "2024 – Present"
+content = "Draws the stability region of any Runge–Kutta method from its table of coefficients, and says how large a time step may be."
+image = "/papers/runge-kutta-stability.webp"
+link = "https://example.com/stability-atlas"
+badges = ["Open source"]
+tags = ["Python", "Numerical analysis"]
+links = [
+  { label = "Code", url = "https://github.com/xyjoey/PRISM", icon = "github" },
+  { label = "Paper", url = "/publications/liu2024stability", icon = "file-text" },
+]
+
+[[items]]
+title = "Hyperbolic Lattices"
+subtitle = "with Charlie Brown"
+date = "2023"
+content = "Builds regular tilings of the hyperbolic plane and runs spin models on them. Every site knows its neighbours, even where the picture gets too small to see."
+image = "/papers/hyperbolic-ising.webp"
+link = "https://example.com/hyperbolic-lattices"
+tags = ["C++", "Monte Carlo"]
+links = [
+  { label = "Code", url = "https://github.com/xyjoey/PRISM", icon = "github" },
+  { label = "Video", url = "https://example.com/ising-talk", icon = "video" },
+]
+
+[[items]]
+title = "Chain Compare"
+subtitle = "A community project with 16 authors"
+date = "2026"
+content = "Reference energies for 24 quantum many-body models, and scripts that run eleven solvers on all of them."
+image = "/papers/spin-chain-levels.webp"
+link = "https://example.com/benchmark"
+badges = ["Open data"]
+tags = ["Benchmark", "Many-body physics"]
+links = [
+  { label = "Dataset", url = "https://example.com/benchmark/data", icon = "database" },
+  { label = "Paper", url = "/publications/rossi2026benchmark", icon = "file-text" },
+]
+
+# Sections stand below the cards. With an id, a section has an address: /projects#pictures
+[[sections]]
+id = "pictures"
+type = "gallery"
+title = "Pictures from simulations"
+columns = 3
+
+[[sections.items]]
+image = "/gallery/ising-ordered.webp"
+title = "Cold"
+content = "An Ising magnet below its critical temperature: almost all spins agree."
+
+[[sections.items]]
+image = "/gallery/ising-critical.webp"
+title = "Critical"
+content = "The same magnet at $T_c$, with islands of every size."
+
+[[sections.items]]
+image = "/gallery/ising-disordered.webp"
+title = "Hot"
+content = "Far above $T_c$, only neighbours still know of each other."
+
+[[sections.items]]
+image = "/gallery/double-slit.webp"
+title = "Double slit"
+content = "A wave packet, shortly after it has passed two slits."
+
+[[sections.items]]
+image = "/gallery/hofstadter-butterfly.webp"
+title = "Hofstadter's butterfly"
+content = "Energies of electrons on a lattice, for each strength of the magnetic field."
+
+[[sections.items]]
+image = "/gallery/stochastic-allen-cahn.webp"
+title = "Two phases"
+content = "The Allen–Cahn equation with noise. The small islands are about to vanish."
+
+# Any HTML can be a section, such as a map or a video. This one is a program in the file content/ising.html.
+[[sections]]
+id = "simulation"
+type = "embed"
+title = "Try it: an Ising model"
+description = "Below $T_c \\approx 2.27$ the spins agree with each other, above it they do not. How the program works is in the [blog](/blog/ising-in-the-browser)."
+source = "ising.html"

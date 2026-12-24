@@ -2,9 +2,11 @@
 
 The blog is optional. It shows posts with the newest first, and it has tags, a table of contents for longer posts, links to the next and the previous post, and an RSS feed.
 
-## Switch it on
+## Switch it on or off
 
-The blog is there already, only its entry in the menu is missing. In `content/config.toml`, find these lines and delete the `#` in front of them, or add them yourself:
+The example website has a blog with three posts. To start your own, delete the files in `content/blog/` and `content_zh/blog/`, and write your first post.
+
+If your website has no blog yet, create the file `content/blog.toml`, which is shown below, and add the blog to the menu in `content/config.toml`:
 
 ```toml content/config.toml
 [[navigation]]
@@ -15,6 +17,8 @@ href = "/blog"
 ```
 
 If your website has Chinese pages, do the same in `content_zh/config.toml`. In [PRISM Builder](PRISM-Builder), select **+** next to **Pages** and choose **Your own page: Blog**.
+
+To switch the blog off, delete this block again, and the section of the type `posts` in `content/about.toml`. The files of the blog can stay for later.
 
 The heading of the page and the sentence below it are in `content/blog.toml`, which looks like this:
 
@@ -65,7 +69,7 @@ date: 2026-08-30
 badges: [Report]
 links:
   - label: Slides
-    url: /slides/example.pdf
+    url: /slides/existence-of-solutions.pdf
   - label: Code
     url: https://github.com/ada-lovelace/summer-school
     icon: github
@@ -138,11 +142,12 @@ Feed readers find the feed at `/rss.xml`. For that, PRISM needs the address of y
 url = "https://username.github.io"
 ```
 
-To show the three newest posts on the home page, add this section at the end of `content/about.toml`, and in `content_zh/about.toml` for the Chinese home page:
+The home page of the example shows the two newest posts. In `content/about.toml`, `limit` in the section of the type `posts` says how many there are. Such a section works on every page, also with the posts about only one topic. This one is for the end of `content/teaching.toml`:
 
-```toml content/about.toml
+```toml content/teaching.toml
 [[sections]]
 type = "posts"
-title = "From the blog"
+title = "Posts about numerics"
+tag = "Numerics"
 limit = 3
 ```

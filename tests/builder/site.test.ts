@@ -59,6 +59,12 @@ describe('pages', () => {
     assert.equal(next.texts['content/cv.toml'], example.texts['content/cv.toml']);
   });
 
+  test('may have the name of a folder with pictures in public/', () => {
+    const pageWith = (path: string) => Object.keys(addPage({ ...example, assets: { [path]: { size: 1 } } }, { name: 'notes', type: 'blog', titles: { en: 'Notes', zh: '笔记' } }).texts).filter((name) => name.startsWith('content/notes'));
+    assert.deepEqual(pageWith('public/notes/engine.jpg'), ['content/notes.toml']);
+    assert.deepEqual(pageWith('public/notes/index.html'), ['content/notes-2.toml']);
+  });
+
   test('take the files along that only they use', () => {
     const next = removePage(example, 3);
     assert.deepEqual(menu(next), ['About', 'Papers', 'Awards', 'Slides']);

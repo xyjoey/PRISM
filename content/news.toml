@@ -1,8 +1,22 @@
 # Shown in this order, so put the newest first. Markdown works in content: [text](https://example.com) is a link.
 [[news]]
-date = "2025-11"
-content = "Our work has been accepted by a prestigious journal 🎉"
+date = "2026-12"
+content = "The [community benchmark](/publications/rossi2026benchmark) of quantum many-body solvers has been accepted 🎉"
+
+[[news]]
+date = "2026-11"
+content = "New post: [an Ising model in your browser](/blog/ising-in-the-browser)."
+
+# An entry can also have buttons
+[[news]]
+date = "2026-06"
+content = "I gave a talk about noisy equations at the summer school of the University of Example."
+links = [{ label = "Slides", url = "/slides/existence-of-solutions.pdf", icon = "presentation" }]
+
+[[news]]
+date = "2026-02"
+content = "Our preprint on [magnets with a temperature gradient](/publications/liu2026gradient) is online."
 
 [[news]]
 date = "2025-09"
-content = "Starting my PhD at the University of Example"
+content = "I started my PhD at the University of Example."

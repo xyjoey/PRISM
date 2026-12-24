@@ -1,0 +1,51 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R /Lang (en) /ViewerPreferences << /DisplayDocTitle true >> >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 1191] /Contents 4 0 R /Resources << /Font << /B 5 0 R /R 6 0 R /I 7 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 608 >>
+stream
+0.85 0.64 0.25 rg 63.15 1144.69 126.3 6.736 re f
+BT /B 44.21 Tf 0.08 0.13 0.24 rg 63.15 1081.54 Td (Existence and Uniqueness) Tj ET
+BT /B 44.21 Tf 0.08 0.13 0.24 rg 63.15 1024.70 Td (for Non-Linear SPDEs) Tj ET
+BT /R 24.42 Tf 0.08 0.13 0.24 rg 63.15 955.24 Td (Jane Doe, Jiale Liu, Richard Feynman) Tj ET
+BT /R 24.42 Tf 0.08 0.13 0.24 rg 63.15 919.45 Td () Tj ET
+BT /R 24.42 Tf 0.08 0.13 0.24 rg 63.15 883.67 Td (This page stands in for a poster.) Tj ET
+BT /R 24.42 Tf 0.08 0.13 0.24 rg 63.15 847.88 Td (Put yours into public/poster/.) Tj ET
+BT /I 21.05 Tf 0.55 0.4 0.1 rg 63.15 63.15 Td (Example file) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+7 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>
+endobj
+8 0 obj
+<< /Title (Existence and Uniqueness for Non-Linear SPDEs) /Author (Jiale Liu) >>
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000009 00000 n 
+0000000116 00000 n 
+0000000173 00000 n 
+0000000317 00000 n 
+0000000976 00000 n 
+0000001078 00000 n 
+0000001175 00000 n 
+0000001280 00000 n 
+trailer
+<< /Size 9 /Root 1 0 R /Info 8 0 R >>
+startxref
+1376
+%%EOF

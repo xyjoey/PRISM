@@ -1,18 +1,18 @@
-# 中文页面的设置。这里没写的内容沿用 content/config.toml，主题、语言等整个网站共用的设置也只写在那里。
+# 中文页面的设置。未填写的内容沿用 content/config.toml，主题、语言等全站设置也在该文件中。
 # 全部字段的说明：https://github.com/xyjoey/PRISM/wiki/全部字段
 #
-# 以 # 开头的行不起作用。想用某个例子，就删掉它每一行前面的 #。
+# 以 # 开头的行不起作用。启用示例时，删除每行开头的 #。
 
 [site]
 title = "刘嘉乐"
-description = "某某大学博士生个人主页。"
-# 页脚的日期是生成网站的那一天。写上这一行就显示这里的文字。
+description = "刘嘉乐，某某大学计算物理方向博士生。"
+# 页脚默认显示网站生成日期，也可在此填写其他文字。
 # last_updated = "2026 年 12 月"
 
 [author]
 name = "刘嘉乐"
-title = "博士生"
-institution = "某某大学"
+title = "计算物理方向博士生"
+institution = "[某某大学](https://example.com/university)"
 
 [social]
 location = "城市，国家"
@@ -21,13 +21,19 @@ location_details = [
   "大学路，城市，国家"
 ]
 
-# 中文页面自己的链接
-# [[links]]
-# label = "课题组"
-# url = "https://example.com"
-# icon = "flask-conical"
+# 中文页面的链接。指向或点按图标时，显示 detail 中的文字。
+[[links]]
+label = "课题组"
+url = "https://example.com/group"
+icon = "flask-conical"
 
-# 菜单，按这个顺序显示。中文菜单要写完整，不会从 content/config.toml 补上。
+[[links]]
+label = "答疑时间"
+detail = "周二 14:00 到 16:00，123 室"
+icon = "clock"
+
+# 菜单，按此顺序显示。中文菜单需完整列出，不沿用 content/config.toml。
+# 删除页面时，先删除此处和 content/config.toml 中对应的块，再删除页面文件。
 [[navigation]]
 title = "关于我"
 type = "page"
@@ -39,6 +45,18 @@ title = "论文"
 type = "page"
 target = "publications"
 href = "/publications"
+
+[[navigation]]
+title = "项目"
+type = "page"
+target = "projects"
+href = "/projects"
+
+[[navigation]]
+title = "博客"
+type = "page"
+target = "blog"
+href = "/blog"
 
 [[navigation]]
 title = "教学"
@@ -53,26 +71,13 @@ target = "awards"
 href = "/awards"
 
 [[navigation]]
-title = "服务"
-type = "page"
-target = "services"
-href = "/services"
-
-[[navigation]]
 title = "简历"
 type = "page"
 target = "cv"
 href = "/cv"
 
-# 博客。把这里和 content/config.toml 里的 # 都删掉就能打开，文章是 content/blog/ 和 content_zh/blog/ 里的文件。
-# [[navigation]]
-# title = "博客"
-# type = "page"
-# target = "blog"
-# href = "/blog"
-
-# 菜单项也可以打开其他网站，或 "/slides/talk.pdf" 这样的文件。每一项都可以有图标。
-# 写上 hidden = true，页面仍然在线，但菜单里不显示。
+# 菜单项也可链接其他网站或文件，如 "/slides/talk.pdf"，并可设置图标。
+# 设置 hidden = true 后，页面仍在线，但不在菜单中显示。
 # [[navigation]]
 # title = "课题组"
 # type = "link"
@@ -80,8 +85,17 @@ href = "/cv"
 # icon = "flask-conical"
 
 # 页脚
-# [footer]
-# text = "© 刘嘉乐"
+[footer]
+text = "© 刘嘉乐。科研图片均来自本人的模拟计算。"
+
+[[footer.links]]
+label = "隐私说明"
+url = "https://example.com/privacy"
+
+[[footer.links]]
+label = "源代码"
+url = "https://github.com/xyjoey/PRISM"
+icon = "github"
 
 # 替换界面上的文字
 # [text]

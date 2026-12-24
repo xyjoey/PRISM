@@ -1,29 +1,54 @@
 type = "card"
 title = "Awards"
-description = "Honors and awards I have received."
+description = "Honours, grants and work for the community."
+columns = 2
 
-# Each block is a card. Besides these fields, it can have image, icon, link, links, tags and badges.
-# With columns = 2 above, cards stand next to each other.
+# Besides these fields, a card can have image, link, links, tags and badges.
 [[items]]
-title = "Example Award"
-subtitle = "Organization"
-date = "2025"
-content = "Description of the award."
-
-[[items]]
-title = "Example Award"
-subtitle = "Organization"
+title = "Best Paper Award"
+subtitle = "Example Conference on Number Theory"
 date = "2024"
-content = "Description of the award."
+content = "For [a constructive proof](/publications/smith2024constructive), with John Smith and Alan Turing."
+icon = "trophy"
 
 [[items]]
-title = "Example Award"
-subtitle = "Organization"
+title = "Doctoral Scholarship"
+subtitle = "University of Example"
+date = "2025 – 2028"
+content = "Three years of funding for research on open quantum systems."
+icon = "graduation-cap"
+
+[[items]]
+title = "Thesis Prize"
+subtitle = "School of Science, University of Example"
+date = "2025"
+content = "For the best bachelor's thesis of the year in physics."
+icon = "medal"
+
+[[items]]
+title = "Travel Grant"
+subtitle = "Example Physical Society"
 date = "2023"
-content = "Description of the award."
+content = "For a talk at the Example Conference on Computational Physics in Tokyo."
+icon = "plane"
 
-[[items]]
-title = "Example Award"
-subtitle = "Organization"
-date = "2022"
-content = "Description of the award."
+# A second list on the same page
+[[sections]]
+id = "services"
+type = "list"
+title = "Services"
+
+[[sections.items]]
+date = "since 2025"
+title = "Organiser of the group seminar"
+content = "One talk every week. [The programme](https://example.com/seminar) is open to guests."
+
+[[sections.items]]
+date = "since 2024"
+title = "Reviewer"
+content = "For journals and conferences on computational physics."
+
+[[sections.items]]
+date = "2024"
+title = "Open day of the School of Science"
+content = "A table with magnets and compass needles for young visitors."

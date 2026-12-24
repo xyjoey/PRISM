@@ -1,10 +1,37 @@
 type = "card"
 title = "Teaching"
-description = "Courses I have taught or assisted with."
+description = "Courses at the University of Example that I have taught or assisted with."
 
 [[items]]
-title = "Example Course"
-subtitle = "Teaching Assistant"
-date = "2024"
-content = "Description of the course and responsibilities. Content of this course can be found [here](https://example.com)."
-tags = ["Undergraduate", "CS"]
+title = "Computational Physics"
+subtitle = "Teaching Assistant, University of Example"
+date = "Autumn 2026"
+content = "Exercises for 60 students: differential equations, Monte Carlo methods and linear algebra. I wrote the new sheets on the Schrödinger equation, and the first of them became a [blog post](/blog/time-steps-for-schroedinger)."
+tags = ["Master", "Python"]
+links = [
+  { label = "Course page", url = "https://example.com/computational-physics", icon = "globe" },
+  { label = "Exercise sheets", url = "https://example.com/computational-physics/exercises", icon = "file-text" },
+]
+
+[[items]]
+title = "Statistical Mechanics"
+subtitle = "Teaching Assistant, University of Example"
+date = "Spring 2026"
+content = "Weekly tutorials on ensembles, phase transitions and the Ising model, with a [small simulation](/projects#simulation) for the lecture hall."
+tags = ["Bachelor", "Theory"]
+links = [{ label = "Course page", url = "https://example.com/statistical-mechanics", icon = "globe" }]
+
+[[items]]
+title = "Programming for Scientists"
+subtitle = "Lecturer of a one-week course, University of Example"
+date = "September 2025"
+content = "From the first loop to a plot that can go into a report. No experience needed."
+tags = ["Beginners", "Python"]
+links = [{ label = "Notebooks", url = "https://example.com/programming", icon = "notebook-pen" }]
+
+[[items]]
+title = "Linear Algebra"
+subtitle = "Student Tutor, University of Example"
+date = "2023 – 2024"
+content = "Two groups of 20 first-year students."
+tags = ["Bachelor", "Mathematics"]

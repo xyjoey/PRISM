@@ -4,11 +4,12 @@ title = "关于我"
 [profile]
 research_interests = [
   "计算物理",
-  "数学原理",
-  "定理证明"
+  "数值分析",
+  "开放量子系统",
+  "统计力学"
 ]
 
-# 首页由区块组成，按这个顺序显示。
+# 首页由以下区块按顺序组成。不需要的区块可整块删除。
 [[sections]]
 id = "about"
 type = "markdown"
@@ -28,12 +29,12 @@ type = "list"
 title = "动态"
 source = "news.toml"
 
-# 还有其他区块：cards（卡片）、timeline（时间线）、gallery（图库）、posts（文章）、links（按钮）和 embed（嵌入代码），每个页面都能用。
-# [[sections]]
-# type = "timeline"
-# title = "教育背景"
-#
-# [[sections.items]]
-# title = "物理学博士"
-# subtitle = "你的大学"
-# date = "2023 – 至今"
+# 博客的最新文章
+[[sections]]
+id = "posts"
+type = "posts"
+title = "最新文章"
+limit = 2
+
+# 其他区块：卡片、时间线、图库、按钮、地图和视频，适用于所有页面，写法见
+# https://github.com/xyjoey/PRISM/wiki/页面和区块

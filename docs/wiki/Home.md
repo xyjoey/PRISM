@@ -19,7 +19,7 @@ See the [demo](https://prism-demo.pages.dev).
 | [Papers](Papers) | BibTeX, buttons for PDF and code, badges, co-authors, a page for each paper |
 | [Blog](Blog) | Posts with formulas, code, tags and RSS |
 | [Projects, timeline and pictures](Projects-timeline-and-pictures) | Cards, education and positions, photo galleries, maps and videos |
-| [Themes and CSS](Themes-and-CSS) | Five themes, and your own colours, fonts and styles |
+| [Themes and CSS](Themes-and-CSS) | Eight themes, and your own colours, fonts and styles |
 | [Languages](Languages) | The same website in two or more languages |
 | [Menu, footer and wording](Menu-footer-and-wording) | Order of the menu, bottom of the page, words of the interface, visitor statistics |
 | [Own components](Own-components) | For people who write React |

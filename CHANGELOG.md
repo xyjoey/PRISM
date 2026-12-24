@@ -27,6 +27,7 @@ PRISM 2 is a new version from the ground up. Your content files stay valid. [Mov
 - Tables, footnotes, task lists, formulas, coloured code and pictures with captions in all texts.
 - Cards can have a picture, a link, buttons, tags, and up to three columns.
 - Components of your own in `custom/sections/`, for people who write React.
+- The example website shows all of this once: nine papers with badges, buttons and pages of their own, projects with a gallery and a small simulation, timelines in the CV, and a blog with three posts. PRISM Builder takes it out when you start.
 
 ### Look
 - Eight themes in light and dark: classic, clay, mono, silver, indigo, paper, ivy and rosewood. Set your own colours, font, corners, width, spacing, cards and menu in `[theme]`, and write CSS into `content/custom.css`.

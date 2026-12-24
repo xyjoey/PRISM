@@ -6,9 +6,9 @@ Cards, timelines and galleries are [sections](Pages-and-sections). They are made
 
 ## Projects as cards
 
-The page is a new file, `content/projects.toml`:
+The page is the file `content/projects.toml`. A short one looks like this:
 
-```toml content/projects.toml
+```toml content/projects.toml whole
 type = "card"
 title = "Projects"
 columns = 2
@@ -18,7 +18,7 @@ title = "Walking robot"
 subtitle = "with Mary Somerville"
 date = "2025 – Present"
 content = "It walks, and it **does not fall**."
-image = "/papers/example.png"
+image = "/papers/tensor-network.webp"
 link = "https://example.com/robot"
 tags = ["Robotics", "Control"]
 badges = ["Best Demo"]
@@ -32,12 +32,12 @@ title = "Loom"
 subtitle = "A summer project"
 date = "2024"
 content = "Patterns from punched cards."
-image = "/papers/example.png"
+image = "/papers/hyperbolic-ising.webp"
 tags = ["Textiles"]
-links = [{ label = "Report", url = "/pdf/example.pdf", icon = "file-text" }]
+links = [{ label = "Report", url = "/pdf/existence-of-solutions.pdf", icon = "file-text" }]
 ```
 
-To show it in the menu, add this to `content/config.toml`:
+The example website has this page in its menu, also in Chinese, as `content_zh/projects.toml`. If the menu of your website does not have it, add this to `content/config.toml`:
 
 ```toml content/config.toml
 [[navigation]]
@@ -51,9 +51,9 @@ Every line is optional. A card can also have an `icon` in front of its title. `c
 
 ## Education and positions as a timeline
 
-This works on every page. Added at the end of `content/cv.toml`, it shows a timeline below the text of the CV. Take the same part out of `content/cv.md` then.
+The CV of the example website, `content/cv.toml`, has one timeline for education and one for positions. A timeline works on every page. Added at the end of `content/about.toml`, it shows a timeline on the home page:
 
-```toml content/cv.toml
+```toml content/about.toml
 [[sections]]
 type = "timeline"
 title = "Education"
@@ -74,23 +74,23 @@ date = "2020 – 2023"
 
 ## A gallery
 
-Here the gallery has a page of its own, `content/life.toml`:
+The projects of the example website end with a gallery. Here a gallery has a page of its own, `content/life.toml`:
 
 ```toml content/life.toml
 title = "Life"
 
 [[sections]]
 type = "gallery"
-title = "Lab trip 2026"
+title = "The dog of our lab"
 columns = 3
 
 [[sections.items]]
-image = "/papers/example.png"
-content = "On the way up"
+image = "/bio.jpg"
+content = "With a rose"
 
 [[sections.items]]
-image = "/bio.jpg"
-content = "On the way down"
+image = "/gallery/double-slit.webp"
+content = "What it saw on my screen"
 ```
 
 The entry in the menu, in `content/config.toml`:
@@ -130,4 +130,4 @@ target = "contact"
 href = "/contact"
 ```
 
-Scripts in the code run, too, for example counters or comments. Only add code from websites that you trust, because it can do everything on your page. For longer code, write `source = "map.html"` and put the code into the file `content/map.html`.
+Scripts in the code run, too, for example counters or comments. Only add code from websites that you trust, because it can do everything on your page. For longer code, write `source = "map.html"` and put the code into the file `content/map.html`. The example does this with a small simulation on the page Projects, in `content/ising.html`.

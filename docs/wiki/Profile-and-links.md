@@ -64,7 +64,7 @@ PRISM also knows `dblp`, `researchgate`, `arxiv`, `openreview`, `huggingface`, `
 
 ## Links of your own
 
-Add one block for each link at the end of `content/config.toml`. The links stand after the profiles.
+Each link is a block in `content/config.toml`, and stands after the profiles. The example has two of them.
 
 ```toml content/config.toml
 [[links]]

@@ -1,29 +1,54 @@
 type = "card"
 title = "奖项"
-description = "我获得的荣誉与奖项。"
+description = "荣誉、资助与学术服务。"
+columns = 2
 
-# 每个块是一张卡片，除了下面的字段，还可以有 image、icon、link、links、tags 和 badges。
-# 在上面写 columns = 2，卡片就并排显示。
+# 卡片还支持 image、link、links、tags 和 badges 字段。
 [[items]]
-title = "示例奖项"
-subtitle = "颁发机构"
-date = "2025"
-content = "奖项说明。"
-
-[[items]]
-title = "示例奖项"
-subtitle = "颁发机构"
+title = "最佳论文奖"
+subtitle = "示例数论会议"
 date = "2024"
-content = "奖项说明。"
+content = "获奖论文是与 John Smith、艾伦·图灵合作的[一个构造性证明](/publications/smith2024constructive)。"
+icon = "trophy"
 
 [[items]]
-title = "示例奖项"
-subtitle = "颁发机构"
+title = "博士生奖学金"
+subtitle = "某某大学"
+date = "2025 – 2028"
+content = "三年资助，用于开放量子系统研究。"
+icon = "graduation-cap"
+
+[[items]]
+title = "优秀毕业论文奖"
+subtitle = "某某大学理学院"
+date = "2025"
+content = "物理专业当年最佳本科毕业论文。"
+icon = "medal"
+
+[[items]]
+title = "会议差旅资助"
+subtitle = "示例物理学会"
 date = "2023"
-content = "奖项说明。"
+content = "赴东京参加示例计算物理会议并作报告。"
+icon = "plane"
 
-[[items]]
-title = "示例奖项"
-subtitle = "颁发机构"
-date = "2022"
-content = "奖项说明。"
+# 同一页上的第二个列表
+[[sections]]
+id = "services"
+type = "list"
+title = "学术服务"
+
+[[sections.items]]
+date = "2025 至今"
+title = "课题组讨论班组织者"
+content = "每周一场报告，[日程](https://example.com/seminar)公开，欢迎旁听。"
+
+[[sections.items]]
+date = "2024 至今"
+title = "审稿人"
+content = "为计算物理方向的期刊和会议审稿。"
+
+[[sections.items]]
+date = "2024"
+title = "理学院开放日"
+content = "为小参观者布置磁铁与指南针展台。"

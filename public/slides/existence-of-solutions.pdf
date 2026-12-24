@@ -1,0 +1,52 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R /Lang (en) /ViewerPreferences << /DisplayDocTitle true >> >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 960 540] /Contents 4 0 R /Resources << /Font << /B 5 0 R /R 6 0 R /I 7 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 637 >>
+stream
+0.08 0.13 0.24 rg 0 0 960 540 re f
+0.85 0.64 0.25 rg 40.5 510.3 81 4.32 re f
+BT /B 28.35 Tf 0.91 0.93 0.96 rg 40.50 469.80 Td (Do Noisy Equations) Tj ET
+BT /B 28.35 Tf 0.91 0.93 0.96 rg 40.50 433.35 Td (Have Solutions?) Tj ET
+BT /R 15.66 Tf 0.91 0.93 0.96 rg 40.50 388.80 Td (Jane Doe, Jiale Liu, Richard Feynman) Tj ET
+BT /R 15.66 Tf 0.91 0.93 0.96 rg 40.50 365.85 Td () Tj ET
+BT /R 15.66 Tf 0.91 0.93 0.96 rg 40.50 342.90 Td (This page stands in for the slides of a talk.) Tj ET
+BT /R 15.66 Tf 0.91 0.93 0.96 rg 40.50 319.95 Td (Put yours into public/slides/.) Tj ET
+BT /I 13.50 Tf 0.85 0.64 0.25 rg 40.50 40.50 Td (Example file) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+7 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>
+endobj
+8 0 obj
+<< /Title (Do Noisy Equations Have Solutions?) /Author (Jiale Liu) >>
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000009 00000 n 
+0000000116 00000 n 
+0000000173 00000 n 
+0000000316 00000 n 
+0000001004 00000 n 
+0000001106 00000 n 
+0000001203 00000 n 
+0000001308 00000 n 
+trailer
+<< /Size 9 /Root 1 0 R /Info 8 0 R >>
+startxref
+1393
+%%EOF

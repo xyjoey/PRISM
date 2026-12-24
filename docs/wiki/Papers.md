@@ -99,7 +99,7 @@ Here, `poster = {notes.pdf}` opens `public/poster/notes.pdf`. The third block ch
 
 ## Badges
 
-Write `badges = {Best Paper, Oral}` into a paper. A badge works without any further setting. To choose its text or colour, define it in `content/publications.toml`:
+Write `badges = {Best Paper, Oral}` into a paper. A badge works without any further setting. To choose its text or colour, define it in `content/publications.toml`. The example does this for three badges:
 
 ```toml content/publications.toml
 [[badges]]
@@ -112,7 +112,7 @@ name = "Oral"
 color = "#0a7d4f"
 ```
 
-If you use badges on cards or posts, too, put these blocks into `content/config.toml`, where they work for the whole website.
+They work for the whole website, also on cards and posts.
 
 ## Co-authors
 
@@ -129,9 +129,9 @@ Upper and lower case, accents, and the order of first and last name make no diff
 
 ## How the list looks
 
-All of these lines are optional. They stand in `content/publications.toml`, above the first line in square brackets.
+All of these lines are optional. They stand in `content/publications.toml`, above the first line in square brackets. The example has some of them already.
 
-```toml content/publications.toml
+```toml content/publications.toml [.]
 order = "newest"
 group_by = "year"
 filters = ["search", "year", "type", "keywords"]
@@ -155,9 +155,9 @@ A section on another page can show some of your papers, for example all theses. 
 
 ## A page for each paper
 
-This line stands at the top of `content/publications.toml`, too:
+This line stands at the top of `content/publications.toml`, too. The example has it:
 
-```toml content/publications.toml
+```toml content/publications.toml [.]
 paper_pages = true
 ```
 

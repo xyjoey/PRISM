@@ -4,7 +4,9 @@ description: 一篇示例文章，展示可以写哪些内容。
 tags: [笔记]
 ---
 
-一篇文章就是 `content_zh/blog/` 里的一个文本文件。文件名就是网址的最后一段：`hello-world.md` 的网址以 `/blog/hello-world` 结尾。**翻译：**和 `content/blog/` 里的原文用同一个文件名，没写的设置（例如日期）沿用原文。还没写完时，在开头加上 `draft: true`，这样只有预览里看得到。
+每篇文章是 `content_zh/blog/` 中的一个文本文件，文件名即网址的最后一段：`hello-world.md` 的网址以 `/blog/hello-world` 结尾。翻译与 `content/blog/` 中的原文同名，未填写的设置（如日期）沿用原文。未完成的文章可在开头加上 `draft: true`，仅在预览中显示。
+
+另有两篇示例：[一篇含图片、表格和大量公式](/blog/time-steps-for-schroedinger)，[一篇含封面、徽章和按钮](/blog/ising-in-the-browser)。后者只有英文，中文页面会显示说明。开始写博客前，请删除这三篇示例。
 
 ## 文字
 

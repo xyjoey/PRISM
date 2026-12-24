@@ -8,12 +8,12 @@
 
 PRISM makes an academic homepage from a few text files: who you are, your papers, your news, and any other page you like. You can fill in forms in your browser, edit the files yourself, or leave that to an AI agent. The name stands for **P**ortfolio & **R**esearch **I**nterface **S**ite **M**aker.
 
-![The same homepage in the five themes of PRISM, in light and dark](docs/wiki/images/themes.webp)
+![The same homepage in the eight themes of PRISM, in light and dark](docs/wiki/images/themes.webp)
 
 - **Papers from BibTeX**, with search, filters, buttons for PDF, code and slides, badges, and links to co-authors
 - **Pages made of sections**: text, papers, news, cards, timelines, photo galleries, maps and videos
 - **An optional blog** with formulas, coloured code, tags and RSS
-- **Five themes** in light and dark, with your own colours, fonts and CSS
+- **Eight themes** in light and dark, with your own colours, fonts and CSS
 - **Several languages** next to each other
 - **A check** that names mistakes with file, line, and what to do
 - **Ordinary files as the result**, so it is free to host on GitHub Pages, Cloudflare or your university's web space

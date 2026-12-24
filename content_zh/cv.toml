@@ -1,3 +1,67 @@
 type = "text"
 title = "简历"
 source = "cv.md"
+
+# 以下区块显示在 cv.md 的文字之后。未填写 title 的区块没有标题。
+[[sections]]
+id = "download"
+type = "links"
+links = [{ label = "下载 PDF 简历", url = "/cv.pdf", icon = "download" }]
+
+[[sections]]
+id = "education"
+type = "timeline"
+title = "教育背景"
+
+[[sections.items]]
+title = "物理学博士"
+subtitle = "某某大学"
+place = "城市，国家"
+date = "2025 – 至今"
+content = "研究开放量子系统的数值方法，导师为导师甲教授和导师乙博士。"
+icon = "graduation-cap"
+
+[[sections.items]]
+title = "自然科学学士"
+subtitle = "某某大学"
+place = "城市，国家"
+date = "2021 – 2025"
+content = "一等荣誉毕业，毕业论文为[《含时薛定谔方程的分裂方法》](/publications/liu2025thesis)。"
+icon = "graduation-cap"
+
+[[sections]]
+id = "positions"
+type = "timeline"
+title = "工作经历"
+
+[[sections.items]]
+title = "助教"
+subtitle = "某某大学"
+date = "2025 – 至今"
+content = "计算物理与统计力学两门课程，详见[教学](/teaching)。"
+icon = "presentation"
+
+[[sections.items]]
+title = "本科生研究助理"
+subtitle = "某某大学，导师乙博士课题组"
+date = "2023 – 2025"
+content = "在弯曲格子上做蒙特卡洛模拟，并为两篇论文编写代码。"
+icon = "flask-conical"
+
+[[sections.items]]
+title = "暑期实习生"
+subtitle = "示例科学软件研究所"
+date = "2024 年夏"
+content = "将一个张量网络库的显卡运行速度提高到原来的四倍。"
+icon = "cpu"
+
+# 简短的文字可直接写在此处，无需单独的文件
+[[sections]]
+id = "skills"
+type = "markdown"
+title = "技能"
+content = """
+- **编程：** Python、C++、Julia，必要时使用 Fortran
+- **方法：** 蒙特卡洛、张量网络、分裂方法、高性能计算
+- **语言：** 中文（母语）、英文（流利）、法文（基础）
+"""

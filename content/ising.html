@@ -1,0 +1,104 @@
+<!-- A small simulation, shown by the section of the type "embed" in projects.toml. It loads nothing from other websites. -->
+<style>
+  .ising canvas { display: block; width: 100%; image-rendering: pixelated; border-radius: calc(var(--round) * 0.5rem); }
+  .ising-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; margin-top: 0.75rem; font-size: 0.875rem; }
+  .ising button { padding: 0.375rem 0.75rem; border-radius: calc(var(--round) * 0.375rem); background: var(--neutral-100); color: var(--strong); font-weight: 500; cursor: pointer; }
+  .ising button:hover { background: var(--accent); color: var(--on-accent); }
+  .ising label { display: flex; flex: 1 1 14rem; align-items: center; gap: 0.75rem; }
+  .ising input { flex: 1; min-width: 6rem; accent-color: var(--accent); }
+  .ising b { font-weight: inherit; font-variant-numeric: tabular-nums; }
+</style>
+
+<div class="ising" id="ising">
+  <canvas width="240" height="100" role="img"></canvas>
+  <div class="ising-controls">
+    <button type="button"></button>
+    <button type="button"></button>
+    <label><span></span> <input type="range" min="1" max="4" step="0.01" value="2.27"> <b aria-hidden="true"></b></label>
+  </div>
+</div>
+
+<script>
+(() => {
+  const words = document.documentElement.lang.startsWith('zh')
+    ? { run: '运行', pause: '暂停', again: '重新开始', temperature: '温度 T', picture: '伊辛模型的自旋：一种颜色朝上，另一种颜色朝下' }
+    : { run: 'Run', pause: 'Pause', again: 'Start again', temperature: 'Temperature T', picture: 'Spins of an Ising model: one colour points up, the other one down' };
+
+  const root = document.getElementById('ising');
+  const canvas = root.querySelector('canvas');
+  const [run, again] = root.querySelectorAll('button');
+  const temperature = root.querySelector('input');
+  const value = root.querySelector('b');
+  const context = canvas.getContext('2d');
+  const { width, height } = canvas;
+  const spins = new Int8Array(width * height);
+
+  canvas.setAttribute('aria-label', words.picture);
+  root.querySelector('label span').textContent = words.temperature;
+  again.textContent = words.again;
+
+  /** Heat bath: each spin points up with a probability that depends on the sum h of its four neighbours. */
+  function sweep(times) {
+    const up = [-4, -2, 0, 2, 4].map((h) => 1 / (1 + Math.exp((-2 * h) / temperature.value)));
+    for (let step = times * spins.length; step > 0; step--) {
+      const x = Math.floor(Math.random() * width);
+      const y = Math.floor(Math.random() * height);
+      const row = y * width;
+      const h = spins[row + ((x + 1) % width)] + spins[row + ((x + width - 1) % width)]
+        + spins[((y + 1) % height) * width + x] + spins[((y + height - 1) % height) * width + x];
+      spins[row + x] = Math.random() < up[h / 2 + 2] ? 1 : -1;
+    }
+  }
+
+  /** The colours are those of the theme, in light and in dark. */
+  function draw() {
+    const style = getComputedStyle(root);
+    context.fillStyle = style.getPropertyValue('--neutral-200');
+    context.fillRect(0, 0, width, height);
+    context.fillStyle = style.getPropertyValue('--accent');
+    spins.forEach((spin, i) => spin > 0 && context.fillRect(i % width, Math.floor(i / width), 1, 1));
+  }
+
+  function showTemperature() {
+    value.textContent = Number(temperature.value).toFixed(2);
+  }
+
+  let isRunning = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let isVisible = false;
+  let frame = 0;
+
+  function next() {
+    sweep(1);
+    draw();
+    frame = canvas.isConnected ? requestAnimationFrame(next) : 0;
+  }
+
+  function update() {
+    run.textContent = isRunning ? words.pause : words.run;
+    cancelAnimationFrame(frame);
+    if (isRunning && isVisible) frame = requestAnimationFrame(next);
+  }
+
+  function restart() {
+    spins.forEach((_, i) => { spins[i] = Math.random() < 0.5 ? 1 : -1; });
+    sweep(40);
+    draw();
+  }
+
+  run.addEventListener('click', () => { isRunning = !isRunning; update(); });
+  again.addEventListener('click', restart);
+  // Without the animation, the slider shows where the spins are a little later
+  temperature.addEventListener('input', () => {
+    showTemperature();
+    if (isRunning) return;
+    sweep(40);
+    draw();
+  });
+  new IntersectionObserver(([entry]) => { isVisible = entry.isIntersecting; update(); }).observe(canvas);
+  new MutationObserver(draw).observe(document.documentElement, { attributeFilter: ['class'] });
+
+  showTemperature();
+  restart();
+  update();
+})();
+</script>

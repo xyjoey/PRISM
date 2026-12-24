@@ -1,0 +1,51 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R /Lang (en) /ViewerPreferences << /DisplayDocTitle true >> >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /B 5 0 R /R 6 0 R /I 7 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 600 >>
+stream
+0.85 0.64 0.25 rg 44.625 809.275 89.25 4.76 re f
+BT /B 31.24 Tf 0.08 0.13 0.24 rg 44.62 764.65 Td (Jiale Liu) Tj ET
+BT /B 31.24 Tf 0.08 0.13 0.24 rg 44.62 724.49 Td (Curriculum Vitae) Tj ET
+BT /R 17.25 Tf 0.08 0.13 0.24 rg 44.62 675.40 Td (PhD Student, University of Example) Tj ET
+BT /R 17.25 Tf 0.08 0.13 0.24 rg 44.62 650.11 Td () Tj ET
+BT /R 17.25 Tf 0.08 0.13 0.24 rg 44.62 624.82 Td (This page stands in for the PDF of a CV.) Tj ET
+BT /R 17.25 Tf 0.08 0.13 0.24 rg 44.62 599.54 Td (Put yours in its place: public/cv.pdf.) Tj ET
+BT /I 14.88 Tf 0.55 0.4 0.1 rg 44.62 44.62 Td (Example file) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+7 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>
+endobj
+8 0 obj
+<< /Title (Jiale Liu Curriculum Vitae) /Author (Jiale Liu) >>
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000009 00000 n 
+0000000116 00000 n 
+0000000173 00000 n 
+0000000316 00000 n 
+0000000967 00000 n 
+0000001069 00000 n 
+0000001166 00000 n 
+0000001271 00000 n 
+trailer
+<< /Size 9 /Root 1 0 R /Info 8 0 R >>
+startxref
+1348
+%%EOF

@@ -55,6 +55,17 @@ describe('the example website', () => {
     assert.equal(examplesIn(files, BIB).length, all.length - 1);
     assert.deepEqual(readPapers(removeExamples(files, BIB).texts[BIB]).map(({ fields }) => fields.title), ['A Real Paper of Mine']);
   });
+
+  test('has only cards that can be taken out together', () => {
+    const cards = ['projects', 'teaching', 'awards'].flatMap((page) => [`content/${page}.toml`, `content_zh/${page}.toml`]);
+    for (const file of cards) assert.deepEqual(readTable(removeExamples(template, file), file)!.items, [], file);
+  });
+
+  test('has no part in a card of the user that still has a link of the example', () => {
+    const file = 'content/teaching.toml';
+    const card = 'title = "Physics II for Engineers"\nlinks = [{ label = "Course page", url = "https://example.com/computational-physics" }]';
+    assert.deepEqual(examplesIn(withFile(template, file, `type = "card"\n\n[[items]]\n${card}\n`), file), []);
+  });
 });
 
 describe('starting a website', () => {
@@ -90,6 +101,7 @@ describe('starting a website', () => {
     assert.deepEqual(problemsIn(files).filter((problem) => !problem.includes('blog-empty')), []);
     const [main, second] = languagesOf(files);
     assert.deepEqual(pagesOf(files, main).map(({ title }) => title), ['关于我', '论文', '教学', '博客']);
+    assert.ok('content/blog.toml' in files.texts, 'the blog is at /blog');
     assert.deepEqual(pagesOf(files, second).map(({ title }) => title), ['About', 'Publications', 'Teaching', 'Blog']);
     const { author, theme, social } = readTable(files, CONFIG)!;
     assert.deepEqual([tableOf(author).title, tableOf(author).institution], ['博士生', '海港大学']);

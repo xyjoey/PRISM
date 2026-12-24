@@ -7,6 +7,8 @@ tags: [Notes]
 
 A post is a text file in `content/blog/`. Its name is its address: `hello-world.md` is at `/blog/hello-world`. The lines at the top say what it is called and when you wrote it. Add `draft: true` there while you are still writing: the preview shows the post, and the finished site leaves it out.
 
+Two more examples: [one with a picture, a table and many formulas](/blog/time-steps-for-schroedinger), and [one with a cover, a badge and buttons](/blog/ising-in-the-browser). To start your own blog, delete all three files.
+
 ## Text
 
 Write **bold**, *italic*, [links](https://example.com), and footnotes.[^1]

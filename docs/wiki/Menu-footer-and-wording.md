@@ -24,7 +24,7 @@ icon = "flask-conical"
 [[navigation]]
 title = "Poster"
 type = "link"
-href = "/poster/example.pdf"
+href = "/poster/existence-of-solutions.pdf"
 ```
 
 - `title` is what the menu shows.
@@ -37,13 +37,16 @@ If the website has a second language, add the entry to the menu in `content_<loc
 
 ## The bottom of the page
 
-At the end of `content/config.toml`:
+Below `[footer]` in `content/config.toml`. If this line is not there, add it at the end of the file:
 
-```toml content/config.toml
-[footer]
+```toml content/config.toml [footer]
 text = "© Ada Lovelace. Photo by [Mary Somerville](https://example.com)."
 show_date = true
+```
 
+Each link next to the text is a block of its own, also in `content/config.toml`:
+
+```toml content/config.toml
 [[footer.links]]
 label = "Privacy"
 url = "https://example.com/privacy"

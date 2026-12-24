@@ -1,39 +1,58 @@
 {
   "texts": {
-    "content/about.toml": "745-z6s65i",
-    "content/awards.toml": "693-reuzl3",
-    "content/bio.md": "376-iqe93y",
-    "content/blog/hello-world.md": "926-5dmvn",
-    "content/blog.toml": "97-19bj9c7",
-    "content/collaborators.toml": "834-19f06y7",
-    "content/config.toml": "4856-1ihp0zw",
-    "content/cv.md": "714-1y0cfkj",
-    "content/cv.toml": "44-1mrq57d",
-    "content/news.toml": "291-vcx3bq",
-    "content/publications.bib": "9150-z0xpy6",
-    "content/publications.toml": "1838-1jqrvx1",
-    "content/services.toml": "203-11fkagz",
-    "content/teaching.toml": "327-1uk8j3",
-    "content_zh/about.toml": "596-1xvvaze",
-    "content_zh/awards.toml": "447-1852da4",
-    "content_zh/bio.md": "129-1lcbuy3",
-    "content_zh/blog/hello-world.md": "598-7zsqfe",
-    "content_zh/blog.toml": "73-7xdhw9",
-    "content_zh/config.toml": "1470-aqlxhu",
-    "content_zh/cv.md": "326-12wxve",
-    "content_zh/cv.toml": "44-1x118j0",
-    "content_zh/news.toml": "180-1mbc4q1",
-    "content_zh/publications.toml": "293-182uy3c",
-    "content_zh/services.toml": "132-uf14bj",
-    "content_zh/teaching.toml": "158-1ka6iat"
+    "content/about.toml": "807-337svf",
+    "content/awards.toml": "1522-1wf8q5p",
+    "content/bio.md": "798-d0bq8s",
+    "content/blog/hello-world.md": "1151-x716yo",
+    "content/blog/ising-in-the-browser.md": "2261-13vxecq",
+    "content/blog/time-steps-for-schroedinger.md": "5829-4wrnok",
+    "content/blog.toml": "102-1n5rwyt",
+    "content/collaborators.toml": "1078-nbt4c7",
+    "content/config.toml": "5362-1c09tie",
+    "content/cv.md": "228-al9cpq",
+    "content/cv.toml": "1996-1qhjwt7",
+    "content/ising.html": "4441-1imez7c",
+    "content/news.toml": "851-hgo94y",
+    "content/projects.toml": "3900-lcbj5s",
+    "content/publications.bib": "12081-i40r4z",
+    "content/publications.toml": "2024-136z4ht",
+    "content/teaching.toml": "1680-1hh9sh3",
+    "content_zh/about.toml": "556-1xfp9xo",
+    "content_zh/awards.toml": "958-qgilvv",
+    "content_zh/bio.md": "279-ibw4xt",
+    "content_zh/blog/hello-world.md": "719-w6172v",
+    "content_zh/blog/time-steps-for-schroedinger.md": "3522-1i6a3sh",
+    "content_zh/blog.toml": "74-k6h0br",
+    "content_zh/config.toml": "1712-1ho13h0",
+    "content_zh/cv.md": "78-iwnow3",
+    "content_zh/cv.toml": "1283-9rkzoq",
+    "content_zh/news.toml": "569-1j4y61n",
+    "content_zh/projects.toml": "2809-1dy6onj",
+    "content_zh/publications.toml": "569-uvsvy",
+    "content_zh/teaching.toml": "1064-1vpsulu"
   },
   "assets": {
     "public/bio.jpg": 86490,
+    "public/blog/amplification-factors.webp": 27590,
+    "public/cv.pdf": 1604,
     "public/favicon.svg": 193,
-    "public/papers/example.png": 255281,
-    "public/pdf/example.pdf": 736,
-    "public/poster/example.pdf": 738,
-    "public/slides/example.pdf": 738
+    "public/gallery/double-slit.webp": 16644,
+    "public/gallery/hofstadter-butterfly.webp": 64196,
+    "public/gallery/ising-critical.webp": 2878,
+    "public/gallery/ising-disordered.webp": 4078,
+    "public/gallery/ising-ordered.webp": 1286,
+    "public/gallery/stochastic-allen-cahn.webp": 28274,
+    "public/papers/frobenius-angles.webp": 18110,
+    "public/papers/hyperbolic-ising.webp": 24306,
+    "public/papers/ising-temperature-gradient.webp": 2620,
+    "public/papers/lindblad-spectrum.webp": 55464,
+    "public/papers/runge-kutta-stability.webp": 6864,
+    "public/papers/spin-chain-levels.webp": 44314,
+    "public/papers/stochastic-paths.webp": 33362,
+    "public/papers/tensor-network.webp": 14458,
+    "public/pdf/existence-of-solutions.pdf": 1859,
+    "public/poster/existence-of-solutions.pdf": 1632,
+    "public/slides/existence-of-solutions.pdf": 1649
   },
   "papers": {
     "liu2024stability": "Numerical Stability Analysis of High-Order Runge-Kutta Methods in Quantum Dynamics",
@@ -41,18 +60,25 @@
     "brown2023monte": "Monte Carlo Simulations of Phase Transitions in 2D Ising Models on Non-Euclidean Lattices",
     "doe2025existence": "On the Existence and Uniqueness of Solutions to Non-Linear Stochastic Partial Differential Equations",
     "liu2025algorithmic": "Algorithmic Complexity of Tensor Network Contractions in Many-Body Localization",
-    "liu2026lowrank": "Low-Rank Approximations for the Dynamics of Open Quantum Systems"
+    "liu2026lowrank": "Low-Rank Approximations for the Dynamics of Open Quantum Systems",
+    "liu2026gradient": "Gradient Critical Phenomena in the Two-Dimensional Ising Model",
+    "rossi2026benchmark": "A Community Benchmark for Solvers of Quantum Many-Body Problems",
+    "liu2025thesis": "Splitting Methods for the Time-Dependent Schrödinger Equation"
   },
   "settings": {
     "content/config.toml": {
       "site": {
         "title": "Jiale Liu",
-        "description": "PhD student at the University of Example."
+        "description": "Jiale Liu is a PhD student in computational physics at the University of Example."
       },
       "author": {
         "name": "Jiale Liu",
-        "title": "PhD Student",
-        "institution": "University of Example",
+        "aliases": [
+          "J. Liu",
+          "刘嘉乐"
+        ],
+        "title": "PhD Student in Computational Physics",
+        "institution": "[University of Example](https://example.com/university)",
         "avatar": "/bio.jpg"
       },
       "social": {
@@ -67,23 +93,75 @@
         "orcid": "https://orcid.org",
         "github": "https://github.com",
         "linkedin": "https://linkedin.com"
+      },
+      "links": [
+        {
+          "label": "Our group",
+          "url": "https://example.com/group",
+          "icon": "flask-conical"
+        },
+        {
+          "label": "Office hours",
+          "detail": "Tuesday, 14:00 to 16:00, Room 123",
+          "icon": "clock"
+        }
+      ],
+      "footer": {
+        "text": "© Jiale Liu. The scientific pictures come from my own simulations.",
+        "links": [
+          {
+            "label": "Privacy",
+            "url": "https://example.com/privacy"
+          },
+          {
+            "label": "Source",
+            "url": "https://github.com/xyjoey/PRISM",
+            "icon": "github"
+          }
+        ]
       }
     },
     "content_zh/config.toml": {
       "site": {
         "title": "刘嘉乐",
-        "description": "某某大学博士生个人主页。"
+        "description": "刘嘉乐，某某大学计算物理方向博士生。"
       },
       "author": {
         "name": "刘嘉乐",
-        "title": "博士生",
-        "institution": "某某大学"
+        "title": "计算物理方向博士生",
+        "institution": "[某某大学](https://example.com/university)"
       },
       "social": {
         "location": "城市，国家",
         "location_details": [
           "理科楼 123 室，",
           "大学路，城市，国家"
+        ]
+      },
+      "links": [
+        {
+          "label": "课题组",
+          "url": "https://example.com/group",
+          "icon": "flask-conical"
+        },
+        {
+          "label": "答疑时间",
+          "detail": "周二 14:00 到 16:00，123 室",
+          "icon": "clock"
+        }
+      ],
+      "footer": {
+        "text": "© 刘嘉乐。科研图片均来自本人的模拟计算。",
+        "links": [
+          {
+            "label": "隐私说明",
+            "url": "https://example.com/privacy"
+          },
+          {
+            "label": "源代码",
+            "url": "https://github.com/xyjoey/PRISM",
+            "icon": "github"
+          }
         ]
       }
     }

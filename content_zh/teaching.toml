@@ -1,10 +1,37 @@
 type = "card"
 title = "教学"
-description = "我曾参与授课或助教的课程。"
+description = "我在某某大学主讲或担任助教的课程。"
 
 [[items]]
-title = "示例课程"
-subtitle = "助教"
-date = "2024"
-content = "课程内容与职责简介。"
-tags = ["本科生", "计算机"]
+title = "计算物理"
+subtitle = "助教，某某大学"
+date = "2026 年秋"
+content = "面向 60 名学生的习题课，涵盖微分方程、蒙特卡洛方法和线性代数。新编了薛定谔方程习题，第一份已整理为[博客文章](/blog/time-steps-for-schroedinger)。"
+tags = ["研究生", "Python"]
+links = [
+  { label = "课程主页", url = "https://example.com/computational-physics", icon = "globe" },
+  { label = "习题", url = "https://example.com/computational-physics/exercises", icon = "file-text" },
+]
+
+[[items]]
+title = "统计力学"
+subtitle = "助教，某某大学"
+date = "2026 年春"
+content = "每周一次的讨论课，内容为系综、相变和伊辛模型，并为课堂演示编写了[小型模拟](/projects#simulation)。"
+tags = ["本科生", "理论"]
+links = [{ label = "课程主页", url = "https://example.com/statistical-mechanics", icon = "globe" }]
+
+[[items]]
+title = "科学编程入门"
+subtitle = "一周短课主讲，某某大学"
+date = "2025 年 9 月"
+content = "从第一个循环到可用于报告的图表，无需编程基础。"
+tags = ["入门", "Python"]
+links = [{ label = "课程笔记", url = "https://example.com/programming", icon = "notebook-pen" }]
+
+[[items]]
+title = "线性代数"
+subtitle = "学生辅导员，某某大学"
+date = "2023 – 2024"
+content = "辅导两个小组，每组 20 名一年级学生。"
+tags = ["本科生", "数学"]

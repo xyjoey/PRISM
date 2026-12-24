@@ -3,12 +3,13 @@ title = "About"
 
 [profile]
 research_interests = [
-  "Computational Physics",
-  "Mathematical Principles",
-  "Proof of Theorems"
+  "Computational physics",
+  "Numerical analysis",
+  "Open quantum systems",
+  "Statistical mechanics"
 ]
 
-# The home page is made of sections, in this order.
+# The home page is made of sections, in this order. To remove one, delete its block.
 [[sections]]
 id = "about"
 type = "markdown"
@@ -28,12 +29,12 @@ type = "list"
 title = "News"
 source = "news.toml"
 
-# More kinds of sections: cards, timeline, gallery, posts, links and embed. They work on every page.
-# [[sections]]
-# type = "timeline"
-# title = "Education"
-#
-# [[sections.items]]
-# title = "PhD in Physics"
-# subtitle = "Your university"
-# date = "2023 – Present"
+# The newest posts of the blog
+[[sections]]
+id = "posts"
+type = "posts"
+title = "From the blog"
+limit = 2
+
+# There are also cards, timelines, galleries, buttons, maps and videos. All of them work on every page:
+# https://github.com/xyjoey/PRISM/wiki/Pages-and-sections

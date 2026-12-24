@@ -1,0 +1,53 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R /Lang (en) /ViewerPreferences << /DisplayDocTitle true >> >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /B 5 0 R /R 6 0 R /I 7 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 807 >>
+stream
+0.85 0.64 0.25 rg 44.625 809.275 89.25 4.76 re f
+BT /B 31.24 Tf 0.08 0.13 0.24 rg 44.62 764.65 Td (On the Existence and) Tj ET
+BT /B 31.24 Tf 0.08 0.13 0.24 rg 44.62 724.49 Td (Uniqueness of Solutions to) Tj ET
+BT /B 31.24 Tf 0.08 0.13 0.24 rg 44.62 684.32 Td (Non-Linear Stochastic PDEs) Tj ET
+BT /R 17.25 Tf 0.08 0.13 0.24 rg 44.62 635.24 Td (Jane Doe, Jiale Liu, Richard Feynman) Tj ET
+BT /R 17.25 Tf 0.08 0.13 0.24 rg 44.62 609.95 Td () Tj ET
+BT /R 17.25 Tf 0.08 0.13 0.24 rg 44.62 584.66 Td (This page stands in for the PDF of a paper.) Tj ET
+BT /R 17.25 Tf 0.08 0.13 0.24 rg 44.62 559.37 Td (Put yours into public/pdf/ and write its name) Tj ET
+BT /R 17.25 Tf 0.08 0.13 0.24 rg 44.62 534.09 Td (into the field pdf of the paper.) Tj ET
+BT /I 14.88 Tf 0.55 0.4 0.1 rg 44.62 44.62 Td (Example file) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+7 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>
+endobj
+8 0 obj
+<< /Title (On the Existence and Uniqueness of Solutions to Non-Linear Stochastic PDEs) /Author (Jiale Liu) >>
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000009 00000 n 
+0000000116 00000 n 
+0000000173 00000 n 
+0000000316 00000 n 
+0000001174 00000 n 
+0000001276 00000 n 
+0000001373 00000 n 
+0000001478 00000 n 
+trailer
+<< /Size 9 /Root 1 0 R /Info 8 0 R >>
+startxref
+1603
+%%EOF

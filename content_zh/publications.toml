@@ -1,12 +1,36 @@
 type = "publication"
 title = "论文"
-description = "我的研究成果列表。"
+description = "我撰写和参与的论文。"
 source = "publications.bib"
 
-# 列表的排序、分组、筛选等选项沿用 content/publications.toml，写在这里则只影响中文页面。
-# 每个选项的说明：https://github.com/xyjoey/PRISM/wiki/论文
+# 排序、分组、筛选等选项沿用 content/publications.toml，在此处填写则只影响中文页面。
+# 全部选项：https://github.com/xyjoey/PRISM/wiki/论文
 
-# 按钮的中文名称。这里没写的内容（如图标）沿用 content/publications.toml。
+# 徽章和按钮的中文名称，颜色和图标沿用 content/publications.toml。
+[[badges]]
+name = "Best Paper"
+label = "🏆 最佳论文"
+
+[[badges]]
+name = "Oral"
+label = "口头报告"
+
+[[badges]]
+name = "Spotlight"
+label = "亮点论文"
+
+[[badges]]
+name = "Editors' Suggestion"
+label = "编辑推荐"
+
 [[buttons]]
 field = "poster"
 label = "海报"
+
+[[buttons]]
+field = "dataset"
+label = "数据集"
+
+[[buttons]]
+field = "project"
+label = "项目主页"

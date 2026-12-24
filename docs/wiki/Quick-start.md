@@ -87,7 +87,12 @@ PRISM comes with the homepage of an example person. PRISM Builder removes the ex
 - `content/config.toml`: title and description of the website, your name, your links and the menu
 - `content/about.toml`, `content/bio.md` and `content/news.toml` for the home page
 - `content/publications.bib` and `content/collaborators.toml` for your papers
-- `content/cv.md`, `content/teaching.toml`, `content/awards.toml` and `content/services.toml`. If you do not need a page, delete its file and its block in the menu.
+- `content/projects.toml` with the simulation in `content/ising.html`, `content/teaching.toml` and `content/awards.toml`
+- `content/cv.toml` and `content/cv.md` for the CV, and the file `public/cv.pdf`
+- the posts in `content/blog/`
+- the photo `public/bio.jpg`, and the files of the example in the other folders of `public/`: `papers/`, `pdf/`, `slides/`, `poster/`, `gallery/` and `blog/`. Everything in `public/` goes online, so delete what you do not use.
 - the same files in `content_zh/`, if you want Chinese pages
 
-`npm run check` names each file that still has a text of the example in it, and one such text. Run it again until it finds no more.
+To remove a page that you do not need, delete its block `[[navigation]]` in `content/config.toml` and in `content_zh/config.toml`. Then delete its files, such as `teaching.toml` in both folders.
+
+`npm run check` shows links that lead to a page that is gone. It also names each file that still has a text of the example in it, and one such text. Run it again until it finds no more.

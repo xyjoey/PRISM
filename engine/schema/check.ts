@@ -26,8 +26,15 @@ export const templateTexts = [
   'john.doe@example.com', 'University of Example', '某某大学', 'City, Country', '城市，国家',
   'Example Award', '示例奖项', 'Example Course', '示例课程', 'Reviewed papers for...', '参与审阅论文。',
   'A sample post that shows what you can write.', '一篇示例文章，展示可以写哪些内容。', 'liu2024stability', 'smith2024constructive', 'brown2023monte', 'doe2025existence', 'liu2025algorithmic',
+  'Example Conference', '示例数论会议', 'Example Physical Society', '示例物理学会',
+  'without ever writing down the full density matrix', '全程无需写出完整的密度矩阵', 'Draws the stability region of any Runge–Kutta method', '由系数表画出任意 Runge–Kutta 方法的稳定区域',
+  'Every site knows its neighbours', '每个格点的邻居关系依然准确', 'scripts that run eleven solvers', '以同一套脚本测试十一种求解器',
+  'The simulation on my projects page', 'I develop numerical methods for quantum and statistical physics', '我研究量子物理和统计物理中的数值方法',
   '"https://scholar.google.com"', '"https://orcid.org"', '"https://github.com"', '"https://linkedin.com"', '"https://maps.google.com"',
 ];
+
+/** Worth a hint, but no sign of an example: people change the links of a text last, when the rest is their own already. */
+const exampleLink = 'https://example.com/';
 
 /** Finds everything in the content files that would lose content, break a page or look wrong. */
 export function checkContent(written: Record<string, string>, options: CheckOptions = {}): Issue[] {
@@ -109,7 +116,7 @@ function checkLeftovers({ files, report, translations, used }: Site, switchedOff
 
     const lineOf = (piece: string) => lineCounter(text)(text.indexOf(piece));
     if (text.includes('\uFFFD')) report('encoding', { file, line: lineOf('\uFFFD') });
-    const example = templateTexts.find((piece) => text.includes(piece));
+    const example = [...templateTexts, exampleLink].find((piece) => text.includes(piece));
     if (example) report('template-text', { file, line: lineOf(example), params: { text: example.replace(/"/g, '') } });
   }
 }

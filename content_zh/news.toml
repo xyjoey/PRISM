@@ -1,8 +1,22 @@
-# 按这个顺序显示，请把最新的放在最前面。content 里可以用 Markdown：[文字](https://example.com) 是链接。
+# 按此顺序显示，最新动态放在最前。content 支持 Markdown，链接写作 [文字](https://example.com)。
 [[news]]
-date = "2025-11"
-content = "我们的工作被顶级期刊接收了 🎉"
+date = "2026-12"
+content = "量子多体求解器的[社区基准测试](/publications/rossi2026benchmark)论文已被接收 🎉"
+
+[[news]]
+date = "2026-11"
+content = "新文章：[在浏览器里运行伊辛模型](/blog/ising-in-the-browser)（英文）。"
+
+# 动态也可附带按钮
+[[news]]
+date = "2026-06"
+content = "在某某大学暑期学校作关于随机方程的报告。"
+links = [{ label = "幻灯片", url = "/slides/existence-of-solutions.pdf", icon = "presentation" }]
+
+[[news]]
+date = "2026-02"
+content = "关于[温度梯度下的磁体](/publications/liu2026gradient)的预印本已上线。"
 
 [[news]]
 date = "2025-09"
-content = "在某某大学开始博士学习"
+content = "开始在某某大学攻读博士学位。"

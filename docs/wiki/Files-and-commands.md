@@ -24,8 +24,8 @@ The files in `content/` are:
 | `publications.bib` and `publications.toml` | Your papers, and how the list looks |
 | `news.toml` | News on the home page |
 | `cv.toml` and `cv.md` | The CV |
-| `teaching.toml`, `awards.toml`, `services.toml` | Pages with cards |
-| `blog.toml` and the folder `blog/` | The blog, switched off at first |
+| `projects.toml`, `teaching.toml`, `awards.toml` | Pages with cards. `ising.html` is the simulation below the projects |
+| `blog.toml` and the folder `blog/` | The blog |
 | `collaborators.toml` | Homepages of your co-authors |
 
 ## How to write the files
@@ -33,9 +33,9 @@ The files in `content/` are:
 **TOML** files, such as `config.toml`, hold settings. A setting has a name, an equals sign and a value:
 
 ```toml content/config.toml
-[footer]
-text = "© Ada Lovelace"
-show_date = false
+[text]
+profile.like = "Say hello"
+home.viewAll = "See all"
 
 [[links]]
 label = "Our lab"
@@ -45,8 +45,8 @@ url = "https://example.com/lab"
 - Text stands in straight quotation marks: `"like this"`. Text with several lines stands between `"""` and `"""`.
 - `true`, `false` and numbers stand without quotation marks.
 - A list stands in square brackets, with commas between its items: `aliases = ["A. Lovelace", "A. A. Lovelace"]`.
-- A name in square brackets, such as `[footer]`, starts a block. What follows belongs to it until the next block.
-- **Each of these blocks can stand only once in a file.** `[site]`, `[author]`, `[social]`, `[features]`, `[theme]` and `[i18n]` are already in `content/config.toml`. If these pages say "below `[site]`", find that line in your file and write the new line under it. If the setting is there already, change it and do not add a second one.
+- A name in square brackets, such as `[text]`, starts a block. What follows belongs to it until the next block.
+- **Each of these blocks can stand only once in a file.** `[site]`, `[author]`, `[social]`, `[features]`, `[theme]`, `[i18n]` and `[footer]` are already in `content/config.toml`. If these pages say "below `[site]`", find that line in your file and write the new line under it. If the setting is there already, change it and do not add a second one.
 - A name in double brackets, such as `[[links]]`, starts one entry of a list. Write it again for each further entry. New entries can stand at the end of the file.
 - Lines that belong to no block stand at the top of the file, above the first name in brackets.
 - Everything behind a `#` is a note for yourself. To switch on an example that starts with `#`, delete that sign in each of its lines.

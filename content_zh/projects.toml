@@ -1,0 +1,105 @@
+type = "card"
+title = "项目"
+description = "源于研究的软件与小项目。"
+columns = 2
+
+# 每个块是一张卡片，所有字段均可省略。
+[[items]]
+title = "低秩 Lindblad 求解器"
+subtitle = "与艾伦·图灵、Jane Doe 合作"
+date = "2025 – 至今"
+content = "模拟开放量子系统，全程无需写出完整的密度矩阵，秩按允许误差自动调整。"
+image = "/papers/lindblad-spectrum.webp"
+link = "/publications/liu2026lowrank"
+badges = ["开源"]
+tags = ["Python", "量子动力学"]
+links = [
+  { label = "代码", url = "https://github.com/xyjoey/PRISM", icon = "github" },
+  { label = "文档", url = "https://example.com/low-rank/docs", icon = "book-open" },
+]
+
+[[items]]
+title = "稳定性图集"
+subtitle = "与 Sarah O'Connor 合作"
+date = "2024 – 至今"
+content = "由系数表画出任意 Runge–Kutta 方法的稳定区域，并给出最大稳定时间步长。"
+image = "/papers/runge-kutta-stability.webp"
+link = "https://example.com/stability-atlas"
+badges = ["开源"]
+tags = ["Python", "数值分析"]
+links = [
+  { label = "代码", url = "https://github.com/xyjoey/PRISM", icon = "github" },
+  { label = "论文", url = "/publications/liu2024stability", icon = "file-text" },
+]
+
+[[items]]
+title = "双曲格子"
+subtitle = "与 Charlie Brown 合作"
+date = "2023"
+content = "生成双曲平面的规则镶嵌，并在其上运行自旋模型。即使在图中小到无法分辨，每个格点的邻居关系依然准确。"
+image = "/papers/hyperbolic-ising.webp"
+link = "https://example.com/hyperbolic-lattices"
+tags = ["C++", "蒙特卡洛"]
+links = [
+  { label = "代码", url = "https://github.com/xyjoey/PRISM", icon = "github" },
+  { label = "视频", url = "https://example.com/ising-talk", icon = "video" },
+]
+
+[[items]]
+title = "多体求解器对比"
+subtitle = "16 位作者参与的社区项目"
+date = "2026"
+content = "收录 24 个量子多体模型的参考能量，以同一套脚本测试十一种求解器。"
+image = "/papers/spin-chain-levels.webp"
+link = "https://example.com/benchmark"
+badges = ["开放数据"]
+tags = ["基准测试", "多体物理"]
+links = [
+  { label = "数据集", url = "https://example.com/benchmark/data", icon = "database" },
+  { label = "论文", url = "/publications/rossi2026benchmark", icon = "file-text" },
+]
+
+# 区块显示在卡片之后。设有 id 的区块有独立地址：/projects#pictures
+[[sections]]
+id = "pictures"
+type = "gallery"
+title = "模拟图片"
+columns = 3
+
+[[sections.items]]
+image = "/gallery/ising-ordered.webp"
+title = "低温"
+content = "临界温度以下的伊辛磁体，自旋几乎全部一致。"
+
+[[sections.items]]
+image = "/gallery/ising-critical.webp"
+title = "临界"
+content = "同一磁体处于 $T_c$，各种大小的自旋岛并存。"
+
+[[sections.items]]
+image = "/gallery/ising-disordered.webp"
+title = "高温"
+content = "远高于 $T_c$ 时，只有相邻的自旋还有关联。"
+
+[[sections.items]]
+image = "/gallery/double-slit.webp"
+title = "双缝"
+content = "刚刚穿过两条狭缝的波包。"
+
+[[sections.items]]
+image = "/gallery/hofstadter-butterfly.webp"
+title = "霍夫施塔特蝴蝶"
+content = "格点上电子的能量，每个高度对应一种磁场强度。"
+
+[[sections.items]]
+image = "/gallery/stochastic-allen-cahn.webp"
+title = "两相"
+content = "带噪声的 Allen–Cahn 方程，小岛即将消失。"
+
+# 任何 HTML 均可作为区块，如地图或视频。此处为 content/ising.html 中的程序，中英文页面共用。
+[[sections]]
+id = "simulation"
+type = "embed"
+title = "互动演示：伊辛模型"
+description = "低于 $T_c \\approx 2.27$ 时自旋趋于一致，高于该温度则趋于无序。程序原理见[博客](/blog/ising-in-the-browser)（英文）。"
+source = "ising.html"

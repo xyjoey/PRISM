@@ -1,3 +1,67 @@
 type = "text"
 title = "CV"
 source = "cv.md"
+
+# These sections stand below the text of cv.md. Without a title, a section has no heading.
+[[sections]]
+id = "download"
+type = "links"
+links = [{ label = "CV as PDF", url = "/cv.pdf", icon = "download" }]
+
+[[sections]]
+id = "education"
+type = "timeline"
+title = "Education"
+
+[[sections.items]]
+title = "PhD in Physics"
+subtitle = "University of Example"
+place = "City, Country"
+date = "2025 – Present"
+content = "Numerical methods for open quantum systems. Supervisors: Prof. Advisor One and Dr. Advisor Two."
+icon = "graduation-cap"
+
+[[sections.items]]
+title = "BSc in Natural Science"
+subtitle = "University of Example"
+place = "City, Country"
+date = "2021 – 2025"
+content = "First Class Honours. Thesis: [Splitting Methods for the Time-Dependent Schrödinger Equation](/publications/liu2025thesis)."
+icon = "graduation-cap"
+
+[[sections]]
+id = "positions"
+type = "timeline"
+title = "Positions"
+
+[[sections.items]]
+title = "Teaching Assistant"
+subtitle = "University of Example"
+date = "2025 – Present"
+content = "Computational physics and statistical mechanics. More under [Teaching](/teaching)."
+icon = "presentation"
+
+[[sections.items]]
+title = "Student Research Assistant"
+subtitle = "Group of Dr. Advisor Two, University of Example"
+date = "2023 – 2025"
+content = "Monte Carlo simulations on curved lattices, and the code behind two papers."
+icon = "flask-conical"
+
+[[sections.items]]
+title = "Summer Intern"
+subtitle = "Example Institute for Scientific Software"
+date = "Summer 2024"
+content = "Made a library for tensor networks four times faster on graphics cards."
+icon = "cpu"
+
+# A short text can also stand here, without a file of its own
+[[sections]]
+id = "skills"
+type = "markdown"
+title = "Skills"
+content = """
+- **Programming:** Python, C++, Julia, Fortran when necessary
+- **Methods:** Monte Carlo, tensor networks, splitting methods, high-performance computing
+- **Languages:** Chinese (native), English (fluent), French (basic)
+"""

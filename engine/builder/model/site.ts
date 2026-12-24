@@ -229,9 +229,12 @@ function addToMenus(files: ProjectFiles, entry: Data, titles: Named): ProjectFil
   }, files);
 }
 
-/** Names of all files and folders in content/, its translations and public/. Any of them can belong to another page. */
+/** A folder in public/ takes the address of a page only with an index.html. The pictures of the blog are in public/blog/. */
+const isInPublicFolder = (path: string) => /^public\/[^/]+\/(?!index\.html$)/.test(path);
+
+/** Names of all files and folders in content/ and its translations, and of the files in public/. Any of them can belong to another page. */
 const usedNames = (files: ProjectFiles) =>
-  new Set([...Object.keys(files.texts), ...Object.keys(files.assets)].map((path) => path.split('/')[1].replace(/\.(toml|md|bib)$/, '').toLowerCase()));
+  new Set([...Object.keys(files.texts), ...Object.keys(files.assets)].filter((path) => !isInPublicFolder(path)).map((path) => path.split('/')[1].replace(/\.(toml|md|bib)$/, '').toLowerCase()));
 
 const RESERVED = ['config', 'about', 'news', 'collaborators', '404', 'prism', 'index'];
 
