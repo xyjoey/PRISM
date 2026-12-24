@@ -2,12 +2,14 @@
 import { parseColor } from '../site/lib/theme/color.ts';
 import { themes } from '../site/lib/theme/themes.ts';
 import { isOwnLine } from './baseline.ts';
+import { wordsIn } from './code.ts';
 import { blocksOf, declarationsOf, withoutComments, type CssBlock, type Declaration } from './css.ts';
 import { CONFIG, tableIn, type Migration, type TomlData } from './migration.ts';
 
 export const STYLES = 'src/app/globals.css';
 const PROFILE = 'src/components/home/Profile.tsx';
 const STORE = 'src/lib/stores/themeStore.ts';
+const LAYOUT = 'src/app/layout.tsx';
 const MENU = 'src/components/layout/Navigation.tsx';
 const CUSTOM = 'content/custom.css';
 
@@ -172,16 +174,20 @@ function movePhoto(site: Migration) {
   if (isChanged && position && isOwnLine(PROFILE, `className="w-full h-full object-cover object-[${position.replaceAll(' ', '_')}]"`)) site.note('avatar-position', place, { position });
   const size = isChanged ? frame.match(/\bw-(?!full)(\d+|\[[^\]]+\])/)?.[1] : undefined;
   if (size && size !== '64') site.note('avatar-size', place);
-  site.explain(PROFILE, ({ number }) => lineNumber !== undefined && Math.abs(number - lineNumber) < 9);
+  const words = wordsIn(text).map((position) => text.slice(0, position).split('\n').length);
+  site.explain(PROFILE, ({ number }) => lineNumber !== undefined && Math.abs(number - lineNumber) < 9 && !words.includes(number));
 }
 
 function moveMode(site: Migration) {
-  const [, mode] = site.changedText(STORE)?.match(/^\s*theme:\s*['"](light|dark)['"]/m) ?? [];
-  if (mode) {
+  const stored = site.changedText(STORE)?.match(/^\s*theme:\s*['"](light|dark)['"]/m);
+  const found = stored ?? site.changedText(LAYOUT)?.match(/\.theme\s*(?:\|\||\?\?)\s*['"](light|dark)['"]/);
+  if (found) {
+    const [code, mode] = found;
+    const file = stored ? STORE : LAYOUT;
     site.change(CONFIG, (data) => Object.assign(tableIn(data, 'theme'), { mode }));
-    site.note('mode', { file: STORE, line: site.lineOf(STORE, /^\s*theme:\s*['"]/) }, { mode });
-    site.explain(STORE);
+    site.note('mode', { file, line: site.old[file].split('\n').findIndex((line) => line.includes(code.trim())) + 1 }, { mode });
   }
+  if (stored) site.explain(STORE);
   const menu = site.changedText(MENU);
   if (menu === undefined) return;
   if (!menu.includes('<ThemeToggle')) {

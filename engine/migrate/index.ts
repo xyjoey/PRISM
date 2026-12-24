@@ -8,7 +8,7 @@ import { dropExamples, splitLanguages } from './languages.ts';
 import { moveLook } from './look.ts';
 import { CONFIG, isContent, isTableList, isText, Migration, tableIn, type TomlData } from './migration.ts';
 import { reportLost, reportNewCheck } from './lost.ts';
-import { reportRest } from './own-code.ts';
+import { KEPT, reportRest } from './own-code.ts';
 import { movePages } from './pages.ts';
 import { movePapers } from './papers.ts';
 import { movePosts } from './posts.ts';
@@ -97,7 +97,7 @@ export function migrate(repository: Record<string, string | Uint8Array>): Migrat
   // Names of files come from the content as well, and none may lead out of the new folder
   const unsafe = Object.keys(site.files).find((path) => safePath(path) !== path);
   if (unsafe) throw new Error(`${unsafe} is no name for a file`);
-  return { files: site.files, publicFiles, report: { from: findRelease(texts), findings: site.findings } };
+  return { files: site.files, publicFiles, report: { from: findRelease(texts), findings: site.findings, keepsCode: Object.keys(site.files).some((path) => path.startsWith(`${KEPT}/`)) } };
 }
 
 /** PRISM 1 showed no such files to visitors, so only pictures and PDFs that a text leads to may go online. */

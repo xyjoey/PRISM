@@ -87,6 +87,7 @@ const texts = {
   'rest-page': { kind: 'todo', en: 'Pages that you wrote as code. If one had texts of its own, put them into a file in content/ and add a page for it.', zh: '以代码编写的页面。如包含文字内容，请写入 content/ 中的文件，并添加对应的页面。' },
   'rest-component': { kind: 'todo', en: 'Components of your own. A section, or HTML in a section of the type "embed", may do the same.', zh: '自定义组件。可尝试使用区块，或 "embed" 类型区块中的 HTML 代替。' },
   'rest-code': { kind: 'todo', en: 'Other changes to the code of PRISM.', zh: '对 PRISM 代码的其他改动。' },
+  'replaced': { kind: 'look', en: 'PRISM 2 does the work of these files of your own now ({count}): {files}.', zh: '以下 {count} 个自定义文件的功能已由 PRISM 2 实现：{files}。' },
   'no-effect': { kind: 'done', en: 'Other files that you changed ({count}) are not needed in PRISM 2: {files}.', zh: '另有 {count} 个修改过的文件，PRISM 2 不再需要：{files}。' },
   'other-files': { kind: 'todo', en: 'These files are not part of the website and were left in the old folder: {files}.', zh: '以下文件不属于网站内容，保留在旧文件夹中：{files}。' },
   'content-files': { kind: 'done', en: 'Pictures and PDFs that your texts lead to are in public/ now, where visitors can open them.', zh: '文字中引用的图片和 PDF 已移至 public/，访客可以访问。' },

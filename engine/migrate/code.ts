@@ -5,6 +5,8 @@ export interface Element {
   tag: string;
   attributes: Record<string, Code>;
   children: (string | Code | Element)[];
+  /** Positions of its own words, one for each line that has some */
+  words: number[];
   start: number;
   end: number;
 }
@@ -81,7 +83,7 @@ function codeEnd(text: string, at: number, closing: string): number {
 
 function readElement(text: string, start: number): Element {
   const [, tag] = /^<([A-Za-z][\w.:-]*)?/.exec(text.slice(start, start + 100))!;
-  const element: Element = { tag: tag ?? '', attributes: {}, children: [], start, end: start };
+  const element: Element = { tag: tag ?? '', attributes: {}, children: [], words: [], start, end: start };
   let at = start + 1 + (tag?.length ?? 0);
 
   for (;;) {
@@ -124,6 +126,7 @@ function readElement(text: string, start: number): Element {
     } else {
       const [words] = /^[^<{]+/.exec(text.slice(at))!;
       element.children.push(words);
+      for (const { index } of words.matchAll(/\p{L}.*/gu)) element.words.push(at + index);
       at += words.length;
     }
   }
@@ -157,6 +160,38 @@ export function* walkElements(text: string, elements: Element['children'] = elem
     yield element;
     yield* walkElements(text, element.children);
   }
+}
+
+/** Positions of everything that the elements of a file say to visitors. */
+export function wordsIn(text: string): number[] {
+  const inCode = (child: Element['children'][number]) => {
+    const value = typeof child === 'object' && 'code' in child && evaluate(child.code);
+    return typeof value === 'string' && /\p{L}/u.test(value) ? [(child as Code).start] : [];
+  };
+  return [...walkElements(text)].flatMap(({ words, children }) => [...words, ...children.flatMap(inCode)]);
+}
+
+/** The words in an element, such as those of a link. */
+export function textOf({ children }: Element): string {
+  const words = children.map((child) => {
+    if (typeof child === 'string') return child;
+    const value = 'code' in child ? evaluate(child.code) : new View(child, {});
+    return value instanceof View ? textOf(value.element) : typeof value === 'string' ? value : '';
+  });
+  return words.join(' ').replace(/\s+/g, ' ').trim();
+}
+
+/** Start and end of the brackets { } around a position. */
+export function tableAround(text: string, position: number): { start: number; end: number } | undefined {
+  for (let start = text.lastIndexOf('{', position); start >= 0; start = start === 0 ? -1 : text.lastIndexOf('{', start - 1)) {
+    try {
+      const end = codeEnd(text, start + 1, '}');
+      if (end > position) return { start, end };
+    } catch (error) {
+      if (!(error instanceof Unreadable)) throw error;
+    }
+  }
+  return undefined;
 }
 
 const isTable = (value: Value): value is { [key: string]: Value } => typeof value === 'object' && value !== null && !Array.isArray(value) && !(value instanceof View);
