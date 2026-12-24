@@ -135,7 +135,7 @@ export function ProblemsPanel() {
                 const paper = issue.entry ? paperAt(readPapers(files.texts[issue.file]), issue) : undefined;
                 if (paper) goTo({ file: issue.file, paper: paper.index });
                 // Without a form for it, the file itself has to be corrected
-                else if (/^(toml|bib|byte|unused)-/.test(issue.code)) setSource(issue.file);
+                else if (/^(toml|bib|byte|unused|default)-/.test(issue.code)) setSource(issue.file);
                 else goTo({ file: issue.file, path: issue.path, line: issue.line && issue.line - 1 });
               }}
             >
