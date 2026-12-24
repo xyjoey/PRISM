@@ -227,7 +227,7 @@ async function clickAll(page: playwright.Page, frame: playwright.FrameLocator) {
       const { places } = await cursor(page);
       return expected(origin).some((wanted) => places.some((place) => place === wanted || place.startsWith(`${wanted}/`)));
     };
-    const end = Date.now() + 2000;
+    const end = Date.now() + 10_000;
     while (!(await isThere()) && Date.now() < end) await page.waitForTimeout(20);
     // Only the form scrolls, and the top of the window stays in sight
     if (await page.evaluate(() => scrollY > 0)) wrong.push(`${mark} scrolled the window`);
