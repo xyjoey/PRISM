@@ -50,11 +50,14 @@ function npmInstall(folder: string) {
   return process.platform === 'win32' ? run('cmd.exe', ['/d', '/s', '/c', 'npm', ...args], folder) : run('npm', args, folder);
 }
 
+/** Scripts, and names such as 论文.md: git and GitHub only pack files with this mark in a way that a Mac can unpack. */
+const isExecutable = (file: string) => /\.sh$|[^\0-\x7f]/.test(file);
+
 /** Builds the website with the new version in a folder of its own, before anything in the project changes. */
 function prepare(root: string, next: string, { write, remove, needsInstall, to }: Plan) {
   for (const [file, bytes] of Object.entries(write)) {
     fs.mkdirSync(path.dirname(path.join(next, file)), { recursive: true });
-    fs.writeFileSync(path.join(next, file), bytes);
+    fs.writeFileSync(path.join(next, file), bytes, { mode: isExecutable(file) ? 0o777 : 0o666 });
   }
   // Whatever else is there can be needed too, such as data for a component or a script that package.json names
   for (const { name, isFolder } of listTop(root)) {

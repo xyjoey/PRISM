@@ -140,6 +140,7 @@ describe('an upgrade', () => {
     assert.ok(!fs.readdirSync(root).some((name) => /my-changes|\.zip$/.test(name)));
     const changed = git(root, 'status', '--porcelain', '-uall').trim().split('\n').map((line) => line.trim().split(' ').at(-1)!);
     assert.deepEqual(changed.filter((file) => !/^(engine\/|"?docs\/wiki\/|package(-lock)?\.json$|AGENTS\.md$|CHANGELOG\.md$|\.github\/workflows\/(ci|deploy)\.yml$)/.test(file)), []);
+    assert.doesNotMatch(git(root, 'diff', '--summary'), /mode change/, 'pages with a Chinese name may still be run, without which unzip on a Mac stops at them');
   });
 
   test('changes nothing if the new version cannot build the website', async () => {
