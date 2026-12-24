@@ -11,7 +11,7 @@ const apple = "-apple-system, BlinkMacSystemFont, 'Inter Variable', 'Segoe UI', 
 const inter = "'Inter Variable', Inter, var(--han-sans)";
 const geist = "'Geist Variable', Geist, var(--han-sans)";
 const grotesque = "'Helvetica Neue', Helvetica, 'Arial Nova', Arial, 'Nimbus Sans', var(--han-sans)";
-const stix = "'STIX Two Text', var(--han-serif)";
+const stix = "'STIX Two Text', 'STIX Placeholder', var(--han-serif)";
 const atkinson = "'Atkinson Hyperlegible Next', var(--han-sans)";
 
 export const fonts = [
