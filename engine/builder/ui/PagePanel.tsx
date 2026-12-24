@@ -6,7 +6,7 @@ import { aboutSchema, configSchema, pageSchemas, pageTypes, unwrap, type PageTyp
 import { canDuplicate, duplicatePage, duplicateSection } from '../model/duplicate.ts';
 import { newPageAddress, renamePageAddress } from '../model/rename.ts';
 import { addSection, arrangeSections, blogFolder, CONFIG, createPage, HOME, listOf, pagesOf, removePage, removeSection, renamePage, setHidden, textOf, type Page } from '../model/site.ts';
-import { hasFile, moved, readTable } from '../model/toml.ts';
+import { hasFile, isBorrowed, moved, readTable } from '../model/toml.ts';
 import ActionsMenu from './ActionsMenu.tsx';
 import Dialog from './Dialog.tsx';
 import ExamplesNotice from './ExamplesNotice.tsx';
@@ -71,7 +71,7 @@ export default function PagePanel({ page }: { page: Page }) {
   return (
     <>
       {!isBlog && head}
-      {!exists ? <MissingPage page={page} /> : !hasFile(files, file) ? <NotTranslated names={[`${page.name}.toml`]} /> : !isReadable ? <SourceEditor file={file} /> : <PageContent page={page} file={file} head={head} />}
+      {!exists ? <MissingPage page={page} /> : isBorrowed(files, file) || !hasFile(files, file) ? <NotTranslated names={[`${page.name}.toml`]} /> : !isReadable ? <SourceEditor file={file} /> : <PageContent page={page} file={file} head={head} />}
 
       {asking === 'address' && <AddressDialog address={page.name} addressFor={(typed) => newPageAddress(files, page.name, typed)} onSave={changeAddress} onClose={() => setAsking(null)} />}
       {asking === 'delete' && (
@@ -162,6 +162,7 @@ function SectionsEditor({ page, file, schema }: { page: string; file: string; sc
   const sections = listOf(readTable(files, file)?.sections);
   const element = (unwrap(schema) as z.ZodArray<z.ZodType>).element;
   const nameOf = (index: number) => textOf(sections[index].title) || optionName(textOf(sections[index].type), locale);
+  if (isBorrowed(files, file, 'sections')) return <div className="items"><div className="items-head"><h3>{t('sections')}</h3></div><NotTranslated names={[`${page}.toml`]} list="sections" /></div>;
 
   return (
     <div className="items">

@@ -2,7 +2,7 @@ import { readDate } from '../../site/lib/dates.ts';
 import { firstHeading, isOn, listPosts, readPostFile, tagsOf, toSlug } from '../../site/lib/postFiles.ts';
 import { beside, freeName, getFile, nameIn, withFile, withoutFiles, type ProjectFiles } from './project.ts';
 import { blogFolder, textOf, translateFiles, type Language } from './site.ts';
-import { hasFile, readTable, withValue, writeTable, type Data } from './toml.ts';
+import { hasFile, readTable, shownFile, withValue, writeTable, type Data } from './toml.ts';
 import { remembered } from './words.ts';
 
 export interface Post {
@@ -38,8 +38,8 @@ export const openingOf = remembered((text): string => {
 export function postsOf(files: ProjectFiles, folder: string, language: Language): Post[] {
   const posts = listPosts(Object.keys(files.texts), folder).map(({ name, slug }): Post => {
     const original = read(files.texts[`content/${name}`] ?? '');
-    const own = `${language.folder}/${name}`;
-    const file = hasFile(files, own) ? own : hasFile(files, `content/${name}`) ? `content/${name}` : Object.keys(files.texts).find((path) => path.endsWith(`/${name}`))!;
+    const shown = shownFile(files, language.folder, name);
+    const file = hasFile(files, shown) ? shown : Object.keys(files.texts).find((path) => path.endsWith(`/${name}`))!;
     const post = read(files.texts[file]);
     const settings = { ...(original.ok && original.settings), ...(post.ok && { title: undefined, ...post.settings }) };
     const title = textOf(settings.title) || (post.ok && firstHeading(post.body)?.text) || name.replace(/^.*\/(?=.)|\.md$/g, '');

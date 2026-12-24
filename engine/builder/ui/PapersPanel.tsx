@@ -9,7 +9,7 @@ import { namesIn } from '../model/names.ts';
 import { addPapers, appearedIn, authorNames, changePapers, duplicatePaper, fullSection, isSelected, listedPapers, paperAt, plain, readPapers, removePapers, setPaperField, withHomePapers, type Paper } from '../model/papers.ts';
 import { paperAddressesOf, usesOfPapers } from '../model/rename.ts';
 import { renamePage, textOf, type Page } from '../model/site.ts';
-import { hasFile, readTable } from '../model/toml.ts';
+import { readTable, shownFile, shownTable } from '../model/toml.ts';
 import ActionsMenu from './ActionsMenu.tsx';
 import Collection, { type Filter } from './Collection.tsx';
 import { Field, More, Problems, TextInput } from './controls.tsx';
@@ -19,13 +19,11 @@ import HomeLimit from './HomeLimit.tsx';
 import { DeleteDialog, NamesDialog } from './ManageDialogs.tsx';
 import { assetAddress, nameAll, useStudio, useTop } from './studio.ts';
 import PaperForm from './PaperForm.tsx';
-import SchemaForm, { NotTranslated } from './SchemaForm.tsx';
+import SchemaForm from './SchemaForm.tsx';
 
 /** The .bib file of a page. It has no translations unless somebody made one. */
 export function bibFileOf(files: Parameters<typeof readTable>[0], page: string, folder: string): string {
-  const table = readTable(files, `${folder}/${page}.toml`)?.source ? readTable(files, `${folder}/${page}.toml`) : readTable(files, `content/${page}.toml`);
-  const source = textOf(table?.source) || 'publications.bib';
-  return hasFile(files, `${folder}/${source}`) ? `${folder}/${source}` : `content/${source}`;
+  return shownFile(files, folder, textOf(shownTable(files, folder, `${page}.toml`).source) || 'publications.bib');
 }
 
 /** `count` is another one for each paper that is opened. */
@@ -168,7 +166,7 @@ function PaperList({ page, file }: { page: Page; file: string }) {
         <Field label={t('menuName')} htmlFor="menu-name">
           <TextInput id="menu-name" value={page.title} onChange={(title) => edit(t('menuName'), (all) => renamePage(all, page.index, language, title), `menu/${page.index}`)} />
         </Field>
-        {hasFile(files, pageFile) || !hasFile(files, `content/${page.name}.toml`) ? <SchemaForm schema={pageSchemas.publication} file={pageFile} skip={elsewhere} /> : <NotTranslated names={[`${page.name}.toml`]} />}
+        <SchemaForm schema={pageSchemas.publication} file={pageFile} skip={elsewhere} />
       </More>
       {asking?.what === 'badges' && <NamesDialog kind="badge" given={asked.map(({ fields }) => splitBadges(fields.badges))} onChange={setBadge} onClose={() => setAsking(null)} />}
       {asking?.what === 'delete' && (

@@ -273,7 +273,7 @@ const pairs = {
   widthHalf: ['Half', '半宽'],
   addSection: ['Add section', '添加区块'],
   editPapers: ['Go to the papers', '管理论文'],
-  notTranslated: ['There is no {language} version of this page yet. Visitors see it in {main}.', '此页面暂无{language}版，访客看到的是{main}版。'],
+  notTranslated: ['There is no {language} version of this yet. Visitors see it in {main}.', '此内容暂无{language}版，访客看到的是{main}版。'],
   translate: ['Start with a copy of the {main} text', '复制{main}版并开始翻译'],
   translated: ['Translation started', '已创建译文'],
   pageKinds: ['What should the page show?', '选择页面类型'],

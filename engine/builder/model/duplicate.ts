@@ -2,7 +2,7 @@
 import { freeText, versionsOf } from './posts.ts';
 import { beside, getFile, withFile, type ProjectFiles } from './project.ts';
 import { findSection, HOME, languagesOf, listOf, listPage, movePage, pageAddress, pagesOf, setHidden, sourcesOf, textOf, type Named, type Page } from './site.ts';
-import { arrangeList, hasFile, readTable, setValue, writeTable, type Data } from './toml.ts';
+import { arrangeList, hasFile, isBorrowed, readTable, setValue, writeTable, type Data } from './toml.ts';
 
 /** Copies a text of the content in all languages, except for folders where nothing would use it. Papers are not copied, because they would be there twice. */
 function copySource(files: ProjectFiles, source: string, without: string[] = []): { files: ProjectFiles; source: string } {
@@ -25,7 +25,7 @@ export function duplicateSection(files: ProjectFiles, page: string, folder: stri
   while (ids.has(`${base}-${number}`)) number++;
 
   const placeIn = (file: string) => findSection(own, listOf(readTable(files, file)?.sections), index);
-  const without = pageFiles.filter((file) => placeIn(file) < 0).map((file) => file.slice(0, file.indexOf('/')));
+  const without = pageFiles.filter((file) => placeIn(file) < 0 && !isBorrowed(files, file, 'sections')).map((file) => file.slice(0, file.indexOf('/')));
   const copied = textOf(source) && own[index].type !== 'posts' ? copySource(files, textOf(source), without) : { files, source: textOf(source) };
   return pageFiles.filter((file) => placeIn(file) >= 0).reduce((all, file) => {
     const sections = listOf(readTable(all, file)?.sections);

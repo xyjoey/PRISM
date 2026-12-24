@@ -1,10 +1,11 @@
 import type { NewBibEntry } from '../../edit/index.ts';
-import { templateTexts, translatedConfigSchema } from '../../schema/index.ts';
+import { isShared, templateTexts } from '../../schema/index.ts';
+import { isBlank, withOriginal } from '../../site/lib/translation.ts';
 import example from './example.json' with { type: 'json' };
 import { freePath, withFile, withoutFiles, type Asset, type ProjectFiles } from './project.ts';
 import { addPapers, plain, readPapers, removePapers, withHomePapers } from './papers.ts';
 import { addPage, CONFIG, HOME, languageNames, listOf, pagesOf, languagesOf, removePage, tableOf, textOf, usualPages } from './site.ts';
-import { arrangeList, hasFile, readTable, withValue, writeTable, type Data } from './toml.ts';
+import { arrangeList, hasFile, isBorrowed, readTable, withValue, writeTable, type Data } from './toml.ts';
 
 /**
  * What the example website of this version holds, to tell it from the work of the user: a print of each text, the size of
@@ -113,19 +114,16 @@ function makeMain(files: ProjectFiles, code: string, former: string): ProjectFil
     const name = path.slice(path.indexOf('/') + 1);
     const [original, translation] = [`content/${name}`, `content_${code}/${name}`];
     if (path === original && hasFile(files, translation)) next = withFile(next, `content_${former}/${name}`, text);
-    if (path !== translation) continue;
+    if (path !== translation || isBorrowed(files, path)) continue;
 
     const [base, own] = [readTable(files, original), readTable(files, translation)];
     if (!path.endsWith('.toml') || !hasFile(files, original) || !base || !own) {
       next = withFile(next, original, text);
       continue;
     }
-    const merged = Object.entries(own).map(([key, value]) => {
-      // A translated badge has its new text only, and the colour is with the first one
-      if (key === 'badges') return [key, listOf(value).map((badge) => ({ ...listOf(base[key]).find(({ name: other }) => other === badge.name), ...badge }))];
-      return [key, Array.isArray(value) || typeof value !== 'object' ? value : { ...tableOf(base[key]), ...value }];
-    });
-    next = writeTable(next, original, { ...base, ...Object.fromEntries(merged) });
+    // A translated badge has its new text only, and the colour is with the first one
+    const badges = listOf(own.badges).map((badge) => ({ ...listOf(base.badges).find(({ name: other }) => other === badge.name), ...badge }));
+    next = writeTable(next, original, withOriginal(base, { ...own, ...(own.badges !== undefined && { badges }) }));
   }
   return next;
 }
@@ -165,20 +163,22 @@ export function startClean(files: ProjectFiles, { names, aliases = [], position 
   }
   for (const path of Object.keys(next.texts)) {
     const [folder, name] = [path.slice(0, path.indexOf('/')), path.slice(path.indexOf('/') + 1)];
-    const code = folder === 'content' ? main : folder.slice('content_'.length);
-    if (name === 'bio.md') next = withFile(next, path, bio[code] ? `${bio[code].trim()}\n` : '');
-    else if (name === 'publications.bib') next = withFile(next, path, '');
-    else if (name === 'collaborators.toml') next = writeTable(next, path, {});
-    else if (name === 'news.toml' && pages.includes('news')) next = writeTable(next, path, {});
+    const isMain = folder === 'content';
+    const code = isMain ? main : folder.slice('content_'.length);
+    if (name === 'bio.md') next = withFile(next, path, bio[code] ? `${bio[code].trim()}\n` : isMain ? '' : undefined);
+    else if (isMain && name === 'publications.bib') next = withFile(next, path, '');
+    else if (isMain && (name === 'collaborators.toml' || (name === 'news.toml' && pages.includes('news')))) next = writeTable(next, path, {});
     else if (name === `${HOME}.toml`) {
       const about = readTable(next, path) ?? {};
       const own = interests[code]?.length ? interests[code] : undefined;
-      next = writeTable(next, path, { ...withValue(about, ['profile', 'research_interests'], own), sections: homeSections(listOf(about.sections), pages) });
+      const home = { ...withValue(about, ['profile', 'research_interests'], own), sections: homeSections(listOf(about.sections), pages) };
+      next = writeTable(next, path, isMain ? home : Object.fromEntries(Object.entries(home).filter(([, value]) => !isBlank(value))));
     } else if (name === 'config.toml' && path !== CONFIG) {
       // The former main language had all settings, and most of them exist only once
-      const config = Object.fromEntries(Object.entries(readTable(next, path) ?? {}).filter(([part]) => part in translatedConfigSchema.shape));
+      const config = Object.fromEntries(Object.entries(readTable(next, path) ?? {}).filter(([part]) => !isShared([part])));
+      const site = Object.fromEntries(Object.entries(tableOf(config.site)).filter(([field]) => !isShared(['site', field])));
       const author = { ...(names[code] && { name: names[code] }), ...(position[code] && { title: position[code] }), ...(institution[code] && { institution: institution[code] }) };
-      next = writeTable(next, path, { ...config, site: { ...tableOf(config.site), ...(names[code] && { title: names[code] }) }, author: { ...tableOf(config.author), ...author } });
+      next = writeTable(next, path, { ...config, site: { ...site, ...(names[code] && { title: names[code] }) }, author: { ...tableOf(config.author), ...author } });
     } else if ((isWritten(path) && name !== `${PAPERS}.toml`) || isExampleText(files, next, path)) next = withFile(next, path, undefined);
   }
 

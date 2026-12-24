@@ -1,12 +1,11 @@
 // Where things are edited: the way from a part of a page to its field, and back.
-import { translatedConfigSchema } from '../../schema/config.ts';
 import type { Path } from '../../schema/index.ts';
 import type { Origin } from '../../site/lib/origin.ts';
 import { readPapers, venueFieldOf, venueOfKind, type Paper } from './papers.ts';
 import { postOn } from './posts.ts';
 import { nameIn, type ProjectFiles } from './project.ts';
-import { CONFIG, listOf, tableOf, textOf, type Language } from './site.ts';
-import { hasFile, readTable } from './toml.ts';
+import { fileOfSetting, sourcesOf, type Language } from './site.ts';
+import { hasFile, isEmpty, shownFile, shownTable } from './toml.ts';
 
 /** Something that can be edited: a field of a TOML file or a post, a field of a paper, or a line of a text. */
 export interface Place {
@@ -48,7 +47,8 @@ function paperField({ fields, type, venue: shownVenue, year }: Paper, field: str
 /** Where something on a page is edited, in the language on display. */
 export function placeOf(files: ProjectFiles, { folder }: Pick<Language, 'folder'>, [name, ...path]: Origin, at: Pick<Place, 'line' | 'word' | 'before'> = {}): Place {
   const own = `${folder}/${name}`;
-  const file = hasFile(files, own) ? own : `content/${name}`;
+  // The entries of a list without a translation are edited where they are. Other fields have a place in the translation already.
+  const file = shownFile(files, folder, name, typeof path[1] === 'number' ? String(path[0]) : undefined);
 
   if (name.endsWith('.bib')) {
     const [key, place = 0, part = 'title', index] = path;
@@ -58,11 +58,9 @@ export function placeOf(files: ProjectFiles, { folder }: Pick<Language, 'folder'
     const field = paperField(paper, String(part), at.word);
     return { file, paper: paper.index, field: field === 'author' && index !== undefined ? `author/${index}` : field, ...at };
   }
-  // Some settings exist only once
-  if (name === nameIn(CONFIG)) return { file: Object.hasOwn(translatedConfigSchema.shape, path[0]) ? file : CONFIG, path, ...at };
-  // The form of a post offers a translation if there is none yet
-  if (name.endsWith('.md')) return { file: name.includes('/') ? own : file, ...(path.length > 0 && { path }), ...at };
-  return { file, path, ...at };
+  // The form of a post offers a translation if there is none yet, and a text that nobody has written yet can start in any language
+  if (name.endsWith('.md')) return { file: name.includes('/') || isEmpty(files, file) ? own : file, ...(path.length > 0 && { path }), ...at };
+  return { file: fileOfSetting(file, path), path, ...at };
 }
 
 /** The same place in the words of the website. */
@@ -77,14 +75,11 @@ export function originOf(files: ProjectFiles, { file, path = [], paper, field }:
 /** The files with the texts of a page */
 export const textsOn = (files: ProjectFiles, page: string, language: Language): Array<{ file: string; isPost: boolean }> => {
   const post = postOn(files, page);
-  const file = post && [`${language.folder}/${post}`, `content/${post}`].find((path) => hasFile(files, path));
-  return file ? [{ file, isPost: true }] : textFilesOf(files, page, language).map((name) => ({ file: name, isPost: false }));
+  const file = post && shownFile(files, language.folder, post);
+  return file && hasFile(files, file) ? [{ file, isPost: true }] : textFilesOf(files, page, language).map((name) => ({ file: name, isPost: false }));
 };
 
 function textFilesOf(files: ProjectFiles, page: string, { folder }: Language): string[] {
-  const find = (name: string) => [`${folder}/${name}`, `content/${name}`].find((file) => hasFile(files, file));
-  const pageFile = find(`${page}.toml`);
-  const table = pageFile ? readTable(files, pageFile) : null;
-  const sources = [table, ...listOf(tableOf(table).sections)].map((part) => textOf(part?.source)).filter((source) => source.endsWith('.md'));
-  return [...new Set(sources)].flatMap((source) => find(source) ?? []);
+  const sources = sourcesOf(shownTable(files, folder, `${page}.toml`)).filter((source) => source.endsWith('.md'));
+  return [...new Set(sources)].map((source) => shownFile(files, folder, source)).filter((file) => hasFile(files, file));
 }

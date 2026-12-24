@@ -9,6 +9,7 @@ import { addMenuLink, addPage, CONFIG, languagesOf, listOf, pagesOf, tableOf } f
 import { examplesIn, isTemplate, isUntouched, ownSettings, printOf, removeExamples, startClean, type Example } from '../../engine/builder/model/starter.ts';
 import { readTable, setValue } from '../../engine/builder/model/toml.ts';
 import { templateTexts } from '../../engine/schema/index.ts';
+import { drawSite } from '../writing/site.ts';
 import { example, problemsIn, readTemplate } from './files.ts';
 
 const template = readTemplate();
@@ -128,6 +129,21 @@ describe('starting a website', () => {
     assert.deepEqual(readPapers(files.texts[BIB]).filter(({ fields }) => fields.selected).map(({ fields }) => fields.year), ['2021', '2024', '2023']);
   });
 
+  test('shows what has only one language in both', () => {
+    const files = startClean(template, { names: { en: 'Xiaoyu Lin', zh: '林小雨' }, bio: { en: 'I study tides.' }, interests: { en: ['Harbours'] }, pages: ['publications', 'news', 'cv', 'awards'] });
+    assert.deepEqual(Object.keys(files.texts).filter((file) => file.startsWith('content_zh/')).sort(), ['about', 'awards', 'config', 'cv', 'publications'].map((name) => `content_zh/${name}.toml`));
+    assert.doesNotMatch(files.texts['content_zh/about.toml'], /profile/);
+    const texts = { ...files.texts, 'content/news.toml': '[[news]]\ncontent = "A new tide gauge"\n' };
+    const chinese = drawSite(texts).pages['zh/index.html'].split('<script id="prism-data"')[0];
+    for (const text of ['I study tides.', 'Harbours', 'A new tide gauge', '林小雨']) assert.ok(chinese.includes(text), text);
+  });
+
+  test('keeps the address and the icon in one place when the main language changes', () => {
+    const files = startClean(setValue(template, CONFIG, ['site', 'url'], 'https://lin.example'), { names: { zh: '林小雨', en: 'Xiaoyu Lin' } });
+    assert.deepEqual(['content', 'content_en'].map((folder) => tableOf(readTable(files, `${folder}/config.toml`)!.site).url), ['https://lin.example', undefined]);
+    assert.deepEqual(problemsIn(files), []);
+  });
+
   for (const [names, own] of [[{ en: 'Xiaoyu Lin', zh: '' }, undefined], [{ en: '', zh: '林小雨' }, '林小雨']] as Array<[Record<string, string>, string | undefined]>) {
     test(`needs only one name for two languages, such as ${names.en || names.zh}`, () => {
       const files = startClean(template, { names });
@@ -171,4 +187,10 @@ test('hints are only in the copy for the preview', () => {
   const shown = withHints(files, languagesOf(files));
   assert.ok(Object.values(shown).some((text) => text.includes(HINT_MARK)));
   assert.ok(!Object.values(files.texts).some((text) => text.includes(HINT_MARK)));
+
+  const both = startClean(template, { names: { en: 'Ada', zh: '阿达' } });
+  assert.match(withHints(both, languagesOf(both))['content_zh/bio.md'], /简介/);
+  // The text of the main language says more than a hint
+  const written = withFile(both, 'content/bio.md', 'I study tides.');
+  assert.equal(withHints(written, languagesOf(written))['content_zh/bio.md'], undefined);
 });
