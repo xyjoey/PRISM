@@ -188,8 +188,6 @@ describe('in a folder', () => {
   test('the search of a long blog works in the preview, also after a change', async () => {
     const site = copyTemplate();
     for (let number = 10; number < 30; number++) write(site, `content/blog/week-${number}.md`, `---\ntitle: Week ${number}\ndate: 2025-01-${number}\n---\n\nText.\n`);
-    write(site, 'content/blog.toml', 'type = "blog"\ntitle = "Blog"\n');
-    write(site, 'content/config.toml', `${read(site, 'content/config.toml')}\n[[navigation]]\ntitle = "Blog"\ntype = "page"\ntarget = "blog"\nhref = "/blog"\n`);
     const other = await serveBuilder({ root: site, app, port: 0 });
     try {
       await visit(other.url, async (page) => {

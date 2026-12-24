@@ -4,6 +4,7 @@ date: 2026-06-18
 updated: 2026-09-02
 description: Euler and RK2 blow up at every step size, RK3 and RK4 only above a limit. One number, $E_{\mathrm{max}}\Delta t/\hbar$, tells you where it is.
 tags: [Numerics, Quantum mechanics]
+papers: [liu2024stability]
 ---
 
 Take a wave packet, a grid and the Runge–Kutta method that you used in your first programming course. For a while, everything looks fine. Then the screen fills with `nan`. Every year, some students in my exercise class find this out by themselves, so here is what happens and how to choose a time step that works.

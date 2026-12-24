@@ -3,6 +3,7 @@ title: An Ising model in your browser
 date: 2026-11-08
 description: The simulation on my projects page is a few lines of JavaScript. This is how it works, and what to try with it.
 tags: [Monte Carlo, Statistical mechanics]
+papers: [liu2026gradient, brown2023monte]
 cover: /gallery/ising-critical.webp
 badges: [Tutorial]
 links:

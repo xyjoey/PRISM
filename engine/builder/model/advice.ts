@@ -26,6 +26,10 @@ const texts: Partial<Record<IssueCode, Record<Locale, string>>> = {
     en: 'This post has no date, so it comes last.',
     zh: '文章没有日期，将排在最后。',
   },
+  'post-paper': {
+    en: 'No paper has the citation key “{key}”, so the post shows none. Correct the key, or take it out.',
+    zh: '没有引用键为“{key}”的论文，因此文章中不会显示。请改正或移除。',
+  },
   'section-no-blog': {
     en: 'This section does not appear, because the website has no blog. Add a page for the blog, or delete the section.',
     zh: '网站中没有博客，因此不会显示此区块。请添加博客页面，或删除此区块。',
