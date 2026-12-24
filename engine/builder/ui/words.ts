@@ -510,7 +510,7 @@ export const translator = (locale: Locale): Translate => (key, values = {}) =>
 
 export const isWord = (key: string): key is WordKey => Object.hasOwn(pairs, key);
 
-/** Names for the values that a field can have. Others are shown as they are. */
+/** Names for the values that a field can have, by the value alone or with the name of the field. Others are shown as they are. */
 const options: Record<string, [string, string]> = {
   markdown: ['Text', '文字'],
   publications: ['Papers', '论文'],
@@ -574,9 +574,38 @@ const options: Record<string, [string, string]> = {
   grey: ['Grey', '灰底'],
   underline: ['Underline', '下划线'],
   misc: ['Preprint or other', '预印本或其他'],
+  online: ['Web page', '网页'],
+  workshop: ['Workshop paper', '研讨会论文'],
+  inbook: ['Book chapter', '书籍章节'],
+  booklet: ['Booklet', '小册子'],
+  mvbook: ['Book in several volumes', '多卷本书籍'],
+  collection: ['Edited book', '编著书籍'],
+  proceedings: ['Conference proceedings', '会议论文集'],
+  manual: ['Manual', '手册'],
+  journal: ['Journal article', '期刊论文'],
+  preprint: ['Preprint', '预印本'],
+  'book-chapter': ['Book chapter', '书籍章节'],
+  'technical-report': ['Report', '技术报告'],
+  other: ['Other', '其他'],
+  newest: ['Newest first', '从新到旧'],
+  oldest: ['Oldest first', '从旧到新'],
+  file: ['As in the .bib file', '按 .bib 文件中的顺序'],
+  year: ['Year', '年份'],
+  type: ['Type', '类型'],
+  search: ['Search', '搜索'],
+  keywords: ['Keywords', '关键词'],
+  up: ['1, 2, 3 …', '从 1 递增'],
+  down: ['… 3, 2, 1', '递减至 1'],
+  crop: ['Cropped to a wide frame', '裁剪为横图'],
+  whole: ['Whole picture', '显示完整图片'],
+  'previews/square': ['Cropped to a square', '裁剪为方图'],
+  'previews/none': ['Hidden', '不显示'],
+  'layout/list': ['List', '列表'],
+  'layout/years': ['By year', '按年份分组'],
 };
 
-export const optionName = (value: string, locale: Locale) => options[value]?.[locale === 'zh' ? 1 : 0] ?? value;
+/** What a value means, which can depend on its field */
+export const optionName = (value: string, locale: Locale, field = '') => (options[`${field}/${value}`] ?? options[value])?.[locale === 'zh' ? 1 : 0] ?? value;
 
 /** A language in a sentence, such as "德文". In lists, each language has the name that it gives itself. */
 export function languageIn({ code, name }: { code: string; name: string }, locale: Locale): string {
