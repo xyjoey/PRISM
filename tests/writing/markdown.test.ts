@@ -14,6 +14,15 @@ describe('bold and italics', () => {
   });
 });
 
+test('a line break between Chinese or Japanese letters is no space', () => {
+  assert.equal(draw('第一行，\n第二行 **重点**\n**其他**\n“引用”'), '<p>第一行，第二行 <strong>重点</strong><strong>其他</strong>“引用”</p>');
+  assert.equal(draw('> 一句话，\n> 分成两行'), '<blockquote>\n<p>一句话，分成两行</p>\n</blockquote>');
+  assert.equal(draw('日本語\r\nです'), '<p>日本語です</p>');
+  // Others need it
+  for (const text of ['English\nwords', '中文\nEnglish', 'English\n中文', '한국어\n문장', '见 $x$\n中文']) assert.match(draw(text).replace(/<span class="katex">.*<\/span>/, ''), /\n/, text);
+  assert.match(draw('第一行  \n第二行'), /第一行<br>\n?第二行/);
+});
+
 describe('links', () => {
   test('lead to pages in the same tab, to files and other sites in a new one', () => {
     assert.equal(draw('[a](/publications?x=1#y)'), '<p><a href="../publications/?x=1#y">a</a></p>');
