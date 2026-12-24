@@ -64,7 +64,9 @@ export function loadPaperButtons(pages: string[], locale?: string): PaperButton[
     [getTomlContent<BasePageConfig>(`${page}.toml`, language, { optional: true })?.buttons ?? []].flat();
 
   for (const page of pages) {
-    for (const { field: name = '', label, icon } of [...read(page), ...(locale ? read(page, locale) : [])]) {
+    const own = read(page, locale);
+    // A translation that has none, with `false`, has none of the original either
+    for (const { field: name = '', label, icon } of own.length > 0 ? [...read(page), ...own] : []) {
       const field = String(name).trim().toLowerCase();
       if (TAKEN_FIELDS.has(field)) {
         warnOnce(`${page}.toml: "${name}" already means something else in a .bib file, so it cannot be a button. Please choose another name for the field.`);

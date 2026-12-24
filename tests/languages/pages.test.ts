@@ -163,6 +163,22 @@ describe('what is empty in a translation is not translated yet', () => {
     assert.deepEqual(['b', 'c'].map((name) => mainOf(pages[`zh/notes/${name}/index.html`]).includes('Steam')), [false, true]);
   });
 
+  test('also in the text and colour of buttons and badges', () => {
+    const files = {
+      'content/cv.toml': 'type = "publication"\ntitle = "CV"\nsource = "a.bib"\n[[buttons]]\nfield = "poster"\nlabel = "Poster"\n[[badges]]\nname = "Oral"\ncolor = "green"\n',
+      'content/a.bib': '@misc{a, title={A}, year={2020}, code={https://example.org/a}, poster={a.pdf}, badges={Oral, Demo}}',
+      'content/config.toml': `${config}[[badges]]\nname = "Demo"\nlabel = "Shown live"\ncolor = "red"\n`,
+    };
+    const paper = (chinese: Record<string, string>) => {
+      const { links, badges } = dataOf(drawSite({ ...files, ...chinese }).pages['zh/cv/index.html']).props.blocks[0].publications[0];
+      return [links.map(({ label }: { label: string }) => label), badges.map(({ label, color }: { label: string; color: string }) => `${label} ${color}`)];
+    };
+    assert.deepEqual(paper({}), [['代码', 'Poster'], ['Oral green', 'Shown live red']]);
+    assert.deepEqual(paper({ 'content_zh/cv.toml': 'buttons = false\n' }), [['代码'], ['Oral green', 'Shown live red']]);
+    assert.deepEqual(paper({ 'content_zh/cv.toml': 'badges = false\n' }), [['代码', 'Poster'], ['Oral var(--accent)', 'Shown live red']]);
+    assert.deepEqual(paper({ 'content_zh/config.toml': 'badges = false\n' }), [['代码', 'Poster'], ['Oral green', 'Demo var(--accent)']]);
+  });
+
   test('and no filter at all is a choice', () => {
     const list = (filters = '') => ({ 'content/cv.toml': 'type = "publication"\ntitle = "CV"\nsource = "a.bib"\n', 'content/a.bib': '@misc{a, title={A}, year={2020}}\n@misc{b, title={B}, year={2021}}', 'content_zh/cv.toml': `title = "论文"\n${filters}` });
     const filtersIn = (files: Record<string, string>) => dataOf(drawSite(files).pages['zh/cv/index.html']).props.blocks[0].options.filters;
