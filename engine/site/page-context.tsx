@@ -19,7 +19,7 @@ const isFile = (pathname: string) => /\.[^/]+\/?$/.test(pathname);
  * so that the same files work on a domain and in a subfolder. Other URLs are left alone.
  */
 export function toRelative(root: string, href: string): string {
-  if (!href.startsWith('/') || href.startsWith('//')) return href;
+  if (!href?.startsWith('/') || href.startsWith('//')) return href;
 
   const [, pathname, tail] = href.match(/^\/([^?#]*)(.*)$/)!;
   const slash = pathname && !isFile(pathname) && !pathname.endsWith('/') ? '/' : '';
@@ -28,8 +28,8 @@ export function toRelative(root: string, href: string): string {
 }
 
 /** Whether a link leads to a page of this site, and not to a file or another site. */
-export function isPageUrl(url: URL, root: string): boolean {
+export function isPageUrl(url: Pick<URL, 'origin' | 'pathname'>, root: string): boolean {
   const siteRoot = new URL(root, window.location.href);
 
-  return url.origin === siteRoot.origin && url.pathname.startsWith(siteRoot.pathname) && !isFile(url.pathname);
+  return url.origin === siteRoot.origin && url.pathname.startsWith(siteRoot.pathname) && url.pathname.endsWith('/') && !isFile(url.pathname);
 }

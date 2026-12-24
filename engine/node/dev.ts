@@ -1,0 +1,116 @@
+// Preview while editing: draws each page from the current files and reloads it when they change.
+import path from 'node:path';
+import react from '@vitejs/plugin-react';
+import { createServer, type ViteDevServer } from 'vite';
+import type { Issue } from '../schema/index.ts';
+import { runCheck, type CheckResult } from './check.ts';
+import { isUserFile, readContent } from './content.ts';
+import { readAddress, redirect, sendStatic } from './serve.ts';
+import { DEV_BASE, devServer } from './vite-config.ts';
+
+const reloadScripts =
+  `<script type="module">${react.preambleCode.replace('__BASE__', DEV_BASE)}</script>` +
+  `<script type="module" src="${DEV_BASE}@vite/client"></script>`;
+
+// The styles are a link and not only an import of the script, so that no page shows without them
+const assets = {
+  scripts: [`${DEV_BASE.slice(1)}engine/site/client.tsx`],
+  styles: [`${DEV_BASE.slice(1)}src/app/globals.css`],
+};
+
+const problemStyles =
+  'body{margin:0;font:16px/1.6 system-ui,sans-serif;color:#1e293b;background:#f8fafc}' +
+  'main{max-width:46rem;margin:10vh auto;padding:0 1.5rem}h1{font-size:1.5rem}' +
+  'section{margin:1rem 0;padding:.75rem 1.25rem;background:#fff;border:1px solid #e2e8f0;border-left:4px solid #ef4444;border-radius:6px}' +
+  'h2,section p{margin:0;font-size:1rem;overflow-wrap:anywhere}';
+
+const escapeHtml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+function problemPage(root: string): string {
+  const { issues } = JSON.parse(runCheck({ root, format: 'json' }).text) as { issues: Array<Issue & { message: string }> };
+  const errors = issues
+    .filter(({ severity }) => severity === 'error')
+    .map(({ file, line, message }) => `<section><h2>${escapeHtml(file)}${line ? `, line ${line}` : ''}</h2><p>${escapeHtml(message)}</p></section>`);
+
+  return (
+    '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>' +
+    `<title>Problem in the content</title><style>${problemStyles}</style></head><body><main>` +
+    `<h1>There is a problem in your content</h1>${errors.join('')}` +
+    '<p>Correct the file and save it. This page then updates by itself.</p></main></body></html>'
+  );
+}
+
+function connect(server: ViteDevServer, root: string) {
+  let last: CheckResult | undefined;
+  const check = () => {
+    try {
+      const result = runCheck({ root });
+      // Hints alone are only worth a look at the start
+      const isNews = !last || result.errors + result.warnings + last.errors + last.warnings > 0;
+      if (isNews && result.text !== last?.text) console.log(result.text);
+      last = result;
+    } catch (error) {
+      // A file can disappear while it is read, and then the next change starts another check
+      console.error(error);
+    }
+  };
+  check();
+
+  // The last page could not be drawn, for example because of a mistake in a component
+  let failed = false;
+  let timer: NodeJS.Timeout | undefined;
+
+  server.watcher.add(root);
+  server.watcher.on('all', (_event, file) => {
+    if (!isUserFile(root, file) && !failed) return;
+
+    // Editors and git touch several files at once
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      check();
+      server.ws.send({ type: 'full-reload' });
+    }, 50);
+  });
+
+  server.middlewares.use(async (request, response, next) => {
+    const target = readAddress(request);
+    if (!target || target.address.startsWith(DEV_BASE)) return next();
+
+    const { address, withSlash } = target;
+    const name = address.slice(1);
+    const sendPublicFile = () => sendStatic(request, response, path.join(root, 'public'), name, withSlash);
+    const sendPage = (status: number, html: string) => {
+      response.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+      response.end(html.replace('<head>', (tag) => tag + reloadScripts));
+    };
+
+    // Pages come first, as in the finished website, but a picture needs no page to be drawn
+    const isPage = address.endsWith('/') || ['', '.html'].includes(path.posix.extname(address));
+    if (!isPage && sendPublicFile()) return;
+
+    try {
+      if (last?.errors) return sendPage(500, problemPage(root));
+
+      const { generate } = (await server.ssrLoadModule('/engine/site/render.tsx')) as typeof import('../site/render.tsx');
+      const pages = generate(readContent(root), assets);
+      failed = false;
+
+      const page = pages[address.endsWith('/') ? `${name}index.html` : name];
+      if (page) sendPage(200, page);
+      else if (pages[`${name}/index.html`]) redirect(response, withSlash);
+      else if (!sendPublicFile()) sendPage(404, pages['404.html']);
+    } catch (error) {
+      failed = true;
+      server.ssrFixStacktrace(error as Error);
+      next(error);
+    }
+  });
+}
+
+export async function startDevServer({ root, port }: { root: string; port: number }): Promise<{ url: string; close: () => Promise<void> }> {
+  const plugin = { name: 'prism', configureServer: (server: ViteDevServer) => connect(server, root) };
+  const server = await createServer(devServer(plugin, port));
+  await server.listen();
+
+  return { url: new URL('/', server.resolvedUrls!.local[0]).href, close: () => server.close() };
+}

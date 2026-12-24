@@ -1,4 +1,5 @@
-@import "tailwindcss";
+@import "tailwindcss" source("../");
+@source "../../engine/site";
 
 /* Gelasio is metric-compatible with Georgia. It is only downloaded on systems without Georgia. */
 @font-face {

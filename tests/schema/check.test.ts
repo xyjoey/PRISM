@@ -1,0 +1,164 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { after, describe, test } from 'node:test';
+import { z } from 'zod';
+import { runCheck, type CheckFormat } from '../../engine/node/check.ts';
+import { isClearDate } from '../../engine/schema/check-fields.ts';
+import { closest } from '../../engine/schema/closest.ts';
+import { aboutSchema, checkContent, configSchema, entrySchema, fieldMeta, newsSchema, pageSchemas, translatedConfigSchema, unwrap } from '../../engine/schema/index.ts';
+import { rules } from '../../engine/schema/rules.ts';
+import { edit, files, publicFiles, withFile, without } from './example-site.ts';
+
+const repository = path.resolve(import.meta.dirname, '../..');
+const codes = (...parameters: Parameters<typeof checkContent>) => checkContent(...parameters).map(({ code }) => code);
+
+test('the content of this repository has no errors and no warnings', () => {
+  const { text, errors, warnings } = runCheck({ root: repository });
+  assert.deepEqual([errors, warnings], [0, 0], text);
+});
+
+describe('checkContent', () => {
+  test('takes files from content/ where a translation has none', () => {
+    const translated = { ...edit('content/bio.md', '(/slides.pdf)', '(/gone.pdf)'), 'content_zh/cv.md': files['content/cv.md'] };
+    assert.deepEqual(codes(without('content_zh/bio.md'), { publicFiles }), []);
+    assert.deepEqual(codes(translated, { publicFiles }), ['public-missing']);
+  });
+
+  test('checks translated files like the others', () => {
+    const site = { ...withFile('content_zh/awards.toml', 'type = "card"\ntitle = "奖项"\n[[items]]\ntitle = "奖"\ntgas = ["a"]\n'), 'content_zh/publications.bib': '@article{a,}' };
+    assert.deepEqual(
+      checkContent(site, { publicFiles }).map(({ file, line, code }) => [file, line, code]),
+      [['content_zh/publications.bib', 1, 'bib-empty'], ['content_zh/awards.toml', 5, 'misspelt-field']],
+    );
+  });
+
+  test('says nothing about files in public/ when it does not know them', () => {
+    assert.deepEqual(codes(edit('content/config.toml', '/ada.jpg', '/gone.jpg')), []);
+    assert.deepEqual(codes(edit('content/config.toml', '/ada.jpg', '/gone.jpg'), { publicFiles }), ['public-missing']);
+  });
+
+  test('reports a file once, however often it is used', () => {
+    const site = { ...edit('content/config.toml', 'enable_one_page_mode = false', 'enable_one_page_mode = true'), 'content/publications.bib': '@article{a, title = {A}, title = {B}, author = {C}, year = {2020}}' };
+    assert.deepEqual(codes(site, { publicFiles }), ['bib-repeated-field']);
+  });
+
+  test('goes on with the other files after a broken one', () => {
+    const site = { ...edit('content/config.toml', '/ada.jpg', '/gone.jpg'), 'content/awards.toml': 'type = "card', 'content/publications.bib': '@article{a' };
+    assert.deepEqual(codes(site, { publicFiles }).sort(), ['bib-unclosed-entry', 'public-missing', 'toml-open-text']);
+  });
+
+  test('takes fields and files with the names of object methods for what they are', () => {
+    const site = edit('content/config.toml', '[features]', 'constructor = "x"\ntoString = "y"\n\n[features]');
+    assert.deepEqual(codes(site, { publicFiles }), ['unknown-field', 'unknown-field']);
+    assert.deepEqual(codes(edit('content/config.toml', '/ada.jpg', '/constructor'), { publicFiles }), ['public-missing']);
+  });
+
+  test('treats empty fields as not filled in', () => {
+    let site = files;
+    for (const field of ['favicon', 'avatar', 'email', 'location', 'location_url', 'google_scholar', 'orcid', 'github', 'linkedin', 'last_updated']) {
+      site = { ...site, 'content/config.toml': site['content/config.toml'].replace(new RegExp(`^${field} = .*$`, 'm'), `${field} = ""`) };
+    }
+    assert.deepEqual(codes(site, { publicFiles }), []);
+  });
+});
+
+describe('runCheck', () => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'prism-check-'));
+  after(() => fs.rmSync(folder, { recursive: true, force: true }));
+
+  const run = (site: Record<string, string>, format?: CheckFormat) => {
+    const root = fs.mkdtempSync(path.join(folder, 'site-'));
+    const images = Object.fromEntries(Object.keys(publicFiles).map((file) => [`public/${file}`, '']));
+    for (const [file, text] of Object.entries({ ...site, ...images })) {
+      fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+      fs.writeFileSync(path.join(root, file), text);
+    }
+    return runCheck({ root, format });
+  };
+  const broken = {
+    ...edit('content/config.toml', 'target = "awards"', 'target = "award"'),
+    'content/cv.md': '100% [gone](/gone.pdf)\n',
+    'content/bio.md': 'Mail john.doe@example.com\n',
+  };
+
+  test('says in one line that all is well', () => {
+    assert.deepEqual(run(files), { text: 'All good: no errors or warnings in your content.', errors: 0, warnings: 0 });
+  });
+
+  test('groups the problems by file and ends with their number', () => {
+    const { text, errors, warnings } = run(broken);
+    assert.deepEqual([errors, warnings], [1, 2]);
+    assert.equal(text, `content/config.toml
+  error    line 56: The menu entry “Awards” leads to a page that does not exist, so change its target to “awards” or create content/award.toml.
+
+content/cv.md
+  warning  line 1: “/gone.pdf” does not exist, so put the file into public/ or correct the path.
+
+content/awards.toml
+  warning  Nothing on the site uses this file, so add it to the menu or to a page, or delete it.
+
+content/bio.md
+  hint     line 1: “john.doe@example.com” is still the example text of the template, so replace it with your own or delete it.
+
+Found 1 error and 2 warnings. Please fix the error first: content would be lost or a page would break.`);
+  });
+
+  test('writes annotations for GitHub', () => {
+    const lines = run({ ...broken, 'content/a, 100%: b.md': '' }, 'github').text.split('\n');
+    assert.match(lines[0], /^::error file=content\/config\.toml,line=56::The menu entry/);
+    assert.ok(lines.some((line) => /^::notice file=content\/bio\.md,line=1::/.test(line)));
+    assert.ok(lines.some((line) => line.startsWith('::warning file=content/a%2C 100%25%3A b.md::Nothing')));
+    assert.match(lines.at(-1)!, /^Found 1 error and 3 warnings\./);
+  });
+
+  test('writes JSON for other programs', () => {
+    const { errors, warnings, issues } = JSON.parse(run(broken, 'json').text);
+    assert.deepEqual([errors, warnings, issues.length], [1, 2, 4]);
+    assert.deepEqual(issues[0], {
+      severity: 'error', code: 'page-similar', file: 'content/config.toml', path: ['navigation', 2, 'target'], line: 56,
+      params: { title: 'Awards', page: 'content/award.toml', suggestion: 'awards' },
+      message: 'The menu entry “Awards” leads to a page that does not exist, so change its target to “awards” or create content/award.toml.',
+    });
+  });
+
+  test('says what is missing in an empty folder', () => {
+    assert.match(run({}).text, /^content\/config\.toml\n {2}error {4}This file is missing/);
+  });
+});
+
+test('dates are clear in all common forms', () => {
+  for (const date of [2024, '2024', '2025-11', '2025-11-18', '2025.2.3', '2025/12', 'November 18, 2025', '18 Nov 2025', '2025年11月', 'Fall 2024', '2021 – Present', '2019-2023', '2023.09 - 2024.01', 'Ongoing', '至今']) {
+    assert.ok(isClearDate(date), String(date));
+  }
+  for (const date of ['2025-13', '2025-02-30', '2025-00', 'November 18', '18/11', 25, 20255]) assert.ok(!isClearDate(date), String(date));
+});
+
+test('only names that are close count as misspelt', () => {
+  const names = ['title', 'last_updated', 'location_url', 'id', 'publications.bib'];
+  for (const [name, expected] of [['tilte', 'title'], ['Title', 'title'], ['lastUpdate', 'last_updated'], ['location-url', 'location_url'], ['publication.bib', 'publications.bib']]) {
+    assert.equal(closest(name, names), expected);
+  }
+  for (const name of ['subtitle', 'title_zh', 'location', 'is', 'x', '']) assert.equal(closest(name, names), undefined, name);
+});
+
+test('every rule tells the same in English and Chinese', () => {
+  const placeholders = (text: string) => [...new Set(text.match(/\{[a-z]+\}/g))].sort();
+  for (const [code, { en, zh }] of Object.entries(rules)) assert.deepEqual(placeholders(zh), placeholders(en), code);
+});
+
+test('every field has a title and a description in English and Chinese for forms', () => {
+  const visit = (schema: z.ZodType, where: string) => {
+    const meta = fieldMeta(schema);
+    for (const text of [meta?.title, meta?.description, meta?.zh.title, meta?.zh.description]) assert.ok(text, `${where} has no label`);
+    assert.match(meta!.description, /[^.]\.$|^[\w/]+\.toml$/, where);
+
+    const inner = unwrap(schema);
+    const fields = inner instanceof z.ZodArray ? unwrap(inner.element as z.ZodType) : inner;
+    if (fields instanceof z.ZodObject) for (const [name, field] of Object.entries(fields.shape)) visit(field, `${where}.${name}`);
+    // The type says nothing about how these are shown
+    if (inner instanceof z.ZodUnion) assert.ok(meta!.control, `${where} needs a control`);
+  };
+  for (const [name, schema] of Object.entries({ configSchema, translatedConfigSchema, aboutSchema, newsSchema, entrySchema, ...pageSchemas })) visit(schema, name);
+});

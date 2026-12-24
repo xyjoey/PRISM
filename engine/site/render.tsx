@@ -16,15 +16,18 @@ export interface Assets {
 }
 
 export interface GenerateOptions {
-  /** Folder that the site is served from, such as "/my-repo/". Only the 404 page needs it. */
+  /** Folder that the site is served from, such as "/my-repo/". The 404 page needs it, all others work anywhere. */
   base?: string;
 }
 
 interface PageMeta {
   title: string;
   description?: string;
-  noindex?: boolean;
+  /** Say nothing else about the page in <head>. */
+  titleOnly?: boolean;
 }
+
+const NOT_FOUND_TITLE = '404: This page could not be found.';
 
 const escapeHtml = (value: string) =>
   value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -37,26 +40,32 @@ const addSlashScript = `if(!/\\/$|\\.html?$/.test(location.pathname))history.rep
 function metaTags(config: SiteConfig, meta: PageMeta, openGraphLocale: string): string {
   const { site, author } = config;
   const tags: Array<['name' | 'property', string, string | undefined]> = [
-    ['name', 'robots', meta.noindex ? 'noindex' : undefined],
     ['name', 'description', meta.description],
     ['name', 'author', author.name],
     ['name', 'keywords', [author.name, 'PhD', 'Research', author.institution].join(',')],
     ['name', 'creator', author.name],
     ['name', 'publisher', author.name],
-    ['property', 'og:title', site.title],
-    ['property', 'og:description', site.description],
+    ['property', 'og:title', site.title || meta.title],
+    ['property', 'og:description', site.description || meta.description],
     ['property', 'og:site_name', `${author.name}'s Academic Website`],
     ['property', 'og:locale', openGraphLocale],
     ['property', 'og:type', 'website'],
     ['name', 'twitter:card', 'summary'],
-    ['name', 'twitter:title', site.title],
-    ['name', 'twitter:description', site.description],
+    ['name', 'twitter:title', site.title || meta.title],
+    ['name', 'twitter:description', site.description || meta.description],
   ];
 
   return tags
     .filter(([, , content]) => content)
     .map(([kind, name, content]) => `<meta ${kind}="${name}" content="${escapeHtml(content!)}"/>`)
     .join('');
+}
+
+/** Authors may write the folder of the site in front of these pictures. Without it, pages work in every folder. */
+function withoutBase(page: PageData, base: string): PageData {
+  return JSON.parse(JSON.stringify(page), (key, value) =>
+    (key === 'avatar' || key === 'favicon') && value.startsWith?.(base) ? value.slice(base.length - 1) : value,
+  );
 }
 
 export function generate(files: Record<string, string>, assets: Assets, { base = '/' }: GenerateOptions = {}): Record<string, string> {
@@ -68,11 +77,13 @@ export function generate(files: Record<string, string>, assets: Assets, { base =
   const pages: Record<string, string> = {};
 
   const renderPage = (view: PageView, path: string, root: string, meta: PageMeta): string => {
-    const page: PageData = { ...view, path, root, layout };
+    const page = withoutBase({ ...view, path, root, layout }, base);
     const url = (file: string) => escapeHtml(toRelative(root, `/${file}`));
     // React puts <link rel="preload"> for images in front of the markup
     const [, preloads, body] = renderToString(<App page={page} />).match(/^((?:<link [^>]*>)*)([\s\S]*)$/)!;
     const absolute = root.startsWith('/');
+    const { favicon } = page.layout;
+    const icon = favicon ? ` href="${escapeHtml(toRelative(root, favicon))}"` : '';
 
     return [
       `<!DOCTYPE html><html lang="${escapeHtml(defaultLocale)}" class="scroll-smooth"><head>`,
@@ -80,9 +91,11 @@ export function generate(files: Record<string, string>, assets: Assets, { base =
       absolute ? '' : `<script>${addSlashScript}</script>`,
       `<script>${themeBootstrapScript}</script>`,
       `<script>${buildLocaleBootstrapScript(layout.i18n)}</script>`,
-      `<title>${escapeHtml(meta.title)}</title>`,
-      metaTags(config, meta, defaultLocale === 'zh' ? 'zh_CN' : 'en_US'),
-      layout.favicon ? `<link rel="icon" href="${escapeHtml(toRelative(root, layout.favicon))}"/>` : '',
+      meta.title ? `<title>${escapeHtml(meta.title)}</title>` : '',
+      view.view === 'not-found' ? '<meta name="robots" content="noindex"/>' : '',
+      `<link rel="icon"${icon} type="image/svg+xml"/>`,
+      meta.titleOnly ? '' : metaTags(config, meta, defaultLocale === 'zh' ? 'zh_CN' : 'en_US'),
+      icon && !meta.titleOnly ? `<link rel="icon"${icon}/>` : '',
       ...assets.styles.map((file) => `<link rel="stylesheet" href="${url(file)}"/>`),
       preloads,
       ...assets.scripts.map((file) => `<script type="module" src="${url(file)}"></script>`),
@@ -96,22 +109,19 @@ export function generate(files: Record<string, string>, assets: Assets, { base =
 
   for (const slug of getPageSlugs()) {
     const props = loadSubPageData(slug);
-    const pageConfig = getPageConfig<BasePageConfig>(slug);
-    const meta: PageMeta = {
-      title: pageConfig?.title ? `${pageConfig.title} | ${title}` : title,
-      description: pageConfig?.description ?? description,
-      noindex: !props,
-    };
+    const path = `/${slug}/`;
     const root = '../'.repeat(slug.split('/').length);
 
-    pages[`${slug}/index.html`] = renderPage(props ? { view: 'page', props } : { view: 'not-found', props: null }, `/${slug}/`, root, meta);
+    if (props) {
+      const page = getPageConfig<BasePageConfig>(slug)!;
+      const pageTitle = page.title === undefined ? '' : `${page.title} | ${title}`;
+      pages[`${slug}/index.html`] = renderPage({ view: 'page', props }, path, root, { title: pageTitle, description: page.description });
+    } else {
+      pages[`${slug}/index.html`] = renderPage({ view: 'not-found', props }, path, root, { title: NOT_FOUND_TITLE, titleOnly: true });
+    }
   }
 
-  const notFound = renderPage({ view: 'not-found', props: null }, '/404/', base, {
-    title: '404: This page could not be found.',
-    description,
-    noindex: true,
-  });
+  const notFound = renderPage({ view: 'not-found', props: null }, '/404/', base, { title: NOT_FOUND_TITLE, description });
   pages['404.html'] = notFound;
   pages['404/index.html'] = notFound;
 

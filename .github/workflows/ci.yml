@@ -1,0 +1,89 @@
+# Tests for PRISM itself. They are skipped in repositories that use PRISM as a template.
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - v2
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    if: github.repository == 'xyjoey/PRISM'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  systems:
+    name: build on ${{ matrix.os }}
+    if: github.repository == 'xyjoey/PRISM'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      # The other tests do not depend on the system
+      - run: node --test "tests/node/*.test.ts"
+
+  parity:
+    name: same as 1.3.4 in ${{ matrix.browser }}
+    if: github.repository == 'xyjoey/PRISM'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: git fetch --depth=1 origin tag v1.3.4
+      - name: Restore the pages of 1.3.4
+        uses: actions/cache@v6
+        with:
+          path: |
+            .parity/v1.3.4
+            .parity/reference
+          key: parity-${{ hashFiles('tests/parity/**') }}
+          restore-keys: parity-
+      - run: node tests/parity/run.mjs --browser ${{ matrix.browser }}
+      - name: Keep pictures of the differences
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: parity-${{ matrix.browser }}
+          path: .parity/failures
+          include-hidden-files: true
+          if-no-files-found: ignore

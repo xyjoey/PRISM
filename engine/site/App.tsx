@@ -1,4 +1,4 @@
-import { useMemo, type ComponentProps } from 'react';
+import { memo, useMemo, type ComponentProps } from 'react';
 import HomePageClient from '@/components/home/HomePageClient';
 import Footer from '@/components/layout/Footer';
 import Navigation from '@/components/layout/Navigation';
@@ -21,7 +21,8 @@ export type PageData = PageView & {
   layout: LayoutData;
 };
 
-function View(page: PageView) {
+/** Stays as it is while the props are the same, because drawing it again would load its pictures again. */
+const View = memo(function View(page: PageView) {
   switch (page.view) {
     case 'home':
       return <HomePageClient {...page.props} />;
@@ -30,14 +31,14 @@ function View(page: PageView) {
     case 'not-found':
       return <NotFound />;
   }
-}
+});
 
 interface AppProps extends Pick<PageContextValue, 'navigate' | 'prefetch'> {
   page: PageData;
 }
 
 export default function App({ page, navigate, prefetch }: AppProps) {
-  const { path, root, layout } = page;
+  const { path, root, layout, ...content } = page;
   const context = useMemo(() => ({ path, root, navigate, prefetch }), [path, root, navigate, prefetch]);
 
   return (
@@ -47,7 +48,7 @@ export default function App({ page, navigate, prefetch }: AppProps) {
           <Navigation {...layout.navigation} i18n={layout.i18n} />
           <main className="min-h-screen pt-16 lg:pt-20">
             {/* The key starts each page afresh, entrance animation included */}
-            <View key={path} {...page} />
+            <View key={path} {...content} />
           </main>
           <Footer {...layout.footer} defaultLocale={layout.i18n.defaultLocale} />
         </LocaleProvider>

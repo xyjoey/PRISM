@@ -1,0 +1,123 @@
+import { z } from 'zod';
+import { closest } from './closest.ts';
+import { fieldMeta, unwrap, walkFields, type Path } from './fields.ts';
+import type { Issue, Report } from './issue.ts';
+import type { TomlFile } from './toml.ts';
+
+const MONTH_DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+/** Dates are shown as they are written, so only impossible ones and numbers without a year count as unclear. */
+export function isClearDate(value: string | number): boolean {
+  const text = String(value);
+  if (!/\d/.test(text)) return true;
+  if (!/(?<!\d)(19|20)\d{2}(?!\d)/.test(text)) return false;
+
+  const [, month, day] = text.match(/^\s*\d{4}[-/.](\d{1,2})(?:[-/.](\d{1,2}))?\s*$/) ?? [];
+  if (!month) return true;
+  return Number(month) >= 1 && Number(month) <= 12 && (!day || (Number(day) >= 1 && Number(day) <= MONTH_DAYS[Number(month) - 1]));
+}
+
+export const isEmail = (value: string) => /^[^\s@,;]+@[^\s@,;]+\.[^\s@.,;]+$/.test(value.trim());
+
+/** Full web addresses, mail links, and places on this site. */
+export const leadsSomewhere = (value: string) => /^([a-z][a-z\d+.-]*:|\/|#)/i.test(value.trim());
+
+const isBlock = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value) && !(value instanceof Date);
+const isListOfBlocks = (value: unknown) => Array.isArray(value) && value.length > 0 && value.every(isBlock);
+
+function schemaAt(schema: z.ZodType, path: Path): z.ZodType {
+  return path.reduce<z.ZodType>((current, part) => {
+    const inner = unwrap(current);
+    if (inner instanceof z.ZodArray) return inner.element as z.ZodType;
+    if (inner instanceof z.ZodObject) return inner.shape[part] as z.ZodType;
+    if (inner instanceof z.ZodRecord) return inner.valueType as z.ZodType;
+    return inner;
+  }, schema);
+}
+
+const valueAt = (data: unknown, path: Path) => path.reduce<unknown>((value, part) => (value as Record<string | number, unknown> | undefined)?.[part], data);
+
+/** Compares a TOML file with its schema. */
+export function checkFields(schema: z.ZodObject, file: string, toml: TomlFile, report: Report) {
+  const told = new Set<string>();
+  const add: Add = (code, path, params = {}) => {
+    // Once is enough for a field that every item of a list has
+    const field = path.filter((part) => typeof part === 'string').join('.');
+    if (code === 'unknown-field' && told.has(field)) return;
+    told.add(field);
+    report(code, { file, path, line: toml.lineOf(path), params });
+  };
+  const result = schema.safeParse(toml.data);
+
+  for (const issue of result.error?.issues ?? []) {
+    const path = issue.path as Path;
+    if (issue.code === 'unrecognized_keys') {
+      reportUnknown(schemaAt(schema, path) as z.ZodObject, path, issue.keys, valueAt(toml.data, path) as Record<string, unknown>, add);
+    } else {
+      reportWrong(unwrap(schemaAt(schema, path)), path, valueAt(toml.data, path), toml.data, add);
+    }
+  }
+
+  for (const { path, value, meta } of walkFields(schema, toml.data)) {
+    if (value === '' || value === undefined) continue;
+    if (meta?.movedTo) add('moved-field', path, { place: meta.movedTo });
+    else if (meta?.control === 'email' && typeof value === 'string' && !isEmail(value)) add('email', path, { value });
+    else if (meta?.control === 'link' && typeof value === 'string' && !leadsSomewhere(value)) add('web-address', path, { value });
+    else if (meta?.control === 'date' && (typeof value === 'string' || typeof value === 'number') && !isClearDate(value)) add('date', path, { value });
+  }
+}
+
+/** Were in [author] in 1.0. */
+const contactFields = ['email', 'location', 'location_url', 'location_details'];
+/** Parts of content/config.toml that a translation cannot change. */
+const defaultOnly = ['features', 'i18n'];
+
+type Add = (code: Issue['code'], path: Path, params?: Issue['params']) => void;
+
+function reportUnknown(schema: z.ZodObject, path: Path, keys: string[], values: Record<string, unknown>, add: Add) {
+  const known = unwrap(schema) as z.ZodObject;
+  const names = Object.keys(known.shape);
+  const missing = names.filter((name) => !Object.hasOwn(values, name));
+  const missingList = missing.find((name) => {
+    const list = unwrap(known.shape[name] as z.ZodType);
+    return list instanceof z.ZodArray && unwrap(list.element as z.ZodType) instanceof z.ZodObject;
+  });
+
+  for (const key of keys) {
+    const suggestion = closest(key, missing.filter((name) => !fieldMeta(known.shape[name] as z.ZodType)?.movedTo));
+    if (path[0] === 'author' && contactFields.includes(key)) add('moved-field', [...path, key], { place: '[social]' });
+    else if (path.length === 0 && defaultOnly.includes(key)) add('default-only', [...path, key]);
+    else if (missingList && isListOfBlocks(values[key])) add('list-name', [...path, key], { found: key, expected: missingList });
+    else if (suggestion) add('misspelt-field', [...path, key], { suggestion });
+    else add('unknown-field', [...path, key]);
+  }
+}
+
+function reportWrong(schema: z.ZodType, path: Path, value: unknown, data: unknown, add: Add) {
+  const name = String(path.findLast((part) => typeof part === 'string'));
+  const isList = schema instanceof z.ZodArray;
+  const holdsBlocks = isList && unwrap(schema.element as z.ZodType) instanceof z.ZodObject;
+
+  if (value === undefined) {
+    if (holdsBlocks && Object.values(valueAt(data, path.slice(0, -1)) as object).some(isListOfBlocks)) return;
+    if (schema instanceof z.ZodObject || holdsBlocks) add('missing-block', path, { block: holdsBlocks ? `[[${name}]]` : `[${name}]` });
+    else add('missing-field', path);
+  } else if (schema instanceof z.ZodObject) {
+    if (typeof path.at(-1) === 'number') add('expects-blocks', path.slice(0, -1), { name });
+    else add('expects-table', path, { name });
+  } else if (isList) {
+    add(holdsBlocks ? 'expects-blocks' : 'expects-list', path, { name });
+  } else if (schema instanceof z.ZodBoolean) {
+    add('expects-switch', path);
+  } else if (schema instanceof z.ZodNumber) {
+    add('expects-number', path);
+  } else if (schema instanceof z.ZodEnum && typeof value === 'string') {
+    const allowed = schema.options.map((option) => `"${option}"`).join(', ');
+    add(name === 'type' && path[0] === 'sections' ? 'section-type' : 'unknown-value', path, { value, allowed });
+  } else if (schema instanceof z.ZodUnion && Array.isArray(value) && value.every((part) => typeof part === 'string')) {
+    add('expects-one-text', path);
+  } else if (!(schema instanceof z.ZodLiteral)) {
+    // Literals are page types, which are checked together with the menu
+    add('expects-text', path);
+  }
+}

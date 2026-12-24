@@ -1,0 +1,56 @@
+# PRISM
+
+An academic homepage, made from text files. Most requests are content edits: change files in `content/` and `public/`, and leave the rest alone.
+
+## Commands
+
+- `npm run check` lists problems with file and line. Run it after every edit and correct what your edit caused.
+- `npm run dev` shows the website at http://127.0.0.1:3000/ and follows every change.
+- `npm run build` checks the content and writes the website to `out/`. `npm start` shows the result.
+- If packages are missing, run `npm ci` first. Node.js 22.18 or newer is required.
+
+## Rules for content
+
+- Never invent facts. Take DOI, venue, pages, dates and co-authors from the owner, a file, or a page you opened. Leave out what you do not know, and say so.
+- Keep the entries, fields and comments that you were not asked to change.
+- `content/` is the default language. `content_zh/` and other `content_<locale>/` folders hold translations under the same file names. A file that is missing there is taken from `content/`. When you change a file that has a translation, change both, or tell the owner which one is behind.
+- Link a file in `public/` from the root of the site: `public/cv.pdf` is `/cv.pdf`. Upper and lower case matter.
+- Do not edit `out/`. Every build replaces it.
+- Commit or push only when asked, because a push can publish the website. Pull requests with someone's own content never go to `xyjoey/PRISM`.
+
+## Add a paper
+
+Fetch the entry instead of writing it: `curl -sLH "Accept: application/x-bibtex" https://doi.org/<doi>` or `curl -sL https://arxiv.org/bibtex/<id>`. Compare title and authors with what the owner told you. Add it to `content/publications.bib` and complete it like this:
+
+```bibtex
+@inproceedings{lovelace2026engine,
+  title     = {Programs for the Analytical Engine},
+  author    = {Ada Lovelace#* and Charles Babbage# and Mary Somerville},
+  booktitle = {Conference Name},
+  year      = {2026},
+  month     = jun,
+  doi       = {10.1000/example},
+  selected  = {true},
+  preview   = {engine.png}
+}
+```
+
+- Write field names in lower case: doi.org sends `DOI`, which PRISM does not see. `code` and `description` are optional.
+- `#` marks equal contribution and `*` a corresponding author. `selected` shows the paper on the homepage. `preview` is a picture in `public/papers/`.
+- Papers are sorted by date. The owner's name stands out when it matches `[author] name` in `content/config.toml`.
+- Ask whether the paper also belongs in `content/news.toml` and `content/cv.md`.
+
+## Other common edits
+
+- Bio: `content/bio.md`. Research interests and the sections of the homepage: `content/about.toml`.
+- Name, position, photo, e-mail and links: `[author]` and `[social]` in `content/config.toml`.
+- News: a `[[news]]` block with `date` and `content` at the top of `content/news.toml`.
+- Menu: the `[[navigation]]` blocks in `content/config.toml`, in the order they are shown. A translation has its own full list in `content_<locale>/config.toml`, so change that too.
+- New page: create `content/talks.toml` and add a menu block with `title = "Talks"`, `type = "page"`, `target = "talks"` and `href = "/talks"`. Without a menu block the page is not built. Start the file with `type = "card"` and `title`, then one `[[items]]` block for each card, as in `content/awards.toml`. For running text use `type = "text"` and `source = "talks.md"`, as in `content/cv.toml`.
+
+## Changing PRISM itself
+
+- `content/`, `public/` and `custom/` belong to the owner. `engine/` and `src/` are PRISM, and an upgrade replaces them, so tell the owner before you change anything there.
+- `src/` holds components, styles and content loading, `engine/site/` draws pages, `engine/schema/` defines all content fields, `engine/node/` holds the commands.
+- Code in `engine/site/`, `engine/schema/`, `engine/edit/` and `src/` also runs in browsers: no `node:` imports. Node runs the `.ts` files in `engine/node/`, `engine/schema/` and `engine/edit/` directly: import them with their ending, and use no enums.
+- Before you finish: `npm run typecheck && npm run lint && npm test && npm run build`. If a page can look different, also run `node tests/parity/run.mjs`, which compares it with PRISM 1.3.4.

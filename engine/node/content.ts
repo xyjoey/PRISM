@@ -4,13 +4,29 @@ import path from 'node:path';
 const CONTENT_FOLDER = /^content(_[\w-]+)?$/;
 const TEXT_FILE = /\.(toml|md|bib)$/;
 
+/** Paths of all files below a folder, links followed. */
 export function listFiles(folder: string): string[] {
   if (!fs.existsSync(folder)) return [];
 
-  return fs
-    .readdirSync(folder, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile() && entry.name !== '.DS_Store')
-    .map((entry) => path.relative(folder, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'));
+  return fs.readdirSync(folder).flatMap((name) => {
+    const stats = fs.statSync(path.join(folder, name), { throwIfNoEntry: false });
+    if (!stats || name === '.DS_Store') return [];
+
+    return stats.isDirectory() ? listFiles(path.join(folder, name)).map((file) => `${name}/${file}`) : [name];
+  });
+}
+
+export function isInside(folder: string, file: string): boolean {
+  const relative = path.relative(folder, file);
+
+  return relative !== '' && relative.split(path.sep)[0] !== '..' && !path.isAbsolute(relative);
+}
+
+/** Whether the website changes when this file changes. */
+export function isUserFile(root: string, file: string): boolean {
+  const [folder] = path.relative(root, file).split(path.sep);
+
+  return folder === 'public' || CONTENT_FOLDER.test(folder);
 }
 
 export function contentFolders(root: string): string[] {

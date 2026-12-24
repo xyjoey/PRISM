@@ -1,4 +1,4 @@
-import type { CSSProperties, ImgHTMLAttributes } from 'react';
+import { useState, type CSSProperties, type ImgHTMLAttributes } from 'react';
 import { toRelative, usePage } from './page-context';
 
 interface ImageProps extends ImgHTMLAttributes<HTMLImageElement> {
@@ -11,8 +11,9 @@ interface ImageProps extends ImgHTMLAttributes<HTMLImageElement> {
 
 const fillStyle: CSSProperties = { position: 'absolute', height: '100%', width: '100%', left: 0, top: 0, right: 0, bottom: 0 };
 
-export default function Image({ src, alt = '', fill, priority, style, ...rest }: ImageProps) {
+export default function Image({ src, alt, fill, priority, style, ...rest }: ImageProps) {
   const { root } = usePage();
+  const [failed, setFailed] = useState(false);
 
   return (
     // eslint-disable-next-line @next/next/no-img-element
@@ -20,11 +21,11 @@ export default function Image({ src, alt = '', fill, priority, style, ...rest }:
       {...rest}
       alt={alt}
       loading={priority ? undefined : 'lazy'}
-      fetchPriority={priority ? 'high' : undefined}
       decoding="async"
       // Hides the alt text while the image loads
-      style={{ ...(fill ? fillStyle : {}), color: 'transparent', ...style }}
+      style={{ ...(fill ? fillStyle : {}), ...(failed ? {} : { color: 'transparent' }), ...style }}
       src={toRelative(root, src)}
+      onError={() => setFailed(true)}
     />
   );
 }

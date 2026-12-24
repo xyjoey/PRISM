@@ -1,9 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { parse } from 'smol-toml';
 import { build, type Manifest } from 'vite';
-import { readContent } from './content.ts';
-import { clientBuild, renderBuild } from './vite-config.ts';
+import { isInside, isUserFile, listFiles, readContent } from './content.ts';
+import { UserError } from './user-error.ts';
+import { ASSET_FOLDER, CACHE_FOLDER, clientBuild, renderBuild } from './vite-config.ts';
 
 export interface BuildOptions {
   /** Project folder with content/ and public/ */
@@ -13,50 +15,122 @@ export interface BuildOptions {
 }
 
 /** "my-repo", "/my-repo" and "https://me.github.io/my-repo" all mean "/my-repo/". */
-export function normalizeBase(value: string | undefined): string {
-  if (!value) return '/';
+export function normalizeBase(value: string): string {
   const pathname = /^https?:\/\//.test(value) ? new URL(value).pathname : value;
   const trimmed = pathname.replace(/^\/+|\/+$/g, '');
+  if (/[:\\]/.test(trimmed)) {
+    // Git Bash on Windows turns "/my-repo/" into "C:/Program Files/Git/my-repo/"
+    throw new UserError(`"${value}" cannot be used as the base path. Write it without the first slash, for example: --base my-repo`);
+  }
 
   return trimmed ? `/${trimmed}/` : '/';
 }
 
-/** Compiles the engine into .prism/ in the engine's own project folder. */
+function siteUrl(root: string): string {
+  try {
+    const { site } = parse(fs.readFileSync(path.join(root, 'content/config.toml'), 'utf8')) as { site?: { url?: string } };
+    if (!site?.url) return '';
+    return /^https?:\/\//.test(site.url) ? site.url : `https://${site.url}`;
+  } catch {
+    // The check reports a missing or broken file
+    return '';
+  }
+}
+
+/** Folder that the site is served from: the option, then PRISM_BASE, then [site] url in content/config.toml. */
+export function siteBase(root: string, option = process.env.PRISM_BASE): string {
+  return normalizeBase(option ?? siteUrl(root));
+}
+
+/** Compiles the engine. Each run uses a folder of its own, so that several can run at the same time. */
 export async function buildEngine() {
-  const cache = path.resolve(import.meta.dirname, '../../.prism');
-  const client = path.join(cache, 'client');
-  const render = path.join(cache, 'render');
+  fs.mkdirSync(CACHE_FOLDER, { recursive: true });
+  const folder = fs.mkdtempSync(path.join(CACHE_FOLDER, 'build-'));
+  const client = path.join(folder, 'client');
+  const render = path.join(folder, 'render');
   Object.assign(process.env, { NODE_ENV: 'production' });
-  await Promise.all([build(clientBuild(client)), build(renderBuild(render))]);
 
-  const manifest: Manifest = JSON.parse(fs.readFileSync(path.join(client, 'manifest.json'), 'utf8'));
-  const entry = Object.values(manifest).find((chunk) => chunk.isEntry)!;
-  const { generate } = (await import(`${pathToFileURL(path.join(render, 'render.js'))}?t=${Date.now()}`)) as typeof import('../site/render.tsx');
+  try {
+    await Promise.all([build(clientBuild(client)), build(renderBuild(render))]);
 
-  return { generate, client, assets: { scripts: [entry.file], styles: entry.css ?? [] } };
+    const manifest: Manifest = JSON.parse(fs.readFileSync(path.join(client, 'manifest.json'), 'utf8'));
+    const entry = Object.values(manifest).find((chunk) => chunk.isEntry)!;
+    const { generate } = (await import(pathToFileURL(path.join(render, 'render.js')).href)) as typeof import('../site/render.tsx');
+    const files = listFiles(client).filter((file) => file !== 'manifest.json');
+
+    return {
+      generate,
+      /** Contents of the script, style and font files, by path from the site root */
+      files: Object.fromEntries(files.map((file) => [file, fs.readFileSync(path.join(client, file))])),
+      assets: { scripts: [entry.file], styles: entry.css ?? [] },
+    };
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
 }
 
 export type Engine = Awaited<ReturnType<typeof buildEngine>>;
 
+/** Empties the output folder, but only when nothing in it can belong to the user. */
+function clearOutput(root: string, out: string) {
+  const advice = 'Choose a new or empty folder, for example: npm run build -- --out my-site';
+  const stats = fs.statSync(out, { throwIfNoEntry: false });
+  const places = stats ? [out, fs.realpathSync(out)] : [out];
+  if (places.some((place) => place === root || isInside(place, root) || isUserFile(root, place))) {
+    throw new UserError(`The website cannot go into ${out}, because your own files are there. ${advice}`);
+  }
+  if (!stats) return;
+  if (!stats.isDirectory()) throw new UserError(`${out} is a file, so the website cannot go there. ${advice}`);
+
+  // A .git folder stays, for people who publish the output folder itself
+  const names = fs.readdirSync(out).filter((name) => name !== '.git');
+  const assets = path.join(out, ASSET_FOLDER);
+  const madeByPrism =
+    (fs.existsSync(assets) && fs.readdirSync(assets).some((name) => /^site-.+\.js$/.test(name))) ||
+    // PRISM 1.x wrote its website to the same place
+    (out === path.join(root, 'out') && names.includes('_next'));
+
+  if (!madeByPrism && names.some((name) => name !== '.DS_Store')) {
+    throw new UserError(`${out} contains files that PRISM did not make, so nothing was changed there. ${advice}`);
+  }
+  for (const name of names) fs.rmSync(path.join(out, name), { recursive: true, force: true });
+}
+
 /** Writes the finished website to the output folder. */
 export function writeSite(engine: Engine, { root, out, base }: BuildOptions): string[] {
   const pages = engine.generate(readContent(root), engine.assets, { base });
-
-  fs.rmSync(out, { recursive: true, force: true });
-  fs.mkdirSync(out, { recursive: true });
-
   const publicFolder = path.join(root, 'public');
-  if (fs.existsSync(publicFolder)) {
-    fs.cpSync(publicFolder, out, { recursive: true, filter: (file) => path.basename(file) !== '.DS_Store' });
+  const target = (file: string) => path.join(out, file);
+
+  for (const file of Object.keys(pages)) {
+    const address = path.posix.dirname(file);
+    if (!isInside(out, target(file))) {
+      throw new UserError(`The page address "${address}" leads out of the website. Change it in content/config.toml.`);
+    }
+    if (fs.statSync(path.join(publicFolder, address), { throwIfNoEntry: false })?.isFile()) {
+      throw new UserError(`public/${address} has the same name as a page. Rename the file or the page.`);
+    }
   }
-  fs.cpSync(engine.client, out, { recursive: true, filter: (file) => path.basename(file) !== 'manifest.json' });
+  clearOutput(root, out);
+
+  const write = (file: string, content: string | Uint8Array) => {
+    fs.mkdirSync(path.dirname(target(file)), { recursive: true });
+    fs.writeFileSync(target(file), content);
+  };
+  for (const [file, content] of Object.entries(engine.files)) write(file, content);
+
+  for (const file of listFiles(publicFolder)) {
+    fs.mkdirSync(path.dirname(target(file)), { recursive: true });
+    // Clones instead of copying where the disk can do that
+    fs.copyFileSync(path.join(publicFolder, file), target(file), fs.constants.COPYFILE_FICLONE);
+  }
 
   for (const [file, html] of Object.entries(pages)) {
-    fs.mkdirSync(path.dirname(path.join(out, file)), { recursive: true });
-    fs.writeFileSync(path.join(out, file), html);
+    if (fs.existsSync(target(file))) console.warn(`public/${file} is left out, because PRISM makes a page with the same name.`);
+    write(file, html);
   }
   // Tells GitHub Pages to publish the files as they are
-  fs.writeFileSync(path.join(out, '.nojekyll'), '');
+  write('.nojekyll', '');
 
   return Object.keys(pages);
 }

@@ -3,11 +3,14 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { flushSync } from 'react-dom';
 import { hydrateRoot } from 'react-dom/client';
 import App, { type PageData } from './App';
+import { useAnnouncer } from './announcer';
 
 interface LoadedPage {
   data: PageData;
-  /** <title> and <meta> of the page */
+  /** <title>, <meta>, and icon of the page */
   head: Element[];
+  /** Whether it was on display since the last reload */
+  shown?: boolean;
 }
 
 const DATA_ID = 'prism-data';
@@ -17,8 +20,18 @@ function readData(doc: Document): PageData {
   return JSON.parse(doc.getElementById(DATA_ID)!.textContent!);
 }
 
+/** The host shows 404.html at whatever address was asked for. */
+const isUnknownAddress = (page: PageData) => page.view === 'not-found' && page.root.startsWith('/');
+
 function headTags(doc: Document): Element[] {
-  return [...doc.head.querySelectorAll('title, meta[name]:not([name="viewport"]), meta[property]')];
+  return [...doc.head.querySelectorAll('title, meta[name]:not([name="viewport"]), meta[property], link[rel="icon"]:not([type])')];
+}
+
+/** Links that start with "../" would point elsewhere once the address changes. */
+function resolveIcons(doc: Document, address: string) {
+  doc.querySelectorAll('head link[rel="icon"][href^="."]').forEach((link) => {
+    link.setAttribute('href', new URL(link.getAttribute('href')!, address).href);
+  });
 }
 
 // Pages already seen or loaded ahead, by address
@@ -38,15 +51,26 @@ function loadPage(url: URL): LoadedPage | Promise<LoadedPage> {
     // After an update of the site, this script may not understand the new pages
     if (!import.meta.env.DEV && (!script || new URL(script, response.url).href !== scriptUrl)) throw new Error(`New version: ${key}`);
 
+    resolveIcons(doc, key);
     const page = { data: readData(doc), head: headTags(doc) };
     pages.set(key, page);
     return page;
   })();
 
+  // Whoever goes to this page deals with the error
+  loading.catch(() => {});
   pages.set(key, loading);
-  loading.catch(() => pages.delete(key));
   return loading;
 }
+
+const nextTask = () => new Promise<void>((resolve) => setTimeout(resolve));
+
+/** Resolves once the next frame is drawn. Hidden tabs draw none, so they only wait for a moment. */
+const nextFrame = () =>
+  new Promise<void>((resolve) => {
+    requestAnimationFrame(() => setTimeout(resolve));
+    setTimeout(resolve, 100);
+  });
 
 const startsInViewport = (element: Element) => {
   const { top } = element.getBoundingClientRect();
@@ -54,18 +78,20 @@ const startsInViewport = (element: Element) => {
 };
 
 /** Where to scroll after a click on a link. Same rules as the Next.js router, which PRISM 1.x used. */
-function scrollToTarget(hash: string, samePage: boolean) {
+function scrollToTarget(hash: string, samePage: boolean, found: boolean) {
   const fragment = decodeURIComponent(hash.slice(1));
-  const target = fragment === 'top' ? document.body : fragment ? document.getElementById(fragment) : null;
-  const page = document.querySelector('main')?.firstElementChild;
-  const root = document.documentElement;
-  if (!target && !page) return;
+  // The position stays if there is only "page not found" to see
+  const page = found ? document.querySelector('main')?.firstElementChild : null;
+  const place = fragment === 'top' ? document.body : document.getElementById(fragment) ?? document.getElementsByName(fragment)[0];
+  const target = (fragment && place) || page;
+  if (!target) return;
 
+  const root = document.documentElement;
   const scroll = () => {
-    if (target) return target.scrollIntoView();
-    if (startsInViewport(page!)) return;
+    if (fragment) return target.scrollIntoView();
+    if (startsInViewport(target)) return;
     root.scrollTop = 0;
-    if (!startsInViewport(page!)) page!.scrollIntoView();
+    if (!startsInViewport(target)) target.scrollIntoView();
   };
 
   // Scroll smoothly within a page, but start a new page at once
@@ -83,38 +109,43 @@ function Site({ first }: { first: PageData }) {
 
   const show = useCallback(async (url: URL, push: boolean) => {
     const request = ++latest.current;
-    const key = url.origin + url.pathname;
-    const samePage = key === address.current;
 
-    const apply = (next?: LoadedPage) => {
+    const apply = (next: LoadedPage) => {
+      const key = url.origin + url.pathname;
+      const samePage = key === address.current;
+
       if (push) {
         if (url.href === window.location.href) window.history.replaceState(null, '', url);
         else window.history.pushState(null, '', url);
       }
       address.current = key;
-      if (next) {
+      if (!samePage) {
         headTags(document).forEach((tag) => tag.remove());
         document.head.append(...next.head.map((tag) => document.importNode(tag, true)));
-        setPage(next.data);
       }
-      setScroll(push ? { hash: url.hash, samePage } : null);
+      flushSync(() => {
+        // On the way back to a known page, the menu keeps its highlighted entry
+        setPage((now) => (!push && next.shown ? { ...next.data, layout: now.layout } : next.data));
+        setScroll(push ? { hash: url.hash, samePage } : null);
+      });
+      next.shown = true;
     };
-
-    if (samePage) return apply();
 
     try {
       const loaded = loadPage(url);
-      if (loaded instanceof Promise) {
-        const next = await loaded;
-        if (request === latest.current) apply(next);
-      } else if (push) {
-        apply(loaded);
-      } else {
-        // On back and forward the browser restores the scroll position, so the page has to be there already
-        flushSync(() => apply(loaded));
-      }
+      // On back and forward the browser restores the scroll position, so a page seen before has to be there at once
+      if (!push && 'shown' in loaded) return apply(loaded);
+
+      const next = await loaded;
+      // After a click, the phone menu moves the focus as it closes, which would stop smooth scrolling. On the way back,
+      // the browser restores the position in the next frame at the latest.
+      await (push ? nextFrame() : nextTask());
+      if (request === latest.current) apply(next);
     } catch {
-      window.location.href = url.href;
+      if (request !== latest.current) return;
+      // The browser shows what is there, such as a file or the 404 page
+      if (push) window.location.href = url.origin + url.pathname.replace(/\/$/, '') + url.search + url.hash;
+      else window.location.reload();
     }
   }, []);
 
@@ -123,8 +154,12 @@ function Site({ first }: { first: PageData }) {
     Promise.resolve(loadPage(url)).catch(() => {});
   }, []);
 
+  useAnnouncer(page);
+
   useEffect(() => {
-    pages.set(address.current, { data: first, head: headTags(document).map((tag) => tag.cloneNode(true) as Element) });
+    // The first title of the 404 page is for visitors without JavaScript
+    if (isUnknownAddress(first)) document.title = first.layout.navigation.siteTitle;
+    pages.set(address.current, { data: first, head: headTags(document).map((tag) => tag.cloneNode(true) as Element), shown: true });
 
     const onPopState = () => void show(new URL(window.location.href), false);
     window.addEventListener('popstate', onPopState);
@@ -132,21 +167,16 @@ function Site({ first }: { first: PageData }) {
   }, [first, show]);
 
   useLayoutEffect(() => {
-    if (scroll) scrollToTarget(scroll.hash, scroll.samePage);
+    if (scroll) scrollToTarget(scroll.hash, scroll.samePage, page.view !== 'not-found');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scroll]);
 
   return <App page={page} navigate={navigate} prefetch={prefetch} />;
 }
 
 const data = readData(document);
-if (data.view === 'not-found' && data.root.startsWith('/')) {
-  // The host shows 404.html at whatever address was asked for
-  data.path = `/${window.location.pathname.slice(data.root.length)}`;
-}
+if (isUnknownAddress(data)) data.path = `/${window.location.pathname.slice(data.root.length)}`;
 
-// Relative links in <head> would point elsewhere once the address changes
-document.querySelectorAll<HTMLLinkElement>('head link[rel="icon"]').forEach((link) => {
-  link.href = new URL(link.href, window.location.href).href;
-});
+resolveIcons(document, window.location.href);
 
 hydrateRoot(document.getElementById('root')!, <Site first={data} />);

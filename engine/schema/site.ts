@@ -1,0 +1,106 @@
+import { getRuntimeI18nConfig } from '../../src/lib/i18n/config.ts';
+import type { I18nRuntimeConfig } from '../../src/types/i18n.ts';
+import { References } from './check-references.ts';
+import type { Report } from './issue.ts';
+import { readToml, type TomlData, type TomlFile } from './toml.ts';
+
+export const CONFIG = 'content/config.toml';
+/** Name of the home page's file. It is always at the address "/". */
+export const HOME = 'about';
+
+export interface MenuEntry {
+  index: number;
+  title: string;
+  isPage: boolean;
+  target?: string;
+  href?: string;
+}
+
+export type PageEntry = MenuEntry & { target: string };
+
+export const isPageEntry = (entry: MenuEntry): entry is PageEntry => entry.isPage && Boolean(entry.target);
+
+/** What the content files add up to. */
+export interface Site {
+  files: Record<string, string>;
+  publicFiles?: Record<string, number>;
+  report: Report;
+  config: TomlFile;
+  i18n: I18nRuntimeConfig;
+  /** Folder of each language that is switched on, such as "content_zh". It need not exist. */
+  translations: string[];
+  menu: MenuEntry[];
+  /** Pages that are built, by their address, such as "cv". Without the home page. */
+  pages: Map<string, PageEntry>;
+  /** All pages below each other on the home page. */
+  onePage: boolean;
+  references: References;
+  /** Names of the content files that some page shows. */
+  used: Set<string>;
+  /** Content of a TOML file, or nothing if it cannot be read. */
+  read: (file: string) => TomlFile | undefined;
+  /** The file for one language, or the one in content/ if it is not translated. */
+  find: (folder: string, name: string) => string | undefined;
+}
+
+export const textOf = (value: unknown) => (typeof value === 'string' ? value : undefined);
+export const tableOf = (value: unknown): TomlData => (typeof value === 'object' && value !== null ? (value as TomlData) : {});
+export const listOf = (value: unknown): TomlData[] => (Array.isArray(value) ? value.map(tableOf) : []);
+
+/** Address of a page without slashes around it. */
+export const addressOf = (target: string) => target.replace(/^\/+|\/+$/g, '');
+
+export function menuOf({ data }: TomlFile): MenuEntry[] {
+  return listOf(data.navigation).map(({ title, type, target, href }, index) => ({
+    index,
+    title: textOf(title) ?? textOf(target) ?? String(index + 1),
+    isPage: type === 'page',
+    target: textOf(target),
+    href: textOf(href),
+  }));
+}
+
+export function openSite(files: Record<string, string>, publicFiles: Record<string, number> | undefined, report: Report): Site | undefined {
+  const tomlFiles = new Map<string, TomlFile | undefined>();
+  const read = (file: string) => {
+    if (!tomlFiles.has(file)) {
+      const result = readToml(files[file]);
+      if ('problem' in result) report(result.problem.code, { file, ...result.problem });
+      tomlFiles.set(file, 'problem' in result ? undefined : result);
+    }
+    return tomlFiles.get(file);
+  };
+
+  if (!Object.hasOwn(files, CONFIG)) {
+    report('config-missing', { file: CONFIG });
+    return undefined;
+  }
+  const config = read(CONFIG);
+  if (!config) return undefined;
+
+  const { enabled, locales, default_locale, fixed_locale } = tableOf(config.data.i18n);
+  const i18n = getRuntimeI18nConfig({
+    enabled: Boolean(enabled),
+    locales: Array.isArray(locales) ? locales.filter((locale) => typeof locale === 'string') : undefined,
+    default_locale: textOf(default_locale),
+    fixed_locale: textOf(fixed_locale),
+  });
+  const menu = menuOf(config);
+  const pages = new Map(menu.filter(isPageEntry).filter(({ target }) => target !== HOME).map((entry) => [addressOf(entry.target), entry]));
+
+  return {
+    files,
+    publicFiles,
+    report,
+    config,
+    i18n,
+    translations: i18n.locales.map((locale) => `content_${locale}`),
+    menu,
+    pages,
+    onePage: Boolean(tableOf(config.data.features).enable_one_page_mode),
+    references: new References(publicFiles, new Set(pages.keys()), report),
+    used: new Set(['config.toml']),
+    read,
+    find: (folder, name) => [`${folder}/${name}`, `content/${name}`].find((file) => Object.hasOwn(files, file)),
+  };
+}

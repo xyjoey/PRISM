@@ -1,0 +1,49 @@
+import type { Path } from './fields.ts';
+import { rules, type IssueCode, type Severity } from './rules.ts';
+
+export interface Issue {
+  severity: Severity;
+  code: IssueCode;
+  /** Path from the project folder. */
+  file: string;
+  /** Place of the field in a TOML file, such as ['navigation', 2, 'href']. */
+  path?: Path;
+  line?: number;
+  /** Citation key of the BibTeX entry. */
+  entry?: string;
+  params: Record<string, string | number>;
+}
+
+/** Where an issue is. */
+export type Place = Pick<Issue, 'file' | 'path' | 'line' | 'entry'>;
+export type Report = (code: IssueCode, where: Place & Partial<Pick<Issue, 'params'>>) => void;
+export type Locale = 'en' | 'zh';
+
+/** ['navigation', 2, 'href'] is “href” in [[navigation]] no. 3. */
+function fieldName(path: Path, locale: Locale): string {
+  const zh = locale === 'zh';
+  const last = path.at(-1);
+  const parent = path.slice(0, -1);
+  if (typeof last === 'number') return zh ? `${fieldName(parent, locale)}的第 ${last + 1} 项` : `item ${last + 1} of ${fieldName(parent, locale)}`;
+
+  const position = parent.at(-1);
+  const block = parent.filter((part) => typeof part === 'string').join('.');
+  if (!block) return `“${last}”`;
+  if (typeof position === 'number') return zh ? `第 ${position + 1} 个 [[${block}]] 里的“${last}”` : `“${last}” in [[${block}]] no. ${position + 1}`;
+  return zh ? `[${block}] 里的“${last}”` : `“${last}” in [${block}]`;
+}
+
+/** What is wrong and what to do about it, without the file and line. */
+export function describeIssue(issue: Issue, locale: Locale): string {
+  const params: Issue['params'] = { ...(issue.path && { field: fieldName(issue.path, locale) }), ...(issue.entry && { entry: issue.entry }), ...issue.params };
+
+  return rules[issue.code][locale].replace(/\{([a-z]+)\}/gi, (placeholder, name: string) => (name in params ? String(params[name]) : placeholder));
+}
+
+/** One sentence that also names the file and the line. */
+export function formatIssue(issue: Issue, locale: Locale): string {
+  const { file, line } = issue;
+  const text = describeIssue(issue, locale);
+  if (locale === 'zh') return `${file}${line ? ` 第 ${line} 行` : ''}：${text}`;
+  return `${file}${line ? `, line ${line}` : ''}: ${text}`;
+}
