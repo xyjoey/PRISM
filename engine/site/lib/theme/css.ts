@@ -56,7 +56,7 @@ const MENU: Record<Menu, Record<string, string | number>> = {
   tint: { box: 1, mark: 'color-mix(in srgb, var(--accent) 10%, transparent)', line: 'transparent' },
   grey: { box: 1, mark: 'var(--neutral-100)', line: 'transparent' },
   underline: { box: 0, mark: 'transparent', line: 'var(--accent)' },
-  text: { box: 1, mark: 'transparent', line: 'transparent' },
+  plain: { box: 1, mark: 'transparent', line: 'transparent' },
 };
 
 /** The colours of one mode, by the name of their CSS variable. */

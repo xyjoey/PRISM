@@ -25,7 +25,7 @@ test('a folder around the files, Windows line ends and junk make no difference',
 });
 
 test('says what is wrong with something that is not a PRISM 1 website', () => {
-  assert.throws(() => migrate({ 'index.html': 'x' }), (error) => error instanceof MigrationError && error.code === 'no-site' && /没有找到/.test(error.describe('zh')));
+  assert.throws(() => migrate({ 'index.html': 'x' }), (error) => error instanceof MigrationError && error.code === 'no-site' && /未找到/.test(error.describe('zh')));
   assert.throws(() => move({ 'engine/node/build.ts': 'x' }), { code: 'is-new' });
 });
 

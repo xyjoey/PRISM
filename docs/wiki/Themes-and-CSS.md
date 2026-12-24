@@ -1,6 +1,6 @@
 **English** · [中文](主题和样式)
 
-Choose a theme, and change what you like about it. In [Prism Builder](Prism-Builder) this is under **Look**. In the files it is the block `[theme]` in `content/config.toml`.
+Choose a theme, and change what you like about it. In [PRISM Builder](PRISM-Builder) this is under **Look**. In the files it is the block `[theme]` in `content/config.toml`.
 
 ## The eight themes
 
@@ -43,7 +43,7 @@ switcher = true
 | `width` | Width of the page: `narrow`, `normal` or `wide` |
 | `density` | Space between things: `compact`, `normal` or `spacious` |
 | `cards` | Papers, projects and posts: `raised` (line and shadow), `outlined` (line), `filled` (colour) or `plain` (no box) |
-| `menu` | The current entry of the menu: `tint`, `grey`, `underline` or `text` |
+| `menu` | The current entry of the menu: `tint`, `grey`, `underline` or `plain` |
 | `mode` | What visitors see first: `system` (as their device is set), `light` or `dark` |
 | `switcher` | `false` takes away the button for light and dark |
 
@@ -58,7 +58,7 @@ You can choose any colour. Where text in it would be hard to read, PRISM makes i
 
 ## Your own CSS
 
-For everything else, write CSS into the file `content/custom.css`, or into **Your own CSS** in Prism Builder. It is loaded after PRISM's own styles, in all languages.
+For everything else, write CSS into the file `content/custom.css`, or into **Your own CSS** in PRISM Builder. It is loaded after PRISM's own styles, in all languages.
 
 ```css
 /* Links in texts are always underlined */

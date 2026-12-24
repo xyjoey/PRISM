@@ -57,4 +57,4 @@ From `@/custom` you can import `Badges`, `Icon`, `Image`, `Link`, `LinkButton`, 
 - Files that several components share can be in other folders of `custom/`, such as `custom/lib/`.
 - For a package from npm, run `npm install <name>`.
 - If a component has a mistake, `npm run dev` and `npm run build` name the file and the line.
-- The online Prism Builder does not run your code. It shows a note in its place and keeps the section as it is. Publish such a website with [GitHub Pages, Netlify or Vercel](Publishing), which build it from your files.
+- The online PRISM Builder does not run your code. It shows a note in its place and keeps the section as it is. Publish such a website with [GitHub Pages, Netlify or Vercel](Publishing), which build it from your files.

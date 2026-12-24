@@ -37,13 +37,13 @@ function writeGuide(locale: Locale, parts: string[][], remove: string[], notes: 
   const others = parts.slice(1).map((_, index) => folderName(index + 1, parts.length));
   const steps = zh
     ? [
-        '先把这个 zip 解压。',
-        '在 github.com 打开你的仓库，点 Add file > Upload files。',
-        `打开解压出来的 ${first} 文件夹，选中里面的全部内容，拖到网页上（不要拖 ${first} 文件夹本身）。`,
-        '等文件都传完，点 Commit changes。',
-        ...(others.length > 0 ? [`GitHub 每次最多收 100 个文件，所以请按顺序对 ${others.join('、')} 重复以上步骤。`] : []),
-        ...(remove.length > 0 ? ['删掉下面列出的旧文件：在 GitHub 上打开它，点右上角的 ... > Delete。你自己放进去、还要用的文件不用删。'] : []),
-        '几分钟后网站就会更新。',
+        '解压此 zip 文件。',
+        '在 github.com 打开仓库，选择 Add file > Upload files。',
+        `打开解压后的 ${first} 文件夹，将其中的全部内容拖入网页（不要拖动 ${first} 文件夹本身）。`,
+        '上传完成后，点击 Commit changes。',
+        ...(others.length > 0 ? [`GitHub 每次最多接收 100 个文件，请依次对 ${others.join('、')} 重复以上步骤。`] : []),
+        ...(remove.length > 0 ? ['删除下方列出的旧文件：在 GitHub 上打开文件，选择右上角的 ... > Delete。自行添加且仍需使用的文件无需删除。'] : []),
+        '几分钟后，网站更新完成。',
       ]
     : [
         'Unpack this zip file.',
@@ -56,14 +56,14 @@ function writeGuide(locale: Locale, parts: string[][], remove: string[], notes: 
       ];
 
   return [
-    zh ? '怎样在 GitHub 上更新网站' : 'How to update your website on GitHub',
+    zh ? '在 GitHub 上更新网站' : 'How to update your website on GitHub',
     '',
     ...steps.map((step, index) => `${index + 1}. ${step}`),
     ...(remove.length > 0 ? ['', zh ? '要删除的旧文件：' : 'Old files to delete:', ...remove.map((path) => `   ${path}`)] : []),
     ...notes.flatMap((note) => ['', `${zh ? '注意：' : 'Please note: '}${describeNote(note, locale)}`]),
     '',
     zh
-      ? '用 Cloudflare Pages 的话不需要这个更新包：直接上传整个网站的 zip 就行。'
+      ? '使用 Cloudflare Pages 时无需此更新包，直接上传完整网站的 zip 文件。'
       : 'With Cloudflare Pages you do not need this. Upload the zip of the whole website there.',
     '',
   ].join('\n');

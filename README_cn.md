@@ -20,7 +20,7 @@ PRISM 用几个文本文件生成学术主页：你是谁、你的论文、动�
 
 ## 开始使用
 
-**在浏览器里。** 打开 [Prism Builder](https://prism-builder.jialeliu.com)，填好表单，下载做好的网站。不用注册，也不用安装。
+**在浏览器里。** 打开 [PRISM Builder](https://prism-builder.jialeliu.com)，填好表单，下载做好的网站。不用注册，也不用安装。
 
 **在 GitHub 上。** 点本页上方的 **Use this template > Create a new repository**。在新仓库里把 **Settings > Pages > Source** 设为 **GitHub Actions**。以后只要修改 `content/` 里的文件，网站就会自动更新。
 
@@ -48,7 +48,7 @@ npm run dev       # 或者自己改文件，在 http://127.0.0.1:3000/ 看效果
 
 ## 从 PRISM 1 到 PRISM 2
 
-`npm run migrate -- <旧网站的文件夹>` 会生成一个新网站，带上你的内容和大部分改动，旧网站原样不动。在 Prism Builder 里打开仓库的 zip 也可以。详见[从旧版迁移](https://github.com/xyjoey/PRISM/wiki/从旧版迁移)。
+`npm run migrate -- <旧网站的文件夹>` 会生成一个新网站，带上你的内容和大部分改动，旧网站原样不动。在 PRISM Builder 里打开仓库的 zip 也可以。详见[从旧版迁移](https://github.com/xyjoey/PRISM/wiki/从旧版迁移)。
 
 如果你的网站是 fork 来的，不要在 GitHub 上点 **Sync fork > Discard commits**，那会删掉你的内容。
 

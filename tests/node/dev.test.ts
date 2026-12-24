@@ -91,7 +91,7 @@ describe('dev server', () => {
     assert.match(broken.body, /content\/cv\.toml/);
     assert.doesNotMatch(broken.body, /<CV>/, 'text from the file is not run as HTML');
     assert.match(broken.body, /@vite\/client/, 'the page can reload itself');
-    assert.match((await get('cv/', { 'accept-language': 'zh-CN,zh;q=0.9' })).body, /内容里有错误.*第 2 行/);
+    assert.match((await get('cv/', { 'accept-language': 'zh-CN,zh;q=0.9' })).body, /内容存在错误.*第 2 行/);
     assert.match(String(log.mock.calls.at(-1)!.arguments[0]), /content\/cv\.toml/, 'the terminal shows it too');
 
     await change(() => replace(root, 'content/cv.toml', 'title = "<CV>', 'title = "CV"'));

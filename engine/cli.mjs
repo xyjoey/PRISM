@@ -42,10 +42,10 @@ const defaultFormat = process.env.GITHUB_ACTIONS === 'true' ? 'github' : 'text';
 
 const commands = {
   async builder({ port, 'no-open': noOpen }) {
-    console.log('Preparing Prism Builder ...');
+    console.log('Preparing PRISM Builder ...');
     const { startBuilder } = await import('./builder/server/server.ts');
     const { url } = await startBuilder({ root, port, open: !noOpen });
-    console.log(`\nPrism Builder: ${url}\nIt changes the files in content/ and public/. Press Ctrl+C to stop.\n`);
+    console.log(`\nPRISM Builder: ${url}\nIt changes the files in content/ and public/. Press Ctrl+C to stop.\n`);
   },
 
   async dev({ port }) {

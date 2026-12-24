@@ -31,7 +31,7 @@ The menu is the one thing that you write in full: if a translation has menu entr
 
 Papers are in one file for all languages. The settings for the whole website, such as the theme, also stand only in `content/config.toml`.
 
-In [Prism Builder](Prism-Builder), use the language button at the top to change between the languages. Fields that you have not translated show the text from the main language.
+In [PRISM Builder](PRISM-Builder), use the language button at the top to change between the languages. Fields that you have not translated show the text from the main language.
 
 ## Addresses
 

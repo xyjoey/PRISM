@@ -13,7 +13,7 @@ export function setSectionNotices(preview: boolean, problems: Record<string, str
 
 const notHere = (name: string, locale = 'en') =>
   /^zh/i.test(locale)
-    ? `这里是你自己的组件“${name}”（custom/sections/${name}.tsx）。只有在你电脑上的 PRISM 里才能显示它，这个预览不行。这个区块会保留在你的内容里。`
+    ? `自定义组件“${name}”（custom/sections/${name}.tsx）仅在本机的 PRISM 中显示，此预览不支持。区块会保留在内容中。`
     : `Here is your own component “${name}” (custom/sections/${name}.tsx). Only PRISM on your computer can show it, and this preview cannot. The section stays in your content.`;
 
 /** Why a section has nothing to show, or undefined if its component is there. Visitors never see the text. */

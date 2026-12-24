@@ -20,7 +20,7 @@ PRISM makes an academic homepage from a few text files: who you are, your papers
 
 ## Start
 
-**In your browser.** Open [Prism Builder](https://prism-builder.jialeliu.com), fill in the forms, and download the finished website. You need no account and nothing to install.
+**In your browser.** Open [PRISM Builder](https://prism-builder.jialeliu.com), fill in the forms, and download the finished website. You need no account and nothing to install.
 
 **On GitHub.** Choose **Use this template > Create a new repository** at the top of this page. In your new repository, set **Settings > Pages > Source** to **GitHub Actions**. Then every change of a file in `content/` updates your website.
 
@@ -48,7 +48,7 @@ AI agents find what they need in [AGENTS.md](AGENTS.md).
 
 ## From PRISM 1 to PRISM 2
 
-`npm run migrate -- <your old folder>` writes a new website with your content and most of your changes, and leaves the old one as it is. Prism Builder does the same with the zip file of your repository. See [Move from PRISM 1](https://github.com/xyjoey/PRISM/wiki/Move-from-PRISM-1).
+`npm run migrate -- <your old folder>` writes a new website with your content and most of your changes, and leaves the old one as it is. PRISM Builder does the same with the zip file of your repository. See [Move from PRISM 1](https://github.com/xyjoey/PRISM/wiki/Move-from-PRISM-1).
 
 If your website is a fork, do not select **Sync fork > Discard commits** on GitHub, because that deletes your content.
 

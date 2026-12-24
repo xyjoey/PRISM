@@ -5,7 +5,7 @@
 PRISM 2 is a new version from the ground up. Your content files stay valid. [Move from PRISM 1](https://github.com/xyjoey/PRISM/wiki/Move-from-PRISM-1) shows how to take them over, together with most changes that you made in the code. If your website is a fork, do not use **Sync fork > Discard commits** for this, because that deletes your content.
 
 ### New ways to work
-- [Prism Builder](https://prism-builder.jialeliu.com) edits your website in the browser, online without an account or on your computer with `npm run builder`. A downloaded website can be opened and changed again.
+- [PRISM Builder](https://prism-builder.jialeliu.com) edits your website in the browser, online without an account or on your computer with `npm run builder`. A downloaded website can be opened and changed again.
 - `npm run check` names mistakes with file, line, and what to do. A website with a serious mistake is not published.
 - `npm run upgrade` brings later versions and leaves your content alone. `npm run migrate` takes over a PRISM 1 website.
 - The website works in every folder and at every address without a setting. PRISM no longer uses Next.js, and builds the example website in a few seconds.

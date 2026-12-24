@@ -1,6 +1,6 @@
 **English** · [中文](菜单页脚和文字)
 
-All of this is in `content/config.toml`. In [Prism Builder](Prism-Builder) it is under **Site settings**, and the pages of the menu are under **Pages**.
+All of this is in `content/config.toml`. In [PRISM Builder](PRISM-Builder) it is under **Site settings**, and the pages of the menu are under **Pages**.
 
 A translation has its own title, menu, footer and words in `content_<locale>/config.toml`. In the example website, change them for the Chinese pages in `content_zh/config.toml`.
 
@@ -49,7 +49,7 @@ label = "Privacy"
 url = "https://example.com/privacy"
 ```
 
-`show_date = false` takes away the date. The date is the day on which the website was made: in Prism Builder today, and on GitHub the day of the last change. For another text, write `last_updated = "November 2026"` below `[site]`.
+`show_date = false` takes away the date. The date is the day on which the website was made: in PRISM Builder today, and on GitHub the day of the last change. For another text, write `last_updated = "November 2026"` below `[site]`.
 
 ## Title, description and icon of the website
 

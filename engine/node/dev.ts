@@ -30,7 +30,7 @@ const escapeHtml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '
 
 const problemTexts = {
   en: { title: 'There is a problem in your content', line: (line: number) => `, line ${line}`, advice: 'Correct the file and save it. This page then updates by itself.' },
-  zh: { title: '内容里有错误', line: (line: number) => ` 第 ${line} 行`, advice: '改好并保存文件，这个页面会自动更新。' },
+  zh: { title: '内容存在错误', line: (line: number) => ` 第 ${line} 行`, advice: '修正并保存文件后，此页面会自动更新。' },
 };
 
 function problemPage(root: string, locale: Locale): string {

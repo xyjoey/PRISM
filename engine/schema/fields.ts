@@ -26,14 +26,14 @@ export const printed = () => z.union([z.string(), z.number()]);
 export const badges = () => z.array(z.strictObject({
   name: printed().meta(label(
     'Name', 'What you write into the papers, such as Oral in badges = {Oral}.',
-    '名称', '写在论文里的名称，例如 badges = {Oral} 里的 Oral。', 'text')),
+    '名称', '论文中填写的名称，例如 badges = {Oral} 中的 Oral。', 'text')),
   label: printed().optional().meta(label(
     'Text', 'Shown to visitors. The name if left empty.',
-    '文字', '访客看到的文字。留空就用名称。', 'text')),
+    '文字', '访客看到的文字，留空时使用名称。', 'text')),
   color: z.string().optional().meta(label(
     'Colour', 'Such as green, or #0a7d4f. PRISM keeps it readable in light and dark.',
-    '颜色', '例如 green 或 #0a7d4f。浅色和深色模式下都会保持清晰。')),
-})).optional().meta(label('Badges', 'Text and colour of your badges. Badges that are not listed here work too.', '徽章', '各个徽章的文字和颜色。没列在这里的徽章也能用。'));
+    '颜色', '例如 green 或 #0a7d4f。自动适配浅色和深色模式。')),
+})).optional().meta(label('Badges', 'Text and colour of your badges. Badges that are not listed here work too.', '徽章', '徽章的文字和颜色。未列出的徽章同样可用。'));
 
 /** The schema inside .optional(). */
 export function unwrap(schema: z.ZodType): z.ZodType {
@@ -66,13 +66,13 @@ export function* walkFields(schema: z.ZodType, value: unknown, path: Path = []):
 export const linkFields = {
   label: printed().optional().meta(label(
     'Text', 'Name of the link, such as Code. The address if left empty.',
-    '文字', '链接的名称，例如“代码”。留空就显示网址。', 'text')),
+    '文字', '链接名称，例如“代码”。留空时显示网址。', 'text')),
   url: z.string().meta(label(
     'Address', 'A web address, a page of this site such as /cv, or a file in public/ such as /slides.pdf.',
-    '地址', '一个网址，本站的页面，例如 /cv，或者 public/ 里的文件，例如 /slides.pdf。', 'link')),
+    '地址', '网址、站内页面（例如 /cv）或 public/ 中的文件（例如 /slides.pdf）。', 'link')),
   icon: printed().optional().meta(label(
     'Icon', 'A name from v0.lucide.dev/icons, a logo such as bluesky or zhihu, an emoji, or an image such as /icons/lab.svg.',
-    '图标', 'v0.lucide.dev/icons 上的名称、bluesky 或 zhihu 这类标志、表情，或图片，例如 /icons/lab.svg。', 'icon')),
+    '图标', 'v0.lucide.dev/icons 中的名称、品牌标志（例如 bluesky、zhihu）、表情符号，或图片（例如 /icons/lab.svg）。', 'icon')),
 };
 
 export const links = (title: string, text: string, zhTitle: string, zhText: string) =>
@@ -81,4 +81,4 @@ export const links = (title: string, text: string, zhTitle: string, zhText: stri
 /** The badges of one thing. Their colours are in [[badges]]. */
 export const badgeNames = z.array(printed()).optional().meta(label(
   'Badges', 'Coloured words next to the title, such as Best Demo. [[badges]] in config.toml gives them a colour.',
-  '徽章', '标题旁边的彩色短词，例如“最佳演示”。颜色在 config.toml 的 [[badges]] 里设置。'));
+  '徽章', '标题旁的彩色标签，例如“最佳演示”。颜色在 config.toml 的 [[badges]] 中设置。'));

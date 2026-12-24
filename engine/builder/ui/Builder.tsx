@@ -243,7 +243,7 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
         <header className="top">
           <picture className="logo">
             <source media="(max-width: 900px)" srcSet={icon} />
-            <img src={logo} alt="Prism Builder" />
+            <img src={logo} alt="PRISM Builder" />
           </picture>
           <span className="status" role="status">{t(statusWord)}</span>
           <div className="row">

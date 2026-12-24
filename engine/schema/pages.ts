@@ -11,15 +11,15 @@ const only = <Schema extends z.ZodType>(types: SectionType[], schema: Schema) =>
 
 const title = printed().optional().meta(label(
   'Title', 'Heading of the page and name in the browser tab.',
-  '标题', '页面的大标题，也显示在浏览器标签页上。', 'text'));
+  '标题', '页面标题，同时显示在浏览器标签页上。', 'text'));
 
 const pageType = <Type extends string>(type: Type) => z.literal(type).meta(label(
   'Kind of page', 'Decides which other fields the page has.',
-  '页面类型', '决定这个页面还有哪些字段。'));
+  '页面类型', '决定页面可用的字段。'));
 
 const description = z.string().optional().meta(label(
   'Description', 'Shown below the title. Markdown works here.',
-  '简介', '显示在标题下面，可以用 Markdown。', 'markdown'));
+  '简介', '显示在标题下方，支持 Markdown。', 'markdown'));
 
 const items = z.array(z.strictObject({
   title: printed().optional().meta(label(
@@ -27,51 +27,51 @@ const items = z.array(z.strictObject({
     '标题', '例如奖项、项目或职位的名称。', 'text')),
   subtitle: printed().optional().meta(label(
     'Subtitle', 'Such as the organisation or your role.',
-    '副标题', '例如机构或你的角色。', 'text')),
+    '副标题', '例如机构或担任的角色。', 'text')),
   date: printed().optional().meta(label(
     'Date', 'Any form works, such as 2025, 2025-11 or 2021 – Present.',
-    '时间', '写法不限，例如 2025、2025-11 或 2021 – 至今。', 'date')),
+    '时间', '格式不限，例如 2025、2025-11 或 2021 – 至今。', 'date')),
   place: printed().optional().meta(label(
     'Place', 'Such as a city.',
     '地点', '例如城市。', 'text')),
   content: printed().optional().meta(label(
     'Text', 'Markdown works here, for example [text](https://example.com) for a link.',
-    '内容', '可以用 Markdown，例如用 [文字](https://example.com) 写链接。', 'markdown')),
+    '内容', '支持 Markdown，例如链接：[文字](https://example.com)。', 'markdown')),
   image: only(['cards', 'timeline', 'gallery', 'custom'], z.string().optional().meta(label(
     'Picture', 'Put it in public/ and write its path, such as /projects/robot.jpg.',
-    '图片', '放在 public/ 里，填它的路径，例如 /projects/robot.jpg。', 'image'))),
+    '图片', '填写 public/ 中的文件路径，例如 /projects/robot.jpg。', 'image'))),
   icon: only(['cards', 'timeline', 'custom'], linkFields.icon),
   link: z.string().optional().meta(label(
     'Link', 'Where the title and the picture lead to: a web address, a page such as /cv, or a file such as /slides.pdf.',
-    '链接', '点标题和图片时打开的地址：一个网址，本站的页面，例如 /cv，或者文件，例如 /slides.pdf。', 'link')),
-  links: only(['list', 'cards', 'timeline', 'custom'], links('Buttons', 'Links at the bottom, such as Code or Website.', '按钮', '底部的链接，例如代码或网站。')),
+    '链接', '点击标题或图片时打开的地址：网址、站内页面（例如 /cv）或文件（例如 /slides.pdf）。', 'link')),
+  links: only(['list', 'cards', 'timeline', 'custom'], links('Buttons', 'Links at the bottom, such as Code or Website.', '按钮', '显示在底部的链接，例如代码或网站。')),
   tags: only(['list', 'cards', 'timeline', 'custom'], z.array(printed()).optional().meta(label(
     'Tags', 'Short words at the bottom.',
-    '标签', '显示在底部的短词。'))),
+    '标签', '显示在底部的短标签。'))),
   badges: only(['list', 'cards', 'timeline', 'custom'], badgeNames),
-})).optional().meta(label('Items', 'Shown in this order.', '条目', '按这个顺序显示。'));
+})).optional().meta(label('Items', 'Shown in this order.', '条目', '按此顺序显示。'));
 
 const columns = z.number().optional().meta(label(
   'Columns', '1, 2 or 3 next to each other. Phones show fewer.',
-  '列数', '一行并排放 1、2 或 3 个，手机上会更少。'));
+  '列数', '每行显示 1、2 或 3 个，手机上自动减少。'));
 const image_fit = z.enum(['cover', 'contain']).optional().meta(label(
   'Pictures', '“cover” fills the frame and cuts off the edges, “contain” shows the whole picture, which is good for logos.',
-  '图片显示方式', '“cover”填满画框，会裁掉边缘；“contain”显示整张图，适合标志。'));
+  '图片显示方式', 'cover 填满画框并裁剪边缘；contain 显示完整图片，适合标志。'));
 
 /** Which papers a list shows. */
 const paperFilters = {
   filter: z.enum(['selected', 'all']).optional().meta(label(
     'Which papers', '“selected” shows only papers with selected = {true} in the .bib file.',
-    '显示哪些论文', '“selected”只显示 .bib 文件里写了 selected = {true} 的论文。')),
+    '论文范围', 'selected 仅显示 .bib 文件中标记了 selected = {true} 的论文。')),
   keywords: z.array(printed()).optional().meta(label(
     'Only with these keywords', 'Papers that have one of them in their keywords field.',
-    '只要这些关键词', '只显示 keywords 字段里有其中一个关键词的论文。')),
+    '按关键词筛选', '仅显示 keywords 字段包含任一关键词的论文。')),
   types: z.array(z.enum(paperTypes)).optional().meta(label(
     'Only these kinds', 'Such as journal, conference, preprint or thesis.',
-    '只要这些类型', '例如 journal（期刊）、conference（会议）、preprint（预印本）或 thesis（学位论文）。')),
+    '按类型筛选', '例如 journal（期刊）、conference（会议）、preprint（预印本）或 thesis（学位论文）。')),
   years: z.array(z.number()).optional().meta(label(
     'Only these years', 'Such as 2024 and 2025.',
-    '只要这些年份', '例如 2024 和 2025。')),
+    '按年份筛选', '例如 2024 和 2025。')),
 };
 
 const sectionListFields = Object.fromEntries(
@@ -83,20 +83,20 @@ const withItems: SectionType[] = ['list', 'cards', 'timeline', 'gallery', 'custo
 const sections = z.array(z.strictObject({
   id: printed().optional().meta(label(
     'Name', 'A short name that no other section has. Links reach the section with it: /#news on the home page, /cv#news on another one.',
-    '名称', '不和其他区块重复的短名称。可以用它链接到这个区块：首页上是 /#news，其他页面是 /cv#news。', 'text')),
+    '名称', '唯一的短名称，用于链接到此区块：首页为 /#news，其他页面为 /cv#news。', 'text')),
   type: z.enum(sectionTypes).meta(label(
     'Kind of section', '“markdown” for text, “publications” for papers, “list” for news, “cards” for projects, “timeline” for education and positions, “gallery” for pictures, “posts” for the newest posts of your blog, “links” for buttons, “embed” for a map, a video or other HTML, “custom” for a component that you have written yourself.',
-    '区块类型', '“markdown”是文字，“publications”是论文，“list”是动态，“cards”是项目等卡片，“timeline”是教育和工作经历，“gallery”是图片，“posts”是博客的最新文章，“links”是一排按钮，“embed”是地图、视频等 HTML，“custom”是你自己写的组件。')),
+    '区块类型', 'markdown 文字，publications 论文，list 动态，cards 卡片，timeline 教育和工作经历，gallery 图片，posts 博客最新文章，links 按钮，embed 地图、视频等 HTML，custom 自定义组件。')),
   title: printed().optional().meta(label(
     'Heading', 'Shown above the section. Without it, the section has no heading.',
-    '标题', '显示在区块上方。不写就没有标题。', 'text')),
+    '标题', '显示在区块上方，留空时无标题。', 'text')),
   description,
   source: only(['markdown', 'publications', 'posts', 'embed', ...withItems], z.string().optional().meta(label(
     'File', 'A file with the content of the section, such as bio.md, publications.bib or news.toml. It can also be the file of another page, such as awards.toml.',
-    '文件', '存放区块内容的文件，例如 bio.md、publications.bib 或 news.toml，也可以是另一个页面的文件，例如 awards.toml。', 'file'))),
+    '文件', '存放区块内容的文件，例如 bio.md、publications.bib、news.toml，或其他页面的文件，例如 awards.toml。', 'file'))),
   content: only(['markdown', 'custom'], z.string().optional().meta(label(
     'Text', 'The text itself, if you do not want a file for it. Markdown works here.',
-    '文字', '不想单独放一个文件时，直接写在这里。可以用 Markdown。', 'markdown'))),
+    '文字', '直接填写内容，无需单独的文件。支持 Markdown。', 'markdown'))),
   html: only(['embed'], z.string().optional().meta(label(
     'HTML', 'Code that another website gives you, for example for a map or a video.',
     'HTML', '其他网站提供的代码，例如地图或视频的嵌入代码。', 'html'))),
@@ -104,10 +104,10 @@ const sections = z.array(z.strictObject({
   links: only(['links', 'custom'], links('Links', 'A row of buttons.', '链接', '一排按钮。')),
   limit: only(['publications', 'posts', ...withItems], z.number().optional().meta(label(
     'How many', 'Shows only the first ones. Without it, a short list of papers shows 5, posts show 3 and everything else shows all.',
-    '显示几项', '只显示前几项。不写时，简短的论文列表显示 5 篇，博客文章显示 3 篇，其他的全部显示。'))),
+    '显示数量', '仅显示前几项。未填写时，简短论文列表显示 5 篇，博客文章显示 3 篇，其他内容全部显示。'))),
   view: only(['publications'], z.enum(['short', 'full']).optional().meta(label(
     'Size of the list', '“short” shows titles and authors, “full” adds pictures, buttons, search and filters.',
-    '列表样式', '“short”只显示标题和作者，“full”还有图片、按钮、搜索和筛选。'))),
+    '列表样式', 'short 仅显示标题和作者，full 包含图片、按钮、搜索和筛选。'))),
   filter: only(['publications'], paperFilters.filter),
   keywords: only(['publications'], paperFilters.keywords),
   types: only(['publications'], paperFilters.types),
@@ -115,46 +115,46 @@ const sections = z.array(z.strictObject({
   ...sectionListFields,
   tag: only(['posts'], printed().optional().meta(label(
     'Only with this tag', 'Shows only posts that have this tag.',
-    '只要这个标签', '只显示有这个标签的文章。', 'text'))),
+    '按标签筛选', '仅显示包含此标签的文章。', 'text'))),
   columns: only(['cards', 'gallery'], columns),
   image_fit: only(['cards', 'gallery'], image_fit),
   component: only(['custom'], z.string().optional().meta(label(
     'Component', 'Name of the file in custom/sections/ without its ending, such as Map for custom/sections/Map.tsx.',
-    '组件', 'custom/sections/ 里的文件名，不带后缀，例如 custom/sections/Map.tsx 就写 Map。', 'text'))),
+    '组件', 'custom/sections/ 中的文件名，不含后缀，例如 custom/sections/Map.tsx 填写 Map。', 'text'))),
   props: only(['custom'], z.record(z.string(), z.unknown()).optional().meta(label(
     'Values', 'Settings for the component, with any names, such as zoom = 4 below a line [sections.props].',
-    '参数', '传给组件的设置，名称随意，例如在 [sections.props] 一行下面写 zoom = 4。'))),
-})).optional().meta(label('Sections', 'Parts of the page, in this order.', '区块', '页面的各个部分，按这个顺序显示。'));
+    '参数', '传递给组件的设置，名称不限，例如在 [sections.props] 下方填写 zoom = 4。'))),
+})).optional().meta(label('Sections', 'Parts of the page, in this order.', '区块', '页面的各个部分，按此顺序显示。'));
 
 /** They work for all papers of the site, whichever page they stand on. */
 const buttons = z.array(z.strictObject({
   field: printed().meta(label(
     'BibTeX field', 'One word, such as poster. A paper with this field shows the button. The name of a built-in button, such as pdf, changes that one.',
-    'BibTeX 字段', '一个单词，例如 poster。写了这个字段的论文会显示按钮。填 pdf 等自带按钮的名字，就是修改那个按钮。', 'text')),
+    'BibTeX 字段', '一个单词，例如 poster。包含此字段的论文会显示按钮。填写 pdf 等内置按钮的名称可修改该按钮。', 'text')),
   label: printed().optional().meta(label(
     'Text', 'Shown on the button. The name of the field if left empty.',
-    '文字', '显示在按钮上。留空就用字段名。', 'text')),
+    '文字', '显示在按钮上，留空时使用字段名。', 'text')),
   icon: linkFields.icon,
-})).optional().meta(label('Buttons', 'Your own buttons for papers, besides PDF, DOI, Paper, arXiv, Code, Slides and Video.', '按钮', '除了 PDF、DOI、论文、arXiv、代码、幻灯片和视频，你自己加的论文按钮。'));
+})).optional().meta(label('Buttons', 'Your own buttons for papers, besides PDF, DOI, Paper, arXiv, Code, Slides and Video.', '按钮', '自定义论文按钮，补充内置的 PDF、DOI、论文、arXiv、代码、幻灯片和视频。'));
 
 export const aboutSchema = z.strictObject({
   type: pageType('about').optional(),
   title: printed().optional().meta(label(
     'Title', 'For your own reference. Visitors see the menu text and the site title.',
-    '标题', '只给自己看。访客看到的是菜单文字和网站标题。', 'text')),
+    '标题', '仅供自己识别，访客看到的是菜单文字和网站标题。', 'text')),
   description: printed().optional().meta({ ...label(
     'Description', 'The home page uses the site description.',
-    '简介', '首页用的是网站简介。', 'longtext'), movedTo: 'content/config.toml' }),
+    '简介', '首页使用网站简介。', 'longtext'), movedTo: 'content/config.toml' }),
   profile: z.strictObject({
     research_interests: z.array(printed()).optional().meta(label(
       'Research interests', 'A short list under your photo. Links such as [text](https://example.com) work here.',
-      '研究兴趣', '显示在头像下面的短列表。可以用 [文字](https://example.com) 写链接。')),
-  }).optional().meta(label('Profile', 'More about you, below your photo.', '个人简况', '头像下面的更多信息。')),
+      '研究兴趣', '显示在头像下方的列表。支持链接：[文字](https://example.com)。')),
+  }).optional().meta(label('Profile', 'More about you, below your photo.', '个人简况', '显示在头像下方的更多信息。')),
   sections,
   buttons,
 }).meta(label('Home page', 'about.toml', '首页', 'about.toml'));
 
-const moreSections = sections.meta(label('More sections', 'Shown below the rest of the page, in this order.', '更多区块', '按这个顺序显示在页面其余内容的下面。'));
+const moreSections = sections.meta(label('More sections', 'Shown below the rest of the page, in this order.', '更多区块', '显示在页面其他内容下方，按此顺序排列。'));
 
 export const sectionsPageSchema = z.strictObject({
   type: pageType('page').optional(),
@@ -162,7 +162,7 @@ export const sectionsPageSchema = z.strictObject({
   description,
   sections,
   buttons,
-}).meta(label('Page with sections', 'Text, papers, cards, pictures and more, in any order.', '区块页面', '文字、论文、卡片、图片等，顺序随意。'));
+}).meta(label('Page with sections', 'Text, papers, cards, pictures and more, in any order.', '区块页面', '文字、论文、卡片、图片等，顺序不限。'));
 
 export const publicationPageSchema = z.strictObject({
   type: pageType('publication'),
@@ -177,9 +177,9 @@ export const publicationPageSchema = z.strictObject({
   ...paperListFields,
   paper_pages: z.boolean().optional().meta(label(
     'A page for each paper', 'Titles lead to a page with the abstract, all buttons and the BibTeX. Google Scholar can find these pages.',
-    '每篇论文一个页面', '点标题会打开这篇论文的页面，有摘要、所有按钮和 BibTeX，谷歌学术也能收录。')),
+    '每篇论文一个页面', '点击标题打开论文页面，包含摘要、全部按钮和 BibTeX，并可被谷歌学术收录。')),
   badges: badges(),
-}).meta(label('List of papers', 'Shows the entries of a BibTeX file, with search and filters.', '论文列表', '显示一个 BibTeX 文件里的论文，可搜索和筛选。'));
+}).meta(label('List of papers', 'Shows the entries of a BibTeX file, with search and filters.', '论文列表', '显示 BibTeX 文件中的论文，支持搜索和筛选。'));
 
 export const textPageSchema = z.strictObject({
   type: pageType('text'),
@@ -189,7 +189,7 @@ export const textPageSchema = z.strictObject({
     'Markdown file', 'File with the text of the page, such as cv.md.',
     'Markdown 文件', '存放页面正文的文件，例如 cv.md。', 'file')),
   sections: moreSections,
-}).meta(label('Text page', 'Shows a Markdown file. Good for a CV.', '文字页面', '显示一个 Markdown 文件，适合放简历。'));
+}).meta(label('Text page', 'Shows a Markdown file. Good for a CV.', '文字页面', '显示 Markdown 文件，适合简历。'));
 
 export const cardPageSchema = z.strictObject({
   type: pageType('card'),
@@ -197,38 +197,38 @@ export const cardPageSchema = z.strictObject({
   description,
   columns,
   image_fit,
-  items: items.unwrap().meta(label('Cards', 'One card per item, in this order.', '卡片', '每项一张卡片，按这个顺序显示。')),
+  items: items.unwrap().meta(label('Cards', 'One card per item, in this order.', '卡片', '每项一张卡片，按此顺序显示。')),
   sections: moreSections,
-}).meta(label('Cards page', 'A list of cards. Good for projects, awards, teaching and services.', '卡片页面', '一组卡片，适合放项目、奖项、教学和学术服务。'));
+}).meta(label('Cards page', 'A list of cards. Good for projects, awards, teaching and services.', '卡片页面', '一组卡片，适合项目、奖项、教学和学术服务。'));
 
 export const newsSchema = z.strictObject({
   news: z.array(z.strictObject({
     date: printed().optional().meta(label(
       'Date', 'Any form works, such as 2025-11.',
-      '时间', '写法不限，例如 2025-11。', 'date')),
+      '时间', '格式不限，例如 2025-11。', 'date')),
     content: printed().optional().meta(label(
       'News', 'One sentence. Links such as [text](https://example.com), **bold** and *italics* work here.',
-      '动态', '一句话。可以用 [文字](https://example.com) 写链接，也可以用 **粗体** 和 *斜体*。', 'markdown')),
-    links: links('Buttons', 'Links below the news, such as Paper.', '按钮', '动态下面的链接，例如论文。'),
-  })).optional().meta(label('News', 'Shown in this order, so put the newest first.', '动态', '按这个顺序显示，请把最新的放在最前面。')),
-}).meta(label('News list', 'Items for a section of type “list”.', '动态列表', '“list”区块的内容。'));
+      '动态', '一句话。支持链接 [文字](https://example.com)、**粗体**和 *斜体*。', 'markdown')),
+    links: links('Buttons', 'Links below the news, such as Paper.', '按钮', '显示在动态下方的链接，例如论文。'),
+  })).optional().meta(label('News', 'Shown in this order, so put the newest first.', '动态', '按此顺序显示，最新动态请置于最前。')),
+}).meta(label('News list', 'Items for a section of type “list”.', '动态列表', 'list 区块的内容。'));
 
 /** A file of items that is not a page itself. */
-export const itemsSchema = z.strictObject({ items }).meta(label('Items', 'For sections of a page.', '条目', '给页面里的区块用。'));
+export const itemsSchema = z.strictObject({ items }).meta(label('Items', 'For sections of a page.', '条目', '用于页面中的区块。'));
 
 export const collaboratorsSchema = z.strictObject({
   people: z.array(z.strictObject({
     name: printed().meta(label(
       'Name', 'As in your papers, first name first or last name first.',
-      '姓名', '和论文里的写法一样，名在前或姓在前都可以。', 'text')),
+      '姓名', '与论文中的写法一致，名在前或姓在前均可。', 'text')),
     homepage: z.string().optional().meta(label(
       'Homepage', 'The name links to this address in your papers.',
-      '主页', '论文里的名字会链接到这个网址。', 'link')),
+      '主页', '论文中的姓名会链接到此网址。', 'link')),
     aliases: z.array(printed()).optional().meta(label(
       'Other spellings', 'Such as an abbreviated first name.',
-      '其他写法', '例如缩写的名字。')),
+      '其他写法', '例如姓名缩写。')),
   })).optional().meta(label('Co-authors', 'One block per person.', '合作者', '每人一项。')),
-}).meta(label('Co-authors', 'Homepages of your co-authors, linked in all papers.', '合作者', '合作者的主页，所有论文里都会自动加上链接。'));
+}).meta(label('Co-authors', 'Homepages of your co-authors, linked in all papers.', '合作者', '合作者主页，自动链接到所有论文中的姓名。'));
 
 /** Pages that a menu entry can lead to, by their type. The home page is always about.toml. */
 export const pageSchemas = {

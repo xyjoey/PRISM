@@ -2,7 +2,7 @@
 
 - [Home](Home)
 - [Quick start](Quick-start)
-- [Prism Builder](Prism-Builder)
+- [PRISM Builder](PRISM-Builder)
 - [Files and commands](Files-and-commands)
 
 Your website
@@ -34,7 +34,7 @@ Look up
 
 - [首页](首页)
 - [快速开始](快速开始)
-- [可视化编辑器](可视化编辑器)
+- [PRISM Builder](使用-PRISM-Builder)
 - [文件和命令](文件和命令)
 
 你的网站

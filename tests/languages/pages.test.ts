@@ -30,7 +30,7 @@ describe('a site in two languages', () => {
       assert.ok(head.includes(piece), piece);
     }
     assert.match(headOf(pages['cv/index.html']), /<html lang="en"[^]*<title>CV \| Ada<\/title>[^]*content="en_US"/);
-    assert.match(pages['zh/404.html'], /<title>404: 找不到这个页面。<\/title>/);
+    assert.match(pages['zh/404.html'], /<title>404: 页面不存在。<\/title>/);
   });
 
   test('carries only one language in each page', () => {

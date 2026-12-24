@@ -243,7 +243,7 @@ for (const { name, root, base } of sites) {
     test('an unknown address shows the 404 page with a menu that works', async () => {
       await visit('zh/no-such-page/', async (page) => {
         await page.locator('html[lang="zh"]').waitFor();
-        await page.locator('main').getByText('找不到这个页面').waitFor();
+        await page.locator('main').getByText('页面不存在').waitFor();
         await page.locator('main a').click();
         await page.waitForURL(`${server.url}zh/`);
       });

@@ -1,6 +1,6 @@
 **English** · [中文](文件和命令)
 
-Your website is made from text files. This page explains where they are, how to write them, and which commands there are. You do not need it if you use [Prism Builder](Prism-Builder).
+Your website is made from text files. This page explains where they are, how to write them, and which commands there are. You do not need it if you use [PRISM Builder](PRISM-Builder).
 
 ## Where things are
 
@@ -64,14 +64,14 @@ Run them in a terminal in the folder of your website.
 | Command | What it does |
 | --- | --- |
 | `npm ci` | Installs what PRISM needs. Once at the start, and after an update |
-| `npm run builder` | Opens [Prism Builder](Prism-Builder) |
+| `npm run builder` | Opens [PRISM Builder](PRISM-Builder) |
 | `npm run dev` | Shows the website at http://127.0.0.1:3000/ and follows every change |
 | `npm run check` | Lists mistakes with file, line, and what to do |
 | `npm run build` | Checks the content and writes the finished website to `out/` |
 | `npm start` | Shows the finished website, as visitors will see it |
 | `npm run upgrade` | [Gets a new version](Updating-PRISM) of PRISM |
 | `npm run migrate` | [Takes over](Move-from-PRISM-1) a PRISM 1 website |
-| `node engine/cli.mjs pack` | Writes the finished website into one zip file, as Prism Builder does |
+| `node engine/cli.mjs pack` | Writes the finished website into one zip file, as PRISM Builder does |
 | `node engine/cli.mjs open my-website.zip` | Takes the content out of such a zip file |
 
 Options stand behind two dashes: `npm run dev -- --port 4000` uses another port.

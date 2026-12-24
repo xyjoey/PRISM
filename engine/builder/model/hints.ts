@@ -9,7 +9,7 @@ export const HINT_PHOTO = '/prism-hint-photo.svg';
 
 const texts = {
   en: { bio: 'A few sentences about you and your research will be here.', name: 'Your name', paper: 'Your papers will be here' },
-  zh: { bio: '这里会显示你的自我介绍和研究方向。', name: '你的名字', paper: '这里会显示你的论文' },
+  zh: { bio: '此处显示个人简介。', name: '姓名', paper: '此处显示论文' },
 };
 
 /** The files with grey hints where a new site is still empty. Only the preview sees them. */

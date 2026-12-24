@@ -8,7 +8,7 @@ See the [demo](https://prism-demo.pages.dev).
 
 - **You have no website yet.** [Quick start](Quick-start) shows three ways. The easiest one needs only a browser.
 - **You have a website made with PRISM 1.** [Move from PRISM 1](Move-from-PRISM-1) takes your content over.
-- **You want to change your PRISM 2 website.** Open it in [Prism Builder](Prism-Builder), or read [Files and commands](Files-and-commands).
+- **You want to change your PRISM 2 website.** Open it in [PRISM Builder](PRISM-Builder), or read [Files and commands](Files-and-commands).
 
 ## What you can put on your website
 

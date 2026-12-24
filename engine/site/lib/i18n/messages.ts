@@ -235,7 +235,7 @@ const zh: LocaleMessages = {
     filters: '筛选',
     year: '年份',
     type: '类型',
-    noResults: '没有找到符合条件的论文。',
+    noResults: '未找到符合条件的论文。',
     abstract: '摘要',
     bibtex: 'BibTeX',
     buttons: {
@@ -278,12 +278,12 @@ const zh: LocaleMessages = {
   },
   markdown: {
     footnotes: '脚注',
-    backToText: '回到正文',
+    backToText: '返回正文',
   },
   blog: {
     latestPosts: '最新文章',
     allPosts: '全部文章',
-    noPosts: '还没有文章。',
+    noPosts: '暂无文章。',
     pinned: '置顶',
     draft: '草稿',
     updated: '更新于',
@@ -294,15 +294,15 @@ const zh: LocaleMessages = {
     older: '较早',
     pages: '分页',
     pageOf: '第 {page} 页，共 {pages} 页',
-    onlyIn: '这篇文章还没有中文版，下面是 {language} 原文。',
+    onlyIn: '本文暂无中文版，以下为 {language} 原文。',
     feed: 'RSS 订阅',
   },
   footer: {
     lastUpdated: '最近更新',
   },
   notFound: {
-    text: '找不到这个页面。',
-    home: '回到首页',
+    text: '页面不存在。',
+    home: '返回首页',
   },
 };
 

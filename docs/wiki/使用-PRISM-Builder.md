@@ -1,6 +1,6 @@
-[English](Prism-Builder) · **中文**
+[English](PRISM-Builder) · **中文**
 
-Prism Builder 是 PRISM 的可视化编辑器：左边填表单，右边就是你的网站。它写的就是那些你也可以自己修改的文本文件。
+PRISM Builder 是 PRISM 的可视化编辑器：左边填表单，右边就是你的网站。它写的就是那些你也可以自己修改的文本文件。
 
 ## 在线版和本地版
 

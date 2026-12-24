@@ -99,7 +99,7 @@ Colours, fonts and shape of the whole site.
 | `width` | **Page width**. How much of a large screen the pages fill. | `narrow`, `normal`, `wide` |
 | `density` | **Spacing**. How much room there is between things. | `compact`, `normal`, `spacious` |
 | `cards` | **Cards**. Look of papers, projects and posts: with a line and a shadow, with a line, on a colour, or without a box and with lines between them. | `raised`, `outlined`, `filled`, `plain` |
-| `menu` | **Current menu entry**. How the menu marks the page that is open: on a tint of the accent colour, on grey, underlined, or only darker. | `tint`, `grey`, `underline`, `text` |
+| `menu` | **Current menu entry**. How the menu marks the page that is open: on a tint of the accent colour, on grey, underlined, or only darker. | `tint`, `grey`, `underline`, `plain` |
 | `mode` | **Light or dark**. What visitors see first. “system” follows their device. | `system`, `light`, `dark` |
 | `switcher` | **Light and dark button**. Shows a button to change between light and dark. | `true` or `false` |
 | `css` | **Your own CSS**. File in content/ with your own styles. custom.css is used without being named here. | text |
@@ -463,7 +463,7 @@ Put your own words below `[text]`, for example `profile.like = "Say hi"`: in `co
 | `publications.filters` | Filters | 筛选 |
 | `publications.year` | Year | 年份 |
 | `publications.type` | Type | 类型 |
-| `publications.noResults` | No publications found matching your criteria. | 没有找到符合条件的论文。 |
+| `publications.noResults` | No publications found matching your criteria. | 未找到符合条件的论文。 |
 | `publications.abstract` | Abstract | 摘要 |
 | `publications.bibtex` | BibTeX | BibTeX |
 | `publications.buttons.pdf` | PDF | PDF |
@@ -498,10 +498,10 @@ Put your own words below `[text]`, for example `profile.like = "Say hi"`: in `co
 | `publications.editedBy` | Edited by | 编者 |
 | `publications.otherAuthors` | et al. | 等 |
 | `markdown.footnotes` | Footnotes | 脚注 |
-| `markdown.backToText` | Back to the text | 回到正文 |
+| `markdown.backToText` | Back to the text | 返回正文 |
 | `blog.latestPosts` | Latest Posts | 最新文章 |
 | `blog.allPosts` | All posts | 全部文章 |
-| `blog.noPosts` | There are no posts yet. | 还没有文章。 |
+| `blog.noPosts` | There are no posts yet. | 暂无文章。 |
 | `blog.pinned` | Pinned | 置顶 |
 | `blog.draft` | Draft | 草稿 |
 | `blog.updated` | Updated | 更新于 |
@@ -512,8 +512,8 @@ Put your own words below `[text]`, for example `profile.like = "Say hi"`: in `co
 | `blog.older` | Older | 较早 |
 | `blog.pages` | Pages | 分页 |
 | `blog.pageOf` | Page {page} of {pages} | 第 {page} 页，共 {pages} 页 |
-| `blog.onlyIn` | This post is only available in {language}. | 这篇文章还没有中文版，下面是 {language} 原文。 |
+| `blog.onlyIn` | This post is only available in {language}. | 本文暂无中文版，以下为 {language} 原文。 |
 | `blog.feed` | RSS feed | RSS 订阅 |
 | `footer.lastUpdated` | Last updated | 最近更新 |
-| `notFound.text` | This page could not be found. | 找不到这个页面。 |
-| `notFound.home` | Go to the home page | 回到首页 |
+| `notFound.text` | This page could not be found. | 页面不存在。 |
+| `notFound.home` | Go to the home page | 返回首页 |

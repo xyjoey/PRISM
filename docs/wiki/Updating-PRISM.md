@@ -4,7 +4,7 @@ An update brings new functions and corrections. It replaces PRISM and leaves you
 
 This page is for PRISM 2. If your copy has a folder `src/`, see [Move from PRISM 1](Move-from-PRISM-1).
 
-## If you use the online Prism Builder
+## If you use the online PRISM Builder
 
 There is nothing to do. The online Builder always is the newest version. Open your zip file in it, select **Download website**, and upload the result as usual.
 

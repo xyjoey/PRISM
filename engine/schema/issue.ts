@@ -31,8 +31,8 @@ export function fieldName(path: Path, locale: Locale): string {
   const position = parent.at(-1);
   const block = parent.filter((part) => typeof part === 'string').join('.');
   if (!block) return `“${last}”`;
-  if (typeof position === 'number') return zh ? `第 ${position + 1} 个 [[${block}]] 里的“${last}”` : `“${last}” in [[${block}]] no. ${position + 1}`;
-  return zh ? `[${block}] 里的“${last}”` : `“${last}” in [${block}]`;
+  if (typeof position === 'number') return zh ? `第 ${position + 1} 个 [[${block}]] 中的“${last}”` : `“${last}” in [[${block}]] no. ${position + 1}`;
+  return zh ? `[${block}] 中的“${last}”` : `“${last}” in [${block}]`;
 }
 
 /** What is wrong and what to do about it, without the file and line. */
@@ -40,7 +40,7 @@ export function describeIssue(issue: Issue, locale: Locale): string {
   const params: Issue['params'] = { ...(issue.path && { field: fieldName(issue.path, locale) }), ...(issue.entry && { entry: issue.entry }), ...issue.params };
 
   const text = rules[issue.code][locale].replace(/\{([a-z]+)\}/gi, (placeholder, name: string) => (name in params ? String(params[name]) : placeholder));
-  return issue.lost ? text + (locale === 'zh' ? '改好之前，网站上不会有这篇论文。' : ' Until then, the website leaves this paper out.') : text;
+  return issue.lost ? text + (locale === 'zh' ? '修正之前，网站不会显示此论文。' : ' Until then, the website leaves this paper out.') : text;
 }
 
 /** One sentence that also names the file and the line. */

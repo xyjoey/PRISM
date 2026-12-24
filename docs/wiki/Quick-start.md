@@ -4,11 +4,11 @@ There are three ways to a website of your own. They all use the same files, so y
 
 | Way | You need | Good if you |
 | --- | --- | --- |
-| [1. Prism Builder in the browser](#1-prism-builder-in-the-browser) | a browser | want to fill in forms and see the result at once |
+| [1. PRISM Builder in the browser](#1-prism-builder-in-the-browser) | a browser | want to fill in forms and see the result at once |
 | [2. A copy on GitHub](#2-a-copy-on-github) | a GitHub account | want a website that follows every change by itself |
 | [3. On your computer](#3-on-your-computer) | Node.js | edit a lot, or work with an AI agent |
 
-## 1. Prism Builder in the browser
+## 1. PRISM Builder in the browser
 
 1. Open [prism-builder.jialeliu.com](https://prism-builder.jialeliu.com). You do not have to sign in, and your content stays in your browser.
 2. Follow the five steps of **Quick start**. Only your name is required, and you can change everything later.
@@ -16,7 +16,7 @@ There are three ways to a website of your own. They all use the same files, so y
 4. Select **Download website**. You get a zip file with the finished website.
 5. Put it online. [Publishing](Publishing#upload-a-finished-website) shows how to do that on GitHub Pages or Cloudflare.
 
-Keep the zip file. You open it in the Builder again when you want to change something. More about this is in [Prism Builder](Prism-Builder).
+Keep the zip file. You open it in the Builder again when you want to change something. More about this is in [PRISM Builder](PRISM-Builder).
 
 ## 2. A copy on GitHub
 
@@ -70,7 +70,7 @@ If there is a mistake in a file, GitHub shows a red cross and sends you an e-mai
    npm run builder
    ```
 
-   opens Prism Builder. It changes the files in this folder.
+   opens PRISM Builder. It changes the files in this folder.
 
    ```bash
    npm run dev
@@ -82,7 +82,7 @@ If there is a mistake in a file, GitHub shows a red cross and sends you an e-mai
 
 ## Replace the example content
 
-PRISM comes with the homepage of an example person. Prism Builder removes the examples when you start. If you edit the files yourself, change these:
+PRISM comes with the homepage of an example person. PRISM Builder removes the examples when you start. If you edit the files yourself, change these:
 
 - `content/config.toml`: title and description of the website, your name, your links and the menu
 - `content/about.toml`, `content/bio.md` and `content/news.toml` for the home page

@@ -9,7 +9,7 @@ You have PRISM 1 if your copy has a folder `src/`.
 ## In the browser
 
 1. Open your repository on GitHub and choose **Code > Download ZIP**.
-2. Open [Prism Builder](https://prism-builder.jialeliu.com) and select **Open its zip file**. Choose the zip file, which you do not have to unpack. If the Builder shows a website already, select **Open** at the top.
+2. Open [PRISM Builder](https://prism-builder.jialeliu.com) and select **Open its zip file**. Choose the zip file, which you do not have to unpack. If the Builder shows a website already, select **Open** at the top.
 3. Read the list of what was taken over and what needs a look. Then look through your pages.
 4. Select **Download website** and [put it online](Publishing#upload-a-finished-website), or select **Save a copy** to continue later.
 
@@ -60,7 +60,7 @@ git push
 1. On GitHub, open **Settings** of the old repository and give it another name, such as `old-homepage`.
 2. [Make a new copy of PRISM](Quick-start#2-a-copy-on-github) with the name that the old one had, but do not switch the website on yet.
 3. The new copy holds the example website. Delete its folders `content`, `content_zh` and `public`: open the folder, then choose **Delete directory** in the menu with the three dots.
-4. Choose **Add file > Upload files**, and drop the same folders of your new website there, and the folder `custom`, if there is one. GitHub takes 100 files at a time. If you used Prism Builder, the folders are in the zip file that you get from **Save a copy**.
+4. Choose **Add file > Upload files**, and drop the same folders of your new website there, and the folder `custom`, if there is one. GitHub takes 100 files at a time. If you used PRISM Builder, the folders are in the zip file that you get from **Save a copy**.
 5. Switch the website on, as [Quick start](Quick-start#2-a-copy-on-github) describes.
 
 What else to know:

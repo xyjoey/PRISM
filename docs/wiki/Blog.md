@@ -14,7 +14,7 @@ target = "blog"
 href = "/blog"
 ```
 
-If your website has Chinese pages, do the same in `content_zh/config.toml`. In [Prism Builder](Prism-Builder), select **+** next to **Pages** and choose **Your own page: Blog**.
+If your website has Chinese pages, do the same in `content_zh/config.toml`. In [PRISM Builder](PRISM-Builder), select **+** next to **Pages** and choose **Your own page: Blog**.
 
 The heading of the page and the sentence below it are in `content/blog.toml`, which looks like this:
 
@@ -51,7 +51,7 @@ Between the two lines `---` stand the settings. Only `title` and `date` are need
 | `description` | One or two sentences for the list. Without it, the list shows the beginning of the post |
 | `tags` | Each tag has a page with all its posts |
 | `cover` | A picture above the post and in the list, such as `/blog/engine.jpg` for the file `public/blog/engine.jpg` |
-| `draft: true` | Keeps the post out of the website while you are still writing. `npm run dev` and Prism Builder show it |
+| `draft: true` | Keeps the post out of the website while you are still writing. `npm run dev` and PRISM Builder show it |
 | `pinned: true` | Keeps the post at the top of the list |
 | `badges` | [Badges](Papers#badges) next to the title |
 | `links` | Buttons below the title, as in the next example |

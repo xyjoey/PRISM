@@ -27,7 +27,7 @@ export interface Palette {
  */
 export type Cards = 'raised' | 'outlined' | 'filled' | 'plain';
 /** The entry of the menu that is open: on a tint of the accent colour, on grey, underlined, or only darker than the others. */
-export type Menu = 'tint' | 'grey' | 'underline' | 'text';
+export type Menu = 'tint' | 'grey' | 'underline' | 'plain';
 
 export interface Theme {
   name: string;
@@ -103,7 +103,7 @@ export const themes = [
       background: '#0d0d0d', text: '#ffffff', accent: '#ffffff', surface: '#141414', card: '#191919', chip: '#2b2b2b',
       greys: ['#161616', '#1f1f1f', '#303030', '#474747', '#707070', '#a3a3a3', '#c9c9c9', '#e8e8e8', '#ffffff'],
     },
-    font: 'geist', radius: 'large', width: 'normal', density: 'spacious', cards: 'filled', menu: 'text', pills: true, links: 'underline', role: 'grey', photo: 'rounded',
+    font: 'geist', radius: 'large', width: 'normal', density: 'spacious', cards: 'filled', menu: 'plain', pills: true, links: 'underline', role: 'grey', photo: 'rounded',
     headingWeight: 600, titleWeight: 600, headingSize: 1.12, headingTracking: '-0.032em', shadow: 0,
   },
   {
@@ -118,7 +118,7 @@ export const themes = [
       background: '#000000', text: '#f5f5f7', accent: '#2997ff', surface: '#1c1c1e', card: '#1c1c1e', chip: '#2e2e31',
       greys: ['#161617', '#2a2a2d', '#38383b', '#515154', '#7c7c80', '#a1a1a6', '#c7c7cc', '#e5e5ea', '#f5f5f7'],
     },
-    font: 'system', radius: 'large', width: 'normal', density: 'spacious', cards: 'filled', menu: 'text', pills: true, links: 'accent', role: 'grey', photo: 'circle',
+    font: 'system', radius: 'large', width: 'normal', density: 'spacious', cards: 'filled', menu: 'plain', pills: true, links: 'accent', role: 'grey', photo: 'circle',
     headingWeight: 700, titleWeight: 600, headingSize: 1.12, headingTracking: '-0.022em', shadow: 1,
   },
   {

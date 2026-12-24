@@ -5,10 +5,10 @@ A PRISM website is a folder of files. Any service that can show files on the web
 | You have | Good choice |
 | --- | --- |
 | A copy of PRISM on GitHub | [GitHub Pages](#github-pages), which follows every change |
-| The zip file from Prism Builder | [Upload it](#upload-a-finished-website) to GitHub or Cloudflare |
+| The zip file from PRISM Builder | [Upload it](#upload-a-finished-website) to GitHub or Cloudflare |
 | Web space at your university | [Copy the folder](#any-other-web-space) there |
 
-What you publish is public. A website that you download from Prism Builder also carries your content along, in the file `prism/source.zip`, so that the Builder can open it again. Comments in your files and hidden pages are in there, too. Drafts of posts are not.
+What you publish is public. A website that you download from PRISM Builder also carries your content along, in the file `prism/source.zip`, so that the Builder can open it again. Comments in your files and hidden pages are in there, too. Drafts of posts are not.
 
 ## GitHub Pages
 
@@ -26,7 +26,7 @@ After about two minutes the website is online. From then on, each change to the 
 
 ## Upload a finished website
 
-For the zip file that you get from **Download website** in Prism Builder, or for the folder `out/` that `npm run build` makes.
+For the zip file that you get from **Download website** in PRISM Builder, or for the folder `out/` that `npm run build` makes.
 
 ### To GitHub
 
@@ -38,7 +38,7 @@ For the zip file that you get from **Download website** in Prism Builder, or for
 
 After a few minutes the website is at `https://username.github.io`. GitHub takes 100 files at a time, and at most 25 MB for each file. If your website has more files, the Builder offers **Download in parts**. Upload the contents of each folder in that zip file, one after the other.
 
-**To update it**, open the zip file of your website in Prism Builder, change what you like, and select **Download changes**. The new zip file contains the files to upload and `HOW-TO-UPDATE.txt`, which also lists the files to delete. Then select **Download website** as well, and keep that zip file for the next time.
+**To update it**, open the zip file of your website in PRISM Builder, change what you like, and select **Download changes**. The new zip file contains the files to upload and `HOW-TO-UPDATE.txt`, which also lists the files to delete. Then select **Download website** as well, and keep that zip file for the next time.
 
 Without the Builder, upload the whole website the same way. The new files replace the old ones. Delete pages that you do not want any longer, and keep the file `CNAME` if there is one.
 
@@ -78,7 +78,7 @@ Then connect the repository under **Workers & Pages > Create application > GitHu
 
 Many universities give you a folder for a homepage, often reached with a program such as FileZilla, or with a network drive.
 
-1. Get the finished website: the unpacked zip file from Prism Builder, or the folder `out/` after `npm run build`.
+1. Get the finished website: the unpacked zip file from PRISM Builder, or the folder `out/` after `npm run build`.
 2. Copy everything in it into the folder for your homepage, often called `public_html` or `www`.
 
 With a terminal, one line does it:

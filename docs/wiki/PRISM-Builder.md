@@ -1,6 +1,6 @@
-**English** · [中文](可视化编辑器)
+**English** · [中文](使用-PRISM-Builder)
 
-Prism Builder is the visual editor of PRISM. You fill in forms on the left and see your website on the right. It writes the same text files that you could also edit yourself.
+PRISM Builder is the visual editor of PRISM. You fill in forms on the left and see your website on the right. It writes the same text files that you could also edit yourself.
 
 ## Online or on your computer
 
