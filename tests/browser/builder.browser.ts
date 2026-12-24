@@ -606,6 +606,36 @@ describe('in a folder', () => {
     }
   });
 
+  test('a section goes from one language or from all', async () => {
+    const site = copyTemplate();
+    write(site, 'content/bio.md', 'I study tides.\n');
+    const own = await serveBuilder({ root: site, app, port: 0 });
+    try {
+      await visit(own.url, async (page) => {
+        await page.getByRole('button', { name: '中文', exact: true }).first().click();
+        await page.getByRole('button', { name: '奖项' }).first().click();
+        const section = page.getByRole('button', { name: 'Delete: 学术服务' });
+        await section.click();
+        await page.getByText('This section is also on the page in English.').waitFor();
+        await page.getByRole('button', { name: 'Cancel' }).click();
+        await section.click();
+        await page.getByRole('button', { name: 'Only in Chinese' }).click();
+        await page.getByText('Left out in Chinese').waitFor();
+        await saved(page);
+        assert.match(read(site, 'content_zh/awards.toml'), /^sections = false$/m);
+        assert.equal(read(site, 'content/awards.toml'), read(repository, 'content/awards.toml'));
+
+        await page.getByRole('button', { name: '关于我' }).first().click();
+        await page.getByRole('button', { name: 'Delete: 关于我' }).click();
+        await page.getByRole('button', { name: 'In all languages' }).click();
+        await saved(page);
+        assert.deepEqual(['content/bio.md', 'content_zh/bio.md'].map((name) => fs.existsSync(path.join(site, name))), [false, false]);
+      });
+    } finally {
+      await own.close();
+    }
+  });
+
   test('changes from another program appear, and nothing is overwritten', () => visit(server.url, async (page) => {
     await preview(page).getByText('I teach computers English.').click();
     write(root, 'content/bio.md', 'Written in my editor.\n');

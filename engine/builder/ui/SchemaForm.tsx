@@ -137,6 +137,18 @@ function LeaveOut({ file, path, label }: { file: string; path: Path; label: stri
   );
 }
 
+/** Instead of the entries of a list without any */
+export function EmptyList({ file, path, label }: { file: string; path: Path; label: string }) {
+  const { files, language, locale, t } = useStudio();
+  const isLeftOut = valueAt(readTable(files, file), path) === false;
+  return (
+    <>
+      <p className="note">{isLeftOut ? t('hiddenHere', { language: languageIn(language, locale) }) : t('emptyCards')}</p>
+      <LeaveOut file={file} path={path} label={label} />
+    </>
+  );
+}
+
 const textsOf = (meta: FieldMeta | undefined, name: string, locale: 'en' | 'zh') => {
   const texts = locale === 'zh' ? meta?.zh : meta;
   return { label: texts?.title ?? name, help: texts?.description };
@@ -385,9 +397,8 @@ interface ItemsEditorProps {
 
 /** A list of blocks, such as the cards of a page. One is open at a time. */
 export function ItemsEditor({ schema, file, path, label }: ItemsEditorProps) {
-  const { files, language, locale, t, edit, goTo, reveal } = useStudio();
+  const { files, t, edit, goTo, reveal } = useStudio();
   const items = listOf(shownAt(files, file, path));
-  const isLeftOut = shownAt(files, file, path) === false;
   const change = (name: string, arrange: (all: ProjectFiles) => ProjectFiles) => edit(name, (all) => arrange(withOwnList(all, file, path)));
   const [open, setOpen] = useOpenItem(file, path);
   // Lists with dates start with the newest entry
@@ -410,8 +421,7 @@ export function ItemsEditor({ schema, file, path, label }: ItemsEditorProps) {
         <h3>{label}</h3>
         <button type="button" onClick={add}><Plus size={16} />{t('addItem')}</button>
       </div>
-      {items.length === 0 && <p className="note">{isLeftOut ? t('hiddenHere', { language: languageIn(language, locale) }) : t('emptyCards')}</p>}
-      <LeaveOut file={file} path={path} label={label} />
+      {items.length === 0 && <EmptyList file={file} path={path} label={label} />}
       <Sortable
         names={items.map((item) => summaryOf(item).title)}
         onMove={(from, to) => {

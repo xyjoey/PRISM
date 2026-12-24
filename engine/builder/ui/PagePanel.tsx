@@ -5,7 +5,7 @@ import * as schemas from '../../schema/index.ts';
 import { aboutSchema, configSchema, pageSchemas, pageTypes, unwrap, type PageType } from '../../schema/index.ts';
 import { canDuplicate, duplicatePage, duplicateSection } from '../model/duplicate.ts';
 import { newPageAddress, renamePageAddress } from '../model/rename.ts';
-import { addSection, arrangeSections, blogFolder, CONFIG, createPage, HOME, listOf, pagesOf, removePage, removeSection, renamePage, setHidden, textOf, type Page } from '../model/site.ts';
+import { addSection, arrangeSections, blogFolder, CONFIG, createPage, HOME, listOf, othersWithSection, pagesOf, removePage, removeSection, renamePage, setHidden, textOf, type Page } from '../model/site.ts';
 import { hasFile, isBorrowed, moved, readTable } from '../model/toml.ts';
 import ActionsMenu from './ActionsMenu.tsx';
 import Dialog from './Dialog.tsx';
@@ -14,12 +14,12 @@ import { Field, More, TextInput } from './controls.tsx';
 import { AddressDialog } from './ManageDialogs.tsx';
 import NextSteps from './NextSteps.tsx';
 import { DeletePages } from './PagesPanel.tsx';
-import SchemaForm, { NotTranslated, shapeOf, useOpenItem } from './SchemaForm.tsx';
+import SchemaForm, { EmptyList, NotTranslated, shapeOf, useOpenItem } from './SchemaForm.tsx';
 import Sortable from './Sortable.tsx';
 import SourceEditor from './SourceEditor.tsx';
 import { copyName, placeId, useStudio } from './studio.ts';
 import PostsEditor from './PostsEditor.tsx';
-import { optionName } from './words.ts';
+import { languageIn, optionName } from './words.ts';
 
 /** Known only if the website can hide pages. */
 const canHide = 'hidden' in shapeOf((unwrap(configSchema.shape.navigation) as z.ZodArray<z.ZodObject>).element, {});
@@ -74,19 +74,24 @@ export default function PagePanel({ page }: { page: Page }) {
       {!exists ? <MissingPage page={page} /> : isBorrowed(files, file) || !hasFile(files, file) ? <NotTranslated names={[`${page.name}.toml`]} /> : !isReadable ? <SourceEditor file={file} /> : <PageContent page={page} file={file} head={head} />}
 
       {asking === 'address' && <AddressDialog address={page.name} addressFor={(typed) => newPageAddress(files, page.name, typed)} onSave={changeAddress} onClose={() => setAsking(null)} />}
-      {asking === 'delete' && (
-        <DeletePages
-          pages={[page]}
-          onAnswer={(yes) => {
-            setAsking(null);
-            const message = t('deleted', { what: page.title });
-            if (!yes || !edit(message, (all) => removePage(all, page.index))) return;
-            show({ kind: 'page', page: HOME });
-            tell(message);
-          }}
-        />
-      )}
+      {asking === 'delete' && <DeletePage page={page} onClose={() => setAsking(null)} />}
     </>
+  );
+}
+
+function DeletePage({ page, onClose }: { page: Page; onClose: () => void }) {
+  const { t, edit, show, tell } = useStudio();
+  return (
+    <DeletePages
+      pages={[page]}
+      onAnswer={(yes) => {
+        onClose();
+        const message = t('deleted', { what: page.title });
+        if (!yes || !edit(message, (all) => removePage(all, page.index))) return;
+        show({ kind: 'page', page: HOME });
+        tell(message);
+      }}
+    />
   );
 }
 
@@ -158,10 +163,15 @@ function PageContent({ page, file, head }: { page: Page; file: string; head: Rea
 function SectionsEditor({ page, file, schema }: { page: string; file: string; schema: z.ZodType }) {
   const { files, language, locale, t, edit, goTo, reveal } = useStudio();
   const [adding, setAdding] = useState(false);
+  const [deleting, setDeleting] = useState<number | null>(null);
   const [open, setOpen] = useOpenItem(file, ['sections']);
   const sections = listOf(readTable(files, file)?.sections);
   const element = (unwrap(schema) as z.ZodArray<z.ZodType>).element;
   const nameOf = (index: number) => textOf(sections[index].title) || optionName(textOf(sections[index].type), locale);
+  const remove = (index: number, onlyHere?: boolean) => {
+    setDeleting(null);
+    if (edit(t('deleted', { what: nameOf(index) }), (all) => removeSection(all, page, language.folder, index, onlyHere))) setOpen(null);
+  };
   if (isBorrowed(files, file, 'sections')) return <div className="items"><div className="items-head"><h3>{t('sections')}</h3></div><NotTranslated names={[`${page}.toml`]} list="sections" /></div>;
 
   return (
@@ -170,6 +180,7 @@ function SectionsEditor({ page, file, schema }: { page: string; file: string; sc
         <h3>{t('sections')}</h3>
         <button type="button" onClick={() => setAdding(true)}><Plus size={16} />{t('addSection')}</button>
       </div>
+      {sections.length === 0 && <EmptyList file={file} path={['sections']} label={t('sections')} />}
       <Sortable
         names={sections.map((_, index) => nameOf(index))}
         onMove={(from, to) => {
@@ -198,7 +209,7 @@ function SectionsEditor({ page, file, schema }: { page: string; file: string; sc
                   <small>{optionName(type, locale)}</small>
                   <ChevronDown size={16} />
                 </button>
-                <button type="button" className="quiet square" aria-label={`${t('delete')}: ${nameOf(index)}`} onClick={() => edit(t('deleted', { what: nameOf(index) }), (all) => removeSection(all, page, language.folder, index)) && setOpen(null)}>
+                <button type="button" className="quiet square" aria-label={`${t('delete')}: ${nameOf(index)}`} onClick={() => (othersWithSection(files, page, language.folder, index).length > 0 ? setDeleting(index) : remove(index))}>
                   <Trash2 size={16} />
                 </button>
               </div>
@@ -212,6 +223,17 @@ function SectionsEditor({ page, file, schema }: { page: string; file: string; sc
           );
         }}
       </Sortable>
+      {deleting !== null && (
+        <Dialog title={t('deleteWhat', { what: t('quoted', { what: nameOf(deleting) }) })} onClose={() => setDeleting(null)}>
+          <p>{t('sectionElsewhere', { languages: othersWithSection(files, page, language.folder, deleting).map((other) => languageIn(other, locale)).join(t('listSign')) })}</p>
+          <p className="note">{t('deleteManyText')}</p>
+          <footer>
+            <button type="button" onClick={() => setDeleting(null)}>{t('cancel')}</button>
+            <button type="button" className="danger" onClick={() => remove(deleting, true)}>{t('onlyInOne', { language: languageIn(language, locale) })}</button>
+            <button type="button" className="danger" onClick={() => remove(deleting)}>{t('inAllLanguages')}</button>
+          </footer>
+        </Dialog>
+      )}
       {adding && (
         <Dialog title={t('addSection')} onClose={() => setAdding(false)}>
           <div className="choices">
@@ -247,7 +269,8 @@ function kindsOf(schema: z.ZodType): string[] {
 
 /** A menu entry that leads to a file or another website */
 export function LinkPanel({ index }: { index: number }) {
-  const { files, language, t, edit, show } = useStudio();
+  const { files, language, t, edit } = useStudio();
+  const [isAsking, setAsking] = useState(false);
   const page = pagesOf(files, language).find((entry) => entry.index === index);
   if (!page) return null;
   const navigation = (unwrap(configSchema.shape.navigation) as z.ZodArray<z.ZodType>).element;
@@ -256,7 +279,7 @@ export function LinkPanel({ index }: { index: number }) {
     <>
       <header className="panel-head">
         <h2>{page.title}</h2>
-        <button type="button" className="quiet" onClick={() => edit(t('deleted', { what: page.title }), (all) => removePage(all, index)) && show({ kind: 'page', page: HOME })}><Trash2 size={16} />{t('delete')}</button>
+        <button type="button" className="quiet" onClick={() => setAsking(true)}><Trash2 size={16} />{t('delete')}</button>
       </header>
       <div className="fields">
         <Field label={t('menuName')} htmlFor="menu-name">
@@ -264,6 +287,7 @@ export function LinkPanel({ index }: { index: number }) {
         </Field>
       </div>
       <SchemaForm schema={navigation} file={CONFIG} path={['navigation', index]} skip={['title', 'type', 'target', 'hidden']} />
+      {isAsking && <DeletePage page={page} onClose={() => setAsking(false)} />}
     </>
   );
 }

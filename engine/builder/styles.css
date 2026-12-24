@@ -459,6 +459,12 @@ select:focus {
   opacity: 0;
 }
 
+.items > .leave-out {
+  align-self: flex-start;
+  margin-left: -8px;
+  padding-inline: 8px;
+}
+
 .field {
   display: flex;
   flex-direction: column;
