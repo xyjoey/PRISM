@@ -17,7 +17,7 @@ An academic homepage, made from text files. Most requests are content edits: cha
 
 - Never invent facts. Take DOI, venue, pages, dates and co-authors from the owner, a file, or a page you opened. Leave out what you do not know, and say so.
 - Keep the entries, fields and comments that you were not asked to change.
-- `content/` is the default language. `content_zh/` and other `content_<locale>/` folders hold translations under the same file names. A file that is missing or empty there is taken from `content/`, and so is a field that is missing or empty in a page file or in `config.toml`. Pages of the other languages are at `/<locale>/cv`, but links in the content are always written `/cv`. When you change a file that has a translation, change both, or tell the owner which one is behind.
+- `content/` is the default language. `content_zh/` and other `content_<locale>/` folders hold translations under the same file names. A file that is missing or empty there is taken from `content/`, and so is a field that is missing or empty in a page file or in `config.toml`. `false` leaves something out there, as in `linkedin = false`. Pages of the other languages are at `/<locale>/cv`, but links in the content are always written `/cv`. When you change a file that has a translation, change both, or tell the owner which one is behind.
 - Link a file in `public/` from the root of the site: `public/cv.pdf` is `/cv.pdf`. Upper and lower case matter.
 - Do not edit `out/`. Every build replaces it.
 - Commit or push only when asked, because a push can publish the website. Pull requests with someone's own content never go to `xyjoey/PRISM`.

@@ -6,6 +6,7 @@ PRISM 2 is a new version from the ground up. Your content files stay valid. [Mov
 
 ### New ways to work
 - [PRISM Builder](https://prism-builder.jialeliu.com) edits your website in the browser, online without an account or on your computer with `npm run builder`. A downloaded website can be opened and changed again.
+- Another program or an AI agent can change the same files while you work in PRISM Builder. What you have open stays open, with your cursor in the same place.
 - `npm run check` names mistakes with file, line, and what to do, also in posts and other texts. A website with a serious mistake is not published.
 - `npm run upgrade` brings later versions, with their manual, and leaves your content alone. `npm run migrate` takes over a PRISM 1 website.
 - The website works in every folder and at every address without a setting. PRISM no longer uses Next.js, and builds the example website in a few seconds.
@@ -53,7 +54,7 @@ PRISM 2 is a new version from the ground up. Your content files stay valid. [Mov
 ### Languages and search engines
 - Shared links show the title and description of the page they lead to.
 - Each language has addresses of its own, such as `/zh/cv`, so you can send a link to one of them.
-- A translation needs only what is different. Everything that is missing or empty in it comes from `content/`. `url` and `favicon` below `[site]` count for all languages.
+- A translation needs only what is different. Everything that is missing or empty in it comes from `content/`. `false` leaves something out in one language, such as `linkedin = false`. `url` and `favicon` below `[site]` count for all languages.
 - The button for languages shows each language by its own name, such as Deutsch or Português, without a setting.
 - With `url` below `[site]`, the website gets a `sitemap.xml` and `robots.txt`.
 
