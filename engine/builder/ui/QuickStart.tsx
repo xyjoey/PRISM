@@ -39,10 +39,12 @@ interface Props {
   onClose: () => void;
   onLocale: (locale: Locale) => void;
   onOpen: (zip: File) => void;
+  /** Asks before the change, because the website is no longer the example */
+  onReplace: (change: () => void) => void;
 }
 
 /** Asks step by step for what a first website needs, and puts it in the place of the example. */
-export default function QuickStart({ isOpen, inBrowser, onClose, onLocale, onOpen }: Props) {
+export default function QuickStart({ isOpen, inBrowser, onClose, onLocale, onOpen, onReplace }: Props) {
   const { files, locale, t, edit, setLanguage, show, tell } = useStudio();
   const [step, setStep] = useState(0);
   const [chosen, setMode] = useState<string>();
@@ -64,7 +66,9 @@ export default function QuickStart({ isOpen, inBrowser, onClose, onLocale, onOpe
   // The answers are only here until the website is made from them
   const [start] = useState({ texts, social });
   const isAnswered = texts !== start.texts || social !== start.social || photo !== undefined || found.length > 0;
-  const wouldLose = isAnswered && isTemplate(files);
+  // Another program or tab can have written in the website in the meantime
+  const isExample = isTemplate(files);
+  const wouldLose = isAnswered && (isOpen || isExample);
   useEffect(() => {
     if (!wouldLose) return;
     const ask = (event: BeforeUnloadEvent) => event.preventDefault();
@@ -76,7 +80,7 @@ export default function QuickStart({ isOpen, inBrowser, onClose, onLocale, onOpe
   useEffect(() => {
     if (step > 0) form.current?.querySelector<HTMLElement>('.fields input:not([type="radio"], [type="file"], [type="checkbox"]), .fields textarea')?.focus();
   }, [step]);
-  if (!isOpen) return null;
+  if (!isOpen || (!isAnswered && !isExample)) return null;
 
   const mode = chosen ?? locale;
   const main = mode === 'both' ? first ?? locale : mode;
@@ -109,11 +113,15 @@ export default function QuickStart({ isOpen, inBrowser, onClose, onLocale, onOpe
       aliases: alias && authors.includes(alias) ? [alias] : [],
       theme,
     };
-    if (!edit(t('createdSite'), (all) => startClean(all, answers))) return;
-    setLanguage(codes[0]);
-    show({ kind: 'page', page: HOME });
-    onClose();
-    tell(t('siteReady'));
+    const make = () => {
+      if (!edit(t(isExample ? 'createdSite' : 'quickStart'), (all) => startClean(all, answers))) return;
+      setLanguage(codes[0]);
+      show({ kind: 'page', page: HOME });
+      onClose();
+      tell(t('siteReady'));
+    };
+    if (isExample) make();
+    else onReplace(make);
   };
 
   const choose = (name: string, title: string) => (

@@ -791,32 +791,6 @@ describe('in a folder', () => {
     }).finally(() => other.close());
   });
 
-  test('the cursor stays between the same words when another program changes the text, and goes where Undo has changed it', async () => {
-    const own = copyTemplate();
-    write(own, 'content/bio.md', 'The first paragraph.\n\nThe last one.\n');
-    const other = await serveBuilder({ root: own, app, port: 0 });
-    await visit(other.startUrl, async (page) => {
-      const text = page.locator('[id="content/bio.md"]');
-      const at = () => text.evaluate((area: HTMLTextAreaElement) => `${area.value.slice(0, area.selectionStart)}|${area.value.slice(area.selectionEnd)}`.trim());
-      await preview(page).getByText('The first paragraph').click();
-      await text.evaluate((area: HTMLTextAreaElement) => area.setSelectionRange(9, 9));
-      await page.keyboard.type(' long');
-      await saved(page);
-      write(own, 'content/bio.md', `From an agent.\n\n${read(own, 'content/bio.md').trim()}\n\nAnother one.\n`);
-      await page.getByText('Updated by another program').waitFor();
-      await until(async () => assert.equal(await at(), 'From an agent.\n\nThe first long| paragraph.\n\nThe last one.\n\nAnother one.'));
-      await page.keyboard.type('er');
-      await saved(page);
-      assert.match(read(own, 'content/bio.md'), /^The first longer paragraph\.$/m);
-      await text.evaluate((area: HTMLTextAreaElement) => area.setSelectionRange(0, 0));
-      await page.keyboard.press('ControlOrMeta+z');
-      assert.match(await at(), /The first long\| paragraph/);
-      await text.evaluate((area: HTMLTextAreaElement) => area.setSelectionRange(0, 0));
-      await page.keyboard.press('ControlOrMeta+Shift+z');
-      assert.match(await at(), /The first longer\| paragraph/);
-    }).finally(() => other.close());
-  });
-
   test('a link stays open while the menu changes, and nothing else gets into its form', async () => {
     const own = copyTemplate();
     const other = await serveBuilder({ root: own, app, port: 0 });
@@ -941,6 +915,32 @@ describe('in a folder', () => {
     }).finally(() => other.close());
   });
 
+  test('the cursor stays between the same words when another program changes the text, and goes where Undo has changed it', async () => {
+    const own = copyTemplate();
+    write(own, 'content/bio.md', 'The first paragraph.\n\nThe last one.\n');
+    const other = await serveBuilder({ root: own, app, port: 0 });
+    await visit(other.startUrl, async (page) => {
+      const text = page.locator('[id="content/bio.md"]');
+      const at = () => text.evaluate((area: HTMLTextAreaElement) => `${area.value.slice(0, area.selectionStart)}|${area.value.slice(area.selectionEnd)}`.trim());
+      await preview(page).getByText('The first paragraph').click();
+      await text.evaluate((area: HTMLTextAreaElement) => area.setSelectionRange(9, 9));
+      await page.keyboard.type(' long');
+      await saved(page);
+      write(own, 'content/bio.md', `From an agent.\n\n${read(own, 'content/bio.md').trim()}\n\nAnother one.\n`);
+      await page.getByText('Updated by another program').waitFor();
+      await until(async () => assert.equal(await at(), 'From an agent.\n\nThe first long| paragraph.\n\nThe last one.\n\nAnother one.'));
+      await page.keyboard.type('er');
+      await saved(page);
+      assert.match(read(own, 'content/bio.md'), /^The first longer paragraph\.$/m);
+      await text.evaluate((area: HTMLTextAreaElement) => area.setSelectionRange(0, 0));
+      await page.keyboard.press('ControlOrMeta+z');
+      assert.match(await at(), /The first long\| paragraph/);
+      await text.evaluate((area: HTMLTextAreaElement) => area.setSelectionRange(0, 0));
+      await page.keyboard.press('ControlOrMeta+Shift+z');
+      assert.match(await at(), /The first longer\| paragraph/);
+    }).finally(() => other.close());
+  });
+
   test('Undo brings back what was typed into a dialog or a search, and leaves the website alone', { skip: engineName === 'webkit' && 'the WebKit of Playwright has no Undo of its own' }, async () => {
     const own = copyTemplate();
     const other = await serveBuilder({ root: own, app, port: 0 });
@@ -987,6 +987,41 @@ describe('in a folder', () => {
       await page.keyboard.press('ControlOrMeta+z');
       await saved(page);
       assert.doesNotMatch(read(own, 'content/config.toml'), /title = "Countess"/);
+    }).finally(() => other.close());
+  });
+
+  test('Quick start asks before it takes the place of a website that is no longer the example', async () => {
+    const own = copyTemplate();
+    const other = await serveBuilder({ root: own, app, port: 0 });
+    const texts = { 'content/bio.md': 'Written by an agent.\n', 'content/publications.bib': '@misc{own, title = {My own paper}, year = {2025}}\n' };
+    const start = (steps: (page: playwright.Page) => Promise<void>) => visit(other.url, async (page) => {
+      await page.getByRole('button', { name: 'Next' }).click();
+      await steps(page);
+    });
+    await start(async (page) => {
+      await page.getByLabel('Your name').fill('Grace Hopper');
+      for (const [file, text] of Object.entries(texts)) write(own, file, text);
+      await page.getByText('Updated by another program').waitFor();
+      await page.getByRole('button', { name: 'Finish now' }).click();
+      const question = page.getByRole('dialog', { name: 'Replace your website?' });
+      await question.getByRole('button', { name: 'Cancel' }).click();
+      assert.equal(await page.getByLabel('Your name').inputValue(), 'Grace Hopper');
+      for (const [file, text] of Object.entries(texts)) assert.equal(read(own, file), text);
+
+      await page.getByRole('button', { name: 'Finish now' }).click();
+      await question.getByRole('button', { name: 'Replace' }).click();
+      await page.getByText('Your earlier website is in the folder old-content.').waitFor();
+      await page.locator('.dialog').getByLabel('Close').click();
+      await saved(page);
+      assert.match(read(own, 'content/config.toml'), /name = "Grace Hopper"/);
+      for (const [file, text] of Object.entries(texts)) assert.equal(read(own, `old-content/${file}`), text);
+    });
+    for (const name of ['content', 'content_zh', 'public']) fs.cpSync(path.join(repository, name), path.join(own, name), { recursive: true });
+    await start(async (page) => {
+      // Without an answer, there is nothing to lose
+      write(own, 'content/bio.md', texts['content/bio.md']);
+      await page.locator('.dialog').waitFor({ state: 'detached' });
+      await preview(page).getByText('Written by an agent.').waitFor();
     }).finally(() => other.close());
   });
 

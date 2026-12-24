@@ -407,6 +407,7 @@ export default function Builder({ session, inBrowser }: BuilderProps) {
             setWelcome(false);
             opener.current?.open(file);
           }}
+          onReplace={(change) => opener.current?.replace('quickStart', change)}
         />
         {clashes.length > 0 && <ClashDialog key={clashes[0].path} clash={clashes[0]} mine={getFile(files, clashes[0].path)} onChoose={(choice) => session.resolve(clashes[0].path, choice)} />}
         {refusal && (
