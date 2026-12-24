@@ -21,7 +21,7 @@ export default function HomePageClient({ profile, onePage, pages }: HomeData) {
 
         <div className="lg:col-span-2 space-y-8">
           {pages.map(({ id, title, description, blocks, from }) => (
-            <section key={id} {...holds({ from })} id={onePage ? id : undefined} className="scroll-mt-24 space-y-8">
+            <section key={id} {...holds({ from })} id={onePage ? id : undefined} className="space-y-8">
               {(title || description) && (
                 <header className="animate-fade-up mb-4">
                   {title && <h2 {...shows({ from }, 'title')} className="text-2xl font-serif font-bold text-primary mb-4">{title}</h2>}

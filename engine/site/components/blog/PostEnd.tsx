@@ -53,7 +53,7 @@ export default function PostEnd({ post }: { post: PostData }) {
     return (
         <footer className="mt-14">
             {papers.length > 0 && (
-                <section {...shows(post, 'papers')} id="papers" className="mb-10 scroll-mt-24">
+                <section {...shows(post, 'papers')} id="papers" className="mb-10">
                     <h2 className="text-sm font-semibold text-neutral-500">{messages.papers}</h2>
                     {papers.map((paper) => <Paper key={paper.id} paper={paper} />)}
                 </section>
