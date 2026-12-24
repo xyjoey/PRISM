@@ -213,7 +213,7 @@ const pairs = {
 
   // Text
   bold: ['Bold', '加粗'],
-  italic: ['Italic', '斜体'],
+  italic: ['Italic', '强调'],
   link: ['Link', '链接'],
   list: ['List', '列表'],
   heading: ['Heading', '小标题'],

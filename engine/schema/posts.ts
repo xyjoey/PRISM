@@ -52,7 +52,7 @@ export const postSchema = z.strictObject({
   links: links('Links', 'Buttons below the title, such as code or slides.', '链接', '标题下方的按钮，例如代码或幻灯片。'),
   papers: z.array(z.string()).optional().meta(label(
     'Papers', 'Keys of the papers that the post is about, as in your .bib file. The post shows them, and each paper gets a button to the post.',
-    '相关论文', '文章涉及的论文，填写 .bib 文件中的引用键。论文显示在文章中，论文列表中显示指向文章的按钮。')),
+    '相关论文', '文章涉及的论文，填写 .bib 文件中的引用名。论文显示在文章中，论文列表中显示指向文章的按钮。')),
   pinned: z.boolean().optional().meta(label(
     'Keep at the top', 'Shows the post before all others.',
     '置顶', '将文章显示在最前。')),

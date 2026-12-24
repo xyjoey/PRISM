@@ -36,7 +36,7 @@ const texts: Partial<Record<IssueCode, Record<Locale, string>>> = {
   },
   'post-paper': {
     en: 'No paper has the citation key “{key}”, so the post shows none. Correct the key, or take it out.',
-    zh: '没有引用键为“{key}”的论文，因此文章中不会显示。请改正或移除。',
+    zh: '没有引用名为“{key}”的论文，因此文章中不会显示。请改正或移除。',
   },
   'section-no-blog': {
     en: 'This section does not appear, because the website has no blog. Add a page for the blog, or delete the section.',
