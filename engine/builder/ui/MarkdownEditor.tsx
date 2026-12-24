@@ -6,7 +6,7 @@ import { isInCode } from '../model/highlight.ts';
 import { isVideoFile } from '../../site/lib/videos.ts';
 import { freePath, withFile, type ProjectFiles } from '../model/project.ts';
 import { changeBetween, placeAfter } from '../model/text-change.ts';
-import { addBox, addFootnote, addLink, addSource, changeIndent, continueBlock, insertBlock, insertFormatted, insertText, isAddress, linkTo, pictureAt, toggleBlock, toggleMark, writePicture, type PictureLine, type Writing } from '../model/writing.ts';
+import { addBox, addFootnote, addFormula, addLink, addSource, changeIndent, continueBlock, insertBlock, insertFormatted, insertText, isAddress, linkTo, pictureAt, toggleBlock, toggleMark, writePicture, type PictureLine, type Writing } from '../model/writing.ts';
 import ActionsMenu from './ActionsMenu.tsx';
 import { TextInput, useDraft } from './controls.tsx';
 import { FileButton, LibraryDialog, toAssetPath, toSiteAddress, useUpload } from './files.tsx';
@@ -252,7 +252,7 @@ export default function MarkdownEditor({ id, label, value, onChange, onFocus, on
               { name: t('video'), icon: Film, run: () => setAsking('video') },
               { name: t('box'), icon: TextQuote, run: () => setAsking('box') },
               { name: t('table'), icon: Table, run: insertTable },
-              { name: t('formula'), icon: Sigma, run: () => apply(addSource(writing(), 'formula', 'E = mc^2')) },
+              { name: t('formula'), icon: Sigma, run: () => apply(addFormula(writing(), 'E = mc^2')) },
               { name: t('codeBlock'), icon: SquareCode, run: () => apply(addSource(writing(), 'code', 'print("hello")')) },
               { name: t('inlineCode'), icon: Code, run: mark('`', 'x') },
               { name: t('footnote'), icon: StickyNote, run: () => apply(addFootnote(writing(), t('footnoteText'))) },
@@ -331,8 +331,8 @@ export default function MarkdownEditor({ id, label, value, onChange, onFocus, on
 function pictureNear(text: string, cursor: number): PictureLine | undefined {
   const start = text.lastIndexOf('\n', cursor - 1) + 1;
   const own = pictureAt(text, cursor);
-  if (own || !/^[ \t]*(?:\n|$)/.test(text.slice(start))) return own;
-  const above = text.slice(0, start).trimEnd().length;
+  if (own || !/^[ \t>]*(?:\n|$)/.test(text.slice(start))) return own;
+  const above = text.slice(0, start).replace(/[\s>]+$/, '').length;
   return above > 0 ? pictureAt(text, above) : undefined;
 }
 
