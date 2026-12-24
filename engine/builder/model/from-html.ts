@@ -120,7 +120,9 @@ function table(element: HTMLTableElement): string {
       const x = free < 0 ? rows[y].length : free;
       // Markdown has no merged cells, so the text is in the first one and the others stay empty
       for (const covered of rows.slice(y, cell.rowSpan > 0 ? y + cell.rowSpan : undefined)) for (let place = x; place < x + cell.colSpan; place++) covered[place] = '';
-      rows[y][x] = tidy(inline(cell)).replace(/[\s\ue000]+/g, ' ').replaceAll('|', String.raw`\|`);
+      const text = tidy(inline(cell)).replace(/[\s\ue000]+/g, ' ');
+      // A line would end the cell, and "\|" in a formula means a double one
+      rows[y][x] = text.replace(/\$[^$]+\$/g, (formula) => formula.replaceAll('\\|', '\\Vert ').replaceAll('|', '\\vert ').replace(/ \$$/, '$')).replaceAll('|', String.raw`\|`);
     }
   });
   const width = Math.max(0, ...rows.map((row) => row.length));

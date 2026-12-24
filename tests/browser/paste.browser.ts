@@ -51,6 +51,7 @@ test('formulas are LaTeX again', () => {
 test('merged cells leave empty ones, and a cell is one line', () => check({
   '<table><tr><th colspan="2">Method</th><th>Error</th></tr><tr><td>RK4</td><td>explicit</td><td>0.1</td></tr><tr><td rowspan="2"><p>Euler</p><p>(both)</p></td><td>explicit</td><td>0.5</td></tr><tr><td><ul><li>x</li><li>y</li></ul></td><td>0.4</td></tr></table>':
     '| Method |  | Error |\n| --- | --- | --- |\n| RK4 | explicit | 0.1 |\n| Euler (both) | explicit | 0.5 |\n|  | x y | 0.4 |',
+  '<table><tr><th>a|b</th><th>c</th></tr><tr><td><math alttext="|x|"></math></td><td><math alttext="\\|x\\|"></math></td></tr></table>': '| a\\|b | c |\n| --- | --- |\n| $\\vert x\\vert$ | $\\Vert x\\Vert$ |',
 }));
 
 test('tasks keep their ticks, and code its language but not the buttons around it', () => check({
