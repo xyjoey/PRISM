@@ -33,6 +33,8 @@ href = "/poster/existence-of-solutions.pdf"
 - `icon` is optional and works for both. [Icons](Profile-and-links#icons) lists what you can write there.
 - `hidden = true` leaves the entry out of the menu. The page stays online for everybody who has its address, and a translation can still show it.
 
+A menu that does not fit next to the title is behind a button, as on phones.
+
 If the website has a second language, add the entry to the menu in `content_<locale>/config.toml` as well.
 
 ## The bottom of the page
@@ -65,7 +67,8 @@ favicon = "/favicon.svg"
 url = "https://username.github.io"
 ```
 
-- `title` stands at the top left of every page and in the tab of the browser. Together with `description` it also appears in search results, and in the preview when somebody shares a link.
+- `title` stands at the top left of every page and in the tab of the browser. Search results and the previews of shared links show it as the name of the website.
+- `description` describes the home page there. In previews, it also stands for pages without a description of their own.
 - `favicon` is the small picture in the tab of the browser. Put yours into `public/`, as `.svg`, `.png` or `.ico`.
 - `url` is the address of the finished website. Previews, the RSS feed, `sitemap.xml` and Google Scholar need it.
 

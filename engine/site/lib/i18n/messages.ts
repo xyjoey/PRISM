@@ -7,6 +7,8 @@ export interface LocaleMessages {
     copied: string;
   };
   navigation: {
+    skipToContent: string;
+    mainMenu: string;
     openMainMenu: string;
   };
   theme: {
@@ -21,6 +23,7 @@ export interface LocaleMessages {
     location: string;
     workAddress: string;
     click: string;
+    /** Opens the map of the location, on any website */
     googleMap: string;
     open: string;
     sendEmail: string;
@@ -125,6 +128,8 @@ const en: LocaleMessages = {
     copied: 'Copied',
   },
   navigation: {
+    skipToContent: 'Skip to content',
+    mainMenu: 'Main menu',
     openMainMenu: 'Open main menu',
   },
   theme: {
@@ -139,7 +144,7 @@ const en: LocaleMessages = {
     location: 'Location',
     workAddress: 'Work Address',
     click: 'Click',
-    googleMap: 'Google Map',
+    googleMap: 'Open map',
     open: 'Open',
     sendEmail: 'Send Email',
     researchInterests: 'Research Interests',
@@ -272,6 +277,8 @@ const zh: LocaleMessages = {
     copied: '已复制',
   },
   navigation: {
+    skipToContent: '跳到正文',
+    mainMenu: '主菜单',
     openMainMenu: '打开主菜单',
   },
   theme: {
@@ -286,7 +293,7 @@ const zh: LocaleMessages = {
     location: '地址',
     workAddress: '办公地址',
     click: '点击',
-    googleMap: '谷歌地图',
+    googleMap: '打开地图',
     open: '打开',
     sendEmail: '发送邮件',
     researchInterests: '研究兴趣',

@@ -162,7 +162,7 @@ for (const { name, root, base } of sites) {
 
     test('another language shows the same place of the same page', async () => {
       await visit('publications/?q=paper#top', async (page) => {
-        const state = () => page.evaluate(() => [scrollY, document.querySelector<HTMLInputElement>('main input')!.value, document.querySelectorAll('main h3').length]);
+        const state = () => page.evaluate(() => [scrollY, document.querySelector<HTMLInputElement>('main input')!.value, document.querySelectorAll('main .card :is(h2, h3)').length]);
         await page.locator('main input').first().waitFor();
         await page.evaluate(() => {
           Object.assign(window, { isSamePage: true });
@@ -224,19 +224,19 @@ for (const { name, root, base } of sites) {
 
     test('the search finds papers', async () => {
       await visit('publications/', async (page) => {
-        const papers = page.locator('main h3');
+        const papers = page.locator('main .card :is(h2, h3)');
         const all = await papers.count();
         const title = await papers.first().innerText();
         const search = page.locator('main input[type="text"], main input[type="search"]').first();
 
         for (const wanted of [title, 'Beta Paper']) {
           await search.fill(wanted.toLowerCase());
-          await page.waitForFunction((only) => [...document.querySelectorAll('main h3')].map((paper) => paper.textContent).join() === only, wanted);
+          await page.waitForFunction((only) => [...document.querySelectorAll('main .card :is(h2, h3)')].map((paper) => paper.textContent).join() === only, wanted);
         }
         await search.fill('no paper has this title');
-        await page.waitForFunction(() => document.querySelectorAll('main h3').length === 0);
+        await page.waitForFunction(() => document.querySelectorAll('main .card :is(h2, h3)').length === 0);
         await search.fill('');
-        await page.waitForFunction((count) => document.querySelectorAll('main h3').length === count, all);
+        await page.waitForFunction((count) => document.querySelectorAll('main .card :is(h2, h3)').length === count, all);
       });
     });
 
@@ -264,7 +264,7 @@ for (const { name, root, base } of sites) {
       await visit('', async (page) => {
         const links = pageLinks(page);
         const closed = await links.count();
-        await page.locator('nav button[aria-expanded="false"]:visible').last().click();
+        await page.locator('nav summary:visible').last().click();
         await page.waitForFunction((count) => [...document.querySelectorAll<HTMLElement>('nav a')].filter((link) => link.checkVisibility()).length > count, closed);
         const url = await links.last().evaluate((link: HTMLAnchorElement) => link.href);
         await links.last().click();
