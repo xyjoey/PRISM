@@ -115,7 +115,7 @@ export default function PaperFilters({ papers, shown, choice, onChange }: PaperF
             <AnimatePresence>
                 {isOpen && hasPanel && (
                     <motion.div
-                        initial={{ opacity: 0, height: 0 }}
+                        initial={isOpened !== undefined && { opacity: 0, height: 0 }}
                         animate={{ opacity: 1, height: 'auto' }}
                         exit={{ opacity: 0, height: 0 }}
                         className="overflow-hidden"

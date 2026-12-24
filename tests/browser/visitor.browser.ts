@@ -15,7 +15,7 @@ const example = path.join(folder, 'example');
 let engine: Engine;
 let browser: Browser;
 
-const paper = (title: string) => `@article{same, title = {${title}}, author = {Ada Lovelace}, year = {1850}}\n`;
+const paper = (title: string) => `@article{same, title = {${title}}, author = {Ada Lovelace}, year = {1850}, abstract = {${'About looms. '.repeat(50)}}}\n`;
 const longWord = 'Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft';
 const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 
@@ -111,6 +111,11 @@ for (const { name, root, base } of sites) {
     const changeLanguage = async (page: Page, from: string, to: string) => {
       await page.locator('nav summary:visible', { hasText: from }).click();
       await page.locator('nav details[open] a:visible', { hasText: to }).click();
+    };
+    const scrollPage = async (page: Page, top: number) => {
+      await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), top);
+      // The history learns about it once the page stands still
+      await page.waitForFunction((top) => history.state?.scrolled === top, top);
     };
     const themeButton = (page: Page) => page.locator('nav button:is([title*="theme" i], [title*="主题"]):visible');
 
@@ -213,11 +218,6 @@ for (const { name, root, base } of sites) {
     });
 
     test('back and forward show the place where a visitor was', async () => {
-      const scrollTo = async (page: Page, top: number) => {
-        await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), top);
-        // The history learns about it once the page stands still
-        await page.waitForFunction((top) => history.state?.scrolled === top, top);
-      };
       const isAt = (page: Page, top: number) => page.waitForFunction((top) => document.querySelector('main')!.textContent !== '' && Math.abs(scrollY - top) < 2, top);
 
       // The first one has a script, so the browser loads it anew
@@ -225,13 +225,13 @@ for (const { name, root, base } of sites) {
         await visit(address, async (page) => {
           if (address === 'demo/') await page.getByText('It runs').waitFor();
           else await page.locator('main article').nth(9).waitFor();
-          await scrollTo(page, top);
+          await scrollPage(page, top);
           const other = pageLinks(page).nth(1);
           const url = await other.evaluate((link: HTMLAnchorElement) => link.href);
           await other.click();
           await page.waitForURL(url);
           await isAt(page, 0);
-          await scrollTo(page, 50);
+          await scrollPage(page, 50);
           await page.goBack();
           await page.waitForURL(server.url + address);
           await isAt(page, top);
@@ -240,6 +240,83 @@ for (const { name, root, base } of sites) {
           await isAt(page, 50);
         }, { viewport: { width: 1280, height: 500 }, reducedMotion: 'reduce' });
       }
+    });
+
+    test('a list stands where a visitor left it, whatever was unfolded above', async () => {
+      const lists: Array<[address: string, unfold: (page: Page) => Promise<void>]> = [
+        ['publications/?year=1850', async () => {}],
+        ['publications/', (page) => page.getByRole('button', { name: 'Filters' }).click()],
+        ['publications/', (page) => page.getByRole('button', { name: 'Abstract' }).first().click()],
+      ];
+      for (const [address, unfold] of lists) {
+        await visit(address, async (page) => {
+          const placeOfLast = async () => {
+            await page.waitForFunction(() => document.querySelector('main .card') && document.getAnimations().every(({ playState }) => playState !== 'running'));
+            return page.locator('main .card').last().evaluate((card) => Math.round(card.getBoundingClientRect().top));
+          };
+          await unfold(page);
+          await page.waitForTimeout(500);
+          await page.locator('main .card').last().evaluate((card) => window.scrollBy({ top: card.getBoundingClientRect().top - 90, behavior: 'instant' }));
+          await page.waitForTimeout(200);
+          const place = await placeOfLast();
+          assert.ok(place < 150, `${place}`);
+
+          const ways: Record<string, () => Promise<unknown>> = {
+            back: () => pageLinks(page).nth(1).click().then(() => page.waitForTimeout(400)).then(() => page.goBack()),
+            reload: () => page.reload(),
+            'from elsewhere': () => page.goto('about:blank').then(() => page.goBack()),
+          };
+          for (const [name, leaveAndReturn] of Object.entries(ways)) {
+            await leaveAndReturn();
+            await page.waitForTimeout(500);
+            assert.ok(Math.abs(await placeOfLast() - place) < 5, `${address}, ${name}: ${await placeOfLast()} instead of ${place}`);
+          }
+        }, { viewport: { width: 1280, height: 300 } });
+      }
+    });
+
+    test('nobody is moved who has scrolled before the scripts were there', async () => {
+      await visit('blog/', async (page) => {
+        await scrollPage(page, 300);
+        await page.route('**/*.js', async (route) => {
+          await new Promise((resolve) => setTimeout(resolve, 1000));
+          await route.continue();
+        });
+        for (const top of [500, 0]) {
+          await page.reload({ waitUntil: 'commit' });
+          await page.waitForFunction(() => Math.abs(scrollY - 300) < 2);
+          assert.equal(await themeButton(page).count(), 0, 'the scripts were there too early');
+          await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), top);
+          await themeButton(page).waitFor();
+          await page.waitForTimeout(300);
+          assert.equal(await page.evaluate(() => scrollY), top);
+          await scrollPage(page, 300);
+        }
+      }, { viewport: { width: 1280, height: 500 } });
+    });
+
+    test('a click while the way back is loading leaves the place of that page alone', async () => {
+      await visit('blog/', async (page) => {
+        const open = async (name: string) => {
+          await page.locator('nav a:visible', { hasText: name }).click();
+          await page.waitForFunction((name) => document.querySelector('main h1, main h2')!.textContent === name, name);
+        };
+        await scrollPage(page, 300);
+        await open('CV');
+        let goOn = () => {};
+        const waiting = new Promise<void>((resolve) => { goOn = resolve; });
+        await page.route('**/blog/', (route) => waiting.then(() => route.continue()));
+        await page.reload();
+        await themeButton(page).waitFor();
+
+        await page.evaluate(() => history.back());
+        await page.waitForURL(`${server.url}blog/`);
+        await page.evaluate(() => window.scrollTo({ top: 50, behavior: 'instant' }));
+        await open('Awards');
+        goOn();
+        await page.evaluate(() => history.back());
+        await page.waitForFunction(() => document.querySelectorAll('main article').length > 9 && Math.abs(scrollY - 300) < 2);
+      }, { viewport: { width: 1280, height: 500 } });
     });
 
     test('the headings of a blog and of its search go down one level at a time', async () => {
