@@ -1,21 +1,15 @@
 import type { Nodes } from 'mdast';
 import { visit } from 'unist-util-visit';
-import { toAddress, toLinkAddress } from '../site/lib/address.ts';
+import { decode, toAddress, toLinkAddress } from '../site/lib/address.ts';
 import { drawMath } from '../site/lib/markdownMath.ts';
 import { readTree } from '../site/lib/markdownReader.ts';
+import { toSlug } from '../site/lib/postFiles.ts';
+import { findMistakes, mayHaveMistakes } from './check-markdown.ts';
 import { closest } from './closest.ts';
 import type { Place, Report } from './issue.ts';
 
 /** Full web addresses, mail links, and places on this site, but no scripts and no files of the author's computer. */
 const leadsSomewhere = (value: string) => /^(?!(javascript|vbscript|data|file):|https?:(?!\/\/[^\s/?#]))([a-z][a-z\d+-]+:|\/|#)/i.test(value);
-
-function decode(address: string): string {
-  try {
-    return decodeURIComponent(address);
-  } catch {
-    return address;
-  }
-}
 
 /** Tells the name of a file from the ../ before it and the #page=2 behind it. */
 function splitName(value: string) {
@@ -80,11 +74,16 @@ export class References {
     else this.#askForSlash(value, place);
   }
 
-  /** Links, images and formulas in a Markdown text that is shown on the page with the given address, such as "cv" or "" for the home page. */
-  checkMarkdown(text: string, page: string, place: Place) {
-    if (!/\]\(|\]:|\$|\.(?:mp4|webm)/i.test(text)) return;
+  /**
+   * Links, images, formulas and more in a Markdown text that is shown on the page with the given address, such as "cv" or ""
+   * for the home page. Where headings have an address, `anchors` are the other places on the page.
+   */
+  checkMarkdown(text: string, page: string, place: Place, anchors?: string[]) {
+    if (!/\]\(|\]:|\$|\.(?:mp4|webm)/i.test(text) && !mayHaveMistakes(text)) return;
 
-    const { tree, lineOf, openFormulas } = readTree(text);
+    const markdown = readTree(text);
+    const { tree, lineOf, openFormulas } = markdown;
+    for (const { node, code, params } of findMistakes(markdown, anchors)) this.#report(code, { ...place, ...(!place.path && { line: lineOf(node) }), params });
     for (const line of openFormulas) this.#report('formula-open', { ...place, ...(!place.path && { line }) });
     visit(tree, (node: Nodes) => {
       const where = place.path ? place : { ...place, line: lineOf(node) };
@@ -95,7 +94,17 @@ export class References {
     });
   }
 
+  /** The page that was made from a file such as "hello.md". */
+  #pageOf(url: string): string | undefined {
+    const [, file, tail = ''] = url.match(/^([^?#]+)\.md([?#].*)?$/i) ?? [];
+    const name = file && toSlug(decode(file).replace(/\/index$/, '').split('/').pop()!);
+    const page = name && [...this.#pages].find((address) => `/${address}`.endsWith(`/${name}`));
+    return page && `/${page}${tail}`;
+  }
+
   #checkMarkdownLink(url: string, page: string, place: Place) {
+    const madeFrom = leadsSomewhere(url) && !url.startsWith('/') ? undefined : this.#pageOf(url);
+    if (madeFrom && !this.exists(url)) return this.#report('link-file', { ...place, params: { value: url, suggestion: madeFrom } });
     if (url.startsWith('/')) return this.checkAddress(url, place);
     if (url === '' || leadsSomewhere(url)) return;
     if (url.includes(':') || toAddress(url, 'files')?.startsWith('https:')) return this.#report('web-address', { ...place, params: { value: url } });

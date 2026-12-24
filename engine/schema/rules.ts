@@ -372,7 +372,38 @@ const siteRules = {
     zh: '“{value}”没有对应的文件，请将文件放入 public/，并填写以斜杠开头的路径，例如“{suggestion}”。',
   },
 
+  'link-file': {
+    severity: 'warning',
+    en: '“{value}” is the name of a file, and visitors read it as a page, so write “{suggestion}”.',
+    zh: '“{value}”为文件名，访客看到的是由此生成的页面，请改为“{suggestion}”。',
+  },
+  'anchor-missing': {
+    severity: 'warning',
+    en: 'No heading of this text is at “{value}”, so correct the link. A heading “My results” is at #my-results.',
+    zh: '此文中没有地址为“{value}”的标题，请修正链接。例如，标题“My results”的地址为 #my-results。',
+  },
+  'note-missing': {
+    severity: 'warning',
+    en: 'The note {value} has no text, so visitors see only these signs. Add a line such as {value}: Text of the note.',
+    zh: '脚注 {value} 没有内容，访客只能看到这个标记，请添加一行，例如 {value}: 脚注内容。',
+  },
+  'html-as-text': {
+    severity: 'warning',
+    en: 'Visitors see “{text}” as it is written, because a text is Markdown and not HTML, so write for example ![](/photo.jpg) for a picture, or use a section of the type “embed”.',
+    zh: '“{text}”会按原样显示，因为正文使用 Markdown 而不是 HTML。图片等请改用 Markdown，例如 ![](/photo.jpg)，或使用“embed”类型的区块。',
+  },
+  'table-cells': {
+    severity: 'warning',
+    en: 'This row has {count} cells and the table only {columns} columns, so the rest is not shown. Write \\| for a line within a cell, also in code and formulas.',
+    zh: '此行有 {count} 个单元格，而表格只有 {columns} 列，多出的内容不会显示。单元格内的竖线请写作 \\|，代码和公式中同样如此。',
+  },
+
   // Formulas
+  'formula-brackets': {
+    severity: 'warning',
+    en: '“{text}” is shown without being drawn as a formula, so write dollar signs instead of the brackets: $…$ within a line, $$…$$ for a formula on its own.',
+    zh: '“{text}”不会显示为公式，请将括号改为美元符号：行内公式使用 $…$，独立公式使用 $$…$$。',
+  },
   'formula-open': {
     severity: 'warning',
     en: 'The formula that starts with $$ here never ends and shows up as plain text, so add $$ after its last line, and leave no empty line inside.',

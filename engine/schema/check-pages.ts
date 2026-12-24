@@ -176,7 +176,9 @@ function checkSource(site: Site, { folder, file, toml, address }: Page, path: Pa
     for (const name of ['items', 'news']) checkEntries(site, found, list, list.data[name], name);
     checkLinks(site, found, list, schema, address);
   } else if (!found.endsWith('.html')) {
-    references.checkMarkdown(files[found], address, { file: found });
+    // The headings of a text page have addresses, unless all pages are one
+    const anchors = path[0] === 'source' && address ? listOf(toml.data.sections).flatMap(({ id }) => textOf(id) ?? []) : undefined;
+    references.checkMarkdown(files[found], address, { file: found }, anchors);
   }
 }
 

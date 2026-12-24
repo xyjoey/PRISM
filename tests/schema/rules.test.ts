@@ -297,7 +297,23 @@ const examples: Record<IssueCode, Example | Example[]> = {
 
   'public-path': { wrong: blog({ 'hello.md': `${goodPost}![x](images/a.png)` }), right: blog({ 'hello.md': `${goodPost}![x](/ada.jpg) [y](../other)`, 'other.md': goodPost }), at: POST, line: '![x](images/a.png)' },
 
+  'link-file': [
+    { wrong: blog({ 'hello.md': `${goodPost}[a](other.md) [b](other.md#x)`, 'other.md': goodPost }), right: blog({ 'hello.md': `${goodPost}[a](/notes/other#x)`, 'other.md': goodPost }), at: POST, line: '[a](other.md)' },
+    { wrong: edit('content/bio.md', '/publications', '/content/cv.md'), at: 'content/bio.md', line: '(/content/cv.md)' },
+  ],
+  'anchor-missing': [
+    { wrong: blog({ 'hello.md': `${goodPost}\n## My results\n\n[a](#results)` }), right: blog({ 'hello.md': `${goodPost}\n## My results\n\n[a](#my-results) [b](#)` }), at: POST, line: '[a](#results)' },
+    { wrong: edit('content/cv.md', 'Taught at home', '[a](#studies)'), right: { ...edit('content/cv.md', 'Taught at home', '[a](#education) [b](#more)'), [CV]: `${files[CV]}\n[[sections]]\nid = "more"\ntype = "markdown"\ncontent = "x"\n` }, at: 'content/cv.md', line: '[a](#studies)' },
+  ],
+  'note-missing': { wrong: blog({ 'hello.md': `${goodPost}\nSo.[^2]` }), right: blog({ 'hello.md': `${goodPost}\nSo.\\[^2] \`[^3]\`` }), at: POST, line: 'So.[^2]' },
+  'html-as-text': { wrong: blog({ 'hello.md': `${goodPost}\n<img src="/ada.jpg" width="200">` }), right: blog({ 'hello.md': `${goodPost}\nH<sub>2</sub>O is a List<String><br>\n\n<!-- x -->\n\n\`<img>\`` }), at: POST, line: '<img src=' },
+  'table-cells': { wrong: blog({ 'hello.md': `${goodPost}\n| a | b |\n| - | - |\n| \`c|d\` | $|x|$ |` }), right: blog({ 'hello.md': `${goodPost}\n| a | b |\n| - | - |\n| \`c\\|d\` | $x$ |\n| 1 |` }), at: POST, line: '`c|d`' },
+
   // Formulas
+  'formula-brackets': [
+    { wrong: blog({ 'hello.md': `${goodPost}\nThe \\(a^2\\) here` }), right: blog({ 'hello.md': `${goodPost}\n$a^2$ and \\[sic\\] and \\[1\\] and \`\\(a^2\\)\`` }), at: POST, line: 'The \\(a^2\\) here' },
+    { wrong: blog({ 'hello.md': `${goodPost}\n\\[\nb = 2\n\\]` }), at: POST, line: '\\[' },
+  ],
   'formula-open': { wrong: blog({ 'hello.md': `${goodPost}\n$$ x = 1\n\nText` }), right: blog({ 'hello.md': `${goodPost}\n$$ x = 1\n+ 2 $$\n\n\`\`\`\n$$ x\n\`\`\`` }), at: POST, line: '$$ x = 1' },
   'formula-mistake': [
     { wrong: blog({ 'hello.md': `${goodPost}\n$$x\n= 1$$\n\nThe $\\frac{1$ here` }), right: blog({ 'hello.md': `${goodPost}\n$\\frac{1}{2}$ for $5 and $6 { ` }), at: POST, line: 'The $\\frac{1$ here' },

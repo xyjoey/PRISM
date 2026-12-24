@@ -69,7 +69,7 @@ export function checkPosts(site: Site, folder: string, target: string, address: 
       report(suggestion ? 'post-paper-misspelt' : 'post-paper', { file, line: lineOf(['papers']), params: { key, ...(suggestion && { suggestion }) } });
     }
 
-    references.checkMarkdown('\n'.repeat(settingLines.length - 1) + body, `${address}/${slug}`, { file });
+    references.checkMarkdown('\n'.repeat(settingLines.length - 1) + body, `${address}/${slug}`, { file }, []);
   }
 }
 
