@@ -48,6 +48,15 @@ describe('formulas', () => {
     assert.equal(formulas('It costs $5 for $x$ of them.'), 1);
   });
 
+  test('stay on one line with the brackets and punctuation next to them', () => {
+    const boxes = (text: string) => draw(text).split('<span class="with-formula">').slice(1).map((part) => [part.match(/^[^<]*/)![0], part.match(/<\/span>([^<]+)<\/span>/)?.[1]]);
+    assert.deepEqual(boxes('Let $x$, or ($y$) be real, and $z$ not.'), [['', ','], ['(', ')']]);
+    assert.deepEqual(boxes('设“$x$”，且 $y$。'), [['“', '”，'], ['', '。']]);
+    assert.doesNotMatch(draw('Let $x$ be'), /with-formula/);
+    // A long one can still go on in the next line
+    assert.match(draw('$a = b = c$.'), /<span class="formula-break"> <\/span><span class="katex-base">/);
+  });
+
   test('with a mistake leave the rest of the page alone', () => {
     assert.match(draw('Before $\\frac{1$ after'), /Before <span class="katex-error"[^>]*>\\frac\{1<\/span> after/);
   });

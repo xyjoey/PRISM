@@ -29,6 +29,8 @@ The exact factor $e^{-iy}$ has absolute value 1. If $|R(y)| > 1$ for a single en
 
 The squares of the amplification factors are short enough to write down:
 
+Table 1: Growth per step, and the steps for which it stays below 1.
+
 | Method | $\lvert R(y)\rvert^2$ | Stable for |
 |:--|:--|:--|
 | Euler | $1 + y^2$ | never |
@@ -37,6 +39,13 @@ The squares of the amplification factors are short enough to write down:
 | RK4 | $1 - \frac{y^6}{72} + \frac{y^8}{576}$ | $\lvert y\rvert \le 2\sqrt{2} \approx 2.83$ |
 
 Euler and RK2 have no stable step at all. They only fail more slowly when the step is small.
+
+> [!PROOF]- Why RK2 never works
+> For $p = 2$, $R(y) = 1 - iy - \frac{y^2}{2}$, so
+>
+> $$
+> |R(y)|^2 = \Bigl(1 - \frac{y^2}{2}\Bigr)^2 + y^2 = 1 + \frac{y^4}{4} > 1 \quad \text{for all } y \ne 0.
+> $$
 
 ![Amplification factor against E Δt/ħ. The curve of RK2 rises at once, those of RK3 and RK4 cross the value 1 at the square root of 3 and at 2 times the square root of 2, and Crank–Nicolson stays at 1.](/blog/amplification-factors.webp "Amplification per step. A component grows where its curve is above the dashed line.")
 
@@ -56,13 +65,14 @@ $$
 
 Half the grid spacing means a quarter of the time step. A potential adds at most its own maximum to $E_{\mathrm{max}}$. In $d$ dimensions, the kinetic part is $d$ times as large.
 
-> **A free factor of two.** Only $|E|$ matters, and a constant added to $H$ changes nothing but a global phase. Subtract $E_{\mathrm{max}}/2$, and the energies lie between $-E_{\mathrm{max}}/2$ and $E_{\mathrm{max}}/2$. The largest stable step doubles.
+> [!TIP] A free factor of two
+> Only $|E|$ matters, and a constant added to $H$ changes nothing but a global phase. Subtract $E_{\mathrm{max}}/2$, and the energies lie between $-E_{\mathrm{max}}/2$ and $E_{\mathrm{max}}/2$. The largest stable step doubles.
 
 ## Try it
 
 This program needs only NumPy. It uses units with $\hbar = m = 1$.
 
-```python
+```python title="stability.py"
 import numpy as np
 
 n, dx = 400, 0.1
@@ -92,6 +102,8 @@ for y in (1.0, 1.7, 1.8, 2.8, 2.9):
 ```
 
 After 2000 steps, the square of the norm should still be 1:
+
+Table 2: Square of the norm after 2000 steps.
 
 | $E_{\mathrm{max}}\Delta t/\hbar$ | RK2 | RK3 | RK4 |
 |--:|--:|--:|--:|

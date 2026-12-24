@@ -24,7 +24,7 @@ export function EntryFacts({ post }: { post: PostSummary }) {
             {post.draft && <li className="blog-fact-badges"><Draft /></li>}
             {post.pinned && <li className="text-accent"><Pin className="mr-1 inline-block h-3.5 w-3.5 align-[-0.125em]" aria-hidden="true" />{blog.pinned}</li>}
             {post.date && <li>{post.date}</li>}
-            <li>{blog.minutes.replace('{n}', String(post.minutes))}</li>
+            {post.minutes > 0 && <li>{blog.minutes.replace('{n}', String(post.minutes))}</li>}
             {post.locale !== locale && <li>{post.language}</li>}
             {post.tags.length > 0 && (
                 <li className="blog-fact-tags">
@@ -50,7 +50,7 @@ export function PostFacts({ post, updated }: { post: PostSummary; updated?: stri
             {post.draft && <li className="blog-fact-badges"><Draft /></li>}
             {post.date && <li>{post.date}</li>}
             {updated && updated !== post.date && <li>{blog.updated} {updated}</li>}
-            <li>{blog.minutes.replace('{n}', String(post.minutes))}</li>
+            {post.minutes > 0 && <li>{blog.minutes.replace('{n}', String(post.minutes))}</li>}
             {post.badges.length > 0 && <li className="blog-fact-badges"><Badges badges={post.badges} /></li>}
         </ul>
     );

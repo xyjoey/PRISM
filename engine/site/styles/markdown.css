@@ -675,6 +675,16 @@
     background: color-mix(in srgb, currentColor 8%, transparent);
   }
 
+  .with-formula {
+    white-space: nowrap;
+  }
+
+  /* A space without a width, where a long formula can go on in the next line */
+  .formula-break {
+    font-size: 0;
+    white-space: normal;
+  }
+
   .markdown .katex-display {
     padding: 0.5rem 0;
     overflow-x: auto;

@@ -41,8 +41,11 @@ There are only five possible values of $h$, so the program works out the five pr
 
 ## What to try
 
+![Almost the whole square has one colour](/gallery/ising-ordered.webp "$T < T_c$") ![Islands of every size](/gallery/ising-critical.webp "$T = T_c$") ![Fine noise](/gallery/ising-disordered.webp "$T > T_c$")
+
 - **Cool down slowly** from $T = 4$. Below the critical temperature $T_c = 2/\ln(1 + \sqrt{2}) \approx 2.27$, one colour wins. At $T = 2$, about 96 of 100 spins agree in the end, from Onsager's and Yang's formula for the magnetisation, $m = (1 - \sinh^{-4}(2/T))^{1/8} \approx 0.91$.
 - **Cool down fast**, with *Start again* at $T = 1$. Islands form and grow, but only slowly, because a smooth border between the colours has no reason to move. Sometimes two stripes remain.
 - **Stay at $T_c$** and wait. There are islands of every size, and the big ones hardly change. The time that a system of size $L$ needs to forget its state grows as about $L^{2.17}$. Cluster algorithms, which flip whole islands at once, avoid most of this.
 
-If your device is set to show less motion, the simulation waits until you press *Run*. The slider works without it, too.
+> [!NOTE]
+> If your device is set to show less motion, the simulation waits until you press *Run*. The slider works without it, too.

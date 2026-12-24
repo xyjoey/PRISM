@@ -69,11 +69,31 @@ function emphasisKind(text: string, isPost: boolean): string[] | undefined {
   return (text.match(EAST_ASIAN_LETTER)?.length ?? 0) >= letters / 3 ? ['upright'] : undefined;
 }
 
+const OPENING = /[([“‘«（「『《【]+$/;
+const CLOSING = /^[,.;:!?)\]”’»、，。；：！？）」』》】…]+/;
+
+type Raw = Extract<HtmlRoot['children'][number], { type: 'raw' }>;
+
+/** Browsers may break a line on both sides of a formula, so what belongs to it is put into one box with it. A long formula keeps its own breaks. */
+function holdFormula(node: Raw, index: number, parent: HtmlRoot | Element) {
+  if (!node.value.startsWith('<span class="katex">')) return;
+  const [before, after] = [parent.children[index - 1], parent.children[index + 1]];
+  const opening = before?.type === 'text' ? before.value.match(OPENING)?.[0] ?? '' : '';
+  const closing = after?.type === 'text' ? after.value.match(CLOSING)?.[0] ?? '' : '';
+  if (!opening && !closing) return;
+
+  if (before?.type === 'text') before.value = before.value.slice(0, before.value.length - opening.length);
+  if (after?.type === 'text') after.value = after.value.slice(closing.length);
+  node.value = node.value.replaceAll('</span><span class="katex-base">', '</span><span class="formula-break"> </span><span class="katex-base">');
+  parent.children[index] = { type: 'element', tagName: 'span', properties: { className: ['with-formula'] }, children: [{ type: 'text', value: opening }, node, { type: 'text', value: closing }] };
+}
+
 const DASH = /^\s*(?:—|–|--|―)/;
 
 function finishHtml(tree: HtmlRoot, { messages = getMessages('en'), isPost = false, isInline = false }: HtmlOptions) {
   const drawLine = (text: string) => ({ type: 'raw' as const, value: toInlineHtml(readLine(text), text) });
 
+  visit(tree, 'raw', (node, index, parent) => holdFormula(node, index!, parent as HtmlRoot | Element));
   visit(tree, 'element', (node, index, parent) => {
     const { tagName, properties, children } = node;
 

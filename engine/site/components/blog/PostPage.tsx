@@ -19,7 +19,7 @@ function LargeCover({ src, size }: { src: string; size: PostData['coverSize'] })
 
     const { width, height } = size;
     const ratio = width / height;
-    return ratio >= 1.4 && ratio <= 3
+    return ratio >= 1.3 && ratio <= 3
         ? <Cover src={src} priority className="blog-large-cover" style={{ aspectRatio: `${width} / ${height}`, maxWidth: width }} />
         : <Cover src={src} priority whole className="blog-large-cover blog-large-cover-whole" style={{ aspectRatio: `${width} / ${height}` }} />;
 }

@@ -101,11 +101,12 @@ function summarize(tree: Root): Excerpt {
   return makeExcerpt(paragraph?.children ?? [], (text.match(CJK_LETTER)?.length ?? 0) > text.length / 3 ? 90 : 200);
 }
 
+/** Reading time, 0 for a text without words. */
 function minutesFor(text: string): number {
   const characters = text.match(CJK_LETTER)?.length ?? 0;
   const words = text.replace(CJK_LETTER, ' ').match(/[\p{L}\p{N}]+/gu)?.length ?? 0;
 
-  return Math.max(1, Math.round(words / 220 + characters / 400));
+  return words + characters && Math.max(1, Math.round(words / 220 + characters / 400));
 }
 
 /** The title of the page is the only heading of the first level. */

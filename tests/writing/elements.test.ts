@@ -48,7 +48,7 @@ describe('boxes', () => {
   });
 
   test('can be closed, and can have any name', () => {
-    assert.match(draw('> [!PROOF]- Proof ($x$)\n> Text'), /^<details class="callout callout-proof"><summary class="callout-title">Proof \(<span class="katex">[^]*<\/summary><p>Text<\/p><\/details>$/);
+    assert.match(draw('> [!PROOF]- Proof ($x$)\n> Text'), /^<details class="callout callout-proof"><summary class="callout-title">Proof <span class="with-formula">\(<span class="katex">[^]*<\/summary><p>Text<\/p><\/details>$/);
     assert.match(draw('> [!TIP]+\n> Text'), /<details class="callout callout-tip" open>/);
     assert.match(draw('> [!定理]\n> 文字'), /<aside class="callout"><p class="callout-title">定理<\/p>/);
   });
