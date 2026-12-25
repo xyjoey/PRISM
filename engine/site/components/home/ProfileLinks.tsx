@@ -26,7 +26,7 @@ function CopyButton({ text }: { text: string }) {
         <button
             type="button"
             onClick={() => navigator.clipboard.writeText(text).then(() => setCopied(true), () => {})}
-            className="bg-accent hover:bg-accent-dark text-on-accent px-3 py-1 rounded-md text-xs font-medium transition-colors duration-200"
+            className="bg-(--bubble-button) hover:bg-(--bubble-button-hover) text-(--on-bubble-button) px-3 py-1 rounded-md text-xs font-medium transition-colors duration-200"
         >
             {copied ? messages.common.copied : messages.common.copyToClipboard}
         </button>
@@ -59,12 +59,12 @@ function Bubble({ link: { label, heading = label, detail = [], url, icon, action
             initial={{ opacity: 0, y: 10, scale: 0.8 }}
             animate={{ opacity: 1, y: -10, scale: 1 }}
             exit={{ opacity: 0, y: -20, scale: 0.8 }}
-            className="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-full z-20 bg-primary text-background px-4 py-3 rounded-lg text-sm font-medium shadow-lg w-max max-w-[calc(100vw-2rem)] text-center after:absolute after:top-full after:inset-x-0 after:h-3"
+            className="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-full z-20 bg-(--bubble) text-(--on-bubble) px-4 py-3 rounded-lg text-sm font-medium shadow-lg w-max max-w-[calc(100vw-2rem)] text-center after:absolute after:top-full after:inset-x-0 after:h-3"
         >
             <div className="flex items-center justify-center space-x-2 mb-1">
                 <p className="font-semibold">{heading}</p>
                 {!pinned && (
-                    <div className="flex items-center space-x-0.5 text-xs opacity-80">
+                    <div className="flex items-center space-x-0.5 text-xs opacity-50">
                         <Pin className="h-2.5 w-2.5" />
                         <span className="hidden sm:inline">{messages.profile.click}</span>
                     </div>
@@ -75,14 +75,14 @@ function Bubble({ link: { label, heading = label, detail = [], url, icon, action
                 {url ? (
                     <ContentLink
                         href={url}
-                        className="inline-flex items-center justify-center space-x-2 bg-accent hover:bg-accent-dark text-on-accent px-3 py-1 rounded-md text-xs font-medium transition-colors duration-200"
+                        className="inline-flex items-center justify-center space-x-2 bg-(--bubble-button) hover:bg-(--bubble-button-hover) text-(--on-bubble-button) px-3 py-1 rounded-md text-xs font-medium transition-colors duration-200"
                     >
                         {icon && <Icon icon={icon} className="h-4 w-4" />}
                         <span>{action ?? messages.profile.open}</span>
                     </ContentLink>
                 ) : !action && navigator.clipboard && <CopyButton text={detail.join('\n')} />}
             </div>
-            <div style={{ marginLeft: -shift }} className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-primary" />
+            <div style={{ marginLeft: -shift }} className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-(--bubble)" />
         </motion.div>
     );
 }

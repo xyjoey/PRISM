@@ -4,7 +4,7 @@ import { describe, test } from 'node:test';
 import fc from 'fast-check';
 import { contrast, mix, parseColor, toHex, type Rgb } from '../../engine/site/lib/theme/color.ts';
 import { INK_TINT, resolveColors, themeCss } from '../../engine/site/lib/theme/css.ts';
-import { themes } from '../../engine/site/lib/theme/themes.ts';
+import { themes, type Palette } from '../../engine/site/lib/theme/themes.ts';
 
 const PANELS = ['background', 'surface', 'card', 'panel', 'chip', 'neutral-50', 'neutral-100'];
 const TEXTS = ['foreground', 'primary', 'strong', 'body', 'muted', 'accent-text'];
@@ -12,15 +12,17 @@ const TEXTS = ['foreground', 'primary', 'strong', 'body', 'muted', 'accent-text'
 const INKS = ['ink-violet', 'ink-green', 'ink-amber', 'ink-blue', 'ink-teal', 'ink-red'];
 
 const hex = fc.integer({ min: 0, max: 0xffffff }).map((value) => `#${value.toString(16).padStart(6, '0')}`);
-const modes = themes.flatMap((theme) => (['light', 'dark'] as const).map((mode) => ({ name: `${theme.name}, ${mode}`, palette: theme[mode] })));
+const modes = themes.flatMap((theme) => (['light', 'dark'] as const).map((mode) => ({ name: `${theme.name}, ${mode}`, palette: theme[mode] as Palette })));
+/** White on gold or clay is a choice of the theme, on small buttons only. With another accent colour, it has to be easy to read. */
+const least = (palette: Palette, accent = palette.accent) => (palette.onAccent && accent === palette.accent ? 1.8 : 4.5);
 
 /** Pairs of colours that are too close to each other. Tints and darker panels are only promised on the backgrounds of the themes. */
-function unreadable(colors: Record<string, string>, { ownBackground = false } = {}): string[] {
+function unreadable(colors: Record<string, string>, { ownBackground = false, onAccent = 4.5 } = {}): string[] {
   const rgb = (name: string) => parseColor(colors[name])!;
   const problems: string[] = [];
-  const compare = (name: string, on: string, background: Rgb) => {
+  const compare = (name: string, on: string, background: Rgb, least = 4.5) => {
     const value = contrast(rgb(name), background);
-    if (value < 4.5) problems.push(`${name} ${colors[name]} on ${on} ${toHex(background)}: ${value.toFixed(2)}`);
+    if (value < least) problems.push(`${name} ${colors[name]} on ${on} ${toHex(background)}: ${value.toFixed(2)}`);
   };
 
   for (const panel of PANELS) {
@@ -31,8 +33,10 @@ function unreadable(colors: Record<string, string>, { ownBackground = false } = 
   // Code, with lines that were added or taken away, and boxes for notes and warnings
   for (const name of ['strong', 'muted', ...INKS]) compare(name, 'code', rgb('code'));
   if (!ownBackground) for (const name of INKS) for (const ground of ['code', 'background']) compare(name, `tinted ${ground}`, mix(rgb(ground), rgb(name), INK_TINT));
-  compare('on-accent', 'accent', rgb('accent'));
-  compare('on-accent', 'accent-hover', rgb('accent-hover'));
+  compare('on-accent', 'accent', rgb('accent'), onAccent);
+  compare('on-accent', 'accent-hover', rgb('accent-hover'), onAccent);
+  compare('on-bubble', 'bubble', rgb('bubble'));
+  for (const button of ['bubble-button', 'bubble-button-hover']) compare('on-bubble-button', button, rgb(button), onAccent);
   return problems;
 }
 
@@ -43,14 +47,22 @@ test('buttons and tags on cards have a shape in every theme', () => {
   }
 });
 
+test('what opens above an icon is dark in both modes, with a button that can be seen', () => {
+  for (const { name, palette } of modes) {
+    const [bubble, button, page] = ['bubble', 'bubble-button', 'background'].map((color) => parseColor(resolveColors(palette)[color])!);
+    assert.ok(contrast(bubble, [255, 255, 255]) > 9, `${name}: ${toHex(bubble)}`);
+    assert.ok(contrast(bubble, button) > 1.4 && toHex(bubble) !== toHex(page), `${name}: ${toHex(button)} on ${toHex(bubble)}`);
+  }
+});
+
 describe('text is readable', () => {
   test('in every theme', () => {
-    for (const { name, palette } of modes) assert.deepEqual(unreadable(resolveColors(palette)), [], name);
+    for (const { name, palette } of modes) assert.deepEqual(unreadable(resolveColors(palette), { onAccent: least(palette) }), [], name);
   });
 
   test('in every theme with any accent colour', () => {
     for (const { palette } of modes) {
-      fc.assert(fc.property(hex, (accent) => assert.deepEqual(unreadable(resolveColors(palette, { accent })), [])), { numRuns: 500 });
+      fc.assert(fc.property(hex, (accent) => assert.deepEqual(unreadable(resolveColors(palette, { accent }), { onAccent: least(palette, accent) }), [])), { numRuns: 500 });
     }
   });
 
@@ -58,7 +70,7 @@ describe('text is readable', () => {
     for (const { palette } of modes) {
       fc.assert(
         fc.property(fc.record({ background: hex, text: hex, accent: hex }, { requiredKeys: [] }), (own) =>
-          assert.deepEqual(unreadable(resolveColors(palette, own), { ownBackground: true }), [])),
+          assert.deepEqual(unreadable(resolveColors(palette, own), { ownBackground: true, onAccent: least(palette, own.accent) }), [])),
         { numRuns: 500 },
       );
     }
@@ -71,7 +83,7 @@ test('paper is white with dark text, also from dark mode', () => {
   const printed = Object.fromEntries([...block.matchAll(/--([\w-]+): (#\w+);/g)].map(([, name, color]) => [name, color]));
   for (const { name, palette } of modes) {
     const colors = { ...resolveColors(palette), ...printed };
-    assert.deepEqual(unreadable(colors), [], name);
+    assert.deepEqual(unreadable(colors, { onAccent: least(palette) }), [], name);
     for (const panel of [...PANELS, 'code']) assert.equal(colors[panel], '#fff', panel);
   }
 });

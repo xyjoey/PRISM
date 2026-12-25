@@ -10,6 +10,9 @@ import { socialPresets } from './socialLinks';
 import { loadMessages } from './text';
 import { tablesOf, textOf, textsOf } from './values';
 
+/** Other maps, such as Amap or OpenStreetMap, get a button with a general name. */
+const GOOGLE_MAPS = /^(https?:\/\/)?((www\.|maps\.)?google\.[a-z.]+(\/|$)|(maps\.app\.)?goo\.gl\/)/i;
+
 /** Something that is no address, such as the name on WeChat, is shown as it is. A telephone number is both. */
 function withAddress(link: ProfileLink, value: string, url = toLinkAddress(value)): ProfileLink {
   return url && !url.startsWith('tel:') ? { ...link, url } : { ...link, url, detail: [value.replace(/^tel:/, '')] };
@@ -30,7 +33,7 @@ function loadProfileLinks(locale?: string): ProfileLink[] {
     icon: resolveIcon('map-pin'),
     url: toLinkAddress(location_url),
     ...(addressLines.length > 0 ? { heading: profile.workAddress, detail: addressLines } : { detail: textsOf(location) }),
-    action: profile.googleMap,
+    action: GOOGLE_MAPS.test(textOf(location_url) ?? '') ? profile.googleMap : profile.openMap,
   });
 
   const file = comesFrom('config.toml');

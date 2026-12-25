@@ -463,7 +463,8 @@ Put your own words below `[text]`, for example `profile.like = "Say hi"`: in `co
 | `profile.location` | Location | 地址 |
 | `profile.workAddress` | Work Address | 办公地址 |
 | `profile.click` | Click | 点击 |
-| `profile.googleMap` | Open map | 打开地图 |
+| `profile.googleMap` | Google Map | 谷歌地图 |
+| `profile.openMap` | Open map | 打开地图 |
 | `profile.open` | Open | 打开 |
 | `profile.sendEmail` | Send Email | 发送邮件 |
 | `profile.researchInterests` | Research Interests | 研究兴趣 |

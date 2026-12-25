@@ -39,6 +39,8 @@ const PANELS = 5;
 
 /** A button in the accent colour has to stand out from the page. */
 const BUTTON_CONTRAST = 2;
+/** In what opens above an icon, a dark red or green is enough. */
+const BUBBLE_CONTRAST = 1.4;
 
 /** Kinds of words in code, and the boxes for notes and warnings in a text. Each theme makes them as dark or as light as its pages need. */
 const INKS = {
@@ -93,7 +95,8 @@ export function resolveColors(palette: Palette, own: ThemeColors = {}): Record<s
   const chip = (!ownBackground && parseColor(palette.chip)) || greys[1];
 
   const accent = readable(parseColor(own.accent) ?? parseColor(palette.accent)!, [background, surface], BUTTON_CONTRAST);
-  const onAccent = [WHITE, text, background].find((color) => contrast(color, accent) >= TEXT_CONTRAST) ?? blackOrWhite([accent]);
+  // What the theme wants only goes with its own accent colour
+  const onAccent = (toHex(accent) === palette.accent && parseColor(palette.onAccent)) || [WHITE, text, background].find((color) => contrast(color, accent) >= TEXT_CONTRAST) || blackOrWhite([accent]);
   const accentHover = mix(accent, luminance(accent) > luminance(onAccent) ? WHITE : BLACK, 0.15);
 
   const panels = [background, surface, card, panel, greys[0], greys[1], chip];
@@ -105,6 +108,11 @@ export function resolveColors(palette: Palette, own: ThemeColors = {}): Record<s
     return leastContrast(found, panels) >= TEXT_CONTRAST ? toHex(found) : onPanels(color);
   };
   const [muted, body, strong, primary] = greys.slice(PANELS);
+  // What opens above an icon is dark in both modes, and in dark mode a little lighter than the page
+  const [bubble, onBubble] = isDark ? [greys[1], parseColor(onPanels(text))!] : [parseColor(onTints(primary))!, background];
+  // A button in it that is as dark as the box would not look like one
+  const softer = mix(onBubble, bubble, 0.15);
+  const [button, onButton, buttonHover] = contrast(accent, bubble) < BUBBLE_CONTRAST ? [onBubble, bubble, contrast(softer, bubble) >= TEXT_CONTRAST ? softer : onBubble] : [accent, onAccent, accentHover];
 
   const code = mix(background, greys[1], 0.6);
   const inks = Object.entries(INKS[isDark ? 'dark' : 'light']).map(([name, value]) => {
@@ -131,6 +139,11 @@ export function resolveColors(palette: Palette, own: ThemeColors = {}): Record<s
     'accent-hover': toHex(accentHover),
     'accent-text': onTints(accent),
     'on-accent': toHex(onAccent),
+    bubble: toHex(bubble),
+    'on-bubble': toHex(onBubble),
+    'bubble-button': toHex(button),
+    'bubble-button-hover': toHex(buttonHover),
+    'on-bubble-button': toHex(onButton),
     code: toHex(code),
     ...Object.fromEntries(inks),
   };

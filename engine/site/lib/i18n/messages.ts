@@ -25,6 +25,7 @@ export interface LocaleMessages {
     click: string;
     /** Opens the map of the location, on any website */
     googleMap: string;
+    openMap: string;
     open: string;
     sendEmail: string;
     researchInterests: string;
@@ -151,7 +152,8 @@ const en: LocaleMessages = {
     location: 'Location',
     workAddress: 'Work Address',
     click: 'Click',
-    googleMap: 'Open map',
+    googleMap: 'Google Map',
+    openMap: 'Open map',
     open: 'Open',
     sendEmail: 'Send Email',
     researchInterests: 'Research Interests',
@@ -304,7 +306,8 @@ const zh: LocaleMessages = {
     location: '地址',
     workAddress: '办公地址',
     click: '点击',
-    googleMap: '打开地图',
+    googleMap: '谷歌地图',
+    openMap: '打开地图',
     open: '打开',
     sendEmail: '发送邮件',
     researchInterests: '研究兴趣',

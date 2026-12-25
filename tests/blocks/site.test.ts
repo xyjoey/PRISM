@@ -39,6 +39,12 @@ describe('links under the photo', () => {
     }
   });
 
+  it('name Google Maps, and other maps in general', () => {
+    const button = (address: string) => links(`location = "London"\nlocation_url = "${address}"`)[0].action;
+    for (const address of ['https://maps.google.com', 'https://www.google.co.uk/maps/place/London', 'google.com/maps', 'https://maps.app.goo.gl/example', 'https://goo.gl/maps/example']) assert.equal(button(address), 'Google Map', address);
+    for (const address of ['https://www.openstreetmap.org/#map=12', 'https://j.map.baidu.com/ab/c', 'https://example.org/google.com/', 'https://notgoogle.com/maps', '']) assert.equal(button(address), 'Open map', address);
+  });
+
   it('tell names with a dot from websites', () => {
     const shown = (fields: string) => links(fields).map(({ url, detail }) => url ?? detail)[0];
     assert.deepEqual(shown('wechat = "zhang.san"'), ['zhang.san']);

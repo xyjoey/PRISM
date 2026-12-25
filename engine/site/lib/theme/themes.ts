@@ -9,6 +9,8 @@ export interface Palette {
   background: string;
   text: string;
   accent: string;
+  /** Text on the accent colour, where the look of the theme counts more than the highest contrast */
+  onAccent?: string;
   /** Cards and input fields */
   surface: string;
   /** Cards on the home page, if they have a colour of their own */
@@ -65,12 +67,12 @@ export const themes = [
     title: { en: 'Classic', zh: '经典' },
     description: { en: 'Navy and gold with Georgia headings. The look of PRISM since the first version.', zh: '深蓝与金色，Georgia 标题，PRISM 的经典外观。' },
     light: {
-      background: '#fefffe', text: '#0f172a', accent: '#d4a562', surface: '#ffffff', card: '#f8fafc',
+      background: '#fefffe', text: '#0f172a', accent: '#d4a562', onAccent: '#ffffff', surface: '#ffffff', card: '#f8fafc',
       panel: '#f1f5f9',
       greys: ['#f8fafc', '#f1f5f9', '#e2e8f0', '#cbd5e1', '#94a3b8', '#64748b', '#475569', '#334155', '#1e293b'],
     },
     dark: {
-      background: '#0f172a', text: '#f8fafc', accent: '#e4b976', surface: '#0f172a', card: '#1e293b', chip: '#2b384c',
+      background: '#0f172a', text: '#f8fafc', accent: '#e4b976', onAccent: '#ffffff', surface: '#0f172a', card: '#1e293b', chip: '#2b384c',
       greys: ['#0f172a', '#1e293b', '#334155', '#475569', '#64748b', '#94a3b8', '#cbd5e1', '#e2e8f0', '#f8fafc'],
     },
     font: 'georgia', radius: 'medium', width: 'normal', density: 'normal', cards: 'raised', menu: 'tint', pills: false, links: 'accent', role: 'accent', photo: 'rounded',
@@ -81,11 +83,11 @@ export const themes = [
     title: { en: 'Clay', zh: '陶土' },
     description: { en: 'Ivory paper, near-black ink and a touch of clay, with calm serif headings.', zh: '象牙白底色，近黑文字，陶土色点缀，沉静的衬线标题。' },
     light: {
-      background: '#faf9f5', text: '#141413', accent: '#d97757', surface: '#ffffff', card: '#f0eee6', chip: '#e4e1d6',
+      background: '#faf9f5', text: '#141413', accent: '#d97757', onAccent: '#ffffff', surface: '#ffffff', card: '#f0eee6', chip: '#e4e1d6',
       greys: ['#f5f4ed', '#f0eee6', '#e3e1d7', '#d1cfc5', '#a9a79d', '#6b6a63', '#4d4c47', '#33322f', '#141413'],
     },
     dark: {
-      background: '#1f1e1d', text: '#faf9f5', accent: '#d97757', surface: '#262624', card: '#2b2a28', chip: '#3b3a37',
+      background: '#1f1e1d', text: '#faf9f5', accent: '#d97757', onAccent: '#ffffff', surface: '#262624', card: '#2b2a28', chip: '#3b3a37',
       greys: ['#262624', '#30302e', '#41403d', '#57564f', '#7a7972', '#a9a79d', '#c8c6bd', '#e3e1d7', '#faf9f5'],
     },
     font: 'source-serif', radius: 'large', width: 'normal', density: 'normal', cards: 'filled', menu: 'grey', pills: false, links: 'underline', role: 'grey', photo: 'rounded',
