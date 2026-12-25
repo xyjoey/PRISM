@@ -270,7 +270,10 @@ const endsWith = async (page: playwright.Page, text: string) => {
   await page.waitForFunction((end) => {
     const element = document.activeElement as HTMLTextAreaElement;
     return element.selectionStart !== undefined && element.value.slice(0, element.selectionStart!).endsWith(end);
-  }, text);
+  }, text).catch(async () => {
+    const { places, before } = await cursor(page);
+    assert.fail(`The cursor should be behind ${JSON.stringify(text)}, but is in ${places[0] ?? 'nothing'} behind ${JSON.stringify(before.slice(-60))}`);
+  });
 };
 
 describe('a click in the preview', { concurrency: true }, () => {
@@ -313,8 +316,18 @@ describe('a click in the preview', { concurrency: true }, () => {
     await endsWith(page, 'Folded away.\n\nThe');
   }));
 
+  /** After a click, the page may still move to what is edited. Late fonts move words, too. */
+  const standsStill = (element: playwright.Locator) => element.evaluate(async () => {
+    await document.fonts.ready;
+    for (let last = NaN, still = 0; still < 12; last = scrollY) {
+      await new Promise(requestAnimationFrame);
+      still = scrollY === last ? still + 1 : 0;
+    }
+  });
+
   /** Clicks right behind some words, or further to the right */
   const clickBehind = async (element: playwright.Locator, words: string, further = 1) => {
+    await standsStill(element);
     await element.scrollIntoViewIfNeeded();
     const position = await element.evaluate((element, [words, further]) => {
       const range = document.createRange();
@@ -343,6 +356,7 @@ describe('a click in the preview', { concurrency: true }, () => {
       await clickBehind(frame.locator('pre'), line, 60);
       await endsWith(page, line);
     }
+    await standsStill(frame.locator('pre'));
     await frame.locator('pre').evaluate((code) => code.scrollIntoView({ block: 'center' }));
     const { height, y } = await frame.locator('pre').evaluate((code) => ({ height: parseFloat(getComputedStyle(code).lineHeight), y: parseFloat(getComputedStyle(code).paddingTop) }));
     await frame.locator('pre').click({ position: { x: 100, y: y + height * 6.5 } });
