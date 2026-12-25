@@ -715,8 +715,9 @@ describe('in a folder', () => {
         assert.doesNotMatch(read(site, 'content_zh/config.toml'), /avatar_size/);
         await page.locator('.panel').getByRole('button', { name: 'English', exact: true }).first().click();
         await slider.fill('150');
-        await page.waitForTimeout(500);
-        const [own, column] = await photo.evaluate((element) => [element.getBoundingClientRect().width, element.parentElement!.getBoundingClientRect().width]);
+        const inColumn = () => photo.evaluate((element) => [element.getBoundingClientRect().width, element.parentElement!.getBoundingClientRect().width]);
+        let [own, column] = await inColumn();
+        for (const end = Date.now() + 10_000; own < Math.min(usual * 1.5, column) - 1 && Date.now() < end; [own, column] = await inColumn()) await page.waitForTimeout(50);
         assert.ok(own > usual && own <= column + 1, `${own} in ${column}`);
         await drag('100', 1);
         await saved(page);

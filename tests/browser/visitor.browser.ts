@@ -175,7 +175,7 @@ for (const { name, root, base } of sites) {
         for (const [move, place] of [['goBack', seen.at(-2)!], ['goBack', seen.at(-3)!], ['goForward', seen.at(-2)!]] as const) {
           await page[move]();
           await page.waitForURL(place.url);
-          await page.waitForTimeout(400);
+          for (const end = Date.now() + 5000; Date.now() < end && (await heading(page)) !== place.heading;) await page.waitForTimeout(50);
           assert.equal(await heading(page), place.heading);
         }
         assert.ok(await page.evaluate(() => 'isSamePage' in window), 'the browser loaded a whole page');
@@ -371,6 +371,7 @@ for (const { name, root, base } of sites) {
           for (const [name, leaveAndReturn] of Object.entries(ways)) {
             await leaveAndReturn();
             await page.waitForTimeout(500);
+            for (const end = Date.now() + 5000; Date.now() < end && Math.abs(await placeOfLast() - place) >= 5;) await page.waitForTimeout(50);
             assert.ok(Math.abs(await placeOfLast() - place) < 5, `${address}, ${name}: ${await placeOfLast()} instead of ${place}`);
           }
         }, { viewport: { width: 1280, height: 300 } });
