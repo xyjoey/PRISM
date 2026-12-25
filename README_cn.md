@@ -8,19 +8,19 @@
 
 **如果你喜欢这个项目，请给一个 Star ⭐️**
 
-PRISM 根据文本文件生成学术主页，包括个人介绍、论文、动态和其他自定义页面。可在浏览器中填写表单，也可直接修改文件，或交给 AI 智能体完成。名称来自 **P**ortfolio & **R**esearch **I**nterface **S**ite **M**aker。
+PRISM 根据文本文件生成学术主页，包括个人介绍、论文、动态和其他自定义页面。可在浏览器（PRISM Builder）中填写表单，也可直接修改文件，或交给 AI 智能体完成。PRISM 的名称来自 **P**ortfolio & **R**esearch **I**nterface **S**ite **M**aker。
 
 ![用 PRISM 制作的主页，浅色和深色](docs/wiki/images/classic.webp)
 
 ## ✨ 核心特性
 
-- **📚 用 BibTeX 管理论文**：搜索、筛选、PDF、代码和幻灯片按钮、徽章、合作者链接
-- **🧩 页面由区块组成**：文字、论文、动态、卡片、时间线、图库、地图和视频
-- **✍️ 可选的博客**：公式、代码、提示框、视频、标签、搜索和 RSS，文章与论文可相互关联
+- **📚 用 BibTeX 管理论文**：一键导入 BibTeX，支持搜索、筛选、PDF、代码和幻灯片按钮、徽章、合作者链接等各种功能
+- **🧩 页面由区块组成**：文字、论文、动态、卡片、时间线、图库、地图和视频，随你自由组合
+- **✍️ 静态的博客系统**：公式、代码、提示框、视频、标签、搜索和 RSS，文章与论文可相互关联
 - **🎨 八套主题**：均包含浅色和深色模式，支持自定义颜色、字体和 CSS
 - **🌍 多语言**：同一网站的多个语言版本
 - **🔍 内容检查**：指出错误的文件、行号和修改方法
-- **⚡️ 静态网页文件**：可免费部署到 GitHub Pages、Cloudflare 或学校的网页空间
+- **⚡️ 静态网页文件**：可免费部署到 GitHub Pages、Cloudflare 或任意网页空间
 
 ## 🚀 快速开始
 
@@ -65,7 +65,7 @@ npm run builder   # 或用 PRISM Builder 编辑
 
 如有疑问，请在[讨论区](https://github.com/xyjoey/PRISM/discussions)提问；如发现错误，请提交 [issue](https://github.com/xyjoey/PRISM/issues)。欢迎提交 pull request。
 
-感谢所有反馈问题和提出建议的用户，感谢 [@virgiling](https://github.com/virgiling) 贡献 PDF 和幻灯片按钮、合作者链接和论文状态（[#16](https://github.com/xyjoey/PRISM/pull/16)）。
+感谢所有反馈问题和提出建议的用户，感谢社区贡献者。
 
 ## 📄 开源协议
 
