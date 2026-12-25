@@ -59,8 +59,6 @@ PRISM 2 is a new version from the ground up. Your content files stay valid. The 
 - The button for languages shows each language by its own name, such as Deutsch or Português, without a setting.
 - With `url` below `[site]`, the website gets a `sitemap.xml` and `robots.txt`.
 
-Thanks to [@virgiling](https://github.com/virgiling), whose pull request [#16](https://github.com/xyjoey/PRISM/pull/16) is the origin of the PDF and slides buttons, the links to co-authors and the paper status, and to everybody who sent ideas and reported problems.
-
 ## v1.3.4 on Dec 23, 2026
 - Fixed avatar, publication previews, and favicon returning 404 when deployed under a `basePath` (e.g., `username.github.io/repo`).
 - Fixed pages staying blank until JavaScript loads. Entrance animations now use CSS and respect `prefers-reduced-motion`.
