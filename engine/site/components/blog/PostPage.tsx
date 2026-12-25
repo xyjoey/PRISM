@@ -30,7 +30,7 @@ export default function PostPage({ post, content: { headings, ...content } }: Po
     const hasContents = headings.length >= MIN_HEADINGS;
 
     return (
-        <div className="blog blog-post px-4 sm:px-6 lg:px-8 py-12">
+        <div className="blog blog-post px-4 sm:px-6 lg:px-8 pt-8 pb-12">
             <article {...holds(post)} className="blog-column min-w-0">
                 <div className="animate-fade-up"><PostHead post={post} /></div>
                 {post.cover && <div {...shows(post, 'cover')} style={comesAs(1)} className="animate-fade-up"><LargeCover src={post.cover} size={post.coverSize} /></div>}

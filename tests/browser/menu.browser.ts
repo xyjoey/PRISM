@@ -235,6 +235,39 @@ test('a long word never makes a page wider than a phone', async () => {
   }
 });
 
+test('all pages begin at the same place and are equally wide, also the blog', async () => {
+  const blog = '[[navigation]]\ntitle = "Blog"\ntype = "page"\ntarget = "blog"\nhref = "/blog"\n';
+  for (const width of ['normal', 'wide']) {
+    for (const layout of ['list', 'cards', 'years']) {
+      const changes = {
+        'content/config.toml': `${config()}\n${blog}\n[theme]\nwidth = "${width}"\n`,
+        'content/blog.toml': `type = "blog"\ntitle = "Blog"\ndescription = "Notes"\nlayout = "${layout}"\n`,
+        'content/blog/one.md': '---\ntitle: One\ndate: 2025-11-18\ntags: [Engines]\n---\nText\n',
+      };
+      await visit(changes, 'awards/', { viewport: { width: 1600, height: 900 } }, async (page, url) => {
+        const places = new Set<string>();
+        for (const address of ['awards/', 'publications/', 'blog/', 'blog/tags/engines/']) {
+          await page.goto(url + address);
+          places.add(await page.locator('main h1').evaluate((title) => {
+            const { left, right, top } = title.getBoundingClientRect();
+            return [left, right, top].map(Math.round).join(' ');
+          }));
+        }
+        assert.equal(places.size, 1, `${width}, ${layout}: ${[...places].join(' | ')}`);
+      });
+    }
+  }
+});
+
+test('buttons without a heading stand close to the text above them', async () => {
+  const button = (title: string) => `[[sections]]\ntype = "links"\n${title}links = [{ label = "As PDF", url = "/slides.pdf" }]\n`;
+  const page = `type = "text"\ntitle = "CV"\nsource = "cv.md"\n${button('')}${button('title = "More"\n')}`;
+  await visit({ 'content/cv.toml': page }, 'cv/', { viewport: { width: 1280, height: 900 } }, async (page) => {
+    const [text, close, further] = await page.locator('main section').evaluateAll((sections) => sections.map((section) => section.getBoundingClientRect()).map(({ top, bottom }) => ({ top, bottom })));
+    assert.deepEqual([close.top - text.bottom, further.top - close.bottom].map(Math.round), [24, 40]);
+  });
+});
+
 test('a full date in the news stays on one line', async () => {
   const news = `[[news]]\ndate = "2026-12-24"\ncontent = "The engine is finished."\n\n${files['content/news.toml']}`;
   await visit({ 'content/news.toml': news }, '', { viewport: { width: 1200, height: 800 } }, async (page) => {

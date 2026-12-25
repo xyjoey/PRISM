@@ -85,10 +85,12 @@ function Block({ block, before, compact, nested, keepsChoice }: BlockProps) {
     const more = 'more' in block && block.more;
     const isList = entriesOf(block) !== undefined;
     const entrance = isList && 'animate-fade-up';
+    // Buttons without a heading belong to what stands above them
+    const isClose = block.type === 'links' && !title && !isHalf && !compact && before > 1;
 
     return (
         // The place to scroll to stays outside of the animation, which moves its content
-        <section {...holds(block)} id={id} className={cn('min-w-0', !isHalf && '@xl:col-span-2')}>
+        <section {...holds(block)} id={id} className={cn('min-w-0', !isHalf && '@xl:col-span-2', isClose && '-mt-4')}>
             <div className={cn(!isList && 'animate-fade-up')} style={sectionComesAs(before)}>
                 {(title || more) && (
                     <div className={cn(entrance, 'flex items-center justify-between mb-4')}>
@@ -120,7 +122,7 @@ export default function Blocks({ blocks, ...look }: LookProps & { blocks: BlockD
 
     return (
         <div className="@container">
-            <div className={cn('grid grid-cols-1 gap-x-8 @xl:grid-cols-2', look.compact ? 'gap-y-8' : 'gap-y-12')}>
+            <div className={cn('grid grid-cols-1 gap-x-8 @xl:grid-cols-2', look.compact ? 'gap-y-8' : 'gap-y-10')}>
                 {blocks.map((block, index) => <Block key={index} block={block} before={before[index]} keepsChoice={index === firstList} {...look} />)}
             </div>
         </div>

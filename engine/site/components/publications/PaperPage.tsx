@@ -33,7 +33,7 @@ export default function PaperPage({ paper, list }: PaperPageData) {
     const text = 'text-neutral-700 dark:text-neutral-600 leading-relaxed';
 
     return (
-        <article {...holds(paper)} className="animate-fade-up max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
+        <article {...holds(paper)} className="animate-fade-up max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-12 space-y-8">
             <header>
                 <Link href={list.href} className="inline-flex items-center text-sm text-neutral-500 hover:text-accent transition-colors mb-6 wrap-anywhere">
                     <ArrowLeftIcon className="h-4 w-4 mr-1.5" /> {list.title}

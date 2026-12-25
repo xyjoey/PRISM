@@ -1,6 +1,7 @@
 /* The blog: lists of posts, and what stands around the text of a post. */
 @layer components {
   .blog {
+    /* For the text of a post. Lists are as wide as other pages. */
     --measure: 40rem;
     /* Tags and buttons stand on the page here, and not on a card */
     --chip: var(--neutral-100);
@@ -10,10 +11,6 @@
   .blog-column {
     max-width: var(--measure);
     margin-inline: auto;
-  }
-
-  .blog-wide {
-    --measure: calc(52rem * var(--page-width));
   }
 
   /* From tag to tag, only the posts change */
