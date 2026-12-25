@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## v2.0.0 (unreleased)
+## v2.0.0 on Dec 25, 2026
 
 PRISM 2 is a new version from the ground up. Your content files stay valid. The [Migration guide](https://github.com/xyjoey/PRISM/wiki/Migration-guide) shows how to take them over, together with most changes that you made in the code. If your website is a fork, do not use **Sync fork > Discard commits** for this, because that deletes your content.
 
