@@ -27,7 +27,7 @@ export default function PostHead({ post }: { post: PostData }) {
             <header className="mt-8 mb-10">
                 <PostFacts post={post} updated={post.updated} />
                 <h1 {...shows(post, 'title')} lang={post.locale} className={cn('blog-title mt-3 font-serif font-bold text-primary text-balance', isLong(post.title) && 'blog-title-long')}><PostTitle post={post} /></h1>
-                {post.lead && <p {...shows(post, 'description')} lang={post.locale} className="mt-4 text-xl leading-normal text-neutral-600 dark:text-neutral-500 wrap-anywhere"><Markdown inline content={post.lead} /></p>}
+                {post.lead && <p {...shows(post, 'description')} lang={post.locale} className="mt-4 max-w-2xl text-lg leading-relaxed text-neutral-600 dark:text-neutral-500 wrap-anywhere"><Markdown inline content={post.lead} /></p>}
                 {post.authors.length > 0 && (
                     <p {...shows(post, 'authors')} className="mt-4 text-neutral-700 dark:text-neutral-600">
                         {post.authors.map(({ name, homepage }, index) => (

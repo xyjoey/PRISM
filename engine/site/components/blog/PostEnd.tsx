@@ -40,7 +40,7 @@ function Owner({ owner: { name, title, avatar, avatarPosition } }: { owner: Post
 function Neighbour({ post, label, className }: { post: PostLink; label: string; className?: string }) {
     return (
         <Link href={post.href} className={`group block ${className ?? ''}`}>
-            <span className="text-[0.8125rem] text-neutral-500">{label}</span>
+            <span className="text-sm text-neutral-500">{label}</span>
             <span className="mt-1 block pb-0.5 font-semibold leading-snug text-primary group-hover:text-accent transition-colors line-clamp-2 wrap-anywhere"><PostTitle post={post} /></span>
         </Link>
     );

@@ -1,16 +1,9 @@
 /* The blog: lists of posts, and what stands around the text of a post. */
 @layer components {
   .blog {
-    /* For the text of a post. Lists are as wide as other pages. */
-    --measure: 40rem;
     /* Tags and buttons stand on the page here, and not on a card */
     --chip: var(--neutral-100);
     --row: calc(var(--spacing) * 7);
-  }
-
-  .blog-column {
-    max-width: var(--measure);
-    margin-inline: auto;
   }
 
   /* From tag to tag, only the posts change */
@@ -173,7 +166,7 @@
 
   .blog-entry-title {
     font-size: calc(1.25rem * var(--heading-size));
-    line-height: 1.3;
+    line-height: 1.4;
   }
 
   .blog-entry-cover {
@@ -195,10 +188,6 @@
     .blog-entry {
       grid-template-rows: auto auto 1fr;
       column-gap: 2rem;
-    }
-
-    .blog-entry-title {
-      font-size: calc(1.375rem * var(--heading-size));
     }
 
     .blog-entry-cover {
@@ -224,7 +213,7 @@
   .blog-row-date {
     width: 100%;
     flex-shrink: 0;
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     line-height: 1.375rem;
     font-variant-numeric: tabular-nums;
   }
@@ -266,8 +255,8 @@
 
   /* A post */
   .blog-title {
-    font-size: calc(clamp(1.625rem, 1.2rem + 2vw, 2.375rem) * var(--heading-size));
-    line-height: 1.2;
+    font-size: var(--text-3xl);
+    line-height: 1.25;
   }
 
   .blog-title:lang(zh) {
@@ -275,8 +264,17 @@
   }
 
   .blog-title-long {
-    font-size: calc(clamp(1.375rem, 1rem + 1.6vw, 1.875rem) * var(--heading-size));
-    line-height: 1.25;
+    font-size: var(--text-2xl);
+  }
+
+  @media (min-width: 48rem) {
+    .blog-title {
+      font-size: var(--text-4xl);
+    }
+
+    .blog-title-long {
+      font-size: var(--text-3xl);
+    }
   }
 
   .blog-large-cover {
@@ -351,15 +349,15 @@
     display: none;
   }
 
-  /* The text stays in the middle of the page, with or without its headings at the right */
-  @media (min-width: 72rem) {
+  /* The text stays where other pages have theirs, with or without its headings at the right */
+  @media (min-width: 80rem) {
     .blog-post {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, var(--measure)) minmax(0, 1fr);
-      padding-inline: 1.5rem;
+      /* On a wide page, the headings still get the room that they need */
+      grid-template-columns: minmax(0, 1fr) minmax(0, var(--container-4xl)) minmax(11.5rem, 1fr);
     }
 
-    .blog-post > .blog-column {
+    .blog-post > article {
       grid-column: 2;
       width: 100%;
     }
@@ -370,9 +368,8 @@
 
     .blog-contents-beside {
       display: block;
-      max-width: 14rem;
-      /* Wide tables go up to 4rem beyond the text */
-      margin-left: 5.5rem;
+      max-width: 16rem;
+      padding-right: 1.5rem;
     }
 
     .blog-contents-beside nav {
@@ -386,7 +383,6 @@
     .blog-contents-beside .blog-contents-link {
       padding: 0.25rem 0 0.25rem 1rem;
       color: var(--muted);
-      font-size: 0.8125rem;
     }
 
     .blog-contents-beside .blog-contents-link:hover {

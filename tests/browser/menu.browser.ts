@@ -246,9 +246,9 @@ test('all pages begin at the same place and are equally wide, also the blog', as
       };
       await visit(changes, 'awards/', { viewport: { width: 1600, height: 900 } }, async (page, url) => {
         const places = new Set<string>();
-        for (const address of ['awards/', 'publications/', 'blog/', 'blog/tags/engines/']) {
+        for (const address of ['awards/', 'publications/', 'blog/', 'blog/tags/engines/', 'cv/']) {
           await page.goto(url + address);
-          places.add(await page.locator('main h1').evaluate((title) => {
+          places.add(await page.locator('main h1').first().evaluate((title) => {
             const { left, right, top } = title.getBoundingClientRect();
             return [left, right, top].map(Math.round).join(' ');
           }));
@@ -256,6 +256,32 @@ test('all pages begin at the same place and are equally wide, also the blog', as
         assert.equal(places.size, 1, `${width}, ${layout}: ${[...places].join(' | ')}`);
       });
     }
+  }
+});
+
+test('the text of a post is as wide as other pages and in the same sizes', async () => {
+  const text = 'Text\n\n## Heading\n\nMore\n\n## Second\n\n## Third\n\n```js\nconst long = 1;\n```\n\n| A | B |\n| - | - |\n| 1 | 2 |\n';
+  const changes = {
+    'content/config.toml': `${config()}\n[[navigation]]\ntitle = "Blog"\ntype = "page"\ntarget = "blog"\nhref = "/blog"\n`,
+    'content/blog.toml': 'type = "blog"\ntitle = "Blog"\n',
+    'content/blog/one.md': `---\ntitle: One\ndescription: Lead\ndate: 2025-11-18\n---\n${text}`,
+    'content/cv.toml': 'type = "text"\ntitle = "CV"\ndescription = "Lead"\nsource = "cv.md"\n',
+    'content/cv.md': text,
+  };
+  for (const width of [1280, 1000, 390]) {
+    await visit(changes, 'cv/', { viewport: { width, height: 900 } }, async (page, url) => {
+      const look = () => page.locator('main').evaluate((main) => {
+        const place = (element: Element) => [element.getBoundingClientRect().left, element.getBoundingClientRect().right].map(Math.round);
+        const size = (selector: string) => getComputedStyle(main.querySelector(selector)!).fontSize;
+        return { title: place(main.querySelector('h1')!), code: place(main.querySelector('.code')!), sizes: ['.markdown:has(h2) > p', '.markdown h2', 'pre', 'td'].map(size) };
+      });
+      const other = await look();
+      await page.goto(`${url}blog/one/`);
+      const post = await look();
+      assert.deepEqual(post, other, String(width));
+      assert.deepEqual(post.sizes, ['16px', '24px', '14px', '14px']);
+      assert.equal(await page.locator('.blog-contents-beside').isVisible(), width === 1280);
+    });
   }
 });
 

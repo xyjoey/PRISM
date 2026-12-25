@@ -15,14 +15,14 @@ interface PostPageProps {
 /** Shorter posts do not need a list of their headings. */
 const MIN_HEADINGS = 3;
 
-/** The picture above a post. It is never enlarged, and only a wide one fills the column. */
+/** The picture above a post. Only a wide one fills the column, and small ones are hardly enlarged, so that they stay sharp. */
 function LargeCover({ src, size }: { src: string; size: PostData['coverSize'] }) {
     if (!size) return <Cover src={src} priority whole className="blog-large-cover blog-large-cover-whole" />;
 
     const { width, height } = size;
     const ratio = width / height;
     return ratio >= 1.3 && ratio <= 3
-        ? <Cover src={src} priority className="blog-large-cover" style={{ aspectRatio: `${width} / ${height}`, maxWidth: width }} />
+        ? <Cover src={src} priority className="blog-large-cover" style={{ aspectRatio: `${width} / ${height}`, maxWidth: width * 1.3 }} />
         : <Cover src={src} priority whole className="blog-large-cover blog-large-cover-whole" style={{ aspectRatio: `${width} / ${height}` }} />;
 }
 
@@ -30,8 +30,8 @@ export default function PostPage({ post, content: { headings, ...content } }: Po
     const hasContents = headings.length >= MIN_HEADINGS;
 
     return (
-        <div className="blog blog-post px-4 sm:px-6 lg:px-8 pt-8 pb-12">
-            <article {...holds(post)} className="blog-column min-w-0">
+        <div className="blog blog-post pt-8 pb-12">
+            <article {...holds(post)} className="max-w-4xl min-w-0 mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="animate-fade-up"><PostHead post={post} /></div>
                 {post.cover && <div {...shows(post, 'cover')} style={comesAs(1)} className="animate-fade-up"><LargeCover src={post.cover} size={post.coverSize} /></div>}
                 {hasContents && <ContentsAbove headings={headings} locale={post.textLocale} />}

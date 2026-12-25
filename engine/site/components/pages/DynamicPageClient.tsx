@@ -5,12 +5,9 @@ import { cn } from '@/lib/utils';
 import type { PageContent } from '@/types/blocks';
 
 export default function DynamicPageClient({ title, description, blocks, from }: PageContent) {
-  // Long lines are hard to read
-  const isText = blocks.every(({ type }) => type === 'markdown');
-
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-12">
-      <div {...holds({ from })} className={cn(isText && 'max-w-3xl mx-auto')}>
+      <div {...holds({ from })}>
         {(title || description) && (
           <header className={cn('animate-fade-up', description ? 'mb-8' : 'mb-5')}>
             {title && <h1 {...shows({ from }, 'title')} className="text-4xl font-serif font-bold text-primary mb-4">{title}</h1>}

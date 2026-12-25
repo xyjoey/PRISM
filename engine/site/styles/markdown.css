@@ -457,7 +457,7 @@
   .markdown table {
     min-width: 50%;
     border-collapse: collapse;
-    font-size: 0.9375em;
+    font-size: 0.875em;
     font-variant-numeric: tabular-nums;
   }
 
@@ -493,7 +493,7 @@
     background-color: var(--code);
     box-decoration-break: clone;
     -webkit-box-decoration-break: clone;
-    font-size: 0.9em;
+    font-size: 0.875em;
   }
 
   .markdown .code {
@@ -720,44 +720,24 @@
   }
 
   /*
-   * The text of a post, which is made for reading: larger letters, more room, and lines of 70 to 80 letters.
+   * The text of a post: as wide as other pages and in the same sizes, with more room between its parts.
    */
   .markdown-article {
     --gap: 1.25em;
-    /* How far code and tables may go beyond the lines of text on each side */
-    --beyond: clamp(0rem, (100vw - var(--measure, 40rem) - 4rem) / 2, 4rem);
-    max-width: var(--measure, 40rem);
-    font-size: 1.0625rem;
-    line-height: 1.7;
-  }
-
-  @media (min-width: 40rem) {
-    .markdown-article {
-      font-size: 1.125rem;
-    }
-  }
-
-  .markdown-article:is(:lang(zh), :lang(ja), :lang(ko)) {
-    line-height: 1.85;
   }
 
   .markdown-article h2 {
     margin: 2.75rem 0 0.75rem;
     padding: 0;
     border: 0;
-    font-size: calc(1.625rem * var(--heading-size));
-    line-height: 1.3;
   }
 
   .markdown-article h3 {
     margin: 2rem 0 0.5rem;
-    font-size: calc(1.3125rem * var(--heading-size));
   }
 
   .markdown-article :is(h4, h5, h6) {
     margin: 1.5rem 0 0.25rem;
-    font-size: 1.0625em;
-    line-height: 1.5;
   }
 
   .markdown-article :is(h2, h3, h4, h5) + :is(h3, h4, h5, h6) {
@@ -795,7 +775,6 @@
 
   .markdown-article code {
     padding: 0.1em 0.35em;
-    font-size: 0.875em;
   }
 
   .markdown-article :is(ul, ol, li > ul, li > ol) {
@@ -841,7 +820,7 @@
 
   .markdown-article .quote-source {
     color: var(--muted);
-    font-size: 0.9em;
+    font-size: 0.875em;
   }
 
   .markdown-article hr {
@@ -850,7 +829,6 @@
 
   .markdown-article .callout {
     margin: 1.75rem 0;
-    font-size: 0.9375em;
   }
 
   .markdown-article .callout > p:not(.callout-title, :last-child) {
@@ -902,32 +880,16 @@
     margin: 1.75rem 0;
   }
 
-  /* The code starts below the first letter of the text */
-  .markdown-article > .code {
-    margin-inline: calc(-1 * min(var(--beyond), 1.25rem));
-  }
-
   /* Tables as in printed papers */
   .markdown-article .table-box {
     margin: 2rem 0;
   }
 
   /* On a phone they start with the text and end at the edge of the screen. KaTeX has margins of its own. */
-  .markdown-article > :is(.table-box, .katex-display),
-  .markdown-article > .table-figure > .table-box {
-    margin-inline: calc(-1 * max(var(--beyond), var(--spacing) * 4)) !important;
-  }
-
-  /* The number is in line with the text */
-  @media (width >= 40rem) {
-    .markdown-article > .katex-display:has(.katex-tag) {
-      margin-inline: 0 !important;
-    }
-  }
-
   @media (width < 40rem) {
     .markdown-article > :is(.table-box, .katex-display),
     .markdown-article > .table-figure > .table-box {
+      margin-inline: calc(var(--spacing) * -4) !important;
       padding-inline: calc(var(--spacing) * 4);
     }
   }
@@ -936,10 +898,9 @@
     --rule: var(--strong);
     width: auto;
     min-width: 0;
-    max-width: var(--measure, 40rem);
+    max-width: 100%;
     margin-inline: auto;
     border-block: 1.5px solid var(--rule);
-    font-size: 0.875em;
     line-height: 1.5;
   }
 

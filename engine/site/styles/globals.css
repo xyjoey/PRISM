@@ -88,7 +88,6 @@
   --container-7xl: calc(80rem * var(--page-width));
   --container-6xl: calc(72rem * var(--page-width));
   --container-4xl: calc(56rem * var(--page-width));
-  --container-3xl: calc(48rem * var(--page-width));
 
   /* Below the menu bar */
   --shadow-bar: 0 4px 24px rgb(0 0 0 / calc(0.06 * var(--shade)));
@@ -525,7 +524,6 @@
 
   /* Nothing scrolls on paper, so lines break and tables get smaller */
   .markdown-article {
-    --beyond: 0rem;
     font-size: 11pt;
     line-height: 1.5;
   }

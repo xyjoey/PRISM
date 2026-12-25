@@ -63,9 +63,9 @@ export function ContentsBeside({ headings, locale }: PostContentsProps) {
     return (
         <aside style={comesAs(2)} className="animate-fade-in blog-contents-beside">
             <div className="sticky top-24 lg:top-28">
-                <p className="mb-3 text-[0.8125rem] font-semibold text-primary">{messages.contents}</p>
+                <p className="mb-3 text-sm font-semibold text-primary">{messages.contents}</p>
                 <nav ref={box} lang={locale} aria-label={messages.contents}><HeadingList headings={headings} current={current} /></nav>
-                <a href="#top" tabIndex={isFarDown ? undefined : -1} className={cn('mt-4 inline-flex items-center gap-1.5 text-[0.8125rem] text-neutral-500 hover:text-accent transition-all', !isFarDown && 'invisible opacity-0')}>
+                <a href="#top" tabIndex={isFarDown ? undefined : -1} className={cn('mt-4 inline-flex items-center gap-1.5 text-sm text-neutral-500 hover:text-accent transition-all', !isFarDown && 'invisible opacity-0')}>
                     <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />{messages.backToTop}
                 </a>
             </div>
