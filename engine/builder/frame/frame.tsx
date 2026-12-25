@@ -170,18 +170,21 @@ function connectTexts() {
   if (written) follow(written.name, written.line, true);
 }
 
-/** What is edited, but not on the page yet, such as a text without a letter */
-let missing: Origin | undefined;
+/** Where the page still has to go when it is drawn anew: to something that was not there yet, or that it is on the way to. Safari stops a movement then. */
+let aim: { wanted: Origin; until: number } | undefined;
 
 /** Scrolls to what is edited. For a field that the page does not show, to the card or paper around it. */
-function reveal(wanted: Origin) {
+function reveal(wanted: Origin, behavior: ScrollBehavior = 'smooth') {
   const isStart = (short: Origin, long: Origin) => short.every((part, index) => part === long[index]);
   const parts = [...document.querySelectorAll('[data-from], [data-part]')].map((element) => ({ element, origin: originIn(element, element.hasAttribute('data-from') ? 'data-from' : 'data-part') }));
   const around = parts.filter(({ origin }) => origin.length > 1 && isStart(origin, wanted)).sort((a, b) => b.origin.length - a.origin.length)[0];
   const found = around ?? parts.find(({ origin }) => wanted.length > 1 && isStart(wanted, origin));
-  missing = found ? undefined : wanted;
+  if (!found) aim = { wanted, until: Infinity };
+  // Drawing the page again does not give it more time, because people may scroll on by themselves
+  else if (behavior === 'smooth') aim = { wanted, until: performance.now() + 600 };
+  else if (aim?.until === Infinity) aim = undefined;
   const box = found?.element.getBoundingClientRect();
-  if (box && (box.bottom < 80 || box.top > window.innerHeight - 40)) found!.element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (box && (box.bottom < 80 || box.top > window.innerHeight - 40)) found!.element.scrollIntoView({ behavior, block: 'center' });
 }
 
 window.addEventListener('message', ({ data, source }: MessageEvent<ToFrame>) => {
@@ -197,7 +200,7 @@ window.addEventListener('message', ({ data, source }: MessageEvent<ToFrame>) => 
     if (written) mark(null);
     showPage(data.html, data.css);
     connectTexts();
-    if (missing) reveal(missing);
+    if (aim && performance.now() < aim.until) reveal(aim.wanted, 'instant');
   }
   if (data.type === 'texts') {
     texts = data.texts;
