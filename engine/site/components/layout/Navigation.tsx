@@ -9,6 +9,7 @@ import LanguageToggle from '@/components/ui/LanguageToggle';
 import ContentLink from '@/components/ui/ContentLink';
 import Icon from '@/components/ui/Icon';
 import { useMenu } from '@/components/ui/useMenu';
+import { comesAs } from '@/lib/entrance';
 import { watchMenuBar } from '@/lib/bootstrapScripts';
 import { useMessages } from '@/lib/i18n/useMessages';
 import { shows, type HasOrigin } from '@/lib/origin';
@@ -133,12 +134,14 @@ function FoldedMenu({ items, isActive, onChoose }: MenuProps) {
         aria-label={messages.openMainMenu}
         className="flex list-none cursor-pointer p-2 rounded-md text-neutral-600 hover:text-primary hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors duration-200 [&::-webkit-details-marker]:hidden"
       >
-        <Bars3Icon className="h-6 w-6 group-open:hidden" aria-hidden="true" />
-        <XMarkIcon className="hidden h-6 w-6 group-open:block" aria-hidden="true" />
+        <span className="transition-[rotate] duration-200 group-open:rotate-180">
+          <Bars3Icon className="h-6 w-6 group-open:hidden" aria-hidden="true" />
+          <XMarkIcon className="hidden h-6 w-6 group-open:block" aria-hidden="true" />
+        </span>
       </summary>
       <div
         className={cn(
-          'absolute inset-x-0 top-full max-h-[calc(100dvh-100%)] overflow-y-auto overscroll-contain px-2 pt-2 pb-3 sm:px-3 space-y-1 bg-background border-b border-neutral-200/50 shadow-lg',
+          'menu-sheet absolute inset-x-0 top-full max-h-[calc(100dvh-100%)] overflow-y-auto overscroll-contain px-2 pt-2 pb-3 sm:px-3 space-y-1 bg-background border-b border-neutral-200/50 shadow-lg',
           'lg:left-auto lg:w-72 lg:mt-2 lg:max-h-[calc(100dvh-var(--spacing)*24)] lg:p-2 lg:rounded-lg lg:border lg:border-neutral-200'
         )}
       >
@@ -149,6 +152,7 @@ function FoldedMenu({ items, isActive, onChoose }: MenuProps) {
             prefetch
             aria-current={isActive(item) ? 'page' : undefined}
             onClick={() => onChoose(item)}
+            style={comesAs(index)}
             className={cn(
               'block px-3 py-2 rounded-md text-base font-medium transition-all duration-200',
               isActive(item)

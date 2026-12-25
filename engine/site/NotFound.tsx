@@ -11,7 +11,7 @@ export default function NotFound({ blogs }: { blogs: BlogHint[] }) {
   const blog = blogs.find(({ href }) => path.startsWith(`${href}/`));
 
   return (
-    <div className="flex min-h-[70vh] flex-col items-center justify-center gap-4 px-4 text-center">
+    <div className="animate-fade-up flex min-h-[70vh] flex-col items-center justify-center gap-4 px-4 text-center">
       <h1 className="font-serif text-4xl font-bold text-primary">404</h1>
       <p className="text-neutral-600">{messages.notFound.text}</p>
       {blog && (

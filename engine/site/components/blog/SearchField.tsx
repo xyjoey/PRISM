@@ -1,4 +1,5 @@
 import { Search } from 'lucide-react';
+import { comesAs } from '@/lib/entrance';
 
 interface SearchFieldProps {
     label: string;
@@ -9,7 +10,7 @@ interface SearchFieldProps {
 
 export default function SearchField({ label, value, onFocus, onChange }: SearchFieldProps) {
     return (
-        <div role="search" className="blog-search relative mb-4">
+        <div role="search" style={comesAs(1)} className="blog-top animate-fade-up blog-search relative mb-4">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500" aria-hidden="true" />
             <input
                 type="search"

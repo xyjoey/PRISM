@@ -1,4 +1,5 @@
 import Markdown from '@/components/ui/Markdown';
+import { comesAs } from '@/lib/entrance';
 import { holds, shows } from '@/lib/origin';
 import type { PostContent, PostData } from '@/types/post';
 import Cover from './Cover';
@@ -31,10 +32,11 @@ export default function PostPage({ post, content: { headings, ...content } }: Po
     return (
         <div className="blog blog-post px-4 sm:px-6 lg:px-8 py-12">
             <article {...holds(post)} className="blog-column min-w-0">
-                <PostHead post={post} />
-                {post.cover && <div {...shows(post, 'cover')}><LargeCover src={post.cover} size={post.coverSize} /></div>}
+                <div className="animate-fade-up"><PostHead post={post} /></div>
+                {post.cover && <div {...shows(post, 'cover')} style={comesAs(1)} className="animate-fade-up"><LargeCover src={post.cover} size={post.coverSize} /></div>}
                 {hasContents && <ContentsAbove headings={headings} locale={post.textLocale} />}
-                <div lang={post.textLocale} className="text-neutral-700 dark:text-neutral-600 leading-relaxed">
+                {/* It does not rise, because links lead to places in it */}
+                <div lang={post.textLocale} style={comesAs(2)} className="animate-fade-in text-neutral-700 dark:text-neutral-600 leading-relaxed">
                     <Markdown {...shows(post)} content={content} className="markdown-article" />
                 </div>
                 <PostEnd post={post} />

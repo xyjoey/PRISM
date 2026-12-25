@@ -1,6 +1,7 @@
 import Image from '@/Image';
 import ContentLink from '@/components/ui/ContentLink';
 import Icon from '@/components/ui/Icon';
+import { comesAs } from '@/lib/entrance';
 import { widthOf, type ItemWidth } from '@/lib/itemWidth';
 import { holds, shows } from '@/lib/origin';
 import { cn, type HeadingLevel } from '@/lib/utils';
@@ -79,7 +80,7 @@ export default function Cards({ items, columns, imageFit, compact, heading }: Ca
                         <div
                             key={index}
                             {...holds(item)}
-                            style={{ animationDuration: '0.4s', animationDelay: `${0.1 * index}s` }}
+                            style={comesAs(index + 1)}
                             className={cn('animate-fade-up card card-lift overflow-hidden', small && 'card-small', isGrid && spans[width])}
                         >
                             {/* A card with a row of its own has the picture on the left, the others have it on top */}

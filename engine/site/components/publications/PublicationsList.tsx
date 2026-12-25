@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { comesAs, sectionComesAs } from '@/lib/entrance';
 import { useMessages } from '@/lib/i18n/useMessages';
 import { holds } from '@/lib/origin';
 import { filterPapers, groupPapers, type PaperFilter } from '@/lib/paperList';
@@ -41,10 +42,8 @@ export default function PublicationsList({ publications: papers, options, embedd
     };
 
     return (
-        <div
-            className="@container animate-fade-up"
-            style={{ animationDelay: '0.4s' }}
-        >
+        // What somebody has searched for comes without waiting
+        <div className="@container" style={isChosen ? sectionComesAs(0) : undefined}>
             <PaperFilters papers={papers} shown={filters} choice={choice} onChange={choose} />
 
             {/* It is always there, because screen readers only read out what changes in it */}
@@ -55,7 +54,7 @@ export default function PublicationsList({ publications: papers, options, embedd
             <div className="card-list">
                 {groups.flatMap(({ name, papers: members }) => [
                     name && (
-                        <Heading key={`group ${name}`} className={`${embedded ? "text-xl" : "text-2xl"} font-serif font-bold text-primary pt-4 first:pt-0`}>
+                        <Heading key={`group ${name}`} style={comesAs(places.get(members[0].id)! + 1)} className={`animate-fade-up ${embedded ? "text-xl" : "text-2xl"} font-serif font-bold text-primary pt-4 first:pt-0`}>
                             {groupTitle(name)}
                         </Heading>
                     ),
@@ -63,8 +62,7 @@ export default function PublicationsList({ publications: papers, options, embedd
                         <div
                             key={paper.id}
                             {...holds(paper)}
-                            // Later papers are not on the screen yet, so nobody should wait for them
-                            style={{ animationDuration: '0.4s', animationDelay: `${0.1 * Math.min(places.get(paper.id)!, 8)}s` }}
+                            style={comesAs(places.get(paper.id)! + 1)}
                             className="animate-fade-up card"
                         >
                             <PaperCard

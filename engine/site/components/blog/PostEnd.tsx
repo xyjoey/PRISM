@@ -5,6 +5,7 @@ import FormattedBibTeXText from '@/components/publications/FormattedBibTeXText';
 import { PaperLink } from '@/components/publications/PaperButtons';
 import PaperVenue from '@/components/publications/PaperVenue';
 import Markdown from '@/components/ui/Markdown';
+import { comesAs } from '@/lib/entrance';
 import { useMessages } from '@/lib/i18n/useMessages';
 import { shows } from '@/lib/origin';
 import type { PostData, PostLink, PostOwner } from '@/types/post';
@@ -51,7 +52,7 @@ export default function PostEnd({ post }: { post: PostData }) {
     const { tags, papers, owner, newer, older } = post;
 
     return (
-        <footer className="mt-14">
+        <footer style={comesAs(2)} className="animate-fade-in mt-14">
             {papers.length > 0 && (
                 <section {...shows(post, 'papers')} id="papers" className="mb-10">
                     <h2 className="text-sm font-semibold text-neutral-500">{messages.papers}</h2>

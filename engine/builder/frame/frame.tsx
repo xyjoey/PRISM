@@ -55,12 +55,21 @@ function markHints() {
   }
 }
 
+let opening = 0;
+/** For as long as it takes until everything on the page has come in */
+function letComeIn() {
+  document.documentElement.setAttribute('data-opens', '');
+  clearTimeout(opening);
+  opening = window.setTimeout(() => document.documentElement.removeAttribute('data-opens'), 2000);
+}
+
 function showPage(html: string, css = '') {
   if (html.includes('class=\\"katex')) void import('katex/dist/katex-swap.min.css');
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const data = JSON.parse(doc.getElementById('prism-data')!.textContent!) as PageData;
   applyHead(doc, css);
   document.querySelectorAll('[data-hint]').forEach((element) => element.removeAttribute('data-hint'));
+  if (shownPath !== data.path) letComeIn();
   flushSync(() => root.render(<App page={{ ...data, root: SITE }} navigate={goTo} />));
   if (shownPath && shownPath !== data.path) {
     document.documentElement.style.scrollBehavior = 'auto';

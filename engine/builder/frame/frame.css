@@ -9,11 +9,8 @@
   opacity: 0.45;
 }
 
-/* Every letter that is typed draws the page again, so nothing fades in here */
-*,
-::before,
-::after {
+/* A page comes in as on the website when it opens. After that, every letter that is typed draws it again, and what is new in it is there at once. */
+:root:not([data-opens]) main * {
   animation-duration: 0s !important;
   animation-delay: 0s !important;
-  transition: none !important;
 }

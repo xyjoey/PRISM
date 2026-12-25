@@ -139,6 +139,26 @@ describe('the menu', () => {
     });
   });
 
+  test('unfolds with its entries one after the other, and folds up again', async () => {
+    await visit({}, 'cv/', { ...phone, reducedMotion: 'no-preference' }, async (page) => {
+      await page.evaluate(() => {
+        const seen: string[] = [];
+        Object.assign(window, { seen });
+        document.addEventListener('animationstart', ({ target, animationName }) => (target as Element).closest('.menu') && seen.push(animationName));
+        document.addEventListener('transitionrun', ({ target, propertyName }) => (target as Element).matches('.menu-sheet') && seen.push(propertyName));
+      });
+      const seen = (name: string) => page.waitForFunction((name) => (window as unknown as { seen: string[] }).seen.includes(name), name);
+      await folded(page).tap();
+      for (const name of ['menu-sheet', 'menu-entry']) await seen(name);
+      const waits = await openMenu(page).locator('a').evaluateAll((entries) => entries.map((entry) => parseFloat(getComputedStyle(entry).animationDelay)));
+      assert.ok(waits.length > 2 && waits.every((wait, index) => index === 0 || wait > waits[index - 1]), waits.join());
+      await page.waitForFunction(() => document.getAnimations().length === 0);
+      await folded(page).tap();
+      for (const name of ['opacity', 'clip-path']) await seen(name);
+      await openMenu(page).waitFor({ state: 'detached' });
+    });
+  });
+
   test('opens without scripts', async () => {
     await visit({}, '', { ...phone, javaScriptEnabled: false }, async (page, url) => {
       assert.equal(await page.locator('nav .animate-pulse:visible').count(), 0, 'no button that does nothing');

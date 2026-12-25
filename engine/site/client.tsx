@@ -2,7 +2,7 @@ import '@/styles/globals.css';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { hydrateRoot } from 'react-dom/client';
-import App, { type PageData } from './App';
+import App, { type AppProps, type PageData } from './App';
 import { useAnnouncer } from './announcer';
 import { places } from './place';
 
@@ -133,6 +133,7 @@ function scrollToTarget(hash: string, samePage: boolean, found: boolean) {
 
 function Site({ first }: { first: PageData }) {
   const [page, setPage] = useState(first);
+  const [arrival, setArrival] = useState<AppProps['arrival']>();
   const [scroll, setScroll] = useState<{ hash: string; samePage: boolean } | null>(null);
   const latest = useRef(0);
 
@@ -143,7 +144,8 @@ function Site({ first }: { first: PageData }) {
     const apply = (next: LoadedPage) => {
       const needsBrowser = next.hasScripts && !samePage;
       // Visitors who change the language stay where they are on the page
-      const translated = !samePage && (pages.get(here.shown) as LoadedPage).data.path === next.data.path;
+      const before = samePage ? next.data : (pages.get(here.shown) as LoadedPage).data;
+      const translated = !samePage && before.path === next.data.path;
 
       if (push) {
         here.keep();
@@ -157,6 +159,8 @@ function Site({ first }: { first: PageData }) {
       if (!samePage) replaceHead(next);
       flushSync(() => {
         setPage(next.data);
+        // Otherwise what is on the page would come in again
+        if (before.path !== next.data.path) setArrival(before.view === 'post-list' && next.data.view === 'post-list' ? 'near' : push ? undefined : 'back');
         setScroll(push && !translated ? { hash: url.hash, samePage } : null);
       });
       // A page can keep things in its address, such as a search
@@ -207,7 +211,7 @@ function Site({ first }: { first: PageData }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scroll]);
 
-  return <App page={page} navigate={navigate} prefetch={prefetch} />;
+  return <App page={page} arrival={arrival} navigate={navigate} prefetch={prefetch} />;
 }
 
 resolveLinks(document, window.location.href);

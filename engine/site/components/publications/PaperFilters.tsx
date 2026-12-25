@@ -67,7 +67,7 @@ export default function PaperFilters({ papers, shown, choice, onChange }: PaperF
     if (shown.length === 0) return null;
 
     return (
-        <div className="mb-8 space-y-4">
+        <div className="animate-fade-up mb-8 space-y-4">
             <div className="flex flex-col sm:flex-row gap-4">
                 {shown.includes('search') && (
                     <div className="relative flex-grow">

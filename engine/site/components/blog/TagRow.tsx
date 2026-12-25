@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { ChevronDown } from 'lucide-react';
 import Link from '@/Link';
+import { comesAs } from '@/lib/entrance';
 import { useMessages } from '@/lib/i18n/useMessages';
 import type { PostListData, PostTag } from '@/types/post';
 
@@ -47,7 +48,7 @@ export default function TagRow({ blog, tag, tags }: Pick<PostListData, 'blog' | 
     }, []);
 
     return (
-        <nav aria-label={messages.blog.tag} className="blog-tags">
+        <nav aria-label={messages.blog.tag} style={comesAs(1)} className="blog-top animate-fade-up blog-tags">
             <div ref={row} className="blog-tag-row">
                 <TagLink href={blog.href} title={messages.common.all} active={!tag} />
                 {shown.map((link) => <TagLink key={link.href} {...link} active={link.href === tag?.href} />)}

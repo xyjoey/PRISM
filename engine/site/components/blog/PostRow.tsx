@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import Link from '@/Link';
 import { holds, type HasOrigin } from '@/lib/origin';
-import type { HeadingLevel } from '@/lib/utils';
+import { cn, type HeadingLevel } from '@/lib/utils';
 import type { PostSummary } from '@/types/post';
 import Cover from './Cover';
 import { Draft } from './PostMeta';
@@ -14,12 +14,14 @@ interface PostRowProps {
     /** Below the heading of a year, where the title has to be enough */
     short?: boolean;
     withCover?: boolean;
+    /** Its place among those that come in with the page. What a search has found is there at once. */
+    style?: CSSProperties;
 }
 
 /** A post on one line: the date, and next to it the title. */
-export default function PostRow({ post, heading: Heading, summary, short, withCover }: PostRowProps) {
+export default function PostRow({ post, heading: Heading, summary, short, withCover, style }: PostRowProps) {
     return (
-        <article {...holds(post)} className={`blog-row group ${short ? 'blog-row-short' : ''}`}>
+        <article {...holds(post)} style={style} className={cn(style && 'animate-fade-up', 'blog-row group', short && 'blog-row-short')}>
             <p className="blog-row-date text-neutral-500">{post.date}</p>
             <div className="min-w-0 flex-1">
                 <Heading lang={post.locale} className="font-semibold leading-snug text-primary">

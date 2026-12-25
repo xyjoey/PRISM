@@ -46,11 +46,13 @@ const View = memo(function View(page: PageView) {
   }
 });
 
-interface AppProps extends Pick<PageContextValue, 'navigate' | 'prefetch'> {
+export interface AppProps extends Pick<PageContextValue, 'navigate' | 'prefetch'> {
   page: PageData;
+  /** Whether visitors come back to the page, or come from another list of the same blog */
+  arrival?: 'back' | 'near';
 }
 
-export default function App({ page, navigate, prefetch }: AppProps) {
+export default function App({ page, arrival, navigate, prefetch }: AppProps) {
   const { path, root, layout, ...content } = page;
   const { language, siteTitle, titleOrigin, menu, footer, onePage, messages } = layout;
   const context = useMemo(() => ({ path, root, language, navigate, prefetch }), [path, root, language, navigate, prefetch]);
@@ -63,7 +65,7 @@ export default function App({ page, navigate, prefetch }: AppProps) {
         <MessagesContext.Provider value={words}>
           <a href="#main-content" className="fixed left-4 top-4 z-60 rounded-md bg-background px-4 py-2 font-medium text-accent shadow-lg not-focus:-translate-y-20 print:hidden">{words.navigation.skipToContent}</a>
           <Navigation items={menu} siteTitle={siteTitle} titleOrigin={titleOrigin} onePage={onePage} />
-          <main id="main-content" className="min-h-screen pt-16 lg:pt-20">
+          <main id="main-content" data-arrival={arrival} className="min-h-screen pt-16 lg:pt-20">
             {/* The key starts each page afresh, entrance animation included. The same page in another language only changes its words. */}
             <View key={path} {...content} />
           </main>

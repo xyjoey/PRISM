@@ -16,8 +16,8 @@
     --measure: calc(52rem * var(--page-width));
   }
 
-  /* Readers go from post to post here, so nothing slides in */
-  nav:has(+ main > .blog) .animate-slide-down {
+  /* From tag to tag, only the posts change */
+  [data-arrival="near"] .blog-top {
     animation: none;
   }
 

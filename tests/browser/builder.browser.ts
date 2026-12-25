@@ -614,6 +614,7 @@ describe('in a folder', () => {
   test('the forms show what the website does without a setting, and with `false` in a translation', async () => {
     const site = copyTemplate();
     write(site, 'content/config.toml', read(site, 'content/config.toml').replace(/^(?:switcher|persist) = .*\n/gm, '').replace('# last_updated', 'last_updated'));
+    write(site, 'content/config.toml', read(site, 'content/config.toml').replace('[footer]', '[footer]\ntext = "© Ada"'));
     write(site, 'content_zh/config.toml', 'social = false\nfooter = false\n\n[site]\ntitle = "刘嘉乐"\n');
     write(site, 'content_zh/about.toml', 'profile = false\n');
     const own = await serveBuilder({ root: site, app, port: 0 });
@@ -633,7 +634,7 @@ describe('in a folder', () => {
         await open();
         await page.getByText('Left out in Chinese').waitFor();
         await page.getByRole('button', { name: 'As in English' }).click();
-        assert.equal(await page.locator('[id="content_zh/config.toml/footer/text"]').getAttribute('placeholder'), '© Jiale Liu. The scientific pictures come from my own simulations.');
+        assert.equal(await page.locator('[id="content_zh/config.toml/footer/text"]').getAttribute('placeholder'), '© Ada');
         const date = page.locator('.schema-field', { has: page.getByLabel('Last updated') }).last();
         assert.equal(await date.getByRole('button', { name: 'Leave out in Chinese' }).count(), 0);
 
@@ -1268,6 +1269,22 @@ describe('in a folder', () => {
       await saved(page);
       assert.match(read(own, 'content/blog/day.md'), /date: "?2025-05-03/);
     }).finally(() => other.close());
+  });
+
+  test('a page in the preview comes in when it opens, and stands still while somebody writes', async () => {
+    const root = copyTemplate();
+    write(root, 'content/bio.md', 'Hello.\n');
+    const own = await serveBuilder({ root, app, port: 0 });
+    await visit(own.startUrl, async (page) => {
+      const lasts = () => preview(page).locator('main .animate-fade-up').first().evaluate((part) => parseFloat(getComputedStyle(part).animationDuration));
+      await page.locator('.rail').getByText('Awards').click();
+      await preview(page).getByRole('heading', { name: 'Awards', exact: true }).waitFor();
+      assert.ok(await lasts() > 0);
+      await until(async () => assert.equal(await lasts(), 0));
+      await page.getByLabel('Title', { exact: true }).first().fill('Prizes');
+      await preview(page).getByRole('heading', { name: 'Prizes', exact: true }).waitFor();
+      assert.equal(await lasts(), 0);
+    }).finally(() => own.close());
   });
 
   test('Undo brings back what was typed into a dialog or a search, and leaves the website alone', async () => {

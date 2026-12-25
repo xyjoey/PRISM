@@ -1,5 +1,6 @@
 import { useEffect, useRef, type MouseEvent } from 'react';
 import { ArrowUp, ChevronDown } from 'lucide-react';
+import { comesAs } from '@/lib/entrance';
 import { useMessages } from '@/lib/i18n/useMessages';
 import { cn } from '@/lib/utils';
 import type { Heading } from '@/types/markdown';
@@ -33,7 +34,7 @@ export function ContentsAbove({ headings, locale }: PostContentsProps) {
     };
 
     return (
-        <details className="blog-contents-above">
+        <details style={comesAs(2)} className="animate-fade-in blog-contents-above">
             <summary>
                 <span>{contents} · {headings.length}</span>
                 <ChevronDown className="h-4 w-4" aria-hidden="true" />
@@ -60,7 +61,7 @@ export function ContentsBeside({ headings, locale }: PostContentsProps) {
     }, [current]);
 
     return (
-        <aside className="blog-contents-beside">
+        <aside style={comesAs(2)} className="animate-fade-in blog-contents-beside">
             <div className="sticky top-24 lg:top-28">
                 <p className="mb-3 text-[0.8125rem] font-semibold text-primary">{messages.contents}</p>
                 <nav ref={box} lang={locale} aria-label={messages.contents}><HeadingList headings={headings} current={current} /></nav>

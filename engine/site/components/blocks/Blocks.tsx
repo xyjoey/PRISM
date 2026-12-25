@@ -4,6 +4,7 @@ import Posts from '@/components/blog/Posts';
 import ContentLink from '@/components/ui/ContentLink';
 import LinkButton from '@/components/ui/LinkButton';
 import Markdown from '@/components/ui/Markdown';
+import { sectionComesAs } from '@/lib/entrance';
 import { useMessages } from '@/lib/i18n/useMessages';
 import { holds, shows } from '@/lib/origin';
 import { cn, levelBelow, type HeadingLevel } from '@/lib/utils';
@@ -25,7 +26,7 @@ interface LookProps {
 
 interface BlockProps extends LookProps {
     block: BlockData;
-    /** Place on the page, for the entrance animation */
+    /** Place on the page */
     index: number;
     /** The address of the page keeps what visitors search for in this list of papers */
     keepsChoice?: boolean;
@@ -69,19 +70,24 @@ function BlockBody({ block, compact, keepsChoice, heading }: BlockBodyProps) {
     }
 }
 
+/** The entries of these come in one after the other, and the others in one piece. */
+const LISTS: Array<BlockData['type']> = ['cards', 'posts', 'publications'];
+
 /** One part of a page: heading and description, if there are any, and what the kind of block shows. */
 function Block({ block, index, compact, nested, keepsChoice }: BlockProps) {
     const messages = useMessages();
     const { id, title, description, isHalf } = block;
     const Heading = nested ? 'h3' : 'h2';
     const more = 'more' in block && block.more;
+    const isList = LISTS.includes(block.type);
+    const entrance = isList && 'animate-fade-up';
 
     return (
         // The place to scroll to stays outside of the animation, which moves its content
         <section {...holds(block)} id={id} className={cn('min-w-0', !isHalf && '@xl:col-span-2')}>
-            <div className="animate-fade-up" style={{ animationDelay: `${Math.min(0.2 + 0.1 * index, 0.5)}s` }}>
+            <div className={cn(!isList && 'animate-fade-up')} style={sectionComesAs(index + 1)}>
                 {(title || more) && (
-                    <div className="flex items-center justify-between mb-4">
+                    <div className={cn(entrance, 'flex items-center justify-between mb-4')}>
                         {title && <Heading {...shows(block, 'title')} className={cn(nested ? 'text-xl' : 'text-2xl', 'font-serif font-bold text-primary')}>{title}</Heading>}
                         {more && (
                             <ContentLink
@@ -94,7 +100,7 @@ function Block({ block, index, compact, nested, keepsChoice }: BlockProps) {
                         )}
                     </div>
                 )}
-                {description && <Markdown {...shows(block, 'description')} content={description} className="markdown-compact leading-relaxed text-neutral-600 dark:text-neutral-500 max-w-2xl mb-4" />}
+                {description && <Markdown {...shows(block, 'description')} content={description} className={cn(entrance, 'markdown-compact leading-relaxed text-neutral-600 dark:text-neutral-500 max-w-2xl mb-4')} />}
                 <BlockBody block={block} compact={compact || isHalf} keepsChoice={keepsChoice} heading={title ? levelBelow(Heading) : Heading} />
             </div>
         </section>

@@ -140,6 +140,9 @@ for (const { name, root, base } of sites) {
         await visit(address, async (page) => {
           assert.notEqual(await page.title(), '');
           assert.notEqual(await page.locator('main').innerText(), '');
+          // A part that moves within another one that moves looks jerky
+          const moving = ':is(.animate-fade-up, .animate-fade-in)';
+          assert.deepEqual([await page.locator(`main ${moving}`).count() > 0, await page.locator(`${moving} ${moving}`).count()], [true, 0], address);
           for (const width of [1280, 320]) {
             await page.setViewportSize({ width, height: 720 });
             assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${address} is wider than a window of ${width} pixels`);
@@ -173,6 +176,35 @@ for (const { name, root, base } of sites) {
           assert.equal(await heading(page), place.heading);
         }
         assert.ok(await page.evaluate(() => 'isSamePage' in window), 'the browser loaded a whole page');
+      });
+    });
+
+    test('a blog comes in like other pages, and only what is new on the screen moves', async () => {
+      await visit('', async (page) => {
+        await page.waitForTimeout(1000);
+        await page.evaluate(() => {
+          Object.assign(window, { started: [] });
+          document.addEventListener('animationstart', ({ target }) => (window as unknown as { started: Element[] }).started.push(target as Element));
+        });
+        const start = async (go: () => Promise<unknown>, address: string) => {
+          await page.evaluate(() => Object.assign(window, { started: [] }));
+          await go();
+          await page.waitForURL(server.url + address);
+          await page.waitForTimeout(400);
+          return page.evaluate(() => ['nav.fixed *', '.blog-top', 'main article', '.markdown-article *'].map((kind) => (window as unknown as { started: Element[] }).started.some((element) => element.matches(kind))));
+        };
+        const open = (selector: string) => () => page.locator(selector).first().click();
+        assert.deepEqual(await start(open('nav a[href*="blog/"]:visible'), 'blog/'), [false, true, true, false]);
+        assert.deepEqual(await start(open('.blog-tags a[href*="tea"]'), 'blog/tags/tea/'), [false, false, true, false], 'from tag to tag');
+        const post = await page.locator('main article a').first().evaluate((link: HTMLAnchorElement) => new URL(link.href).pathname.replace(/^.*\/blog/, 'blog'));
+        assert.deepEqual(await start(open('main article a'), post), [false, false, false, false], 'the text of a post does not move, only the part around it');
+        assert.equal(await page.locator('.blog-post .animate-fade-up').first().evaluate((head) => getComputedStyle(head).animationName), 'appear, rise');
+        const delay = () => page.locator('main article').nth(3).evaluate((entry) => parseFloat(getComputedStyle(entry).animationDelay));
+        assert.deepEqual(await start(() => page.goBack(), 'blog/tags/tea/'), [false, true, true, false]);
+        assert.equal(await delay(), 0, 'nobody waits for what they have seen');
+        assert.deepEqual(await start(open('nav a'), ''), [false, false, false, false], 'the menu bar stays');
+        await start(open('nav a[href*="blog/"]:visible'), 'blog/');
+        assert.ok(await delay() > 0);
       });
     });
 

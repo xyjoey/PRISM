@@ -2,6 +2,7 @@ import Link from '@/Link';
 import AuthorNames from '@/components/publications/AuthorNames';
 import FormattedBibTeXText from '@/components/publications/FormattedBibTeXText';
 import PaperVenue from '@/components/publications/PaperVenue';
+import { comesAs } from '@/lib/entrance';
 import { holds, shows } from '@/lib/origin';
 import type { HeadingLevel } from '@/lib/utils';
 import type { PaperListOptions } from '@/types/page';
@@ -23,7 +24,7 @@ export default function SelectedPublications({ publications, options, heading: H
                 <div
                     key={pub.id}
                     {...holds(pub)}
-                    style={{ animationDuration: '0.4s', animationDelay: `${0.1 * index}s` }}
+                    style={comesAs(index + 1)}
                     className="animate-fade-up card card-small card-lift"
                 >
                     <Heading {...shows(pub, 'title')} className="font-semibold text-primary mb-2 leading-tight">

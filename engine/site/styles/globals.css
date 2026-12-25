@@ -307,10 +307,16 @@
     box-shadow: inset 0 -2px var(--menu-line);
   }
 
-  /* Entrance animations. Plain CSS, so content shows up without waiting for JavaScript. */
-  @keyframes fade-up {
+  /* How a page comes in. Plain CSS, so content shows up without waiting for JavaScript. Each thing moves once: what stands in
+     something that moves does not move by itself, because both together would look jerky. */
+  @keyframes appear {
     from {
       opacity: 0;
+    }
+  }
+
+  @keyframes rise {
+    from {
       transform: translateY(20px);
     }
   }
@@ -321,21 +327,88 @@
     }
   }
 
+  :is(.animate-fade-up, .animate-fade-in) {
+    --wait: calc((var(--section, 0) + var(--place, 0)) * var(--pace, 0.07s));
+    animation: appear 0.5s ease-out var(--wait) backwards;
+  }
+
   .animate-fade-up {
-    animation: fade-up 0.6s ease-out backwards;
+    animation:
+      appear 0.5s ease-out var(--wait) backwards,
+      rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--wait) backwards;
+  }
+
+  /* On the way back, visitors see at once what they have already seen */
+  [data-arrival="back"] {
+    --pace: 0s;
   }
 
   .animate-slide-down {
     animation: slide-down 0.6s ease-out backwards;
   }
 
+  /* Menus. The one with all pages unfolds over the width of a phone, and its entries come in from the left. The others are boxes. */
+  @keyframes menu-box {
+    from {
+      opacity: 0;
+      transform: translateY(-10px) scale(0.95);
+    }
+  }
+
+  @keyframes menu-sheet {
+    from {
+      opacity: 0;
+      clip-path: inset(0 0 100%);
+    }
+  }
+
+  @keyframes menu-entry {
+    from {
+      opacity: 0;
+      transform: translateX(-20px);
+    }
+  }
+
+  .menu > :not(summary) {
+    transform-origin: top right;
+  }
+
+  /* Some browsers would play this while the menu is still closed */
+  .menu[open] > :not(summary) {
+    animation: menu-box 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* It stays until it has folded up */
   @media (prefers-reduced-motion: no-preference) {
     .menu::details-content {
-      transition: opacity 0.2s, content-visibility 0.2s allow-discrete;
+      transition: content-visibility 0.2s allow-discrete;
+    }
+  }
+
+  .menu:not([open]) > :not(summary) {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.95);
+    transition: opacity 0.2s, transform 0.2s;
+  }
+
+  @media (width < 64rem) {
+    /* With room for its shadow */
+    .menu > .menu-sheet {
+      clip-path: inset(0 0 -3rem);
     }
 
-    .menu:not([open])::details-content {
-      opacity: 0;
+    .menu[open] > .menu-sheet {
+      animation-name: menu-sheet;
+    }
+
+    .menu[open] > .menu-sheet > * {
+      animation: menu-entry 0.4s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--place) * 0.04s) backwards;
+    }
+
+    .menu:not([open]) > .menu-sheet {
+      clip-path: inset(0 0 100%);
+      transform: none;
+      transition: opacity 0.2s, clip-path 0.2s;
     }
   }
 
