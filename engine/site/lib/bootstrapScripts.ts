@@ -55,6 +55,11 @@ export function buildFirstVisitScript({ locales, defaultLocale, mode, fixedLocal
 `;
 }
 
+/** Says on <html> that the visitor comes from another page of the website, where the menu bar was there already. The browser itself loads pages that have scripts of their own. */
+export function noteArrival(root: string) {
+  document.documentElement.toggleAttribute('data-inside', document.referrer.startsWith(new URL(root || '.', document.baseURI).href));
+}
+
 /** Says on <html> whether the page has scrolled, because the menu bar then needs a background. Runs in every page before the other scripts, and in the menu bar for the preview. */
 export function watchMenuBar() {
   const update = () => document.documentElement.toggleAttribute('data-scrolled', window.scrollY > 20);

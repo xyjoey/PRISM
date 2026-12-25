@@ -347,6 +347,10 @@
     animation: slide-down 0.6s ease-out backwards;
   }
 
+  [data-inside] .animate-slide-down {
+    animation: none;
+  }
+
   /* Menus. The one with all pages unfolds over the width of a phone, and its entries come in from the left. The others are boxes. */
   @keyframes menu-box {
     from {

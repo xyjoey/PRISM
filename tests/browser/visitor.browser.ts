@@ -205,6 +205,13 @@ for (const { name, root, base } of sites) {
         assert.deepEqual(await start(open('nav a'), ''), [false, false, false, false], 'the menu bar stays');
         await start(open('nav a[href*="blog/"]:visible'), 'blog/');
         assert.ok(await delay() > 0);
+
+        // Because of its script, a link has the browser load this page
+        const bar = () => page.locator('.animate-slide-down').evaluate((element) => getComputedStyle(element).animationName);
+        assert.equal(await bar(), 'slide-down');
+        await page.evaluate((address) => window.location.assign(address), `${server.url}demo/`);
+        await page.getByText('It runs').waitFor();
+        assert.equal(await bar(), 'none', 'the menu bar stays here, too');
       });
     });
 

@@ -1,6 +1,6 @@
 // Content files in, website files out. Runs in Node and in browsers.
 import { renderToString } from 'react-dom/server.edge';
-import { buildFirstVisitScript, buildThemeBootstrapScript, watchMenuBar } from '@/lib/bootstrapScripts';
+import { buildFirstVisitScript, buildThemeBootstrapScript, noteArrival, watchMenuBar } from '@/lib/bootstrapScripts';
 import { getConfig, type SiteConfig } from '@/lib/config';
 import { getI18n, getLanguages, originalOf } from '@/lib/i18n/languages';
 import { articleTags, structuredData, type MetaTag } from '@/lib/articleTags';
@@ -195,7 +195,7 @@ export function generate(files: Record<string, string>, assets: Assets, { base =
         ...assets.scripts.map((file) => `<script type="module" src="${url(file)}"></script>`),
         ownHead,
         // Below the styles, because it measures the page
-        `</head><body class="font-sans antialiased"><script>${PLACES_SCRIPT};(${watchMenuBar})()</script><div id="root">${body}</div>`,
+        `</head><body class="font-sans antialiased"><script>${PLACES_SCRIPT};(${noteArrival})(${JSON.stringify(root)});(${watchMenuBar})()</script><div id="root">${body}</div>`,
         `<script id="prism-data" type="application/json">${data}</script></body></html>`,
       ].join('');
     };
