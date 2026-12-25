@@ -28,7 +28,7 @@ const MAX_FILE_SIZE = 25 * 1024 * 1024;
 export const templateTexts = [
   'john.doe@example.com', 'University of Example', '某某大学', 'City, Country', '城市，国家',
   'Example Award', '示例奖项', 'Example Course', '示例课程', 'Reviewed papers for...', '参与审阅论文。',
-  'A sample post that shows what you can write.', '一篇示例文章，展示可以写哪些内容。', 'liu2024stability', 'smith2024constructive', 'brown2023monte', 'doe2025existence', 'liu2025algorithmic',
+  'Notes on methods, programs and teaching.', '关于方法、程序和教学的笔记。', 'A sample post that shows what you can write.', '一篇示例文章，展示可以写哪些内容。', 'liu2024stability', 'smith2024constructive', 'brown2023monte', 'doe2025existence', 'liu2025algorithmic',
   'liu2026lowrank', 'liu2026gradient', 'rossi2026benchmark', 'liu2025thesis',
   'Example Conference', '示例数论会议', 'Example Physical Society', '示例物理学会',
   'without ever writing down the full density matrix', '全程无需写出完整的密度矩阵', 'Draws the stability region of any Runge–Kutta method', '由系数表画出任意 Runge–Kutta 方法的稳定区域',
@@ -132,7 +132,9 @@ function checkLeftovers({ files, report, translations, used }: Site, switchedOff
     const merge = file.endsWith('.toml') ? undefined : mergeLine(text.replace(/^ *(`{3,}|~{3,})[^]*?^ *\1/gm, (code) => code.replace(/[^\n]/g, '')));
     if (merge) report('merge-marks', { file, line: merge });
     if (text.includes('\uFFFD')) report('encoding', { file, line: lineOf('\uFFFD') });
-    const example = [...templateTexts, exampleLink].find((piece) => text.includes(piece));
-    if (example) report('template-text', { file, line: lineOf(example), params: { text: example.split(',\n')[0].replace(/"/g, '') } });
+    // What is switched off shows nowhere
+    const shown = file.endsWith('.toml') ? text.replace(/^[ \t]*#.*$/gm, (line) => ' '.repeat(line.length)) : text;
+    const example = [...templateTexts, exampleLink].find((piece) => shown.includes(piece));
+    if (example) report('template-text', { file, line: lineCounter(text)(shown.indexOf(example)), params: { text: example.split(',\n')[0].replace(/"/g, '') } });
   }
 }

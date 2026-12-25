@@ -339,7 +339,7 @@
   }
 
   /* On the way back, visitors see at once what they have already seen */
-  [data-arrival="back"] {
+  [data-arrival~="back"] {
     --pace: 0s;
   }
 

@@ -46,6 +46,8 @@ The main language keeps its addresses, such as `/cv`. All others have a folder i
 
 ## Add or change languages
 
+In PRISM Builder, open **Languages** and select **Add a language**. A language that you do not need can be deleted there, too. In the files it works like this.
+
 The languages are below `[i18n]` in `content/config.toml`. To add German, for example, add its short name `de` to the list:
 
 ```toml content/config.toml [i18n]

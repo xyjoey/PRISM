@@ -23,7 +23,7 @@ test('the content of this repository has no errors and no warnings', () => {
 test('every file of the example is named as one, apart from those that anybody could have written', () => {
   const named = checkContent(readContent(repository)).filter(({ code }) => code === 'template-text').map(({ file }) => file);
   const others = Object.keys(readContent(repository)).filter((file) => !named.includes(file));
-  assert.deepEqual(others, ['content/blog.toml', 'content/publications.toml', 'content_zh/blog.toml', 'content_zh/publications.toml']);
+  assert.deepEqual(others, ['content/publications.toml', 'content_zh/publications.toml']);
 });
 
 describe('checkContent', () => {

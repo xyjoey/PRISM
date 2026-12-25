@@ -25,7 +25,8 @@ test('a round photo and a dark start become settings', () => {
   assert.deepEqual([config(files).author.avatar_shape, config(files).author.avatar_position, config(files).author.avatar_size, config(files).theme.mode], ['circle', '50% 10%', undefined, 'dark']);
 
   const sizeFor = (width: string) => config(move({ 'src/components/home/Profile.tsx': `export default function Profile({ author }) {\n  return (\n    <div className="${width} rounded-full overflow-hidden">\n      <Image src={author.avatar} alt="" />\n    </div>\n  );\n}\n` }).files).author.avatar_size;
-  assert.deepEqual(['w-48 h-48', 'w-[200px]', 'w-[18rem]', 'w-full', 'w-2'].map(sizeFor), [75, 78, 113, undefined, 25]);
+  assert.deepEqual(['w-48 h-48', 'w-[200px]', 'w-[18rem]', 'w-full', 'w-2', 'w-3/4', 'w-[80%]', 'w-64 sm:w-72'].map(sizeFor), [75, 78, 113, undefined, 25, undefined, undefined, undefined]);
+  assert.equal(sizeFor('w-64"><i className="w-3" /><div className="w-full'), undefined, 'something else beside the photo');
 });
 
 test('statistics in the layout go to [head]', () => {

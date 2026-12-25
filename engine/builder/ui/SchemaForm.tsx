@@ -296,10 +296,11 @@ function SchemaControl({ name, schema, file, path, hint }: SchemaFieldProps) {
     );
   }
   if (meta?.percent) {
-    const usual = Number(original ?? 100);
+    // Like the website, which takes the usual size instead of anything that is no number
+    const size = [isBlank(value) ? original : value].map((number) => (typeof number === 'number' ? number : 100))[0];
     return (
       <Field label={label} issues={issues} htmlFor={id}>
-        <Percent {...shared} value={Number(value ?? usual)} range={meta.percent} onChange={(next) => change(label, next === usual ? undefined : next)} />
+        <Percent {...shared} value={Math.min(Math.max(size, meta.percent[0]), meta.percent[1])} range={meta.percent} onChange={(next) => change(label, next)} />
       </Field>
     );
   }

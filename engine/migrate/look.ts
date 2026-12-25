@@ -147,6 +147,16 @@ function moveRules(site: Migration, blocks: CssBlock[], css: string) {
   if (lost.length > 0) site.note('css-classes', { file: STYLES, line: lost[0].line }, { count: lost.length, rules: lost.slice(0, 3).map(({ head }) => head.slice(0, 40)).join('; ') });
 }
 
+/** How wide the innermost elements around a photo make it, in percent of the usual 16rem. Undefined if that depends on the page. */
+function sizeOf(elements: string): number | undefined {
+  const width = [...elements.matchAll(/(?<![\w:-])w-([^\s"'`}]+)/g)].map(([, size]) => size).findLast((size) => size !== 'full');
+  if (!width) return 100;
+  const [, number, unit] = width.match(/^\[([\d.]+)(px|rem)\]$/) ?? width.match(/^(\d+(?:\.5)?)()$/) ?? [];
+  if (!number) return undefined;
+  const rem = Number(number) / (unit === 'px' ? 16 : unit === 'rem' ? 1 : 4);
+  return Math.min(Math.max(Math.round((rem / 16) * 100), 25), 150);
+}
+
 function movePhoto(site: Migration) {
   const text = site.old[PROFILE];
   if (!text) return;
@@ -173,11 +183,9 @@ function movePhoto(site: Migration) {
   }
   if (shape) site.note('avatar-shape', place, { shape });
   if (isChanged && position && isOwnLine(PROFILE, `className="w-full h-full object-cover object-[${position.replaceAll(' ', '_')}]"`)) site.note('avatar-position', place, { position });
-  const [, width] = (isChanged && frame.match(/\bw-(?!full)(\d+|\[[\d.]+(?:px|rem)\])/)) || [];
-  // In Tailwind, 64 stands for 16rem, which is the usual size
-  const rem = !width ? 16 : width.startsWith('[') ? parseFloat(width.slice(1)) / (width.includes('px') ? 16 : 1) : Number(width) / 4;
-  const size = Math.min(Math.max(Math.round((rem / 16) * 100), 25), 150);
-  if (size !== 100) {
+  const size = isChanged ? sizeOf(text.slice(Math.max(at - 500, 0), Math.max(start, 0)).split(/<\/[\w.]*>|\/>/).at(-1)! + image) : 100;
+  if (size === undefined) site.note('avatar-width', place);
+  else if (size !== 100) {
     site.change(CONFIG, (data) => void (tableIn(data, 'author').avatar_size ??= size));
     site.note('avatar-size', place, { size });
   }

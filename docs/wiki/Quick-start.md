@@ -6,7 +6,7 @@ There are two ways to make and edit your website. Both change the same files, so
 | --- | --- | --- |
 | How you edit | You fill in forms and see the website next to them | You change text files, or an AI agent does it for you |
 | Where | in your browser, or on your computer | [on GitHub](#edit-with-code-on-github), or [on your computer](#edit-with-code-on-your-computer) |
-| You need | a browser | a GitHub account, or Node.js |
+| You need | a browser, and Node.js if you use it on your computer | a GitHub account, or Node.js |
 | Good if you | want to see the result at once | want a website that follows every change of a file by itself |
 
 If you have a website made with PRISM 1, go to the [Migration guide](Migration-guide).

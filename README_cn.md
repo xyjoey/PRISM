@@ -22,7 +22,7 @@ PRISM 根据文本文件生成学术主页，包括个人介绍、论文、动�
 
 **在浏览器中。** 打开 [PRISM Builder](https://prism-builder.jialeliu.com)，填写表单，下载生成的网站。无需注册或安装，内容不会上传。
 
-**在 GitHub 上。** 点击本页上方的 **Use this template > Create a new repository**，并在新仓库中将 **Settings > Pages > Source** 设为 **GitHub Actions**。此后每次修改 `content/` 中的文件，网站都会自动更新。
+**在 GitHub 上。** 点击本页上方的 **Use this template > Create a new repository**，并在新仓库中将 **Settings > Pages > Source** 设为 **GitHub Actions**。此后每次修改 `content/` 和 `content_zh/` 中的文件，网站都会自动更新。
 
 **在本机。** 需要 [Node.js](https://nodejs.org/zh-cn/download) 22.18 或更高版本：
 
@@ -41,7 +41,7 @@ npm run builder   # 或用 PRISM Builder 编辑
 两种方式修改的是相同的文件，可随时切换。
 
 - **[用 PRISM Builder 编辑](https://github.com/xyjoey/PRISM/wiki/用-PRISM-Builder-编辑)**：填写表单，并实时预览，可在线使用，也可在本机运行。
-- **[用代码编辑](https://github.com/xyjoey/PRISM/wiki/用代码编辑)**：修改 `content/` 中的文本文件，其中 TOML 用于设置，Markdown 用于文字，BibTeX 用于论文。面向 AI 智能体的说明见 [AGENTS.md](AGENTS.md)。
+- **[用代码编辑](https://github.com/xyjoey/PRISM/wiki/用代码编辑)**：修改 `content/` 和 `content_zh/` 中的文本文件，其中 TOML 用于设置，Markdown 用于文字，BibTeX 用于论文。面向 AI 智能体的说明见 [AGENTS.md](AGENTS.md)。
 
 ## 迁移指南
 

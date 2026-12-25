@@ -104,6 +104,9 @@ async function findPlace(page: LoadedPage): Promise<LoadedPage> {
 
 const hasScripts = (doc: Document) => doc.querySelector('#root script') !== null;
 
+/** Two lists of one blog, such as those of two tags */
+const isNear = (one: PageData, other: PageData) => one.view === 'post-list' && other.view === 'post-list' && one.props.blog.href === other.props.blog.href;
+
 /** Resolves once the next frame is drawn. Hidden tabs draw none, so they only wait for a moment. */
 const nextFrame = () =>
   new Promise<void>((resolve) => {
@@ -160,7 +163,7 @@ function Site({ first }: { first: PageData }) {
       flushSync(() => {
         setPage(next.data);
         // Otherwise what is on the page would come in again
-        if (before.path !== next.data.path) setArrival(before.view === 'post-list' && next.data.view === 'post-list' ? 'near' : push ? undefined : 'back');
+        if (before.path !== next.data.path) setArrival(isNear(before, next.data) ? (push ? 'near' : 'near back') : push ? undefined : 'back');
         setScroll(push && !translated ? { hash: url.hash, samePage } : null);
       });
       // A page can keep things in its address, such as a search

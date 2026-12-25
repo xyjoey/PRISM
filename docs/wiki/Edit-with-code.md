@@ -23,7 +23,7 @@ This is where everything stands. The last column is the same place in PRISM Buil
 
 | What | In the files of `content/` | In PRISM Builder |
 | --- | --- | --- |
-| [Name, photo, links](Profile-and-links) | `config.toml`, blocks `[author]` and `[social]` | **About you** |
+| [Name, photo, links, research interests](Profile-and-links) | `config.toml`, blocks `[author]`, `[social]` and `[[links]]`, and `about.toml`, block `[profile]` | **About you** |
 | Text about you, sections of the home page | `bio.md` and `about.toml` | **Pages**, the home page |
 | News | `news.toml` | **Pages**, the home page |
 | [Papers](Papers) | `publications.bib`, and `publications.toml` for the look of the list | **Pages**, your papers |
@@ -134,8 +134,8 @@ PRISM comes with the homepage of an example person. **Quick start** in PRISM Bui
 - `content/publications.bib` and `content/collaborators.toml` for your papers
 - `content/projects.toml` with the simulation in `content/ising.html`, `content/teaching.toml` and `content/awards.toml`
 - `content/cv.toml` and `content/cv.md` for the CV, and the file `public/cv.pdf`
-- the posts in `content/blog/`
-- the photo `public/bio.jpg`, and the files of the example in the other folders of `public/`: `papers/`, `pdf/`, `slides/`, `poster/`, `gallery/` and `blog/`. Everything in `public/` goes online, so delete what you do not use.
+- `content/blog.toml` and the posts in `content/blog/`
+- the photo `public/bio.jpg`, the icon `public/favicon.svg`, and the files of the example in the other folders of `public/`: `papers/`, `pdf/`, `slides/`, `poster/`, `gallery/` and `blog/`. Everything in `public/` goes online, so delete what you do not use.
 - the same files in `content_zh/`, if you want Chinese pages
 
 To remove a page that you do not need, delete its block `[[navigation]]` in `content/config.toml` and in `content_zh/config.toml`. Then delete its files, such as `teaching.toml` in both folders.

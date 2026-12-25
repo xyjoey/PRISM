@@ -89,7 +89,7 @@ rsync -av --delete out/ ada@example.com:public_html/
 
 `--delete` removes files at the other end that the website does not have. Leave it out if other things are in that folder.
 
-**In a subfolder.** The website works at any address, also at `https://example.com/~ada/`, because its links are relative. Only the page that tells visitors that an address does not exist needs to know where it is. For it, write the whole address below `[site]` in `content/config.toml`:
+**In a subfolder.** The website works at any address, also at `https://example.com/~ada/`, because its links are relative. Only the page that tells visitors that an address does not exist needs to know where it is. For it, write the whole address into **Site address** below **Site settings** in PRISM Builder, or below `[site]` in `content/config.toml`:
 
 ```toml content/config.toml [site]
 url = "https://example.com/~ada"
@@ -109,7 +109,7 @@ If you have a domain, such as `example.com`, set it up at the service where your
 
 You need no file `CNAME` in your copy of PRISM. If you upload finished websites to GitHub, it makes one in your repository, and you must keep it.
 
-At the end, tell PRISM the new address, so that shared links, the RSS feed and search engines use it. It stands below `[site]` in `content/config.toml`:
+At the end, tell PRISM the new address, so that shared links, the RSS feed and search engines use it. In PRISM Builder, write it into **Site address** below **Site settings**, and download the website again. In the files, it stands below `[site]` in `content/config.toml`:
 
 ```toml content/config.toml [site]
 url = "https://www.example.com"
@@ -117,6 +117,6 @@ url = "https://www.example.com"
 
 ## So that others find you
 
-- Write `url` and `description` below `[site]` into `content/config.toml`. PRISM then makes a `sitemap.xml` for search engines.
+- Fill in the address and the description of your website: below **Site settings** in PRISM Builder, or as `url` and `description` below `[site]` in `content/config.toml`. PRISM then makes a `sitemap.xml` for search engines.
 - Link to your website from your page at the university, Google Scholar, ORCID and GitHub.
 - Google and Bing can take some weeks. With [Google Search Console](https://search.google.com/search-console) you can speed it up. The meta tag that it gives you goes to the [head of the pages](Menu-footer-and-wording#visitor-statistics).

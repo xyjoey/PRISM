@@ -20,7 +20,7 @@ href = "/blog"
 
 If your website has Chinese pages, do the same in `content_zh/config.toml`. In [PRISM Builder](Edit-with-PRISM-Builder), select **+** next to **Pages** and choose **Your own page: Blog**.
 
-To switch the blog off, delete this block again, and the section of the type `posts` in `content/about.toml`. The files of the blog can stay for later.
+To switch the blog off, delete this block again, and the section of the type `posts` in `content/about.toml`. If your website has Chinese pages, as the example does, delete both in `content_zh/config.toml` and `content_zh/about.toml`, too. In PRISM Builder, open the blog and select **Hide page**. The files of the blog can stay for later.
 
 The heading of the page and the sentence below it are in `content/blog.toml`, which looks like this:
 

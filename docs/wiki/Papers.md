@@ -4,7 +4,7 @@ Your papers stand in one BibTeX file, `content/publications.bib`. PRISM makes th
 
 ## Add papers
 
-- **In PRISM Builder:** open the page with your papers, paste a DOI, an arXiv number or BibTeX, and select **Find**. **Import a BibTeX file** takes all your papers at once.
+- **In PRISM Builder:** open the page with your papers, paste a DOI, an arXiv number or BibTeX, and select **Find**. **Import a BibTeX file** takes all your papers at once. Buttons and badges of a paper are in its form, and the settings of the list are on the same page. Homepages of co-authors are under **Co-authors**, and the text and colour of badges under **Site settings**.
 - **In the file:** export your papers from Zotero, Mendeley, Google Scholar or DBLP as BibTeX, and copy them into `content/publications.bib`. For a single paper, the page of the journal or [doi2bib](https://www.doi2bib.org/) gives you the entry.
 
 A paper looks like this:

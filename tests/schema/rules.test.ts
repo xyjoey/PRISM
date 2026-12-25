@@ -98,7 +98,11 @@ const examples: Record<IssueCode, Example | Example[]> = {
   },
   'file-ending': { wrong: files, otherFiles: ['content/photo.jpg', 'content/blog/hello.markdown'], at: 'content/blog/hello.markdown' },
   'large-file': { wrong: files, publicFiles: { ...publicFiles, 'talk.mp4': 26 * 1024 * 1024 }, at: 'public/talk.mp4' },
-  'template-text': { wrong: config('ada@example.org', 'john.doe@example.com'), at: CONFIG, line: 'email = "john.doe@example.com"' },
+  'template-text': [
+    { wrong: config('ada@example.org', 'john.doe@example.com'), at: CONFIG, line: 'email = "john.doe@example.com"' },
+    // A note that nobody sees does not count
+    { wrong: config('ada@example.org"', 'john.doe@example.com"\n# email = "john.doe@example.com"'), right: config('ada@example.org"', 'ada@example.org"\n# email = "john.doe@example.com"'), at: CONFIG, line: 'email = "john.doe@example.com"' },
+  ],
 
   // Fields
   'missing-field': [

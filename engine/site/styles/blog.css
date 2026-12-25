@@ -17,7 +17,7 @@
   }
 
   /* From tag to tag, only the posts change */
-  [data-arrival="near"] .blog-top {
+  [data-arrival~="near"] .blog-top {
     animation: none;
   }
 

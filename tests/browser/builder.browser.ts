@@ -658,6 +658,7 @@ describe('in a folder', () => {
   test('the photo has the size of the slider, and never leaves its column', async () => {
     const site = copyTemplate();
     write(site, 'content/bio.md', 'Hello.\n');
+    write(site, 'content/config.toml', read(site, 'content/config.toml').replace('avatar = "/bio.jpg"', 'avatar = "/bio.jpg"\navatar_size = 100   # so that my hat fits'));
     const own = await serveBuilder({ root: site, app, port: 0 });
     try {
       await visit(own.url, async (page) => {
@@ -678,14 +679,14 @@ describe('in a folder', () => {
         };
         await drag('50', 0.5);
         await saved(page);
-        assert.match(read(site, 'content/config.toml'), /^avatar_size = 50$/m);
+        assert.match(read(site, 'content/config.toml'), /^avatar_size = 50 /m);
         await slider.fill('150');
         await page.waitForTimeout(500);
         const [own, column] = await photo.evaluate((element) => [element.getBoundingClientRect().width, element.parentElement!.getBoundingClientRect().width]);
         assert.ok(own > usual && own <= column + 1, `${own} in ${column}`);
         await drag('100', 1);
         await saved(page);
-        assert.doesNotMatch(read(site, 'content/config.toml'), /^avatar_size/m);
+        assert.match(read(site, 'content/config.toml'), /^avatar_size = 100 +# so that my hat fits$/m, 'a comment stays');
       });
     } finally {
       await own.close();

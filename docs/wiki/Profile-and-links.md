@@ -1,6 +1,6 @@
 **English** · [中文](个人信息和链接)
 
-The left side of the home page shows who you are. In [PRISM Builder](Edit-with-PRISM-Builder) you find all of this under **About you**. In the files it is in `content/config.toml`, where the blocks `[author]` and `[social]` already exist: change their lines, and add those that are missing.
+The left side of the home page shows who you are. In [PRISM Builder](Edit-with-PRISM-Builder), your name, photo, contact, links and research interests are under **About you**. The text about you and the news are on the home page below **Pages**, and the like button is under **Site settings**. In the files, most of this is in `content/config.toml`, where the blocks `[author]` and `[social]` already exist: change their lines, and add those that are missing.
 
 The Chinese pages of the example take the name, position, address, research interests and news from the files in `content_zh/`. Change them there, too, or use [only one language](Languages#only-one-language).
 

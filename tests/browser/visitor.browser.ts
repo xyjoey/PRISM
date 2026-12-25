@@ -202,6 +202,10 @@ for (const { name, root, base } of sites) {
         const delay = () => page.locator('main article').nth(3).evaluate((entry) => parseFloat(getComputedStyle(entry).animationDelay));
         assert.deepEqual(await start(() => page.goBack(), 'blog/tags/tea/'), [false, true, true, false]);
         assert.equal(await delay(), 0, 'nobody waits for what they have seen');
+        await start(open('.blog-tags a'), 'blog/');
+        assert.ok(await delay() > 0);
+        assert.deepEqual(await start(() => page.goBack(), 'blog/tags/tea/'), [false, false, true, false]);
+        assert.equal(await delay(), 0, 'nor on the way back between two lists');
         assert.deepEqual(await start(open('nav a'), ''), [false, false, false, false], 'the menu bar stays');
         await start(open('nav a[href*="blog/"]:visible'), 'blog/');
         assert.ok(await delay() > 0);
@@ -568,6 +572,24 @@ for (const { name, root, base } of sites) {
         await page.getByRole('button', { name: 'BibTeX' }).first().click();
         await page.getByRole('button', { name: 'Copy to clipboard' }).click();
         await page.getByRole('button', { name: 'Copied' }).waitFor();
+      });
+    });
+
+    test('the page for an unknown address comes in once, also when the scripts are late', async () => {
+      await visit('no-such-page/', async (page) => {
+        const scripts = await lateFiles(page, '**/*.js');
+        await page.addInitScript(() => {
+          Object.assign(window, { times: 0 });
+          document.addEventListener('animationstart', ({ target, animationName }) => animationName === 'appear' && (target as Element).matches('main .animate-fade-up') && ((window as unknown as { times: number }).times += 1));
+        });
+        scripts.holdBack();
+        await page.reload({ waitUntil: 'commit' });
+        await page.getByText('404').first().waitFor();
+        await page.waitForTimeout(700);
+        scripts.letGo();
+        await themeButton(page).waitFor();
+        await page.waitForTimeout(500);
+        assert.equal(await page.evaluate(() => (window as unknown as { times: number }).times), 1);
       });
     });
 
