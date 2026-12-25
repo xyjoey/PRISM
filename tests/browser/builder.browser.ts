@@ -655,6 +655,43 @@ describe('in a folder', () => {
     }
   });
 
+  test('the photo has the size of the slider, and never leaves its column', async () => {
+    const site = copyTemplate();
+    write(site, 'content/bio.md', 'Hello.\n');
+    const own = await serveBuilder({ root: site, app, port: 0 });
+    try {
+      await visit(own.url, async (page) => {
+        await page.getByRole('button', { name: 'About you' }).click();
+        await page.locator('.panel summary').evaluateAll((all) => all.forEach((summary) => (summary.parentElement as HTMLDetailsElement).open = true));
+        const slider = page.getByRole('slider', { name: 'Size of the photo' });
+        const photo = page.frameLocator('iframe').locator('main [data-origin*="avatar"], main .aspect-square').first();
+        const width = () => photo.evaluate((element) => (element as HTMLElement).offsetWidth);
+        const usual = await width();
+        assert.equal(await slider.inputValue(), '100');
+
+        const drag = async (value: string, share: number) => {
+          await slider.fill(value);
+          await page.waitForFunction((text) => document.querySelector('.percent output')?.textContent === text, `${value}%`);
+          const deadline = Date.now() + 10_000;
+          while (Math.abs((await width()) - usual * share) > 1 && Date.now() < deadline) await page.waitForTimeout(50);
+          assert.ok(Math.abs((await width()) - usual * share) <= 1, `${value}%: ${await width()} of ${usual}`);
+        };
+        await drag('50', 0.5);
+        await saved(page);
+        assert.match(read(site, 'content/config.toml'), /^avatar_size = 50$/m);
+        await slider.fill('150');
+        await page.waitForTimeout(500);
+        const [own, column] = await photo.evaluate((element) => [element.getBoundingClientRect().width, element.parentElement!.getBoundingClientRect().width]);
+        assert.ok(own > usual && own <= column + 1, `${own} in ${column}`);
+        await drag('100', 1);
+        await saved(page);
+        assert.doesNotMatch(read(site, 'content/config.toml'), /^avatar_size/m);
+      });
+    } finally {
+      await own.close();
+    }
+  });
+
   test('a section goes from one language or from all', async () => {
     const site = copyTemplate();
     write(site, 'content/bio.md', 'I study tides.\n');

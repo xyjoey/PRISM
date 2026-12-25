@@ -39,7 +39,7 @@ If the website has a second language, add the entry to the menu in `content_<loc
 
 ## The bottom of the page
 
-Below `[footer]` in `content/config.toml`. If this line is not there, add it at the end of the file:
+At first, the bottom of each page shows only the date of the last update and “Built with PRISM”. For a text of your own, such as a copyright notice, write it below `[footer]` in `content/config.toml`. If this line is not there, add it at the end of the file:
 
 ```toml content/config.toml [footer]
 text = "© Ada Lovelace. Photo by [Mary Somerville](https://example.com)."
