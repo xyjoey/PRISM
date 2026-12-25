@@ -226,7 +226,7 @@ test('the last entry of a list in a translation does not bring back the original
   // In the settings, an empty list would stand in the way of the example that is written there as a comment
   const linked = setValue(example, 'content/config.toml', ['footer', 'links'], [{ label: 'CV', url: '/cv' }]);
   assert.match(linked.texts['content/config.toml'], /links/);
-  assert.deepEqual(readTable(removeEntry(linked, 'content/config.toml', ['footer', 'links'], 0), 'content/config.toml')?.footer, {});
+  assert.doesNotMatch(removeEntry(linked, 'content/config.toml', ['footer', 'links'], 0).texts['content/config.toml'], /links/);
 });
 
 test('a text without words is no translation, so its file goes away', () => {
