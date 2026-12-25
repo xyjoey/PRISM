@@ -37,14 +37,13 @@ async function visit(steps: (page: playwright.Page) => Promise<void>) {
   }
 }
 
-test('without room for a change, it is not called saved and stays in the open project', { skip: engineName !== 'chromium' && 'only Chromium can pretend to have no room' }, () => visit(async (page) => {
-  const tools = await page.context().newCDPSession(page);
-  await tools.send('Storage.overrideQuotaForOrigin', { origin: SITE, quotaSize: 1_600_000 });
-
-  const seen = await page.evaluate(async () => {
+test('without room for a change, it is not called saved and stays in the open project', { skip: engineName !== 'chromium' && 'only Chromium can pretend to have no room' }, async () => {
+  const fill = async () => {
     const picture = new Blob(Array.from({ length: 15 }, () => crypto.getRandomValues(new Uint8Array(60_000))));
     const storage = model.browserStorage(async () => ({ 'content/bio.md': 'old', 'public/a.png': picture }));
-    const session = model.createSession(storage, await storage.open(), { delay: 1e6 });
+    const opened = await storage.open().catch((error: Error) => error.name);
+    if (typeof opened === 'string') return opened;
+    const session = model.createSession(storage, opened, { delay: 1e6 });
     const { getState } = session.store;
     const write = async (text: string) => {
       session.change('Type', { ...getState().files, texts: { 'content/bio.md': text } });
@@ -55,9 +54,19 @@ test('without room for a change, it is not called saved and stays in the open pr
     const states = [await write('new'), await write('new '.repeat(500_000)), await write('shorter')];
     const moved = await storage.move('public/a.png', 'public/b.png', { size: picture.size }).then(() => 'moved', () => 'refused');
     return { states, moved, stored: Object.keys(await storage.versions()), text: await storage.read('content/bio.md') };
-  });
+  };
+
+  // Chromium sometimes counts what it has just stored twice. Then the first picture has no room either, and a new page starts with an empty storage.
+  let seen: Awaited<ReturnType<typeof fill>> = 'QuotaExceededError';
+  for (let tries = 0; tries < 10 && seen === 'QuotaExceededError'; tries += 1) {
+    await visit(async (page) => {
+      const tools = await page.context().newCDPSession(page);
+      await tools.send('Storage.overrideQuotaForOrigin', { origin: SITE, quotaSize: 1_600_000 });
+      seen = await page.evaluate(fill);
+    });
+  }
   assert.deepEqual(seen, { states: [['saved', 0, 3, 0], ['failed', 1, 2_000_000, 0], ['saved', 0, 7, 0]], moved: 'refused', stored: ['content/bio.md', 'public/a.png'], text: 'shorter' });
-}));
+});
 
 test('changes of another tab are found without reading the files', () => visit(async (page) => {
   const seen = await page.evaluate(async () => {
