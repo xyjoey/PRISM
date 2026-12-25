@@ -10,7 +10,7 @@
 
 PRISM makes an academic homepage from a few text files: who you are, your papers, your news, and any other page you like. You can fill in forms in your browser, edit the files yourself, or leave that to an AI agent. The name stands for **P**ortfolio & **R**esearch **I**nterface **S**ite **M**aker.
 
-![The same homepage in the eight themes of PRISM, in light and dark](docs/wiki/images/themes.webp)
+![A homepage made with PRISM, in light and dark](docs/wiki/images/classic.webp)
 
 ## ✨ Features
 

@@ -10,7 +10,7 @@
 
 PRISM 根据文本文件生成学术主页，包括个人介绍、论文、动态和其他自定义页面。可在浏览器中填写表单，也可直接修改文件，或交给 AI 智能体完成。名称来自 **P**ortfolio & **R**esearch **I**nterface **S**ite **M**aker。
 
-![同一个主页的八套主题，浅色和深色](docs/wiki/images/themes.webp)
+![用 PRISM 制作的主页，浅色和深色](docs/wiki/images/classic.webp)
 
 ## ✨ 核心特性
 
