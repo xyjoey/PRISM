@@ -2,7 +2,7 @@
 
 ## v2.0.0 (unreleased)
 
-PRISM 2 is a new version from the ground up. Your content files stay valid. [Move from PRISM 1](https://github.com/xyjoey/PRISM/wiki/Move-from-PRISM-1) shows how to take them over, together with most changes that you made in the code. If your website is a fork, do not use **Sync fork > Discard commits** for this, because that deletes your content.
+PRISM 2 is a new version from the ground up. Your content files stay valid. The [Migration guide](https://github.com/xyjoey/PRISM/wiki/Migration-guide) shows how to take them over, together with most changes that you made in the code. If your website is a fork, do not use **Sync fork > Discard commits** for this, because that deletes your content.
 
 ### New ways to work
 - [PRISM Builder](https://prism-builder.jialeliu.com) edits your website in the browser, online without an account or on your computer with `npm run builder`. A downloaded website can be opened and changed again.
@@ -10,7 +10,7 @@ PRISM 2 is a new version from the ground up. Your content files stay valid. [Mov
 - `npm run check` names mistakes with file, line, and what to do, also in posts and other texts. A website with a serious mistake is not published.
 - `npm run upgrade` brings later versions, with their manual, and leaves your content alone. `npm run migrate` takes over a PRISM 1 website, with what you added to the line at the bottom of its pages.
 - The website works in every folder and at every address without a setting. PRISM no longer uses Next.js, and builds the example website in a few seconds.
-- The documentation is in the [Wiki](https://github.com/xyjoey/PRISM/wiki), in English and Chinese.
+- The documentation is in the [Wiki](https://github.com/xyjoey/PRISM/wiki), in English and Chinese. It starts with a quick start, and shows how to edit with PRISM Builder and with code.
 
 ### Papers
 - Buttons for PDF, slides, video, arXiv and the publisher's page, next to DOI and code. Add your own with `[[buttons]]`, with any name and icon.

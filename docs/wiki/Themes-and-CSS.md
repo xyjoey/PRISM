@@ -1,6 +1,6 @@
 **English** · [中文](主题和样式)
 
-Choose a theme, and change what you like about it. In [PRISM Builder](PRISM-Builder) this is under **Look**. In the files it is the block `[theme]` in `content/config.toml`.
+Choose a theme, and change what you like about it. In [PRISM Builder](Edit-with-PRISM-Builder) this is under **Look**. In the files it is the block `[theme]` in `content/config.toml`.
 
 ## The eight themes
 

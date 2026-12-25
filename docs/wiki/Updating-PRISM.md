@@ -2,7 +2,7 @@
 
 An update brings new functions and corrections. It replaces PRISM and leaves your content alone. If your website works and you miss nothing, you do not have to update.
 
-This page is for PRISM 2. If your copy has a folder `src/`, see [Move from PRISM 1](Move-from-PRISM-1).
+This page is for PRISM 2. If your copy has a folder `src/`, see [Migration guide](Migration-guide).
 
 ## If you use the online PRISM Builder
 

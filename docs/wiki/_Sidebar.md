@@ -1,11 +1,12 @@
-**English**
+**[English](Home)**
 
-- [Home](Home)
-- [Quick start](Quick-start)
-- [PRISM Builder](PRISM-Builder)
-- [Files and commands](Files-and-commands)
+1. [Quick start](Quick-start)
+2. Edit your website
+   - [With PRISM Builder](Edit-with-PRISM-Builder)
+   - [With code](Edit-with-code)
+3. [Migration guide](Migration-guide)
 
-Your website
+What you can change
 
 - [Profile and links](Profile-and-links)
 - [Pages and sections](Pages-and-sections)
@@ -21,7 +22,6 @@ Online
 
 - [Publishing](Publishing)
 - [Updating PRISM](Updating-PRISM)
-- [Move from PRISM 1](Move-from-PRISM-1)
 
 Look up
 
@@ -30,14 +30,15 @@ Look up
 
 ---
 
-**中文**
+**[中文](首页)**
 
-- [首页](首页)
-- [快速开始](快速开始)
-- [PRISM Builder](使用-PRISM-Builder)
-- [文件和命令](文件和命令)
+1. [快速开始](快速开始)
+2. 编辑网站
+   - [用 PRISM Builder 编辑](用-PRISM-Builder-编辑)
+   - [用代码编辑](用代码编辑)
+3. [迁移指南](迁移指南)
 
-你的网站
+网站内容
 
 - [个人信息和链接](个人信息和链接)
 - [页面和区块](页面和区块)
@@ -53,7 +54,6 @@ Look up
 
 - [发布网站](发布网站)
 - [更新 PRISM](更新PRISM)
-- [从旧版迁移](从旧版迁移)
 
 查阅
 

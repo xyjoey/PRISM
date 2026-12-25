@@ -6,9 +6,11 @@ See the [demo](https://prism-demo.pages.dev).
 
 ## Where to start
 
-- **You have no website yet.** [Quick start](Quick-start) shows three ways. The easiest one needs only a browser.
-- **You have a website made with PRISM 1.** [Move from PRISM 1](Move-from-PRISM-1) takes your content over.
-- **You want to change your PRISM 2 website.** Open it in [PRISM Builder](PRISM-Builder), or read [Files and commands](Files-and-commands).
+1. **[Quick start](Quick-start)** leads you to a website of your own. The easiest way needs only a browser.
+2. **Edit your website** in the way that you like. Both change the same files, and you can use both.
+   - [With PRISM Builder](Edit-with-PRISM-Builder), you fill in forms and see the result next to them.
+   - [With code](Edit-with-code), you change the text files, or an AI agent does it for you.
+3. **[Migration guide](Migration-guide)**, if you have a website made with PRISM 1. It takes your content over, and most changes that you made in the code.
 
 ## What you can put on your website
 

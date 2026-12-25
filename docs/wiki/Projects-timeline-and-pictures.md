@@ -2,6 +2,8 @@
 
 Cards, timelines and galleries are [sections](Pages-and-sections). They are made of the same entries, so you can turn one into another by changing the `type`.
 
+In [PRISM Builder](Edit-with-PRISM-Builder), open the page below **Pages**, and add entries in its form. In the files they look like this:
+
 ![Project cards and a timeline](images/cards-and-timeline.webp)
 
 ## Projects as cards

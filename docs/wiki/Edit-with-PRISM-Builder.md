@@ -1,6 +1,6 @@
-**English** · [中文](使用-PRISM-Builder)
+**English** · [中文](用-PRISM-Builder-编辑)
 
-PRISM Builder is the visual editor of PRISM. You fill in forms on the left and see your website on the right. It writes the same text files that you could also edit yourself.
+PRISM Builder is the visual editor of PRISM. You fill in forms on the left and see your website on the right. It writes the same text files that you can also [edit with code](Edit-with-code), so you can change between the two at any time.
 
 ![PRISM Builder with the form of a paper on the left and the website on the right](images/builder.webp)
 
@@ -9,7 +9,7 @@ PRISM Builder is the visual editor of PRISM. You fill in forms on the left and s
 | | Online | On your computer |
 | --- | --- | --- |
 | Open it | [prism-builder.jialeliu.com](https://prism-builder.jialeliu.com) | `npm run builder` in the folder of your website |
-| You need | a browser | [Node.js](Quick-start#3-on-your-computer) |
+| You need | a browser | [Node.js](Quick-start#edit-with-code-on-your-computer) |
 | Your content is | in this browser, until you download it | in the folders `content/` and `public/` |
 | You publish | the zip file of the finished website | with git, or whatever you use for this folder |
 
@@ -31,7 +31,7 @@ Everything can be undone with the arrows at the top, or with Ctrl+Z (Command+Z o
 
 | On the left | What you do there |
 | --- | --- |
-| **About you** | Name, photo, e-mail, profiles, research interests |
+| **About you** | Name, photo and its size, e-mail, profiles, research interests |
 | **Pages** | Everything on the menu. Select **+** for a new page, and drag pages into another order |
 | **Look** | Theme, colours, fonts, light and dark, your own CSS |
 | **Co-authors** | Homepages, so that names in your papers become links |
@@ -39,6 +39,8 @@ Everything can be undone with the arrows at the top, or with Ctrl+Z (Command+Z o
 | **Languages** | Add a second language. Tabs above each form then lead from one language to the other |
 | **Site settings** | Site title and address, footer, wording, badges, like button, one-page mode, and **Code for every page** for visitor statistics |
 | **To check** | Mistakes in your content, in plain words. A click leads to the right place |
+
+[Edit with code](Edit-with-code#where-things-are) names the file that belongs to each of them.
 
 **A new page.** Select **+** next to **Pages** and choose what the page is for, such as Projects, Talks or Teaching. **Hide page** takes a page off the menu and keeps its content.
 
@@ -63,8 +65,8 @@ Everything can be undone with the arrows at the top, or with Ctrl+Z (Command+Z o
 
 Online, select **Download website**. The Builder then shows the steps for GitHub, Cloudflare and other web space, and [Publishing](Publishing#upload-a-finished-website) explains them in more detail. Keep the zip file: when you want to change something, open it again in the Builder, on this or any other computer. **Download changes** then gives you only the files that are new or different. The content is inside the zip file, in `prism/source.zip`, and so anyone can download it from your website. Drafts are left out, but not the pictures and files that they use.
 
-On your computer, the files are in the folder already. Commit and push them, or run `npm run build` as described in [Files and commands](Files-and-commands#commands).
+On your computer, the files are in the folder already. Commit and push them, or run `npm run build` as described in [Edit with code](Edit-with-code#commands).
 
-## Together with an editor or an AI agent
+## Together with code or an AI agent
 
 You can edit the same folder with other programs while the Builder is open. It takes over their changes, and what you are working on stays open. If you and another program change the same file at the same moment, it shows you both changes and asks which one you want to keep. If they are in different places of the file, you can keep both. **Quick start** asks before it replaces what another program has written, and keeps a copy in the folder `old-content`.

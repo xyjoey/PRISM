@@ -18,7 +18,7 @@ PRISM 根据文本文件生成学术主页，包括个人介绍、论文、动�
 - **内容检查**：指出错误的文件、行号和修改方法
 - **静态网页文件**：可免费部署到 GitHub Pages、Cloudflare 或学校的网页空间
 
-## 开始使用
+## 快速开始
 
 **在浏览器中。** 打开 [PRISM Builder](https://prism-builder.jialeliu.com)，填写表单，下载生成的网站。无需注册或安装，内容不会上传。
 
@@ -30,27 +30,32 @@ PRISM 根据文本文件生成学术主页，包括个人介绍、论文、动�
 git clone https://github.com/xyjoey/PRISM.git
 cd PRISM
 npm ci
-npm run builder   # 打开 PRISM Builder
-npm run dev       # 或直接修改文件，在 http://127.0.0.1:3000/ 预览
+npm run dev       # 直接修改文件，在 http://127.0.0.1:3000/ 预览
+npm run builder   # 或用 PRISM Builder 编辑
 ```
 
-三种方法的详细步骤见[快速开始](https://github.com/xyjoey/PRISM/wiki/快速开始)。
+详细步骤见 Wiki 中的[快速开始](https://github.com/xyjoey/PRISM/wiki/快速开始)。
+
+## 两种编辑方式
+
+两种方式修改的是相同的文件，可随时切换。
+
+- **[用 PRISM Builder 编辑](https://github.com/xyjoey/PRISM/wiki/用-PRISM-Builder-编辑)**：填写表单，并实时预览，可在线使用，也可在本机运行。
+- **[用代码编辑](https://github.com/xyjoey/PRISM/wiki/用代码编辑)**：修改 `content/` 中的文本文件，其中 TOML 用于设置，Markdown 用于文字，BibTeX 用于论文。面向 AI 智能体的说明见 [AGENTS.md](AGENTS.md)。
+
+## 迁移指南
+
+`npm run migrate -- <旧网站的文件夹>` 会创建新网站，并迁移 PRISM 1 网站的内容和大部分改动，旧网站保持不变。也可在 PRISM Builder 中打开仓库的 zip 文件。完整步骤见[迁移指南](https://github.com/xyjoey/PRISM/wiki/迁移指南)。
+
+通过 fork 创建的网站，请勿在 GitHub 上点击 **Sync fork > Discard commits**，该操作会删除网站内容。
 
 ## 文档
 
 [Wiki](https://github.com/xyjoey/PRISM/wiki/首页) 面向所有用户，无需编程基础。
 
-- [文件和命令](https://github.com/xyjoey/PRISM/wiki/文件和命令)、[论文](https://github.com/xyjoey/PRISM/wiki/论文)、[页面和区块](https://github.com/xyjoey/PRISM/wiki/页面和区块)、[主题](https://github.com/xyjoey/PRISM/wiki/主题和样式)、[多语言](https://github.com/xyjoey/PRISM/wiki/多语言)、[全部字段](https://github.com/xyjoey/PRISM/wiki/全部字段)
+- [论文](https://github.com/xyjoey/PRISM/wiki/论文)、[页面和区块](https://github.com/xyjoey/PRISM/wiki/页面和区块)、[博客](https://github.com/xyjoey/PRISM/wiki/博客)、[主题](https://github.com/xyjoey/PRISM/wiki/主题和样式)、[多语言](https://github.com/xyjoey/PRISM/wiki/多语言)、[全部字段](https://github.com/xyjoey/PRISM/wiki/全部字段)
 - [发布网站](https://github.com/xyjoey/PRISM/wiki/发布网站)：GitHub Pages、Cloudflare、Netlify、Vercel 或其他网页空间
 - [常见问题](https://github.com/xyjoey/PRISM/wiki/常见问题)
-
-面向 AI 智能体的说明见 [AGENTS.md](AGENTS.md)。
-
-## 从 PRISM 1 到 PRISM 2
-
-`npm run migrate -- <旧网站的文件夹>` 会创建新网站，并迁移原有内容和大部分改动，旧网站保持不变。也可在 PRISM Builder 中打开仓库的 zip 文件。详见[从旧版迁移](https://github.com/xyjoey/PRISM/wiki/从旧版迁移)。
-
-通过 fork 创建的网站，请勿在 GitHub 上点击 **Sync fork > Discard commits**，该操作会删除网站内容。
 
 ## 帮助和致谢
 

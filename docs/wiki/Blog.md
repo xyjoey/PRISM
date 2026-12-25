@@ -18,7 +18,7 @@ target = "blog"
 href = "/blog"
 ```
 
-If your website has Chinese pages, do the same in `content_zh/config.toml`. In [PRISM Builder](PRISM-Builder), select **+** next to **Pages** and choose **Your own page: Blog**.
+If your website has Chinese pages, do the same in `content_zh/config.toml`. In [PRISM Builder](Edit-with-PRISM-Builder), select **+** next to **Pages** and choose **Your own page: Blog**.
 
 To switch the blog off, delete this block again, and the section of the type `posts` in `content/about.toml`. The files of the blog can stay for later.
 
@@ -41,7 +41,7 @@ From 15 posts on, the blog has a search field for titles, summaries, headings an
 
 ## Write a post
 
-Each post is a file in `content/blog/`. Its name is its address: `my-first-post.md` is at `/blog/my-first-post`. Use small letters, digits and hyphens.
+In PRISM Builder, open the blog and select **New post**. [Edit with PRISM Builder](Edit-with-PRISM-Builder#where-to-find-things) tells more about it. With code, each post is a file in `content/blog/`. Its name is its address: `my-first-post.md` is at `/blog/my-first-post`. Use small letters, digits and hyphens.
 
 This is the file `content/blog/my-first-post.md`:
 

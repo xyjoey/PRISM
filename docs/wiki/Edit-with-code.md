@@ -1,6 +1,8 @@
-**English** · [中文](文件和命令)
+**English** · [中文](用代码编辑)
 
-Your website is made from text files. This page explains where they are, how to write them, and which commands there are. You do not need it if you use [PRISM Builder](PRISM-Builder).
+Your website is made from text files. You can change them on github.com, with any program on your computer, or let an [AI agent](#work-with-an-ai-agent) do it. [Quick start](Quick-start#edit-with-code-on-github) shows how to begin.
+
+[PRISM Builder](Edit-with-PRISM-Builder) writes the same files, so you can use both.
 
 ## Where things are
 
@@ -17,18 +19,61 @@ After you opened the zip file of a website, there is also `prism.json`. PRISM Bu
 
 In the example website, `content/` is in English and `content_zh/` in Chinese. If you need no Chinese pages, see [Only one language](Languages#only-one-language).
 
-The files in `content/` are:
+This is where everything stands. The last column is the same place in PRISM Builder.
 
-| File | What is in it |
-| --- | --- |
-| `config.toml` | Your name, links, menu, theme and languages |
-| `about.toml` and `bio.md` | The home page and the text about you |
-| `publications.bib` and `publications.toml` | Your papers, and how the list looks |
-| `news.toml` | News on the home page |
-| `cv.toml` and `cv.md` | The CV |
-| `projects.toml`, `teaching.toml`, `awards.toml` | Pages with cards. `ising.html` is the simulation below the projects |
-| `blog.toml` and the folder `blog/` | The blog |
-| `collaborators.toml` | Homepages of your co-authors |
+| What | In the files of `content/` | In PRISM Builder |
+| --- | --- | --- |
+| [Name, photo, links](Profile-and-links) | `config.toml`, blocks `[author]` and `[social]` | **About you** |
+| Text about you, sections of the home page | `bio.md` and `about.toml` | **Pages**, the home page |
+| News | `news.toml` | **Pages**, the home page |
+| [Papers](Papers) | `publications.bib`, and `publications.toml` for the look of the list | **Pages**, your papers |
+| [Co-authors](Papers#co-authors) | `collaborators.toml` | **Co-authors** |
+| [Blog](Blog) | `blog.toml` and the folder `blog/` | **Pages**, the blog |
+| CV | `cv.toml` and `cv.md` | **Pages**, the CV |
+| [Projects, teaching, awards](Projects-timeline-and-pictures) | `projects.toml`, `teaching.toml`, `awards.toml`. `ising.html` is the simulation below the projects | **Pages** |
+| [Menu](Menu-footer-and-wording#the-menu) | `config.toml`, blocks `[[navigation]]` | **Pages** |
+| [Theme, colours, fonts](Themes-and-CSS) | `config.toml`, block `[theme]`, and `custom.css` | **Look** |
+| [Languages](Languages) | `config.toml`, block `[i18n]` | **Languages** |
+| [Title, footer, wording](Menu-footer-and-wording) | `config.toml`, blocks `[site]`, `[footer]` and `[text]` | **Site settings** |
+
+## The most common changes
+
+**Your name and position** are below `[author]` in `content/config.toml`. Change the lines that are there:
+
+```toml content/config.toml [author]
+name = "Ada Lovelace"
+title = "Researcher"
+```
+
+**News.** Put a new block at the top of `content/news.toml`:
+
+```toml content/news.toml
+[[news]]
+date = "2026-12"
+content = "Our [new paper](/publications) has been accepted."
+```
+
+**A paper.** Copy its BibTeX into `content/publications.bib`. With `selected`, it is on the home page, too:
+
+```bibtex content/publications.bib
+@article{lovelace2026engine,
+  title    = {Programs for the Analytical Engine},
+  author   = {Ada Lovelace and Charles Babbage},
+  journal  = {Journal of Examples},
+  year     = {2026},
+  selected = {true}
+}
+```
+
+**A new page** is a file and a block in the menu, as [Pages and sections](Pages-and-sections#add-a-page) shows.
+
+**Another look** is the `name` below `[theme]` in `content/config.toml`:
+
+```toml content/config.toml [theme]
+name = "clay"
+```
+
+If your website has Chinese pages, change the name, the news and the menu in `content_zh/` as well. Papers and the look are the same for all languages.
 
 ## How to write the files
 
@@ -66,19 +111,36 @@ Run them in a terminal in the folder of your website.
 | Command | What it does |
 | --- | --- |
 | `npm ci` | Installs what PRISM needs. Once at the start, and after an update |
-| `npm run builder` | Opens [PRISM Builder](PRISM-Builder) |
+| `npm run builder` | Opens [PRISM Builder](Edit-with-PRISM-Builder) |
 | `npm run dev` | Shows the website at http://127.0.0.1:3000/ and follows every change |
 | `npm run check` | Lists mistakes with file, line, and what to do |
 | `npm run build` | Checks the content and writes the finished website to `out/` |
 | `npm start` | Shows the finished website, as visitors will see it |
 | `npm run upgrade` | [Gets a new version](Updating-PRISM) of PRISM |
-| `npm run migrate` | [Takes over](Move-from-PRISM-1) a PRISM 1 website |
+| `npm run migrate` | [Takes over](Migration-guide) a PRISM 1 website |
 | `node engine/cli.mjs pack` | Writes the finished website into one zip file, as PRISM Builder does |
 | `node engine/cli.mjs open my-website.zip` | Takes the content out of such a zip file. What was in `content/`, `public/` and `custom/` before is kept in the folder `old-content/` |
 
 Options stand behind two dashes: `npm run dev -- --port 4000` uses another port. `node engine/cli.mjs help` lists all commands and options.
 
 `npm run check` tells apart three things. An **error** would lose content or break a page, so the website is not built until you correct it. A **warning** is most often a slip. A **hint** is worth a look and can be ignored.
+
+## Replace the example content
+
+PRISM comes with the homepage of an example person. **Quick start** in PRISM Builder removes it. If you edit the files yourself, change these:
+
+- `content/config.toml`: title and description of the website, your name, your links and the menu
+- `content/about.toml`, `content/bio.md` and `content/news.toml` for the home page
+- `content/publications.bib` and `content/collaborators.toml` for your papers
+- `content/projects.toml` with the simulation in `content/ising.html`, `content/teaching.toml` and `content/awards.toml`
+- `content/cv.toml` and `content/cv.md` for the CV, and the file `public/cv.pdf`
+- the posts in `content/blog/`
+- the photo `public/bio.jpg`, and the files of the example in the other folders of `public/`: `papers/`, `pdf/`, `slides/`, `poster/`, `gallery/` and `blog/`. Everything in `public/` goes online, so delete what you do not use.
+- the same files in `content_zh/`, if you want Chinese pages
+
+To remove a page that you do not need, delete its block `[[navigation]]` in `content/config.toml` and in `content_zh/config.toml`. Then delete its files, such as `teaching.toml` in both folders.
+
+`npm run check` shows links that lead to a page that is gone. It also names many files that still have a text of the example in them, with one such text for each. Run it again until it finds no more. It does not know every example, so go through the list above as well.
 
 ## Work with an AI agent
 

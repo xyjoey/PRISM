@@ -2,6 +2,8 @@
 
 A website has pages, and a page is made of sections: some text, a list of papers, a row of cards. Every kind of section works on every page, and as often as you like.
 
+In [PRISM Builder](Edit-with-PRISM-Builder), select **+** next to **Pages** for a new page, and **Add section** below the form of a page. In the files it works like this:
+
 ## Add a page
 
 A page is a file in `content/` and an entry in the menu. For a page about your talks, create the file `content/talks.toml`:

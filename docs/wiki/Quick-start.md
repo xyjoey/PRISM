@@ -1,14 +1,17 @@
 **English** · [中文](快速开始)
 
-There are three ways to a website of your own. They all use the same files, so you can change to another way at any time.
+There are two ways to make and edit your website. Both change the same files, so you can start with one and go on with the other at any time.
 
-| Way | You need | Good if you |
+| | [With PRISM Builder](#edit-with-prism-builder) | With code |
 | --- | --- | --- |
-| [1. PRISM Builder in the browser](#1-prism-builder-in-the-browser) | a browser | want to fill in forms and see the result at once |
-| [2. A copy on GitHub](#2-a-copy-on-github) | a GitHub account | want a website that follows every change by itself |
-| [3. On your computer](#3-on-your-computer) | Node.js | edit a lot, or work with an AI agent |
+| How you edit | You fill in forms and see the website next to them | You change text files, or an AI agent does it for you |
+| Where | in your browser, or on your computer | [on GitHub](#edit-with-code-on-github), or [on your computer](#edit-with-code-on-your-computer) |
+| You need | a browser | a GitHub account, or Node.js |
+| Good if you | want to see the result at once | want a website that follows every change of a file by itself |
 
-## 1. PRISM Builder in the browser
+If you have a website made with PRISM 1, go to the [Migration guide](Migration-guide).
+
+## Edit with PRISM Builder
 
 1. Open [prism-builder.jialeliu.com](https://prism-builder.jialeliu.com). You do not have to sign in, and your content stays in your browser.
 2. Follow the five steps of **Quick start**. Only your name is required, and you can change everything later.
@@ -16,9 +19,9 @@ There are three ways to a website of your own. They all use the same files, so y
 4. Select **Download website**. You get a zip file with the finished website.
 5. Put it online. [Publishing](Publishing#upload-a-finished-website) shows how to do that on GitHub Pages or Cloudflare.
 
-Keep the zip file. You open it in the Builder again when you want to change something. More about this is in [PRISM Builder](PRISM-Builder).
+Keep the zip file. You open it in PRISM Builder again when you want to change something. [Edit with PRISM Builder](Edit-with-PRISM-Builder) has more about this.
 
-## 2. A copy on GitHub
+## Edit with code on GitHub
 
 You edit the files on github.com, and GitHub makes the website again after each change.
 
@@ -54,45 +57,30 @@ To add a photo, open the folder `public`, choose **Add file > Upload files**, an
 
 If there is a mistake in a file, GitHub shows a red cross and sends you an e-mail, and the old website stays online. The message names the file, the line, and what to do.
 
-## 3. On your computer
+[Edit with code](Edit-with-code) goes on from here: the files, the most common changes, and the [texts of the example](Edit-with-code#replace-the-example-content) that you replace with yours.
+
+## Edit with code on your computer
 
 1. Install Node.js 22.18 or newer from [nodejs.org](https://nodejs.org/en/download).
-2. Get PRISM: make a copy on GitHub as in the second way and clone it, or download the [zip file](https://github.com/xyjoey/PRISM/archive/refs/heads/main.zip) and unpack it.
+2. Get PRISM: make a copy [on GitHub](#edit-with-code-on-github) and clone it, or download the [zip file](https://github.com/xyjoey/PRISM/archive/refs/heads/main.zip) and unpack it.
 3. Open a terminal in this folder and install the parts that PRISM needs. This is necessary only once:
 
    ```bash
    npm ci
    ```
 
-4. Start one of the two:
-
-   ```bash
-   npm run builder
-   ```
-
-   opens PRISM Builder. It changes the files in this folder.
+4. Start the website:
 
    ```bash
    npm run dev
    ```
 
-   shows the website at http://127.0.0.1:3000/ while you edit the files with a program of your choice.
+5. Open http://127.0.0.1:3000/ in your browser, and change the files in `content/` with a program of your choice. The page follows as soon as you save.
 
-[Files and commands](Files-and-commands) explains the files, and [Publishing](Publishing) how to put the website online.
+PRISM Builder works in this folder, too, and changes the same files:
 
-## Replace the example content
+```bash
+npm run builder
+```
 
-PRISM comes with the homepage of an example person. PRISM Builder removes the examples when you start. If you edit the files yourself, change these:
-
-- `content/config.toml`: title and description of the website, your name, your links and the menu
-- `content/about.toml`, `content/bio.md` and `content/news.toml` for the home page
-- `content/publications.bib` and `content/collaborators.toml` for your papers
-- `content/projects.toml` with the simulation in `content/ising.html`, `content/teaching.toml` and `content/awards.toml`
-- `content/cv.toml` and `content/cv.md` for the CV, and the file `public/cv.pdf`
-- the posts in `content/blog/`
-- the photo `public/bio.jpg`, and the files of the example in the other folders of `public/`: `papers/`, `pdf/`, `slides/`, `poster/`, `gallery/` and `blog/`. Everything in `public/` goes online, so delete what you do not use.
-- the same files in `content_zh/`, if you want Chinese pages
-
-To remove a page that you do not need, delete its block `[[navigation]]` in `content/config.toml` and in `content_zh/config.toml`. Then delete its files, such as `teaching.toml` in both folders.
-
-`npm run check` shows links that lead to a page that is gone. It also names many files that still have a text of the example in them, with one such text for each. Run it again until it finds no more. It does not know every example, so go through the list above as well.
+[Publishing](Publishing) shows how to put the website online.

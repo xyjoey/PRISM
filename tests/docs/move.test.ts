@@ -10,7 +10,7 @@ const commandsOf = (page: string) => {
   const text = fs.readFileSync(path.resolve(import.meta.dirname, '../../docs/wiki', page), 'utf8');
   return [...text.matchAll(/^```bash\n((?:cp|git) [^]*?)^```/gm)].map(([, commands]) => commands).join('');
 };
-const commands = commandsOf('Move-from-PRISM-1.md');
+const commands = commandsOf('Migration-guide.md');
 
 const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'prism-move-'));
 const [github, old, site] = ['github.git', 'my-old-website', 'my-new-website'].map((name) => path.join(folder, name));
@@ -34,7 +34,7 @@ describe('moving a repository to PRISM 2', { skip: process.platform === 'win32' 
 
   test('is the same in both languages', () => {
     assert.match(commands, /git push/);
-    assert.equal(commandsOf('从旧版迁移.md'), commands);
+    assert.equal(commandsOf('迁移指南.md'), commands);
   });
 
   test('publishes nothing when the old folder is not found', () => {

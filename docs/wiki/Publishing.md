@@ -12,7 +12,7 @@ What you publish is public. A website that you download from PRISM Builder also 
 
 ## GitHub Pages
 
-For a repository that holds PRISM and your content. [Quick start](Quick-start#2-a-copy-on-github) shows how to get one.
+For a repository that holds PRISM and your content. [Quick start](Quick-start#edit-with-code-on-github) shows how to get one.
 
 1. Open **Settings > Pages** in your repository. Under **Build and deployment > Source**, choose **GitHub Actions**.
 2. Open the **Actions** tab. In a fork, first switch the workflows on there.

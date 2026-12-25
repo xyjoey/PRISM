@@ -1,4 +1,4 @@
-**English** · [中文](从旧版迁移)
+**English** · [中文](迁移指南)
 
 PRISM 2 reads the content files of PRISM 1. Your papers, texts, pictures and links come along, and so do most changes that you made in the code, such as colours, the shape of your photo, or more links. Your old website is not touched, so you can try this at any time.
 
@@ -58,10 +58,10 @@ git push
 **Without a terminal.**
 
 1. On GitHub, open **Settings** of the old repository and give it another name, such as `old-homepage`.
-2. [Make a new copy of PRISM](Quick-start#2-a-copy-on-github) with the name that the old one had, but do not switch the website on yet.
+2. [Make a new copy of PRISM](Quick-start#edit-with-code-on-github) with the name that the old one had, but do not switch the website on yet.
 3. The new copy holds the example website. Delete its folders `content`, `content_zh` and `public`: open the folder, then choose **Delete directory** in the menu with the three dots.
 4. Choose **Add file > Upload files**, and drop the same folders of your new website there, and the folder `custom`, if there is one. GitHub takes 100 files at a time. If you used PRISM Builder, the folders are in the zip file that you get from **Save a copy**.
-5. Switch the website on, as [Quick start](Quick-start#2-a-copy-on-github) describes.
+5. Switch the website on, as [Quick start](Quick-start#edit-with-code-on-github) describes.
 
 What else to know:
 

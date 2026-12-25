@@ -1,6 +1,6 @@
 **English** · [中文](菜单页脚和文字)
 
-All of this is in `content/config.toml`. In [PRISM Builder](PRISM-Builder) it is under **Site settings**, and the pages of the menu are under **Pages**.
+All of this is in `content/config.toml`. In [PRISM Builder](Edit-with-PRISM-Builder) it is under **Site settings**, and the pages of the menu are under **Pages**.
 
 A translation has its own title, menu, footer and words in `content_<locale>/config.toml`. In the example website, change them for the Chinese pages in `content_zh/config.toml`. The icon, the address of the website and code for statistics are the same in all languages, so they only stand in `content/config.toml`.
 

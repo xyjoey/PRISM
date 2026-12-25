@@ -38,7 +38,7 @@ linkedin = false
 
 Papers are in one file for all languages. The settings for the whole website, such as the theme, the address and the icon, also stand only in `content/config.toml`.
 
-In [PRISM Builder](PRISM-Builder), the tabs above each form change between the languages of your website. (The globe at the top right is for the language of PRISM Builder itself.) What you have not translated shows the main language, and for pages and lists a button starts the translation with a copy. “Leave out in Chinese” above an empty field writes the `false`.
+In [PRISM Builder](Edit-with-PRISM-Builder), the tabs above each form change between the languages of your website. (The globe at the top right is for the language of PRISM Builder itself.) What you have not translated shows the main language, and for pages and lists a button starts the translation with a copy. “Leave out in Chinese” above an empty field writes the `false`.
 
 ## Addresses
 
