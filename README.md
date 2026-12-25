@@ -8,19 +8,19 @@
 
 **If you like this project, please give it a star ⭐️**
 
-PRISM makes an academic homepage from a few text files: who you are, your papers, your news, and any other page you like. You can fill in forms in your browser, edit the files yourself, or leave that to an AI agent. The name stands for **P**ortfolio & **R**esearch **I**nterface **S**ite **M**aker.
+PRISM makes an academic homepage from a few text files: who you are, your papers, your news, and any other page you like. You can fill in forms in your browser (PRISM Builder), edit the files yourself, or leave that to an AI agent. PRISM stands for **P**ortfolio & **R**esearch **I**nterface **S**ite **M**aker.
 
 ![A homepage made with PRISM, in light and dark](docs/wiki/images/classic.webp)
 
 ## ✨ Features
 
-- **📚 Papers from BibTeX**, with search, filters, buttons for PDF, code and slides, badges, and links to co-authors
-- **🧩 Pages made of sections**: text, papers, news, cards, timelines, photo galleries, maps and videos
-- **✍️ An optional blog** with formulas, code, boxes, videos, tags, search and RSS. Posts and papers link to each other
+- **📚 Papers from BibTeX**: import BibTeX in one click, with search, filters, buttons for PDF, code and slides, badges, links to co-authors, and more
+- **🧩 Pages made of sections**: text, papers, news, cards, timelines, photo galleries, maps and videos, combined as you like
+- **✍️ A static blog system** with formulas, code, boxes, videos, tags, search and RSS. Posts and papers link to each other
 - **🎨 Eight themes** in light and dark, with your own colours, fonts and CSS
 - **🌍 Several languages** next to each other
 - **🔍 A check** that names mistakes with file, line, and what to do
-- **⚡️ Ordinary files as the result**, so it is free to host on GitHub Pages, Cloudflare or your university's web space
+- **⚡️ Ordinary files as the result**, free to host on GitHub Pages, Cloudflare or any other web space
 
 ## 🚀 Quick start
 
@@ -65,7 +65,7 @@ The [Wiki](https://github.com/xyjoey/PRISM/wiki) is written for people who do no
 
 Ask in the [discussions](https://github.com/xyjoey/PRISM/discussions), and report mistakes as [issues](https://github.com/xyjoey/PRISM/issues). Pull requests are welcome.
 
-Thanks to everybody who reported problems and sent ideas, and to [@virgiling](https://github.com/virgiling) for the PDF and slides buttons, co-author links and paper status ([#16](https://github.com/xyjoey/PRISM/pull/16)).
+Thanks to everybody who reported problems and sent ideas, and to all contributors from the community.
 
 ## 📄 License
 
