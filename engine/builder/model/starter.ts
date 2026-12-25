@@ -182,9 +182,9 @@ export function startClean(files: ProjectFiles, { names, aliases = [], position 
     } else if (name === 'config.toml' && path !== CONFIG) {
       // The former main language had all settings, and most of them exist only once
       const config = Object.fromEntries(Object.entries(readTable(next, path) ?? {}).filter(([part]) => !isShared([part])));
-      const site = Object.fromEntries(Object.entries(tableOf(config.site)).filter(([field]) => !isShared(['site', field])));
+      const ownPart = (part: string) => Object.fromEntries(Object.entries(tableOf(config[part])).filter(([field]) => !isShared([part, field])));
       const author = { ...(names[code] && { name: names[code] }), ...(position[code] && { title: position[code] }), ...(institution[code] && { institution: institution[code] }) };
-      next = writeTable(next, path, { ...config, site: { ...site, ...(names[code] && { title: names[code] }) }, author: { ...tableOf(config.author), ...author } });
+      next = writeTable(next, path, { ...config, site: { ...ownPart('site'), ...(names[code] && { title: names[code] }) }, author: { ...ownPart('author'), ...author } });
     } else if ((isWritten(path) && name !== `${PAPERS}.toml`) || isExampleText(files, next, path)) next = withFile(next, path, undefined);
   }
 

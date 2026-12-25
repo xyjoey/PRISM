@@ -86,7 +86,8 @@ function loadMenu(locale: string): MenuItem[] {
 }
 
 function loadFooter(locale: string): FooterData {
-  const { footer = {}, site } = getConfig(locale);
+  const { footer: written, site } = getConfig(locale);
+  const footer = written ?? {};
   const file = comesFrom('config.toml');
   const lastUpdated = textOf(site.last_updated);
   const today = new Date().toLocaleDateString(locale, { year: 'numeric', month: 'long', day: 'numeric' });
@@ -94,6 +95,7 @@ function loadFooter(locale: string): FooterData {
   return {
     text: textsOf(footer.text).flatMap(renderLines),
     ...file,
+    ...(written && originAs('settings', partOf(file, 'footer'))),
     links: resolveLinks(footer.links, partOf(file, 'footer', 'links')),
     ...(footer.show_date !== false && (lastUpdated ? { lastUpdated } : { madeOn: today })),
   };

@@ -271,12 +271,24 @@
     border-bottom-color: color-mix(in srgb, var(--tone) calc(var(--card-sides) * 100%), transparent);
   }
 
+  /* It stays below the menu bar while the text next to it moves. Where it is too high for the window, it goes up, so that its end can be seen. */
+  .profile {
+    position: sticky;
+    top: clamp(2rem, calc(100vh - 31rem - var(--photo-size) * var(--photo-share, 1)), 6rem);
+  }
+
   /* The box next to the photo */
   .panel {
     padding: calc(var(--spacing) * 4) calc(var(--spacing) * 4 * var(--card-box));
     border-top: calc(1px * (1 - var(--card-box))) solid var(--neutral-200);
     border-radius: calc(0.5rem * var(--round) * var(--card-box));
     background: color-mix(in srgb, var(--panel) calc(var(--card-box) * 100%), transparent);
+    transition: scale 0.2s, box-shadow 0.2s;
+  }
+
+  .panel:hover {
+    scale: calc(1 + (var(--lift) - 1) * var(--card-box));
+    box-shadow: 0 8px 20px -8px rgb(0 0 0 / calc(0.25 * var(--shade) * var(--card-box)));
   }
 
   /* One of several choices, such as a tag or a year. A line below it shows which one is chosen. */
@@ -328,7 +340,8 @@
   }
 
   :is(.animate-fade-up, .animate-fade-in) {
-    --wait: calc((var(--section, 0) + var(--place, 0)) * var(--pace, 0.07s));
+    /* What comes after eight others is not on the screen yet, so nobody should wait for it */
+    --wait: calc(min(var(--section, 0) + var(--place, 0), 8) * var(--pace, 0.07s));
     animation: appear 0.5s ease-out var(--wait) backwards;
   }
 

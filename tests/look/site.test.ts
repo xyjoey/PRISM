@@ -33,7 +33,7 @@ describe('light and dark', () => {
 
   test('start as the owner says', () => {
     const page = draw('mode = "dark"')['index.html'];
-    assert.match(page, /<html [^>]*class="scroll-smooth dark"/);
+    assert.match(page, /<html [^>]*class="dark"/);
     assert.equal(firstClass(page, {}), 'dark');
     assert.equal(firstClass(page, { stored: 'light' }), 'light');
   });

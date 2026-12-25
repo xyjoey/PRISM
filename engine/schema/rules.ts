@@ -150,8 +150,8 @@ const siteRules = {
   },
   'expects-number': {
     severity: 'warning',
-    en: '{field} has to be a number without quotes, such as 5.',
-    zh: '{field}应为不带引号的数字，例如 5。',
+    en: '{field} has to be a number without quotes, such as {example}.',
+    zh: '{field}应为不带引号的数字，例如 {example}。',
   },
   'percent': {
     severity: 'warning',

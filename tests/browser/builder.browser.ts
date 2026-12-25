@@ -655,6 +655,32 @@ describe('in a folder', () => {
     }
   });
 
+  test('the preview goes to the bottom of the page as soon as something changes there', async () => {
+    const site = copyTemplate();
+    write(site, 'content/bio.md', 'Hello.\n');
+    const own = await serveBuilder({ root: site, app, port: 0 });
+    try {
+      await visit(own.url, async (page) => {
+        const frame = page.frameLocator('iframe');
+        const isInSight = () => frame.locator('footer').evaluate((element) => element.getBoundingClientRect().top < innerHeight - 30);
+        const becomesVisible = async (why: string) => {
+          for (const end = Date.now() + 10_000; Date.now() < end && !(await isInSight());) await page.waitForTimeout(50);
+          assert.ok(await isInSight(), why);
+        };
+        await page.getByRole('button', { name: 'Site settings' }).click();
+        await page.locator('.panel summary').evaluateAll((all) => all.forEach((summary) => (summary.parentElement as HTMLDetailsElement).open = true));
+        await page.locator('[id="content/config.toml/footer/text"]').fill('© Ada');
+        await frame.locator('footer', { hasText: '© Ada' }).waitFor();
+        await becomesVisible('the first text');
+        await frame.locator('body').evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+        await page.locator('[id="content/config.toml/footer/show_date"]').uncheck();
+        await becomesVisible('the date');
+      });
+    } finally {
+      await own.close();
+    }
+  });
+
   test('the photo has the size of the slider, and never leaves its column', async () => {
     const site = copyTemplate();
     write(site, 'content/bio.md', 'Hello.\n');
@@ -680,6 +706,14 @@ describe('in a folder', () => {
         await drag('50', 0.5);
         await saved(page);
         assert.match(read(site, 'content/config.toml'), /^avatar_size = 50 /m);
+        // One size for all languages
+        await page.locator('.panel').getByRole('button', { name: '中文', exact: true }).first().click();
+        assert.equal(await slider.inputValue(), '50');
+        await slider.fill('60');
+        await saved(page);
+        assert.match(read(site, 'content/config.toml'), /^avatar_size = 60 /m);
+        assert.doesNotMatch(read(site, 'content_zh/config.toml'), /avatar_size/);
+        await page.locator('.panel').getByRole('button', { name: 'English', exact: true }).first().click();
         await slider.fill('150');
         await page.waitForTimeout(500);
         const [own, column] = await photo.evaluate((element) => [element.getBoundingClientRect().width, element.parentElement!.getBoundingClientRect().width]);

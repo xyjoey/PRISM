@@ -12,6 +12,7 @@ const icons = { system: ComputerDesktopIcon, light: SunIcon, dark: MoonIcon };
 export function ThemeToggle() {
   const { theme, setTheme, switcher } = useTheme();
   const [mounted, setMounted] = useState(false);
+  const [isChanged, setChanged] = useState(false);
   const messages = useMessages().theme;
 
   useEffect(() => {
@@ -38,7 +39,10 @@ export function ThemeToggle() {
     <button
       type="button"
       onMouseDown={(e) => e.preventDefault()}
-      onClick={() => setTheme(order[(order.indexOf(theme) + 1) % order.length])}
+      onClick={() => {
+        setChanged(true);
+        setTheme(order[(order.indexOf(theme) + 1) % order.length]);
+      }}
       className={cn(
         shape,
         'transition duration-200 hover:bg-neutral-50 hover:scale-105 active:scale-95',
@@ -49,7 +53,8 @@ export function ThemeToggle() {
     >
       <motion.div
         key={theme}
-        initial={{ rotate: -180, opacity: 0 }}
+        // Like the menu bar, it stays still when the browser loads another page of the website
+        initial={isChanged || !document.documentElement.hasAttribute('data-inside') ? { rotate: -180, opacity: 0 } : false}
         animate={{ rotate: 0, opacity: 1 }}
         transition={{ duration: 0.3 }}
       >

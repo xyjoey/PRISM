@@ -227,7 +227,10 @@ function SchemaControl({ name, schema, file, path, hint }: SchemaFieldProps) {
   const id = placeId({ file, path });
   const shared = { id, onFocus: () => reveal({ file, path }) };
 
-  if (inner instanceof z.ZodBoolean) return <Switch id={id} label={label} help={help} checked={(value ?? original ?? meta?.usual) === true} onChange={(checked) => change(label, checked)} />;
+  if (inner instanceof z.ZodBoolean) return <Switch id={id} label={label} help={help} checked={(value ?? original ?? meta?.usual) === true} onChange={(checked) => {
+    change(label, checked);
+    shared.onFocus();
+  }} />;
   if (meta?.control === 'theme') return <Field label={label} help={help} issues={issues}><ThemeChoice value={textOf(value)} onChange={(next) => change(label, next)} /></Field>;
   if (name === 'width' && path[0] !== 'theme') {
     // Sections are as wide as the page if nobody says anything. Cards and pictures follow the columns.
@@ -299,7 +302,7 @@ function SchemaControl({ name, schema, file, path, hint }: SchemaFieldProps) {
     // Like the website, which takes the usual size instead of anything that is no number
     const size = [isBlank(value) ? original : value].map((number) => (typeof number === 'number' ? number : 100))[0];
     return (
-      <Field label={label} issues={issues} htmlFor={id}>
+      <Field label={label} help={help} issues={issues} htmlFor={id}>
         <Percent {...shared} value={Math.min(Math.max(size, meta.percent[0]), meta.percent[1])} range={meta.percent} onChange={(next) => change(label, next)} />
       </Field>
     );
@@ -315,7 +318,7 @@ function SchemaControl({ name, schema, file, path, hint }: SchemaFieldProps) {
   const text = textOf(value);
   switch (meta?.control as string | undefined) {
     case 'markdown':
-      if (short.has(name)) return <Field label={label} help={help} issues={issues} htmlFor={id}><LongText {...shared} rows={short.get(name)} value={text} placeholder={placeholder} onChange={(next) => change(label, next)} /></Field>;
+      if (short.has(name) || path[0] === 'footer') return <Field label={label} help={help} issues={issues} htmlFor={id}><LongText {...shared} rows={short.get(name) ?? 2} value={text} placeholder={placeholder} onChange={(next) => change(label, next)} /></Field>;
       return <Field label={label} issues={issues} htmlFor={id}><MarkdownEditor {...shared} label={label} rows={3} value={text} placeholder={placeholder} onChange={(next, withPicture) => change(label, next, withPicture)} /></Field>;
     case 'image':
       return <Field label={label} issues={issues}><PictureField label={label} value={text} inherited={inherited} square={name === 'avatar'} onFocus={shared.onFocus} onChange={(next, withPicture) => change(label, next, withPicture)} /></Field>;

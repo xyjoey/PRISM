@@ -26,8 +26,8 @@ interface LookProps {
 
 interface BlockProps extends LookProps {
     block: BlockData;
-    /** Place on the page */
-    index: number;
+    /** How much of the page comes in before it */
+    before: number;
     /** The address of the page keeps what visitors search for in this list of papers */
     keepsChoice?: boolean;
 }
@@ -70,22 +70,26 @@ function BlockBody({ block, compact, keepsChoice, heading }: BlockBodyProps) {
     }
 }
 
-/** The entries of these come in one after the other, and the others in one piece. */
-const LISTS: Array<BlockData['type']> = ['cards', 'posts', 'publications'];
+/** How many entries come in one after the other. Without a number, everything comes in one piece. */
+function entriesOf(block: BlockData): number | undefined {
+    if (block.type === 'cards') return block.items.length;
+    if (block.type === 'posts') return block.posts.length;
+    if (block.type === 'publications') return block.publications.length;
+}
 
 /** One part of a page: heading and description, if there are any, and what the kind of block shows. */
-function Block({ block, index, compact, nested, keepsChoice }: BlockProps) {
+function Block({ block, before, compact, nested, keepsChoice }: BlockProps) {
     const messages = useMessages();
     const { id, title, description, isHalf } = block;
     const Heading = nested ? 'h3' : 'h2';
     const more = 'more' in block && block.more;
-    const isList = LISTS.includes(block.type);
+    const isList = entriesOf(block) !== undefined;
     const entrance = isList && 'animate-fade-up';
 
     return (
         // The place to scroll to stays outside of the animation, which moves its content
         <section {...holds(block)} id={id} className={cn('min-w-0', !isHalf && '@xl:col-span-2')}>
-            <div className={cn(!isList && 'animate-fade-up')} style={sectionComesAs(index + 1)}>
+            <div className={cn(!isList && 'animate-fade-up')} style={sectionComesAs(before)}>
                 {(title || more) && (
                     <div className={cn(entrance, 'flex items-center justify-between mb-4')}>
                         {title && <Heading {...shows(block, 'title')} className={cn(nested ? 'text-xl' : 'text-2xl', 'font-serif font-bold text-primary')}>{title}</Heading>}
@@ -112,10 +116,12 @@ export default function Blocks({ blocks, ...look }: LookProps & { blocks: BlockD
     // Several lists cannot share one address, and those on the homepage have none
     const firstList = look.compact ? -1 : blocks.findIndex((block) => block.type === 'publications' && block.view === 'full');
 
+    const before = blocks.map((_, index) => blocks.slice(0, index).reduce((sum, block) => sum + 1 + (entriesOf(block) ?? 0), 1));
+
     return (
         <div className="@container">
             <div className={cn('grid grid-cols-1 gap-x-8 @xl:grid-cols-2', look.compact ? 'gap-y-8' : 'gap-y-12')}>
-                {blocks.map((block, index) => <Block key={index} block={block} index={index} keepsChoice={index === firstList} {...look} />)}
+                {blocks.map((block, index) => <Block key={index} block={block} before={before[index]} keepsChoice={index === firstList} {...look} />)}
             </div>
         </div>
     );

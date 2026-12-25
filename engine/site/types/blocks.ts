@@ -121,4 +121,6 @@ export interface FooterData extends HasOrigin {
   lastUpdated?: string;
   /** The day on which the website was made, if the owner wrote nothing */
   madeOn?: string;
+  /** Where its settings come from, if there are any */
+  settings?: HasOrigin;
 }

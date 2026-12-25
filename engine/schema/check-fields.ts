@@ -129,7 +129,7 @@ function reportWrong(schema: z.ZodType, path: Path, value: unknown, data: unknow
   } else if (schema instanceof z.ZodBoolean) {
     add('expects-switch', path);
   } else if (schema instanceof z.ZodNumber) {
-    add('expects-number', path);
+    add('expects-number', path, { example: name === 'avatar_size' ? 80 : 5 });
   } else if (schema instanceof z.ZodEnum && typeof value === 'string') {
     const allowed = schema.options.map((option) => `"${option}"`).join(', ');
     add(name === 'type' && path[0] === 'sections' ? 'section-type' : 'unknown-value', path, { value, allowed });

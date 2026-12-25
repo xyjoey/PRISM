@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { ChevronDown } from 'lucide-react';
 import Link from '@/Link';
 import { comesAs } from '@/lib/entrance';
@@ -7,6 +7,9 @@ import type { PostListData, PostTag } from '@/types/post';
 
 /** So many tags stand above the posts, and the others behind a button. */
 const FREQUENT = 8;
+
+/** How far the row of a blog was moved to the side. Each list draws it anew. */
+const moved = new Map<string, number>();
 
 function TagLink({ href, active, title, count }: { href: string; active: boolean; title: string; count?: number }) {
     return (
@@ -30,11 +33,20 @@ export default function TagRow({ blog, tag, tags }: Pick<PostListData, 'blog' | 
     const all = useRef<HTMLDetailsElement>(null);
     const shown = chooseTags(tags, tag);
 
-    useEffect(() => {
-        // On phones the tag can be outside of the row
-        const active = row.current?.querySelector<HTMLElement>('[aria-current]');
-        if (active) row.current!.scrollLeft = active.offsetLeft - 24;
+    useLayoutEffect(() => {
+        const { current: tags } = row;
+        const active = tags?.querySelector<HTMLElement>('[aria-current]');
+        if (!tags || !active) return;
+        const before = moved.get(blog.href);
+        tags.scrollLeft = before ?? 0;
 
+        // On phones the tag can be outside of the row
+        const isOutside = active.offsetLeft < tags.scrollLeft || active.offsetLeft + active.offsetWidth > tags.scrollLeft + tags.clientWidth;
+        const isCalm = before === undefined || matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (isOutside) tags.scrollTo({ left: active.offsetLeft - 24, behavior: isCalm ? 'instant' : 'smooth' });
+    }, [blog.href]);
+
+    useEffect(() => {
         const close = (event: Event) => {
             const isEscape = event instanceof KeyboardEvent && event.key === 'Escape';
             if (all.current?.open && (isEscape || !all.current.contains(event.target as Node))) all.current.open = false;
@@ -49,7 +61,7 @@ export default function TagRow({ blog, tag, tags }: Pick<PostListData, 'blog' | 
 
     return (
         <nav aria-label={messages.blog.tag} style={comesAs(1)} className="blog-top animate-fade-up blog-tags">
-            <div ref={row} className="blog-tag-row">
+            <div ref={row} onScroll={({ currentTarget }) => moved.set(blog.href, currentTarget.scrollLeft)} className="blog-tag-row">
                 <TagLink href={blog.href} title={messages.common.all} active={!tag} />
                 {shown.map((link) => <TagLink key={link.href} {...link} active={link.href === tag?.href} />)}
             </div>

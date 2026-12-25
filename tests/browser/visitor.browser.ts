@@ -143,6 +143,9 @@ for (const { name, root, base } of sites) {
           // A part that moves within another one that moves looks jerky
           const moving = ':is(.animate-fade-up, .animate-fade-in)';
           assert.deepEqual([await page.locator(`main ${moving}`).count() > 0, await page.locator(`${moving} ${moving}`).count()], [true, 0], address);
+          // What stands further down never comes in before what stands above it
+          const waits = await page.locator('main section .animate-fade-up, main section.animate-fade-up').evaluateAll((all) => all.map((element) => parseFloat(getComputedStyle(element).animationDelay)));
+          assert.deepEqual(waits, waits.toSorted((one, other) => one - other), address);
           for (const width of [1280, 320]) {
             await page.setViewportSize({ width, height: 720 });
             assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${address} is wider than a window of ${width} pixels`);
@@ -216,6 +219,47 @@ for (const { name, root, base } of sites) {
         await page.evaluate((address) => window.location.assign(address), `${server.url}demo/`);
         await page.getByText('It runs').waitFor();
         assert.equal(await bar(), 'none', 'the menu bar stays here, too');
+      });
+    });
+
+    test('a page starts at its top, also after a click while the last one still scrolls', async () => {
+      await visit('demo/', async (page) => {
+        await page.evaluate(() => window.scrollTo({ top: 900, behavior: 'smooth' }));
+        await page.waitForFunction(() => scrollY > 50);
+        await page.locator('nav a[href*="blog/"]:visible').first().click();
+        await page.waitForURL(`${server.url}blog/`);
+        await page.waitForTimeout(700);
+        assert.equal(await page.evaluate(() => scrollY), 0);
+
+        // Within a page, the way to the top is a movement
+        await scrollPage(page, 400);
+        await page.locator('nav a[href*="blog/"]:visible').first().click();
+        const seen = await page.evaluate(async () => {
+          const tops = new Set<number>();
+          for (const start = performance.now(); performance.now() - start < 1500 && scrollY > 0;) {
+            tops.add(scrollY);
+            await new Promise(requestAnimationFrame);
+          }
+          return [tops.size, scrollY];
+        });
+        assert.ok(seen[0] > 3 && seen[1] === 0, seen.join());
+      });
+    });
+
+    test('the menu bar comes in for new visitors, and stays for those who are on the website already', async () => {
+      const bar = (page: Page) => page.locator('.animate-slide-down').evaluate((element) => getComputedStyle(element).animationName);
+      await visit('', async (page) => {
+        await page.waitForURL(`${server.url}zh/`);
+        assert.equal(await bar(page), 'slide-down', 'sent on to their own language');
+      }, { locale: 'zh-CN' });
+      await visit('demo/', async (page) => {
+        assert.equal(await bar(page), 'slide-down');
+        await page.locator('nav a[href*="blog/"]:visible').first().click();
+        await page.waitForURL(`${server.url}blog/`);
+        await page.goBack();
+        await page.getByText('It runs').waitFor();
+        await themeButton(page).waitFor();
+        assert.equal(await bar(page), 'none', 'the browser has loaded this page again');
       });
     });
 
@@ -331,6 +375,18 @@ for (const { name, root, base } of sites) {
           }
         }, { viewport: { width: 1280, height: 300 } });
       }
+    });
+
+    test('back from a page that the browser has loaded shows the place, too', async () => {
+      await visit('blog/', async (page) => {
+        await scrollPage(page, 300);
+        await page.waitForTimeout(200);
+        await page.evaluate((address) => window.location.assign(address), `${server.url}demo/`);
+        await page.getByText('It runs').waitFor();
+        await page.goBack();
+        await page.waitForURL(`${server.url}blog/`);
+        await page.waitForFunction(() => Math.abs(scrollY - 300) < 2);
+      });
     });
 
     test('nobody is moved who has scrolled before the scripts were there', async () => {

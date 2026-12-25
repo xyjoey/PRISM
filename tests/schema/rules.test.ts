@@ -153,6 +153,7 @@ const examples: Record<IssueCode, Example | Example[]> = {
     { wrong: edit(ABOUT, 'title = "About"', 'title = "About"\ndescription = "Me"'), at: ABOUT, line: 'description = "Me"' },
   ],
   'default-only': [
+    { wrong: edit('content_zh/config.toml', '[author]', '[author]\navatar_size = 80'), right: edit('content_zh/config.toml', '[author]', '[author]\navatar_shape = "circle"'), at: 'content_zh/config.toml', line: 'avatar_size = 80' },
     { wrong: edit('content_zh/config.toml', '[author]', '[features]\nenable_likes = false\n\n[author]'), at: 'content_zh/config.toml', line: '[features]' },
     ...['url = "https://ada.example.org"', 'favicon = "/icon.svg"'].map((line) => ({ wrong: edit('content_zh/config.toml', '[author]', `${line}\n[author]`), right: edit('content_zh/config.toml', '[author]', 'last_updated = "2025 年 11 月"\n[author]'), at: 'content_zh/config.toml', line })),
   ],

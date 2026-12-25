@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState, type ComponentProps } from 'react';
 import { comesAs, sectionComesAs } from '@/lib/entrance';
 import { useMessages } from '@/lib/i18n/useMessages';
 import { holds } from '@/lib/origin';
@@ -22,6 +22,12 @@ interface PublicationsListProps {
     heading: HeadingLevel;
 }
 
+/** Keeps the time at which it came in first. Another one would start the movement anew, for example when a search gets shorter. */
+function Entry({ style, ...rest }: ComponentProps<'div'>) {
+    const [first] = useState(style);
+    return <div {...rest} style={first} className="animate-fade-up card" />;
+}
+
 export default function PublicationsList({ publications: papers, options, embedded = false, keepsChoice = false, heading: Heading }: PublicationsListProps) {
     const messages = useMessages().publications;
     const { filters = DEFAULT_FILTERS, numbering } = options;
@@ -35,6 +41,8 @@ export default function PublicationsList({ publications: papers, options, embedd
     const places = new Map(groups.flatMap((group) => group.papers).map((paper, index) => [paper.id, index]));
 
     const isChosen = Object.values(choice).some(Boolean);
+    // What somebody has searched for comes without waiting for the rest of the page
+    const entryComesAs = (paper: Publication) => ({ ...comesAs(places.get(paper.id)! + 1), ...(isChosen && sectionComesAs(0)) });
 
     const groupTitle = (name: string) => {
         if (name === 'undated') return messages.undated;
@@ -42,8 +50,7 @@ export default function PublicationsList({ publications: papers, options, embedd
     };
 
     return (
-        // What somebody has searched for comes without waiting
-        <div className="@container" style={isChosen ? sectionComesAs(0) : undefined}>
+        <div className="@container">
             <PaperFilters papers={papers} shown={filters} choice={choice} onChange={choose} />
 
             {/* It is always there, because screen readers only read out what changes in it */}
@@ -54,17 +61,12 @@ export default function PublicationsList({ publications: papers, options, embedd
             <div className="card-list">
                 {groups.flatMap(({ name, papers: members }) => [
                     name && (
-                        <Heading key={`group ${name}`} style={comesAs(places.get(members[0].id)! + 1)} className={`animate-fade-up ${embedded ? "text-xl" : "text-2xl"} font-serif font-bold text-primary pt-4 first:pt-0`}>
+                        <Heading key={`group ${name}`} style={entryComesAs(members[0])} className={`animate-fade-up ${embedded ? "text-xl" : "text-2xl"} font-serif font-bold text-primary pt-4 first:pt-0`}>
                             {groupTitle(name)}
                         </Heading>
                     ),
                     ...members.map((paper) => (
-                        <div
-                            key={paper.id}
-                            {...holds(paper)}
-                            style={comesAs(places.get(paper.id)! + 1)}
-                            className="animate-fade-up card"
-                        >
+                        <Entry key={paper.id} {...holds(paper)} style={entryComesAs(paper)}>
                             <PaperCard
                                 paper={paper}
                                 options={options}
@@ -73,7 +75,7 @@ export default function PublicationsList({ publications: papers, options, embedd
                                 heading={name ? levelBelow(Heading) : Heading}
                                 onKeyword={filters.includes('keywords') ? (keyword) => choose({ keyword }) : undefined}
                             />
-                        </div>
+                        </Entry>
                     )),
                 ])}
             </div>

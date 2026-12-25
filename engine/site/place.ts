@@ -108,12 +108,18 @@ function startPlaces() {
   function keepSoon() {
     clearTimeout(timer);
     timer = window.setTimeout(() => {
+      timer = 0;
       stay();
       keep();
     }, 100);
   }
 
   arrive();
+  // A page starts at its place, and only moves there smoothly once it stands
+  const moveSmoothly = () => setTimeout(() => root.classList.add('scroll-smooth'));
+  if (isLoading()) addEventListener('load', moveSmoothly);
+  else moveSmoothly();
+
   for (const action of ['wheel', 'touchmove', 'pointerdown', 'click', 'keydown', 'input']) {
     addEventListener(action, ({ target }) => {
       isElsewhere = action !== 'click' || !(target instanceof Element && target.closest('a'));
@@ -126,7 +132,8 @@ function startPlaces() {
     keepSoon();
   });
   addEventListener('DOMContentLoaded', stay);
-  addEventListener('pagehide', () => keep());
+  // Safari writes this into the entry of the next page, so only what is not kept yet
+  addEventListener('pagehide', () => timer && keep());
   new ResizeObserver(() => held && hold(held)).observe(root);
 
   return {

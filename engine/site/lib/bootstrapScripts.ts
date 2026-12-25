@@ -3,6 +3,9 @@ import { LOCALE_STORAGE_KEY } from '@/lib/i18n/config';
 import type { ThemeSettings } from '@/lib/theme/settings';
 import type { I18nRuntimeConfig } from '@/types/i18n';
 
+/** In the storage of the tab: whether the next page comes after another one of the website, and which one it is */
+export const ARRIVAL_KEY = 'prism-arrival';
+
 const inlineJson = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
 
 /** Sets the class that lib/stores/themeStore.ts keeps up to date later. */
@@ -50,14 +53,32 @@ export function buildFirstVisitScript({ locales, defaultLocale, mode, fixedLocal
     chosen = match(${chosen});
   } catch (e) {}
   var locale = chosen || ${wanted}.map(match).find(Boolean);
-  if (locale && locale !== ${inlineJson(defaultLocale)}) location.replace(locale + '/' + location.search + location.hash);
+  if (!locale || locale === ${inlineJson(defaultLocale)}) return;
+  var home = new URL(locale + '/' + location.search + location.hash, document.baseURI);
+  try {
+    sessionStorage.setItem('${ARRIVAL_KEY}', 'new ' + home.pathname);
+  } catch (e) {}
+  location.replace(home);
 })();
 `;
 }
 
-/** Says on <html> that the visitor comes from another page of the website, where the menu bar was there already. The browser itself loads pages that have scripts of their own. */
-export function noteArrival(root: string) {
-  document.documentElement.toggleAttribute('data-inside', document.referrer.startsWith(new URL(root || '.', document.baseURI).href));
+/**
+ * Says on <html> that the visitor comes from another page of the website, where the menu bar was there already. The browser
+ * itself loads pages that have scripts of their own. A note for this address counts more than what the browser says.
+ */
+export function noteArrival(root: string, key: string) {
+  let isInside = document.referrer.startsWith(new URL(root || '.', document.baseURI).href);
+  try {
+    const [kind, address] = sessionStorage.getItem(key)?.split(' ') ?? [];
+    if (address === location.pathname) {
+      sessionStorage.removeItem(key);
+      isInside = kind === 'inside';
+    }
+  } catch {
+    // Some browsers keep nothing
+  }
+  document.documentElement.toggleAttribute('data-inside', isInside);
 }
 
 /** Says on <html> whether the page has scrolled, because the menu bar then needs a background. Runs in every page before the other scripts, and in the menu bar for the preview. */

@@ -4,6 +4,7 @@ import { flushSync } from 'react-dom';
 import { hydrateRoot } from 'react-dom/client';
 import App, { type AppProps, type PageData } from './App';
 import { useAnnouncer } from './announcer';
+import { ARRIVAL_KEY } from '@/lib/bootstrapScripts';
 import { places } from './place';
 
 interface LoadedPage {
@@ -107,6 +108,17 @@ const hasScripts = (doc: Document) => doc.querySelector('#root script') !== null
 /** Two lists of one blog, such as those of two tags */
 const isNear = (one: PageData, other: PageData) => one.view === 'post-list' && other.view === 'post-list' && one.props.blog.href === other.props.blog.href;
 
+/** Has the browser load a page of the website, or this one again. */
+function load(url?: URL) {
+  try {
+    sessionStorage.setItem(ARRIVAL_KEY, `inside ${(url ?? window.location).pathname}`);
+  } catch {
+    // Then the menu bar comes in again
+  }
+  if (url) window.location.assign(url);
+  else window.location.reload();
+}
+
 /** Resolves once the next frame is drawn. Hidden tabs draw none, so they only wait for a moment. */
 const nextFrame = () =>
   new Promise<void>((resolve) => {
@@ -128,7 +140,7 @@ function scrollToTarget(hash: string, samePage: boolean, found: boolean) {
   };
 
   // Scroll smoothly within a page, but start a new page at once
-  if (samePage && fragment) return scroll();
+  if (samePage) return scroll();
   root.style.scrollBehavior = 'auto';
   scroll();
   root.style.scrollBehavior = '';
@@ -143,6 +155,8 @@ function Site({ first }: { first: PageData }) {
   const show = useCallback(async (url: URL, push: boolean) => {
     const request = ++latest.current;
     const samePage = addressOf(url) === here.shown;
+    // A page that still scrolls would take the next one along
+    if (!samePage && push) window.scrollTo({ top: window.scrollY, behavior: 'instant' });
 
     const apply = (next: LoadedPage) => {
       const needsBrowser = next.hasScripts && !samePage;
@@ -152,12 +166,12 @@ function Site({ first }: { first: PageData }) {
 
       if (push) {
         here.keep();
-        if (needsBrowser && !translated) return window.location.assign(url);
+        if (needsBrowser && !translated) return load(url);
         const place = translated ? here.placeForLanguage() : null;
         if (url.href === window.location.href) window.history.replaceState(place, '');
         else window.history.pushState(place, '', url);
       }
-      if (needsBrowser) return window.location.reload();
+      if (needsBrowser) return load();
 
       if (!samePage) replaceHead(next);
       flushSync(() => {

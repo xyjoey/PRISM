@@ -133,11 +133,13 @@ export function arrangeList(files: ProjectFiles, file: string, path: Path, order
 
 export const without = (count: number, index: number) => Array.from({ length: count }, (_, i) => i).filter((i) => i !== index);
 
-/** Takes an entry out of a list. Without the last one, a translation has none, and not those of the main language again. */
+/** Takes an entry out of a list. Without the last one, a translation has none, and not those of the main language again. In the settings, an empty list would be in the way of the example in the comments. */
 export function removeEntry(files: ProjectFiles, file: string, path: Path, index: number): ProjectFiles {
   const { length } = valueAt(readTable(files, file), path) as unknown[];
   const next = arrangeList(files, file, path, without(length, index));
-  return length === 1 && (wouldBorrow(files, file, path) || isBorrowed(next, file)) ? setValue(files, file, path, false) : next;
+  if (length > 1) return next;
+  if (wouldBorrow(files, file, path) || isBorrowed(next, file)) return setValue(files, file, path, false);
+  return file === 'content/config.toml' && path[0] !== 'navigation' ? setValue(files, file, path, undefined) : next;
 }
 
 export function moved(count: number, from: number, to: number): number[] {
