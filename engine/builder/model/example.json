@@ -8,7 +8,7 @@
     "content/blog/time-steps-for-schroedinger.md": "6199-lnsgiq",
     "content/blog.toml": "102-1n5rwyt",
     "content/collaborators.toml": "1078-nbt4c7",
-    "content/config.toml": "5703-gp179j",
+    "content/config.toml": "5653-10iunj3",
     "content/cv.md": "228-al9cpq",
     "content/cv.toml": "2163-c8ghez",
     "content/ising.html": "4772-1gowhby",
@@ -23,7 +23,7 @@
     "content_zh/blog/hello-world.md": "1120-qhf1x5",
     "content_zh/blog/time-steps-for-schroedinger.md": "3772-1uzkakl",
     "content_zh/blog.toml": "74-k6h0br",
-    "content_zh/config.toml": "1907-1ubpceo",
+    "content_zh/config.toml": "1846-1q29coe",
     "content_zh/cv.md": "78-iwnow3",
     "content_zh/cv.toml": "1413-h5v9dl",
     "content_zh/news.toml": "569-1j4y61n",
@@ -106,20 +106,7 @@
           "icon": "clock"
         }
       ],
-      "footer": {
-        "text": "© Jiale Liu. The scientific pictures come from my own simulations.",
-        "links": [
-          {
-            "label": "Privacy",
-            "url": "https://example.com/privacy"
-          },
-          {
-            "label": "Source",
-            "url": "https://github.com/xyjoey/PRISM",
-            "icon": "github"
-          }
-        ]
-      }
+      "footer": {}
     },
     "content_zh/config.toml": {
       "site": {
@@ -150,20 +137,7 @@
           "icon": "clock"
         }
       ],
-      "footer": {
-        "text": "© 刘嘉乐。科研图片均来自本人的模拟计算。",
-        "links": [
-          {
-            "label": "隐私说明",
-            "url": "https://example.com/privacy"
-          },
-          {
-            "label": "源代码",
-            "url": "https://github.com/xyjoey/PRISM",
-            "icon": "github"
-          }
-        ]
-      }
+      "footer": {}
     }
   }
 }

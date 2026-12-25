@@ -84,18 +84,13 @@ href = "/cv"
 # href = "https://example.com"
 # icon = "flask-conical"
 
-# 页脚
+# 页脚默认显示更新日期和“由 PRISM 构建”，也可在上方添加文字和链接。
 [footer]
-text = "© 刘嘉乐。科研图片均来自本人的模拟计算。"
+# text = "© 刘嘉乐"
 
-[[footer.links]]
-label = "隐私说明"
-url = "https://example.com/privacy"
-
-[[footer.links]]
-label = "源代码"
-url = "https://github.com/xyjoey/PRISM"
-icon = "github"
+# [[footer.links]]
+# label = "隐私说明"
+# url = "https://example.com/privacy"
 
 # 徽章的中文名称，颜色沿用 content/config.toml。
 [[badges]]

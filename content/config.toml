@@ -147,19 +147,14 @@ href = "/cv"
 # href = "https://example.com"
 # icon = "flask-conical"
 
-# The bottom of the page
+# The bottom of the page has the date and "Built with PRISM". A text and links of your own can stand above them.
 [footer]
-text = "© Jiale Liu. The scientific pictures come from my own simulations."
+# text = "© Jiale Liu"
 # show_date = false     # leaves out the date
 
-[[footer.links]]
-label = "Privacy"
-url = "https://example.com/privacy"
-
-[[footer.links]]
-label = "Source"
-url = "https://github.com/xyjoey/PRISM"
-icon = "github"
+# [[footer.links]]
+# label = "Privacy"
+# url = "https://example.com/privacy"
 
 # Badges on papers, cards and posts: write badges = {Best Paper, Oral} into a paper. Here you can choose their text and colour.
 [[badges]]
