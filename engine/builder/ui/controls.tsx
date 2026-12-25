@@ -162,6 +162,24 @@ export function TextInput({ id = '', value, onChange, label, ...rest }: TextProp
   return <input ref={element} id={id || undefined} aria-label={label} autoComplete="off" {...rest} {...useDraft(element, value, onChange).bind} />;
 }
 
+interface PercentProps {
+  id: string;
+  value: number;
+  range: [min: number, max: number];
+  onFocus?: () => void;
+  onChange: (value: number) => void;
+}
+
+/** A size compared with the usual one */
+export function Percent({ value, range: [min, max], onChange, ...rest }: PercentProps) {
+  return (
+    <div className="percent">
+      <input type="range" min={min} max={max} step={5} value={value} aria-valuetext={`${value}%`} onChange={(event) => onChange(Number(event.target.value))} {...rest} />
+      <output htmlFor={rest.id}>{value}%</output>
+    </div>
+  );
+}
+
 /** Grows with its text. */
 export function LongText({ id = '', value, onChange, rows = 2, label, className, ...rest }: Omit<TextProps, 'type' | 'list'> & { rows?: number; className?: string }) {
   const element = useRef<HTMLTextAreaElement>(null);

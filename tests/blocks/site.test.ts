@@ -71,6 +71,12 @@ describe('the photo and the lines below it', () => {
     const { main } = withConfig(inTable('author', 'avatar_shape = "circle"\navatar_position = "50% 20%"\navatar_link = "/publications"'));
     assert.match(main(), /<a [^>]*href="\.\/publications\/"[^>]*>.*object-position:50% 20%/);
     assert.match(main(), /rounded-full/);
+    assert.doesNotMatch(main(), /--photo-share:/);
+  });
+
+  it('can be larger or smaller, within limits', () => {
+    const share = (size: string) => withConfig(inTable('author', `avatar_size = ${size}`)).main().match(/--photo-share:([\d.]+)/)?.[1];
+    assert.deepEqual(['80', '100', '1', '900', '"80%"'].map(share), ['0.8', '1', '0.25', '1.5', undefined]);
   });
 
   it('take several lines with links, which stay out of the search results', () => {

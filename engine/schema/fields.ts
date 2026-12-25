@@ -14,6 +14,8 @@ export interface FieldMeta {
   onlyFor?: string[];
   /** What a list of fixed choices means when it is left out, or that a switch is on then */
   usual?: string[] | true;
+  /** The smallest and the largest number of a percentage, where 100 is the usual size */
+  percent?: [min: number, max: number];
 }
 
 /** Title and description of a field in English and in Chinese, for .meta(). */

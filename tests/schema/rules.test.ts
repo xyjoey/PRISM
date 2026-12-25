@@ -59,6 +59,7 @@ const examples: Record<IssueCode, Example | Example[]> = {
     { wrong: config('title = "Researcher"', 'title = “Researcher”'), at: CONFIG, line: 'title = “Researcher”' },
     { wrong: edit(AWARDS, '["History", "Programs"]', '["History"， "Programs"]'), at: AWARDS, line: 'tags = ["History"， "Programs"]' },
   ],
+  'percent': { wrong: config('[social]', 'avatar_size = 0.8\n\n[social]'), right: config('[social]', 'avatar_size = 80\n\n[social]'), at: CONFIG, line: 'avatar_size = 0.8' },
   'toml-backslash': { wrong: edit(AWARDS, 'date = "1980"', 'date = "\\1980"'), right: edit(AWARDS, 'date = "1980"', "date = '\\1980'"), at: AWARDS, line: 'date = "\\1980"' },
   'toml-duplicate': [
     { wrong: config('title = "Researcher"', 'title = "Researcher"\ntitle = "Countess"'), at: CONFIG, line: 'title = "Countess"' },

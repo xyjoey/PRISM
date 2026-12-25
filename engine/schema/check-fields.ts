@@ -76,6 +76,7 @@ export function checkFields(schema: z.ZodObject, file: string, toml: TomlFile, r
     else if (meta?.control === 'email' && typeof value === 'string' && !isEmail(value)) add('email', path, { value });
     else if (meta?.control === 'color' && typeof value === 'string' && !parseColor(value)) add('color', path, { value });
     else if (meta?.control === 'date' && (typeof value === 'string' || typeof value === 'number') && !isClearDate(value)) add('date', path, { value });
+    else if (meta?.percent && typeof value === 'number' && (value < meta.percent[0] || value > meta.percent[1])) add('percent', path, { value, min: meta.percent[0], max: meta.percent[1] });
   }
 }
 

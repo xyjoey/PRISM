@@ -19,6 +19,7 @@ aliases = ["J. Liu", "刘嘉乐"]
 title = "PhD Student in Computational Physics"
 institution = "University of Example"
 avatar = "/bio.jpg"
+# avatar_size = 80              # in percent of the usual size
 # avatar_shape = "circle"       # or "rounded" (as now), "square"
 # avatar_position = "50% 20%"   # which part of a photo that is not square stays visible
 # avatar_link = "/cv"           # what a click on the photo opens

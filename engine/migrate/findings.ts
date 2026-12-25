@@ -13,7 +13,7 @@ const texts = {
   'css-classes': { kind: 'todo', en: 'Style rules for your own components were left out ({count}): {rules}.', zh: '{count} 条样式仅用于自定义组件，未迁移：{rules}。' },
   'avatar-shape': { kind: 'done', en: 'The shape of your photo is the setting avatar_shape = "{shape}" now.', zh: '头像形状已转换为设置 avatar_shape = "{shape}"。' },
   'avatar-position': { kind: 'done', en: 'The visible part of your photo is the setting avatar_position = "{position}" now.', zh: '头像显示区域已转换为设置 avatar_position = "{position}"。' },
-  'avatar-size': { kind: 'look', en: 'Your photo had another size. PRISM 2 uses its own.', zh: '头像大小曾被修改，PRISM 2 使用默认大小。' },
+  'avatar-size': { kind: 'done', en: 'The size of your photo is the setting avatar_size = {size} now, in percent.', zh: '头像大小已转换为设置 avatar_size = {size}（百分比）。' },
   'mode': { kind: 'done', en: 'The website starts {mode}: mode = "{mode}" in [theme].', zh: '默认显示模式已转换为设置：[theme] 中的 mode = "{mode}"。' },
   'no-switcher': { kind: 'done', en: 'There is still no button for light and dark: switcher = false in [theme].', zh: '深浅色按钮保持隐藏：[theme] 中的 switcher = false。' },
   'no-language-switcher': { kind: 'done', en: 'There is still no button for languages: switcher = false in [i18n].', zh: '语言按钮保持隐藏：[i18n] 中的 switcher = false。' },

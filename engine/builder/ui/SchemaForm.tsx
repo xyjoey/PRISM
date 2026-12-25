@@ -14,7 +14,7 @@ import { withLineEnds } from '../model/text-change.ts';
 import { arrangeList, hasFile, isBorrowed, moved, readTable, removeEntry, setValue, shownFile, valueAt, writeText, type Data } from '../model/toml.ts';
 import { isBlank } from '../../site/lib/translation.ts';
 import BadgesField from './BadgesField.tsx';
-import { Checks, Field, Lines, LongText, More, Problems, Segments, Select, Switch, TextInput } from './controls.tsx';
+import { Checks, Field, Lines, LongText, More, Percent, Problems, Segments, Select, Switch, TextInput } from './controls.tsx';
 import DateField from './DateField.tsx';
 import { PictureField } from './files.tsx';
 import IconField from './IconField.tsx';
@@ -292,6 +292,14 @@ function SchemaControl({ name, schema, file, path, hint }: SchemaFieldProps) {
             <PairInput file={file} path={[...path, key]} label={`${label}: ${key}`} value={textOf(item)} />
           </div>
         ))}
+      </Field>
+    );
+  }
+  if (meta?.percent) {
+    const usual = Number(original ?? 100);
+    return (
+      <Field label={label} issues={issues} htmlFor={id}>
+        <Percent {...shared} value={Number(value ?? usual)} range={meta.percent} onChange={(next) => change(label, next === usual ? undefined : next)} />
       </Field>
     );
   }

@@ -93,6 +93,8 @@ export interface ProfileData {
   avatar?: string;
   /** The theme decides if the owner does not */
   avatarShape?: 'rounded' | 'circle' | 'square';
+  /** 1 is the size that the theme gives it */
+  avatarSize?: number;
   /** Which part of the photo stays in view, as in the CSS property object-position */
   avatarPosition?: string;
   avatarLink?: string;

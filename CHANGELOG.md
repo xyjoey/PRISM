@@ -43,11 +43,12 @@ PRISM 2 is a new version from the ground up. Your content files stay valid. [Mov
 - Eight themes in light and dark: classic, clay, mono, silver, indigo, paper, ivy and rosewood. Set your own colours, font, corners, width, spacing, cards and menu in `[theme]`, and write CSS into `content/custom.css`.
 - Texts are easier to read in light and dark mode, long names and words fit on phones, and printed pages are black on white without the menu.
 - A menu with many entries folds up behind a button on windows of any width.
+- Pages come in as one movement, one section after the other, and menus unfold. Visitors whose computer is set to less motion see none of it.
 - Everything can be used with a keyboard and a screen reader, and the menu also works without JavaScript. Back, Forward and a reload return to the place on a page where a visitor was.
 
 ### Profile, menu and footer
 - Many more profiles, such as Bluesky, Mastodon, Semantic Scholar, DBLP, Zhihu and WeChat, and links of your own with `[[links]]`.
-- The photo can be round or square, show another part, and be a link. Position, institution and research interests can have links.
+- The photo can be round or square, larger or smaller, show another part, and be a link. Position, institution and research interests can have links.
 - Menu entries can have an icon, be hidden, and open files and other websites.
 - The footer, the words of the interface, and code for the head of every page are settings in `content/config.toml`.
 

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { messages, type LocaleMessages } from '../site/lib/i18n/messages.ts';
 import { socialPresets } from '../site/lib/socialLinks.ts';
-import { badges, label, linkFields, printed, unwrap, type Path } from './fields.ts';
+import { badges, label, linkFields, printed, unwrap, type FieldMeta, type Path } from './fields.ts';
 import { themeSchema } from './theme.ts';
 
 const site = z.strictObject({
@@ -38,6 +38,9 @@ const author = z.strictObject({
   avatar: z.string().optional().meta(label(
     'Photo', 'Put it in public/ and write its path, such as /bio.jpg.',
     '头像', '填写 public/ 中的文件路径，例如 /bio.jpg。', 'image')),
+  avatar_size: z.number().optional().meta({ ...label(
+    'Size of the photo', 'In percent of the usual size, from 25 to 150, such as 80. It is never wider than its column.',
+    '头像大小', '相对于默认大小的百分比，范围为 25 至 150，例如 80。不会超出所在栏的宽度。'), percent: [25, 150] } satisfies FieldMeta),
   avatar_shape: z.enum(['rounded', 'circle', 'square']).optional().meta(label(
     'Shape of the photo', '“rounded” has round corners, “circle” is a circle, “square” has sharp corners.',
     '头像形状', 'rounded 圆角，circle 圆形，square 直角。未填写时由主题决定。')),

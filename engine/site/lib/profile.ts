@@ -76,6 +76,7 @@ export function loadProfile(locale?: string): ProfileData {
     title: textsOf(author.title).flatMap(renderLines),
     institution: textsOf(author.institution).flatMap(renderLines),
     avatar: textOf(author.avatar),
+    avatarSize: typeof author.avatar_size === 'number' ? Math.min(Math.max(author.avatar_size, 25), 150) / 100 : undefined,
     avatarShape: author.avatar_shape,
     avatarPosition: textOf(author.avatar_position),
     avatarLink: toLinkAddress(author.avatar_link),

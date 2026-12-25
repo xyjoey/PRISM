@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import Image from '@/Image';
 import ContentLink from '@/components/ui/ContentLink';
 import Markdown from '@/components/ui/Markdown';
@@ -15,7 +16,7 @@ const Lines = ({ lines, origin, field, className }: { lines: MarkdownHtml[]; ori
     <div {...shows(origin, field)} className={className}>{lines.map((line, index) => <p key={index}><Markdown inline content={line} /></p>)}</div>
 );
 
-export default function Profile({ name, title, institution, avatar, avatarShape, avatarPosition, avatarLink, links, researchInterests, showLikes, author, interests }: ProfileData) {
+export default function Profile({ name, title, institution, avatar, avatarSize, avatarShape, avatarPosition, avatarLink, links, researchInterests, showLikes, author, interests }: ProfileData) {
     const messages = useMessages();
     const photo = avatar && (
         <Image
@@ -28,11 +29,12 @@ export default function Profile({ name, title, institution, avatar, avatarShape,
             priority
         />
     );
-    const frame = cn('block size-(--photo-size) mx-auto mb-6 overflow-hidden shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105', avatarShape ? shapes[avatarShape] : 'rounded-(--photo)');
+    const frame = cn('block w-[min(100%,calc(var(--photo-size)*var(--photo-share,1)))] aspect-square mx-auto mb-6 overflow-hidden shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105', avatarShape ? shapes[avatarShape] : 'rounded-(--photo)');
+    const size = avatarSize === undefined ? undefined : ({ '--photo-share': avatarSize } as CSSProperties);
 
     return (
         <div className="sticky top-8 animate-fade-up">
-            {photo && (avatarLink ? <ContentLink href={avatarLink} {...shows(author, 'avatar')} className={frame}>{photo}</ContentLink> : <div {...shows(author, 'avatar')} className={frame}>{photo}</div>)}
+            {photo && (avatarLink ? <ContentLink href={avatarLink} {...shows(author, 'avatar')} className={frame} style={size}>{photo}</ContentLink> : <div {...shows(author, 'avatar')} className={frame} style={size}>{photo}</div>)}
 
             {/* Name and Title */}
             <div className="text-center mb-6">

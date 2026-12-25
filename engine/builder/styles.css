@@ -806,9 +806,22 @@ select:focus {
   font-size: 14px;
 }
 
-.zoom input {
+.zoom input,
+.percent input {
   flex: 1;
   accent-color: var(--f);
+}
+
+.percent {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.percent output {
+  min-width: 4ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .welcome-photo {

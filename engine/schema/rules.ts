@@ -153,6 +153,11 @@ const siteRules = {
     en: '{field} has to be a number without quotes, such as 5.',
     zh: '{field}应为不带引号的数字，例如 5。',
   },
+  'percent': {
+    severity: 'warning',
+    en: '{field} is a percentage from {min} to {max}, such as 80, so {value} does not work.',
+    zh: '{field}为百分比，范围为 {min} 至 {max}，例如 80。{value} 无效。',
+  },
   'list-name': {
     severity: 'error',
     en: 'The [[{found}]] items are not shown, because the list has to be called [[{expected}]] here, so rename them.',

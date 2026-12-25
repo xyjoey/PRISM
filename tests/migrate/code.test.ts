@@ -22,7 +22,10 @@ test('a round photo and a dark start become settings', () => {
     'src/components/home/Profile.tsx': 'export default function Profile({ author }) {\n  return (\n    <div className="w-64 rounded-full overflow-hidden">\n      <Image src={author.avatar} alt="" className="object-cover object-[50%_10%]" />\n    </div>\n  );\n}\n',
     'src/lib/stores/themeStore.ts': "const start = {\n  theme: 'dark',\n};\n",
   });
-  assert.deepEqual([config(files).author.avatar_shape, config(files).author.avatar_position, config(files).theme.mode], ['circle', '50% 10%', 'dark']);
+  assert.deepEqual([config(files).author.avatar_shape, config(files).author.avatar_position, config(files).author.avatar_size, config(files).theme.mode], ['circle', '50% 10%', undefined, 'dark']);
+
+  const sizeFor = (width: string) => config(move({ 'src/components/home/Profile.tsx': `export default function Profile({ author }) {\n  return (\n    <div className="${width} rounded-full overflow-hidden">\n      <Image src={author.avatar} alt="" />\n    </div>\n  );\n}\n` }).files).author.avatar_size;
+  assert.deepEqual(['w-48 h-48', 'w-[200px]', 'w-[18rem]', 'w-full', 'w-2'].map(sizeFor), [75, 78, 113, undefined, 25]);
 });
 
 test('statistics in the layout go to [head]', () => {

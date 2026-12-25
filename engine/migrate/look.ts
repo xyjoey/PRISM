@@ -173,8 +173,14 @@ function movePhoto(site: Migration) {
   }
   if (shape) site.note('avatar-shape', place, { shape });
   if (isChanged && position && isOwnLine(PROFILE, `className="w-full h-full object-cover object-[${position.replaceAll(' ', '_')}]"`)) site.note('avatar-position', place, { position });
-  const size = isChanged ? frame.match(/\bw-(?!full)(\d+|\[[^\]]+\])/)?.[1] : undefined;
-  if (size && size !== '64') site.note('avatar-size', place);
+  const [, width] = (isChanged && frame.match(/\bw-(?!full)(\d+|\[[\d.]+(?:px|rem)\])/)) || [];
+  // In Tailwind, 64 stands for 16rem, which is the usual size
+  const rem = !width ? 16 : width.startsWith('[') ? parseFloat(width.slice(1)) / (width.includes('px') ? 16 : 1) : Number(width) / 4;
+  const size = Math.min(Math.max(Math.round((rem / 16) * 100), 25), 150);
+  if (size !== 100) {
+    site.change(CONFIG, (data) => void (tableIn(data, 'author').avatar_size ??= size));
+    site.note('avatar-size', place, { size });
+  }
   const others = shownIn(text).filter((position) => position !== start).map((position) => text.slice(0, position).split('\n').length);
   site.explain(PROFILE, ({ number }) => lineNumber !== undefined && Math.abs(number - lineNumber) < 9 && !others.includes(number));
 }

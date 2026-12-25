@@ -29,6 +29,7 @@ Name, position and photo on the home page.
 | `title` | **Position**. Such as PhD Student or Assistant Professor. It can have several lines, and links such as `[text](https://example.com)`. | text |
 | `institution` | **Institution**. Your university or company. It can have several lines, and links such as `[text](https://example.com)`. | text |
 | `avatar` | **Photo**. Put it in public/ and write its path, such as /bio.jpg. | text |
+| `avatar_size` | **Size of the photo**. In percent of the usual size, from 25 to 150, such as 80. It is never wider than its column. | number |
 | `avatar_shape` | **Shape of the photo**. “rounded” has round corners, “circle” is a circle, “square” has sharp corners. | `rounded`, `circle`, `square` |
 | `avatar_position` | **Part of the photo**. Which part stays in view if the photo is not square, such as “center”, “top” or “30% 20%” (from the left and from the top). | text |
 | `avatar_link` | **Link of the photo**. Opens when visitors click on the photo. | text |

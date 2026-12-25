@@ -20,12 +20,14 @@ The photo is in the same block:
 
 ```toml content/config.toml [author]
 avatar = "/ada.jpg"
+avatar_size = 80
 avatar_shape = "circle"
 avatar_position = "50% 20%"
 avatar_link = "/cv"
 ```
 
 - Upload the photo to the folder `public/`. The file `public/ada.jpg` is written as `/ada.jpg`. A photo about 600 pixels wide is sharp on all screens.
+- `avatar_size` is a percentage of the usual size, from 25 to 150. In PRISM Builder it is the slider below the photo.
 - `avatar_shape` is `rounded`, `circle` or `square`.
 - `avatar_position` says which part of the photo stays in view if it is not square: first from the left, then from the top. `"top"` and `"center"` work, too.
 - `avatar_link` opens when visitors click on the photo.

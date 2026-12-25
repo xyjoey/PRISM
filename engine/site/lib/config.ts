@@ -29,6 +29,7 @@ export interface SiteConfig {
     title: string;
     institution: string;
     avatar: string;
+    avatar_size?: number;
     avatar_shape?: 'rounded' | 'circle' | 'square';
     avatar_position?: string;
     avatar_link?: string;
